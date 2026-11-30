@@ -16,6 +16,9 @@ export const EVENTO_TALLER = 'taller-cambiado'
 /** Espera antes de cada reintento: la primera, inmediata; tope de 30 s. Un cierre normal (los 10 min del servidor) vuelve
  *  a la primera. */
 export const ESPERAS_MS = [0, 1000, 2000, 5000, 10000, 30000]
+/** Un flujo 2xx que se cierra antes de esto cuenta como fallo (con espera creciente): evita reconectar en bucle, y avisar
+ *  en cada vuelta, si un proxy o el servidor cierran el canal nada más abrirlo. El cierre normal del servidor es a los 10 min. */
+export const VIDA_MINIMA_MS = 10_000
 
 /** Origen de la API: vacío en producción (misma origin); absoluto en los tests (el fetch de jsdom no admite rutas
  *  relativas), como `baseUrl` de client.ts. */
@@ -42,9 +45,11 @@ function esperaPorDefecto(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-export function abrirCanal({ alAviso, esperar = esperaPorDefecto }: {
+export function abrirCanal({ alAviso, esperar = esperaPorDefecto, ahora = Date.now }: {
   alAviso: () => void
   esperar?: (ms: number, signal: AbortSignal) => Promise<void>
+  /** Reloj, inyectable en los tests. */
+  ahora?: () => number
 }): () => void {
   const control = new AbortController()
   const { signal } = control
@@ -70,13 +75,17 @@ export function abrirCanal({ alAviso, esperar = esperaPorDefecto }: {
           cache: 'no-store',
           signal,
         })
+        if (signal.aborted) return
         if (SIN_REINTENTO.has(res.status)) {
+          void res.body?.cancel()
           estadoCanal.set('apagado')
           return
         }
-        if (res.ok && res.body) {
+        if (!res.ok || !res.body) {
+          void res.body?.cancel()
+        } else {
+          const abierto = ahora()
           estadoCanal.set('conectado')
-          fallos = 0
           if (conectadoAntes) avisar()
           conectadoAntes = true
           const lector = crearLectorSse((e) => { if (e.evento === EVENTO_TALLER) avisar() })
@@ -87,14 +96,15 @@ export function abrirCanal({ alAviso, esperar = esperaPorDefecto }: {
             if (done) break
             lector(texto.decode(value, { stream: true }))
           }
-          cerradoBien = true
+          cerradoBien = ahora() - abierto >= VIDA_MINIMA_MS
         }
       } catch {
         // red caída, backend reiniciándose o cierre al desmontar: se decide abajo
       }
       if (signal.aborted) return
       estadoCanal.set('desconectado')
-      const espera = cerradoBien ? ESPERAS_MS[0] : ESPERAS_MS[Math.min(fallos, ESPERAS_MS.length - 1)]
+      if (cerradoBien) fallos = 0
+      const espera = ESPERAS_MS[Math.min(fallos, ESPERAS_MS.length - 1)]
       if (!cerradoBien) fallos++
       await esperar(espera, signal)
     }

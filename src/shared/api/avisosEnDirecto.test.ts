@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/test/server'
 import { adoptarSesionGuardada, guardarSesion } from '@/shared/session/storage'
 import { reportarExito, estaConectado } from './conexion'
-import { abrirCanal, avisosTaller, estadoCanal } from './avisosEnDirecto'
+import { abrirCanal, avisosTaller, estadoCanal, VIDA_MINIMA_MS } from './avisosEnDirecto'
 import { SESION_TEC } from '@/test/render'
 
 const codificar = new TextEncoder()
@@ -46,7 +46,7 @@ describe('abrirCanal', () => {
     expect(estadoCanal.get()).toBe('conectado')
   })
 
-  it('al cerrarse el flujo reconecta sin esperar y la reconexión cuenta como aviso', async () => {
+  it('al cerrarse un flujo que vivió lo normal reconecta sin esperar y la reconexión cuenta como aviso', async () => {
     conSesion()
     let conexiones = 0
     server.use(http.get('*/api/eventos', () => {
@@ -55,10 +55,44 @@ describe('abrirCanal', () => {
     }))
     const alAviso = vi.fn()
     const esperas: number[] = []
-    cerrar = abrirCanal({ alAviso, esperar: async (ms) => { esperas.push(ms) } })
+    let reloj = 0
+    // Cada lectura del reloj avanza VIDA_MINIMA_MS: el flujo «vivió» lo suficiente.
+    cerrar = abrirCanal({ alAviso, esperar: async (ms) => { esperas.push(ms) }, ahora: () => (reloj += VIDA_MINIMA_MS) })
     await vi.waitFor(() => expect(conexiones).toBe(2))
     await vi.waitFor(() => expect(alAviso).toHaveBeenCalledTimes(1))
     expect(esperas).toEqual([0])
+    expect(avisosTaller.get()).toBe(1)
+  })
+
+  it('un flujo 2xx que se cierra enseguida, una y otra vez, espera cada vez más', async () => {
+    conSesion()
+    let conexiones = 0
+    server.use(http.get('*/api/eventos', () => {
+      conexiones++
+      return conexiones < 8 ? flujo([]) : flujo([], { abierta: true })
+    }))
+    const esperas: number[] = []
+    cerrar = abrirCanal({ alAviso: vi.fn(), esperar: async (ms) => { esperas.push(ms) }, ahora: () => 0 })
+    await vi.waitFor(() => expect(conexiones).toBe(8))
+    expect(esperas).toEqual([0, 1000, 2000, 5000, 10000, 30000, 30000])
+  })
+
+  it('al cerrar el canal queda desconectado y no vuelve a conectar ni a avisar', async () => {
+    conSesion()
+    let conexiones = 0
+    server.use(http.get('*/api/eventos', () => {
+      conexiones++
+      return flujo([': ok\n\n'], { abierta: true })
+    }))
+    const alAviso = vi.fn()
+    const cierre = abrirCanal({ alAviso })
+    await vi.waitFor(() => expect(estadoCanal.get()).toBe('conectado'))
+    cierre()
+    expect(estadoCanal.get()).toBe('desconectado')
+    await new Promise((r) => setTimeout(r, 30))
+    expect(conexiones).toBe(1)
+    expect(alAviso).not.toHaveBeenCalled()
+    expect(estadoCanal.get()).toBe('desconectado')
   })
 
   it('ante errores espera cada vez más, hasta 30 s', async () => {
@@ -104,9 +138,5 @@ describe('abrirCanal', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(pedido).not.toHaveBeenCalled()
     expect(estadoCanal.get()).toBe('apagado')
-  })
-
-  it('avisosTaller empieza en 0', () => {
-    expect(avisosTaller.get()).toBe(0)
   })
 })
