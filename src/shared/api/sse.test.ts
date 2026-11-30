@@ -21,7 +21,7 @@ describe('crearLectorSse', () => {
       { evento: 'b', datos: '2' },
     ])
   })
-  it('no parte un evento si un \r\n cae entre dos trozos', () => {
+  it('no parte un evento si un \\r\\n cae entre dos trozos', () => {
     expect(leer('data:1\r', '\ndata:2\r\n\r\n')).toEqual([{ evento: 'message', datos: '1\n2' }])
   })
   it('ignora los comentarios (el latido) y los bloques sin datos ni nombre', () => {
