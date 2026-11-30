@@ -45,7 +45,10 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   // Con una búsqueda en marcha el periodo no cuenta: se piden siempre las mismas fechas, así cambiarlo no pide otra vez.
   const todo = useMemo(() => rangoDe('todo', new Date()), [hoy]) // eslint-disable-line react-hooks/exhaustive-deps
   const lista = useFilas(buscando ? { ...todo, buscar: aplicado.trim(), vista: e.vista } : { desde, hasta, vista: e.vista })
-  const nSimulador = useLineasSimulador({ desde, hasta })
+  const simulador = useLineasSimulador({ desde, hasta })
+  const nSimulador = simulador?.n
+  // Sin líneas del Simulador en el periodo no hay selector (salvo que ya se esté en esa vista, para poder volver).
+  const verSelector = !!simulador?.hay || e.vista === 'simulador'
   const recibidas = useMemo(() => lista.data?.filas ?? [], [lista.data])
   // Lecturas no válidas (spec 2026-11-25 §2): las de este navegador al entrar; y se quitan las de filas que ya tienen otro IMEI.
   useEffect(() => { cargarNoValidos() }, [])
@@ -159,17 +162,19 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
         <AyudaPedidos />
         {ventana && <span className="text-[11.5px] text-azul-gris">Tabla grande: se pinta solo lo que se ve. Para buscar usa el buscador (Control+F).</span>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Vista" className="flex overflow-hidden rounded-lg border border-borde-input">
-            {([['pedidos', 'Pedidos'], ['simulador', 'Simulador']] as const).map(([v, texto]) => (
-              <button key={v} type="button" aria-pressed={e.vista === v}
-                onClick={() => { setE((s) => ({ ...s, vista: v, filaElegida: null, filaAqui: null })); setPulsoVista((n) => n + 1) }}
-                className={cn('cursor-pointer border-r border-borde-input px-3.5 py-1 text-[12px] font-semibold last:border-r-0',
-                  e.vista === v ? 'bg-azul-noche text-superficie' : 'bg-superficie text-azul-medio hover:bg-seleccion-suave')}>
-                {texto}
-                {v === 'simulador' && nSimulador !== undefined && <>{' '}<span className={e.vista === v ? 'text-superficie' : 'text-taller-text'}>{`(${nSimulador})`}</span></>}
-              </button>
-            ))}
-          </div>
+          {verSelector && (
+            <div role="group" aria-label="Vista" className="flex overflow-hidden rounded-lg border border-borde-input">
+              {([['pedidos', 'Pedidos'], ['simulador', 'Simulador']] as const).map(([v, texto]) => (
+                <button key={v} type="button" aria-pressed={e.vista === v}
+                  onClick={() => { setE((s) => ({ ...s, vista: v, filaElegida: null, filaAqui: null })); setPulsoVista((n) => n + 1) }}
+                  className={cn('cursor-pointer border-r border-borde-input px-3.5 py-1 text-[12px] font-semibold last:border-r-0',
+                    e.vista === v ? 'bg-azul-noche text-superficie' : 'bg-superficie text-azul-medio hover:bg-seleccion-suave')}>
+                  {texto}
+                  {v === 'simulador' && nSimulador !== undefined && <>{' '}<span className={e.vista === v ? 'text-superficie' : 'text-taller-text'}>{`(${nSimulador})`}</span></>}
+                </button>
+              ))}
+            </div>
+          )}
           <DescargarBuscar /><PildoraAsociacion /><PildoraFuentes /></div>
       </div>
       <div className="mb-2.5 flex min-h-8 shrink-0 flex-wrap items-center gap-x-6 gap-y-2">

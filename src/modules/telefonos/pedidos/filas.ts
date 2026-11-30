@@ -287,9 +287,10 @@ export const noCuadra = (f: FilaVista): boolean => f.nivel === 'MAL' && !esImpre
 
 export type Recuento = { total: number; pendientes: number; sinImei: number; noCuadran: number; reservadas: number; sinStock: number }
 
-/** ¿Le falta el IMEI? Editable y sin IMEI (enviadas incluidas), salvo «Cancelado»: ese móvil no sale y no necesita IMEI. */
+/** ¿Le falta el IMEI? Editable (o del Simulador, que se ve sin editarse) y sin IMEI (enviadas incluidas), salvo «Cancelado»: ese
+ *  móvil no sale y no necesita IMEI. */
 export function faltaImei(f: FilaVista): boolean {
-  return f.editable && !f.imei && f.marca !== 'CANCELADO'
+  return (f.editable || f.canal === 'SIMULADOR') && !f.imei && f.marca !== 'CANCELADO'
 }
 
 /** Pendiente, sin IMEI y con un teléfono reservado para ella (el ERP lo eligió; se confirma al picarlo). */

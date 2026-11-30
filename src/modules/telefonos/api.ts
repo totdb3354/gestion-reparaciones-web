@@ -221,9 +221,11 @@ export function useFilas(p: { desde: string; hasta: string; buscar?: string; vis
 
 /** 0.9.51: las líneas del Simulador que aún piden IMEI (PENDIENTE y sin IMEI), con el mismo periodo que la tabla: el número del
  *  selector «Simulador (n)». `undefined` hasta que llega la lista. */
-export function useLineasSimulador(p: { desde: string; hasta: string }): number | undefined {
+export function useLineasSimulador(p: { desde: string; hasta: string }): { n: number; hay: boolean } | undefined {
   const { data } = useFilas({ ...p, vista: 'simulador' })
-  return data?.filas.filter((f) => f.estado === 'PENDIENTE' && !f.imei).length
+  if (!data) return undefined
+  // Las canceladas y las «En revisión» no se piden a logística: no cuentan como pendientes.
+  return { hay: data.filas.length > 0, n: data.filas.filter((f) => f.estado === 'PENDIENTE' && !f.imei && f.marca !== 'CANCELADO' && f.marca !== 'EN_REVISION').length }
 }
 
 /** GET /api/pedidos/filas/{id}/recomendados: los IMEI que el servidor propone para una fila; sin fila no pregunta. `gcTime: 0`:
