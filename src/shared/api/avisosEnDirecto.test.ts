@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/test/server'
 import { adoptarSesionGuardada, guardarSesion } from '@/shared/session/storage'
 import { reportarExito, estaConectado } from './conexion'
-import { abrirCanal, avisosTaller, estadoCanal, VIDA_MINIMA_MS } from './avisosEnDirecto'
+import { abrirCanal, avisosTaller, estadoCanal, SILENCIO_MAXIMO_MS, VIDA_MINIMA_MS } from './avisosEnDirecto'
 import { SESION_TEC } from '@/test/render'
 
 const codificar = new TextEncoder()
@@ -138,5 +138,59 @@ describe('abrirCanal', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(pedido).not.toHaveBeenCalled()
     expect(estadoCanal.get()).toBe('apagado')
+  })
+
+  it('un flujo que vivió >= VIDA_MINIMA_MS y acaba con error reinicia los fallos: la espera es 0', async () => {
+    conSesion()
+    let conexiones = 0
+    server.use(http.get('*/api/eventos', () => {
+      conexiones++
+      if (conexiones === 1) return new HttpResponse(null, { status: 502 })
+      if (conexiones === 2) return new HttpResponse(null, { status: 502 })
+      if (conexiones === 3) {
+        const cuerpo = new ReadableStream<Uint8Array>({
+          start(c) { c.enqueue(codificar.encode(': ok\n\n')) },
+          pull(c) { c.error(new Error('corte')) },
+        })
+        return new HttpResponse(cuerpo, { headers: { 'Content-Type': 'text/event-stream' } })
+      }
+      return flujo([], { abierta: true })
+    }))
+    const esperas: number[] = []
+    let reloj = 0
+    // Cada lectura del reloj avanza VIDA_MINIMA_MS: el flujo 3 «vivió» lo suficiente antes de fallar.
+    cerrar = abrirCanal({ alAviso: vi.fn(), esperar: async (ms) => { esperas.push(ms) }, ahora: () => (reloj += VIDA_MINIMA_MS) })
+    await vi.waitFor(() => expect(conexiones).toBe(4))
+    expect(esperas).toEqual([0, 1000, 0])
+  })
+
+  it('un canal abierto que no manda nada en SILENCIO_MAXIMO_MS se da por caído y reconecta con espera', async () => {
+    conSesion()
+    let conexiones = 0
+    server.use(http.get('*/api/eventos', () => {
+      conexiones++
+      return flujo([': ok\n\n'], { abierta: true })
+    }))
+    const pendientes = new Map<number, { fn: () => void; ms: number }>()
+    let id = 0
+    const programar = (fn: () => void, ms: number) => {
+      const mio = ++id
+      pendientes.set(mio, { fn, ms })
+      return () => { pendientes.delete(mio) }
+    }
+    const esperas: number[] = []
+    const estados: string[] = []
+    const baja = estadoCanal.subscribe(() => estados.push(estadoCanal.get()))
+    cerrar = abrirCanal({ alAviso: vi.fn(), programar, esperar: async (ms) => { esperas.push(ms) } })
+    await vi.waitFor(() => expect(estadoCanal.get()).toBe('conectado'))
+    await new Promise((r) => setTimeout(r, 20)) // el trozo «: ok» ya llegó y rearmó el vigilante
+    const vivo = [...pendientes.values()]
+    expect(vivo).toHaveLength(1)
+    expect(vivo[0].ms).toBe(SILENCIO_MAXIMO_MS)
+    vivo[0].fn()
+    await vi.waitFor(() => expect(conexiones).toBe(2))
+    expect(esperas).toEqual([0])
+    expect(estados).toContain('desconectado')
+    baja()
   })
 })

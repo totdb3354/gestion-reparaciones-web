@@ -45,7 +45,7 @@ export function useAsignacionesTodas({ activo = true }: { activo?: boolean } = {
     refetchInterval: intervalo,
     refetchOnWindowFocus: activo,
   })
-  useRecargaPorAviso(() => void consulta.refetch(), activo)
+  useRecargaPorAviso(() => void consulta.refetch({ cancelRefetch: false }), activo)
   return consulta
 }
 
@@ -74,7 +74,7 @@ export function useTotalAsignaciones({ sondea }: { sondea: boolean }) {
     // lateral), así que la carga inicial de Asignaciones sí lleva overlay.
     meta: { sinCapa: true },
   })
-  useRecargaPorAviso(() => void consulta.refetch(), sondea, { diferir: false })
+  useRecargaPorAviso(() => void consulta.refetch({ cancelRefetch: false }), sondea, { diferir: false })
   return consulta
 }
 

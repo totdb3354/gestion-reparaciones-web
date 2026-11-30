@@ -15,7 +15,7 @@ describe('crearLectorSse', () => {
   it('junta un evento partido entre trozos', () => {
     expect(leer('event:taller-', 'cambiado\nda', 'ta:\n', '\n')).toEqual([{ evento: 'taller-cambiado', datos: '' }])
   })
-  it('lee varios eventos de un mismo trozo y admite \r\n', () => {
+  it('lee varios eventos de un mismo trozo y admite \\r\\n', () => {
     expect(leer('event:a\r\ndata:1\r\n\r\nevent:b\ndata:2\n\n')).toEqual([
       { evento: 'a', datos: '1' },
       { evento: 'b', datos: '2' },
