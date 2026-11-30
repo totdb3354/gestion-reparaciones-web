@@ -186,7 +186,8 @@ export function textoEstado(f: FilaVista, estado: EstadoPantalla, hoy?: string):
     FALTA_ENVIAR: `Envío parcial · falta por enviar${nivel === 'RETRASO' ? ' · con retraso' : nivel === 'HOY' ? ' · sale hoy' : ''}`,
     GENERADA: `Etiqueta generada${diaMes(f.envioFecha)}`,
     ENVIADO: `Enviado${diaMes(f.impresaEn)}`,
-    NO_PENDIENTE: 'Ya no está en ShippyPro',
+    // Una línea del Simulador se cierra porque su IMEI se puso en la hoja, no por ShippyPro.
+    NO_PENDIENTE: f.canal === 'SIMULADOR' ? (f.imei ? 'IMEI en el Simulador' : 'Ya no está en el Simulador') : 'Ya no está en ShippyPro',
     CANCELADO: 'Cancelado',
     HISTORICO: 'De la hoja',
   }[estado]
