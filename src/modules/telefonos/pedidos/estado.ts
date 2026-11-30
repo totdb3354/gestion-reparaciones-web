@@ -6,6 +6,8 @@ import type { NoValido } from './noValidos'
  *  columna. Vive en un store de módulo, como el de «Stock de teléfonos», para que salir y volver lo deje donde estaba;
  *  `reiniciarStores` lo limpia al cerrar sesión. */
 export type EstadoPedidos = {
+  /** 0.9.51: qué lista se ve: los pedidos de siempre o las líneas de Geekmarket del Simulador (solo lectura). */
+  vista: 'pedidos' | 'simulador'
   periodo: Periodo
   /** Las fechas de «Rango…» (`YYYY-MM-DD`); solo valen con `periodo === 'rango'`. */
   rango: { desde: string; hasta: string }
@@ -50,5 +52,5 @@ export type EstadoPedidos = {
 export type FalloImei = { imei: string | null; clave: string; mensaje: string; duplicado?: boolean }
 
 export const estadoPedidos = crearStore<EstadoPedidos>({
-  periodo: 'mes', rango: { desde: '', hasta: '' }, verFuera: false, ordenSku: null, buscar: '', plataformas: new Set(), skus: new Set(), soloSinImei: false, noCuadran: false, soloReservadas: false, soloSinStock: false, enviado: new Set(), marcas: new Set(), sinAsociar: false, filaAqui: null, filaElegida: null, fallosImei: {}, noValidos: {}, avisoImei: null,
+  vista: 'pedidos', periodo: 'mes', rango: { desde: '', hasta: '' }, verFuera: false, ordenSku: null, buscar: '', plataformas: new Set(), skus: new Set(), soloSinImei: false, noCuadran: false, soloReservadas: false, soloSinStock: false, enviado: new Set(), marcas: new Set(), sinAsociar: false, filaAqui: null, filaElegida: null, fallosImei: {}, noValidos: {}, avisoImei: null,
 })

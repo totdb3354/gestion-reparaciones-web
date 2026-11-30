@@ -5074,6 +5074,14 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "vista",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "pedidos"
+          }
         } ],
         "responses" : {
           "200" : {
