@@ -201,13 +201,15 @@ export const CLAVE_ASOCIACIONES_PEDIDOS = ['telefonos', 'pedidos', 'asociaciones
  *  las demás vistas; al cambiar el intervalo o la búsqueda deja la lista anterior hasta que llega la nueva (`isPlaceholderData`,
  *  que la página enseña como «Buscando…»). Solo la primera carga usa la capa de carga global: las siguientes no, porque la capa
  *  se traga las teclas que el usuario sigue escribiendo en el buscador. */
-export function useFilas(p: { desde: string; hasta: string; buscar?: string }): UseQueryResult<ListaFilas> {
+export function useFilas(p: { desde: string; hasta: string; buscar?: string; vista?: 'pedidos' | 'simulador' }): UseQueryResult<ListaFilas> {
   const intervalo = useIntervaloRefresco(true)
   const qc = useQueryClient()
   // Ya hubo una carga con datos (de cualquier búsqueda o periodo): las siguientes no encienden la capa.
   const yaCargo = qc.getQueryCache().findAll({ queryKey: [...CLAVE_FILAS, 'lista'] }).some((q) => q.state.data !== undefined)
   // Una búsqueda vacía o en blanco no se manda: el servidor la tomaría por una búsqueda.
-  const query = { desde: p.desde, hasta: p.hasta, buscar: p.buscar?.trim() ? p.buscar : undefined }
+  const query = { desde: p.desde, hasta: p.hasta, buscar: p.buscar?.trim() ? p.buscar : undefined,
+    // 0.9.51: solo se manda para el Simulador; sin ella el servidor da la vista de siempre.
+    vista: p.vista === 'simulador' ? ('simulador' as const) : undefined }
   return useQuery({
     queryKey: [...CLAVE_FILAS, 'lista', query],
     queryFn: async ({ signal }) => (await api.GET('/api/pedidos/filas', { params: { query }, signal })).data ?? { filas: [], hayMas: false },
@@ -215,6 +217,15 @@ export function useFilas(p: { desde: string; hasta: string; buscar?: string }): 
     placeholderData: keepPreviousData,
     meta: yaCargo ? { sinCapa: true } : undefined,
   })
+}
+
+/** 0.9.51: las líneas del Simulador que aún piden IMEI (PENDIENTE y sin IMEI), con el mismo periodo que la tabla: el número del
+ *  selector «Simulador (n)». `undefined` hasta que llega la lista. */
+export function useLineasSimulador(p: { desde: string; hasta: string }): { n: number; hay: boolean } | undefined {
+  const { data } = useFilas({ ...p, vista: 'simulador' })
+  if (!data) return undefined
+  // Las canceladas y las «En revisión» no se piden a logística: no cuentan como pendientes.
+  return { hay: data.filas.length > 0, n: data.filas.filter((f) => f.estado === 'PENDIENTE' && !f.imei && f.marca !== 'CANCELADO' && f.marca !== 'EN_REVISION').length }
 }
 
 /** GET /api/pedidos/filas/{id}/recomendados: los IMEI que el servidor propone para una fila; sin fila no pregunta. `gcTime: 0`:

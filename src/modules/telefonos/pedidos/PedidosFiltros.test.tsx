@@ -28,7 +28,7 @@ beforeEach(() => {
   respuesta = { filas: MIXTAS, hayMas: false }
   estadoPedidos.reset()
   server.use(
-    http.get('*/api/pedidos/filas', ({ request }) => { urls.push(new URL(request.url)); return HttpResponse.json(respuesta) }),
+    http.get('*/api/pedidos/filas', ({ request }) => { const u = new URL(request.url); if (u.searchParams.get('vista') !== 'simulador') urls.push(u) /* la petición del número «Simulador (n)» no cuenta */; return HttpResponse.json(respuesta) }),
     http.get('*/api/pedidos/fuentes', () => HttpResponse.json([fuente({ fuente: 'SHIPPYPRO' })])),
     http.get('*/api/stock-telefonos/estado', () => HttpResponse.json(estadoNsys())),
   )

@@ -101,8 +101,14 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
           se quede dentro de ella; si no, cuelga del documento y lo alarga tanto como la tabla. */}
       {marcada && <span className="sr-only">Fila en la que estás</span>}
       {!fila.editable ? (
-        // Sin edición (el histórico): solo el texto; sin IMEI, la celda queda vacía, sin invitar a ponerlo.
-        fila.imei && <span className="flex min-h-8 items-center px-2.5 py-1 font-mono text-[12.5px]">{fila.imei}</span>
+        // Sin edición (el histórico, el Simulador): solo el texto; sin IMEI, la celda queda vacía, sin invitar a ponerlo. Con un IMEI
+        // reservado (el Simulador: logística lo ve y lo teclea en su hoja) se ve tenue, como en una celda editable.
+        fila.imei
+          ? <span className="flex min-h-8 items-center px-2.5 py-1 font-mono text-[12.5px]">{fila.imei}</span>
+          : fila.imeiReservado && (
+            <span className="flex min-h-8 items-center px-2.5 py-1 font-mono text-[12.5px]" title="Reservado: este es el IMEI que hay que poner en el Simulador">
+              <span className="sr-only">Reservado: </span><span data-reservado className="shrink-0 opacity-45">{fila.imeiReservado}</span>
+            </span>)
       ) : abierta ? (
         <CampoImei fila={fila} fallo={fallo} noValido={noValido} onCerrar={cerrar}
           onSaltar={onSaltar ? () => onSaltar(fila.idFila) : undefined} />

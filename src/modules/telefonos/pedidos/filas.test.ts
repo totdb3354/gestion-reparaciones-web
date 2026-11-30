@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fila, filaAmazon } from '../test/fabrica'
 import type { FilaVista } from '@/shared/api/client'
-import { recuentoMarcas, saltaElLector, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, acumularVista, vistaVacia } from './filas'
+import { textoEstado, recuentoMarcas, saltaElLector, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, acumularVista, vistaVacia } from './filas'
 import { MODELOS_ORDENADOS } from '@/shared/lib/modelos'
 
 const d = (p: Partial<NonNullable<FilaVista['detalle']>>) => ({ sim: null, na: false, ms: false, dato: null, trabajos: [], ...p })
@@ -618,5 +618,22 @@ describe('acumularVista (vista fija como en Excel)', () => {
   it('respeta el orden de las filas recibidas', () => {
     const { vista } = acumularVista(vistaVacia(), [fila({ idFila: 1 }), fila({ idFila: 2 })], sin, HOY)
     expect(ids(acumularVista(vista, [fila({ idFila: 2 }), fila({ idFila: 1 })], sin, HOY))).toEqual([2, 1])
+  })
+})
+
+describe('textoEstado de una línea del Simulador', () => {
+  it('NO_PENDIENTE con IMEI: «IMEI en el Simulador»', () => {
+    const f = fila({ canal: 'SIMULADOR', estado: 'NO_PENDIENTE', imei: '350000000000001' })
+    expect(textoEstado(f, estadoPantalla(f))).toBe('IMEI en el Simulador')
+  })
+  it('NO_PENDIENTE sin IMEI: «Ya no está en el Simulador»', () => {
+    const f = fila({ canal: 'SIMULADOR', estado: 'NO_PENDIENTE', imei: null })
+    expect(textoEstado(f, estadoPantalla(f))).toBe('Ya no está en el Simulador')
+  })
+  it('Pendiente sigue igual, y una de ShippyPro sigue diciendo «Ya no está en ShippyPro»', () => {
+    const p = fila({ canal: 'SIMULADOR', estado: 'PENDIENTE' })
+    expect(textoEstado(p, estadoPantalla(p))).toBe('Pendiente')
+    const s = fila({ canal: 'DISTRIBUIDORES', estado: 'NO_PENDIENTE', imei: '350000000000001' })
+    expect(textoEstado(s, estadoPantalla(s))).toBe('Ya no está en ShippyPro')
   })
 })

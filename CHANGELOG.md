@@ -4,6 +4,11 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.9.51] - 2026-11-30 — Pedidos: vista «Simulador»
+
+- Pedidos: nueva vista «Simulador» con las líneas de Geekmarket del Simulador de movimientos y su IMEI reservado; solo lectura,
+  el IMEI se sigue tecleando en el Simulador.
+
 ## [0.9.50] - 2026-11-30 — Avisos en directo en el taller
 
 - Lo que hace otra persona en el taller (cerrar una asignación, entregar a glass, asignar, solicitudes…) aparece en 1-2 s

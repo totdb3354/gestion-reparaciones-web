@@ -8913,6 +8913,7 @@ export interface operations {
                 desde?: string;
                 hasta?: string;
                 buscar?: string;
+                vista?: string;
             };
             header?: never;
             path?: never;
