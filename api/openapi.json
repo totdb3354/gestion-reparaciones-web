@@ -5334,6 +5334,24 @@
         }
       }
     },
+    "/api/eventos" : {
+      "get" : {
+        "tags" : [ "eventos-controller" ],
+        "operationId" : "eventos",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "text/event-stream" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SseEmitter"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/compras/cantidad-en-camino/{idCom}" : {
       "get" : {
         "tags" : [ "compra-controller" ],
@@ -10422,6 +10440,16 @@
           "motivo" : {
             "type" : "string",
             "nullable" : true
+          }
+        }
+      },
+      "SseEmitter" : {
+        "required" : [ "timeout" ],
+        "type" : "object",
+        "properties" : {
+          "timeout" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
