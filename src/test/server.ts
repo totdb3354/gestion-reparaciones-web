@@ -14,6 +14,9 @@ import { setupServer } from 'msw/node'
  * Y desde la 0.9.23, «Comprobar una lista de IMEIs»: todos en NSYS (el modal de asignación pregunta por cada IMEI que se pica).
  */
 export const server = setupServer(
+  // 0.9.50: el shell abre el canal de avisos del taller en cualquier vista con sesión. Por defecto, apagado (204): el canal
+  // no reintenta y el taller sigue con el sondeo de siempre, así que no altera lo que comprueban los demás tests.
+  http.get('*/api/eventos', () => new HttpResponse(null, { status: 204 })),
   // La píldora «Asociación Amazon» de Pedidos: sin pasadas (no se pinta).
   http.get('*/api/pedidos/asociaciones', () => HttpResponse.json({ canales: [] })),
   http.get('*/api/reparaciones/asignaciones', () => HttpResponse.json([])),
