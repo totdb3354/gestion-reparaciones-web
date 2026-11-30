@@ -1,6 +1,7 @@
 import { useIsFetching, useIsMutating, type Query } from '@tanstack/react-query'
 import { Outlet } from 'react-router'
 import { FormulariosPedido } from '@/modules/almacen/pedidos/formulario/FormulariosPedido'
+import { AvisosTaller } from '@/modules/taller/avisos/AvisosTaller'
 import { PanelCarga } from '@/modules/taller/asignaciones/panel/PanelCarga'
 import { VigilanciaInactividad } from '@/shared/session/VigilanciaInactividad'
 import { CapaCarga } from '@/shared/ui/CapaCarga'
@@ -43,6 +44,8 @@ export function AppLayout() {
       <CapaCarga activa={capaActiva} />
       {/* Aquí y no en main.tsx: solo existe con sesión abierta, que es justo cuando hay algo que vigilar. */}
       <VigilanciaInactividad />
+      {/* 0.9.50: el canal de avisos en directo del taller (solo con sesión, como la vigilancia). */}
+      <AvisosTaller />
       <AvisoVersion />
     </ExportableProvider>
   )

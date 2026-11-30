@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type Cliente, type ContadoresPendientes, type ReparacionResumen, type ResultadoEntregaGlass, type Tecnico, type TrabajoCerrado } from '@/shared/api/client'
 import { CLAVE_FICHA_MOVIL, CLAVE_POR_PASAR_NSYS, CLAVE_RASTRO_MOVIL, CLAVE_STOCK_TELEFONOS } from '@/shared/api/nsys'
-import { useIntervaloRefresco } from '@/shared/api/refresco'
+import { useIntervaloRefrescoTaller } from '@/shared/api/refresco'
 import { useSession } from '@/shared/session/SessionProvider'
 import { esAdmin, esSuperTecnico } from '@/shared/session/storage'
 
@@ -48,20 +48,20 @@ function useTecnicoPropio(): number | undefined {
 /** Historial (R/G/P). El ADMIN no sondea, como en el JavaFX. */
 export function useHistorial(tipo: TipoLista) {
   const { sesion } = useSession()
-  const intervalo = useIntervaloRefresco(!esAdmin(sesion))
+  const intervalo = useIntervaloRefrescoTaller(!esAdmin(sesion))
   return useQuery({ queryKey: claveHistorial(tipo), queryFn: () => pedirHistorial(tipo), refetchInterval: intervalo })
 }
 
 /** Pendientes (A/AG/AP) del técnico de la sesión. */
 export function useAsignaciones(tipo: TipoLista) {
   const tecnico = useTecnicoPropio()
-  const intervalo = useIntervaloRefresco()
+  const intervalo = useIntervaloRefrescoTaller()
   return useQuery({ queryKey: [...claveAsignaciones(tipo), tecnico ?? 'propio'], queryFn: () => pedirAsignaciones(tipo, tecnico), refetchInterval: intervalo })
 }
 
 export function useContadoresPendientes() {
   const tecnico = useTecnicoPropio()
-  const intervalo = useIntervaloRefresco()
+  const intervalo = useIntervaloRefrescoTaller()
   return useQuery({
     queryKey: [...CLAVE_CONTADORES, tecnico ?? 'propio'],
     queryFn: async (): Promise<ContadoresPendientes> =>

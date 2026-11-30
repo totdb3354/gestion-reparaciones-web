@@ -9,6 +9,7 @@ import { AppLayout } from '@/app/shell/AppLayout'
 import { server } from '@/test/server'
 import * as csv from '@/shared/lib/csv'
 import type { CargaTecnicosRespuesta } from '@/shared/api/client'
+import { avisosTaller } from '@/shared/api/avisosEnDirecto'
 import { INTERVALO_CONECTADO_MS } from '@/shared/api/refresco'
 import { cerrarPanelCarga } from '@/shared/lib/panelCarga'
 import { TEXTO_COPIAR_CELDA } from '@/shared/ui/MenuCopiarCelda'
@@ -207,6 +208,29 @@ describe('AsignacionesPage · el sondeo se congela mientras hay algo abierto (D4
     await waitFor(() => expect(screen.queryByRole('menuitem')).not.toBeInTheDocument())
     await avanzar(INTERVALO_CONECTADO_MS)
     await waitFor(() => expect(cargas.n).toBe(3))
+  })
+
+  it('un aviso del canal con el menú abierto no recarga; al cerrarlo, sí y una sola vez', async () => {
+    const cargas = contarCargas()
+    abrir()
+    await screen.findByText('A20260916_1')
+    expect(cargas.n).toBe(1)
+
+    // Sin nada abierto, un aviso recarga al momento.
+    act(() => avisosTaller.set((n) => n + 1))
+    await waitFor(() => expect(cargas.n).toBe(2))
+
+    await abrirMenuContextual()
+    act(() => avisosTaller.set((n) => n + 1))
+    act(() => avisosTaller.set((n) => n + 1))
+    await new Promise((r) => setTimeout(r, 30))
+    expect(cargas.n).toBe(2)
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('menuitem')).not.toBeInTheDocument())
+    await waitFor(() => expect(cargas.n).toBe(3))
+    await new Promise((r) => setTimeout(r, 30))
+    expect(cargas.n).toBe(3)
   })
 
   it('un desplegable de filtro congela el sondeo, y cerrarlo lo reanuda', async () => {
