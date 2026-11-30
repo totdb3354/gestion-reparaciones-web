@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, type CargaTecnicosRespuesta, type ReparacionResumen } from '@/shared/api/client'
-import { INTERVALO_CARGA_MS, useIntervaloRefresco } from '@/shared/api/refresco'
+import { INTERVALO_CARGA_MS, useIntervaloRefrescoTaller } from '@/shared/api/refresco'
 import { CLAVE_CARGA_TECNICOS } from '@/shared/api/cargaTecnicos'
+import { useRecargaPorAviso } from '@/shared/lib/useRecargaPorAviso'
 import { CLAVE_TECNICOS } from '../api'
 import { ordenarPendientes } from '../lib/filtros'
 import { tipoDe } from './filtros'
@@ -32,15 +33,20 @@ async function pedirTodas(): Promise<ReparacionResumen[]> {
  * toca), así que un alt-tab de ida y vuelta con un editor, la confirmación de borrado o una ventana abiertos
  * recargaría y reordenaría la tabla de fondo — justo el daño que D4 evita. Al cerrar lo que hubiera, el foco
  * vuelve a recargar como en el resto de la app.
+ *
+ * Avisos en directo (spec §4.3): un aviso del canal recarga la tabla por `useRecargaPorAviso`, que con algo abierto (D4) espera
+ * a que se cierre.
  */
 export function useAsignacionesTodas({ activo = true }: { activo?: boolean } = {}) {
-  const intervalo = useIntervaloRefresco(activo)
-  return useQuery({
+  const intervalo = useIntervaloRefrescoTaller(activo)
+  const consulta = useQuery({
     queryKey: CLAVE_ASIGNACIONES_TODAS,
     queryFn: pedirTodas,
     refetchInterval: intervalo,
     refetchOnWindowFocus: activo,
   })
+  useRecargaPorAviso(() => void consulta.refetch({ cancelRefetch: false }), activo)
+  return consulta
 }
 
 /**
@@ -52,10 +58,12 @@ export function useAsignacionesTodas({ activo = true }: { activo?: boolean } = {
  * recarga la tabla de asignaciones aunque su panel no esté visible) y con el foco. Dentro, `sondea = false`: este
  * observador no pone intervalo ni recarga al volver el foco, porque TanStack atiende a cualquier observador de la
  * clave y rompería el congelado D4 de la vista (menú, desplegable o diálogo abiertos).
+ *
+ * Avisos en directo: fuera de Asignaciones el total se pone al día con cada aviso; dentro manda la vista (no se guarda nada).
  */
 export function useTotalAsignaciones({ sondea }: { sondea: boolean }) {
-  const intervalo = useIntervaloRefresco(sondea)
-  return useQuery({
+  const intervalo = useIntervaloRefrescoTaller(sondea)
+  const consulta = useQuery({
     queryKey: CLAVE_ASIGNACIONES_TODAS,
     queryFn: pedirTodas,
     select: (filas) => filas.length,
@@ -66,6 +74,8 @@ export function useTotalAsignaciones({ sondea }: { sondea: boolean }) {
     // lateral), así que la carga inicial de Asignaciones sí lleva overlay.
     meta: { sinCapa: true },
   })
+  useRecargaPorAviso(() => void consulta.refetch({ cancelRefetch: false }), sondea, { diferir: false })
+  return consulta
 }
 
 /** Carga de técnicos: la piden el panel flotante (abierto o minimizado) y el modal «Asignar trabajos». Habilitada, se
@@ -76,7 +86,7 @@ export function useTotalAsignaciones({ sondea }: { sondea: boolean }) {
  *  del QueryClient apilaría además su diálogo. `sinCapa`: ni el sondeo ni la primera carga (al entrar con el panel recordado
  *  abierto) encienden la capa de carga, que bloquearía la pantalla por un panel de fondo. */
 export function useCargaTecnicos(habilitada: boolean) {
-  const intervalo = useIntervaloRefresco(habilitada, INTERVALO_CARGA_MS)
+  const intervalo = useIntervaloRefrescoTaller(habilitada, INTERVALO_CARGA_MS)
   return useQuery({
     queryKey: CLAVE_CARGA_TECNICOS,
     queryFn: async (): Promise<CargaTecnicosRespuesta> =>

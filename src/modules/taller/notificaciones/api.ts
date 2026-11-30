@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import { api, type Componente, type SolicitudResumen, type SolicitudStock } from '@/shared/api/client'
 import { ConexionError, SesionDeOtraPestanaError, SesionExpiradaError, mensajeDeError, mensajeSinConexion } from '@/shared/api/errors'
-import { useIntervaloRefresco } from '@/shared/api/refresco'
+import { useIntervaloRefresco, useIntervaloRefrescoTaller } from '@/shared/api/refresco'
 import { emitirError } from '@/shared/ui/alertas'
 import { CLAVE_NOTIF } from '../formulario/api'
 import { componerListas, type ListasSolicitudes } from './solicitudes'
@@ -39,14 +39,14 @@ async function pedirListas(): Promise<ListasSolicitudes> {
 /** Total del badge: urgentes PENDIENTE + preventivas PENDIENTE. Sondea con el intervalo general (60 s / 5 s) y al volver el
  *  foco (refetchOnWindowFocus del QueryClient). Un fallo se ignora en silencio y el badge se queda como estaba. */
 export function useContadorNotificaciones(activo: boolean): UseQueryResult<number> {
-  const intervalo = useIntervaloRefresco(activo)
+  const intervalo = useIntervaloRefrescoTaller(activo)
   return useQuery({ queryKey: CLAVE_NOTIF_CONTADOR, queryFn: contar, enabled: activo, refetchInterval: intervalo, meta: { silenciarError: true, sinCapa: true } })
 }
 
 /** Las cuatro listas del panel. Solo con el panel abierto; sondea con el intervalo general. Errores: política general de
  *  las consultas (un corte de conexión con datos en pantalla deja solo el banner y se conserva la última lista). */
 export function useSolicitudesPanel(abierto: boolean): UseQueryResult<ListasSolicitudes> {
-  const intervalo = useIntervaloRefresco(abierto)
+  const intervalo = useIntervaloRefrescoTaller(abierto)
   return useQuery({ queryKey: CLAVE_NOTIF_SOLICITUDES, queryFn: pedirListas, enabled: abierto, refetchInterval: intervalo, meta: { sinCapa: true } })
 }
 

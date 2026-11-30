@@ -2532,6 +2532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/eventos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["eventos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compras/cantidad-en-camino/{idCom}": {
         parameters: {
             query?: never;
@@ -4386,6 +4402,10 @@ export interface components {
             accion: string;
             detalle: string | null;
             motivo: string | null;
+        };
+        SseEmitter: {
+            /** Format: int64 */
+            timeout: number;
         };
         CompraComponente: {
             /** Format: int32 */
@@ -9095,6 +9115,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReparacionResumen"][];
+                };
+            };
+        };
+    };
+    eventos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseEmitter"];
                 };
             };
         };

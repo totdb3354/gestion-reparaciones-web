@@ -4,6 +4,14 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.9.50] - 2026-11-30 — Avisos en directo en el taller
+
+- Lo que hace otra persona en el taller (cerrar una asignación, entregar a glass, asignar, solicitudes…) aparece en 1-2 s
+  en Pendientes, Asignaciones, Historiales, la campana y el panel de carga, sin pulsar F5.
+- Asignaciones sigue sin moverse con un menú, un desplegable o una ventana abiertos: se pone al día al cerrarlos.
+- Con los avisos conectados, las listas del taller solo se recargan solas cada 5 min de respaldo (antes, cada minuto).
+- El contador de Asignaciones del lateral baja al momento al cerrar o entregar desde Pendientes.
+
 ## [0.9.49] - 2026-11-26 — Reserva web: un móvil sin revisar (N/A) vale para un pedido A o A100 (solo servidor)
 
 - En los pedidos de las webs (Distribuidores, Particulares, BackiPhone) de grado A o A100, la reserva coge ahora un móvil sin

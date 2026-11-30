@@ -18,7 +18,12 @@ vi.mock('@/shared/api/refresco', async (importOriginal) => {
     const normal = real.useIntervaloRefresco(activo)
     return control.intervalo !== null && activo ? control.intervalo : normal
   }
-  return { ...real, useIntervaloRefresco }
+  // Las consultas del taller (contador, panel) usan ahora la variante del taller: mismo atajo.
+  function useIntervaloRefrescoTaller(activo = true): number | false {
+    const normal = real.useIntervaloRefrescoTaller(activo)
+    return control.intervalo !== null && activo ? control.intervalo : normal
+  }
+  return { ...real, useIntervaloRefresco, useIntervaloRefrescoTaller }
 })
 
 function espiarGets(): string[] {

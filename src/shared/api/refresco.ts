@@ -1,3 +1,4 @@
+import { useCanalConectado } from './avisosEnDirecto'
 import { intervaloRefresco, useConexion } from './conexion'
 
 export const INTERVALO_CONECTADO_MS = 60_000
@@ -25,6 +26,19 @@ export function useIntervaloRefresco(activo = true, conectadoMs = INTERVALO_CONE
   const conectado = useConexion()
   if (!activo) return false
   return conectado ? conectadoMs : INTERVALO_DESCONECTADO_MS
+}
+
+/** Spec avisos en directo §4.4: con el canal de avisos conectado, las listas del taller solo sondean de respaldo. */
+export const INTERVALO_RESPALDO_MS = 300_000
+
+/** Como useIntervaloRefresco, para las consultas del TALLER: con el canal conectado, 5 min; sin canal, `conectadoMs` (60 s,
+ *  o 30 s el panel de carga), como siempre; con el banner, 5 s. El resto de la app sigue con useIntervaloRefresco. */
+export function useIntervaloRefrescoTaller(activo = true, conectadoMs = INTERVALO_CONECTADO_MS): number | false {
+  const conectado = useConexion()
+  const canal = useCanalConectado()
+  if (!activo) return false
+  if (!conectado) return INTERVALO_DESCONECTADO_MS
+  return canal ? INTERVALO_RESPALDO_MS : conectadoMs
 }
 
 export { intervaloRefresco }
