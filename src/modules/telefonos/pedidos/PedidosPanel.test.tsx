@@ -199,7 +199,7 @@ describe('Pedidos v2: el panel de la fila', () => {
   it('el historial de la reserva sale con etiquetas de color y la caja como píldora', async () => {
     const A = '350000000000010', B = '350000000000020'
     cambios['2'] = [
-      { usuario: 'Fati', fecha: '2026-11-24T11:00:00', imeiAnterior: A, imeiNuevo: B, tipo: 'RESERVA_SUSTITUIDA', detalle: null },
+      { usuario: 'Usuario A', fecha: '2026-11-24T11:00:00', imeiAnterior: A, imeiNuevo: B, tipo: 'RESERVA_SUSTITUIDA', detalle: null },
       { usuario: null, fecha: '2026-11-24T10:00:00', imeiAnterior: null, imeiNuevo: A, tipo: 'RESERVADO', detalle: 'Puesto 1 · Caja · Glass · A-' },
     ]
     const user = userEvent.setup()
@@ -219,7 +219,7 @@ describe('Pedidos v2: el panel de la fila', () => {
     expect(caja).toHaveTextContent('Caja · Glass')
     expect(caja).toHaveClass('bg-tipo-glass-bg')
     expect(lista).toHaveTextContent('24/11/2026 10:00 · ERP')
-    expect(lista).toHaveTextContent('24/11/2026 11:00 · Fati')
+    expect(lista).toHaveTextContent('24/11/2026 11:00 · Usuario A')
   })
 
   it('una enviada enseña transportista y seguimiento; sin cambios dice que nadie ha puesto IMEI', async () => {
