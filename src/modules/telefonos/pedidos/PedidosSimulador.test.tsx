@@ -168,3 +168,34 @@ describe('Pedidos: la vista del Simulador ensena lo mismo que Pedidos (solo lect
     expect(p).toHaveTextContent('Sin IMEI todavía.')
   })
 })
+
+describe('Pedidos: la vista del Simulador no habla de ShippyPro', () => {
+  it('el historial dice «Entró desde el Simulador» y la línea borrada «ya no está en el Simulador»', async () => {
+    server.use(http.get('*/api/pedidos/filas/:id/cambios', () => HttpResponse.json([
+      { usuario: null, fecha: '2026-11-24T10:00:00', imeiAnterior: '356001112223331', imeiNuevo: null, tipo: 'RESERVA_QUITADA', detalle: 'YA_NO_ESTA' },
+    ])))
+    SIMULADOR = [fila({ idFila: 61, pedido: '7401', ...SIM, imei: null })]
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: /Simulador/ }))
+    await userEvent.click(await screen.findByText('7401'))
+    const historial = await screen.findByRole('list', { name: 'Historial de la fila' })
+    expect(historial).toHaveTextContent('Entró desde el Simulador')
+    expect(historial).toHaveTextContent('356001112223331: la línea ya no está en el Simulador')
+    expect(historial).not.toHaveTextContent('ShippyPro')
+  })
+
+  it('el filtro de «Enviado» dice «Cerradas en el Simulador» y en Pedidos sigue «Ya no están en ShippyPro»', async () => {
+    abrir()
+    await screen.findByText('402-8812231-1102')
+    await userEvent.click(screen.getByRole('button', { name: 'Filtrar Enviado' }))
+    expect(screen.getByRole('checkbox', { name: /^Ya no están en ShippyPro/ })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: /Simulador/ }))
+    await screen.findAllByText('6572')
+    await userEvent.click(screen.getByRole('button', { name: 'Filtrar Enviado' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /^Cerradas en el Simulador/ }))
+    expect(screen.queryByRole('checkbox', { name: /ShippyPro/ })).not.toBeInTheDocument()
+    // La etiqueta del filtro puesto (encima de la tabla) usa el mismo texto.
+    expect((await screen.findAllByText(/Cerradas en el Simulador/)).length).toBeGreaterThan(1)
+  })
+})

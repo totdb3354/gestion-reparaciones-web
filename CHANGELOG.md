@@ -4,6 +4,11 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.9.51.2] - 2026-12-01 — Pedidos · vista Simulador: sin textos de ShippyPro
+
+- Pedidos · vista Simulador: el historial dice «Entró desde el Simulador» y, si la línea se borra de la hoja, «la línea ya no está
+  en el Simulador»; el filtro de «Enviado» dice «Cerradas en el Simulador». La vista Pedidos no cambia.
+
 ## [0.9.51.1] - 2026-12-01 — Pedidos · vista Simulador: la celda del IMEI y el detalle enseñan los avisos, la caja y el estado igual que en Pedidos (solo lectura)
 
 - Pedidos · vista Simulador: la celda del IMEI y el detalle enseñan los avisos, la caja y el estado igual que en Pedidos

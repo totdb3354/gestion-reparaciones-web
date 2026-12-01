@@ -47,9 +47,9 @@ export const TONO_RESERVA: Record<TonoReserva, { etiqueta: string; raya: string 
 }
 
 /** Un hito de la propia fila: lo que pasó, y cuándo (sin hora si solo se sabe el día). */
-function textoHito(e: Exclude<EntradaHistorial, { tipo: 'imei' | 'marca' | 'reserva' }>): { quien: string; texto: ReactNode } {
+function textoHito(e: Exclude<EntradaHistorial, { tipo: 'imei' | 'marca' | 'reserva' }>, simulador: boolean): { quien: string; texto: ReactNode } {
   if (e.tipo === 'sincronizado') return { quien: 'Sincronizado con la web', texto: null }
-  if (e.tipo === 'entro') return { quien: 'Entró desde ShippyPro', texto: null }
+  if (e.tipo === 'entro') return { quien: simulador ? 'Entró desde el Simulador' : 'Entró desde ShippyPro', texto: null }
   if (e.tipo === 'etiqueta') return { quien: 'Etiqueta generada', texto: e.transportista ? <> · {nombreTransportista(e.transportista)}</> : null }
   return { quien: 'Enviado (etiqueta impresa)', texto: null }
 }
@@ -75,7 +75,7 @@ function Historial({ fila }: { fila: FilaVista }) {
               ? <><span className="font-bold">{autorImei(e.cambio)}</span> {textoCambio(e.cambio)}</>
               : e.tipo === 'marca'
               ? <><span className="font-bold">{e.texto}</span>{e.quien && <> · {e.quien}</>}</>
-              : <><span className="font-bold">{textoHito(e).quien}</span>{textoHito(e).texto}</>}
+              : (() => { const h = textoHito(e, fila.canal === 'SIMULADOR'); return <><span className="font-bold">{h.quien}</span>{h.texto}</> })()}
             <div className="text-[11px] text-azul-gris">{e.conHora ? diaHora(e.cuando) : diaNsys(e.cuando)}{e.tipo === 'reserva' && <> · {e.quien}</>}</div>
           </li>
         ))}

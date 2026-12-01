@@ -17,7 +17,7 @@ import { PildoraAsociacion } from './PildoraAsociacion'
 import { PildoraFuentes } from './PildoraFuentes'
 import { TablaFilas, UMBRAL_VENTANA } from './TablaFilas'
 import { cargarNoValidos, limpiarNoValidos } from './noValidos'
-import { OPCIONES_ENVIADO, SIN_FILTROS, acumularVista, contadorAplicado, filtrosDeContador, filtrarColumnas, hayFiltros, rangoDe, rangoValido, numerosDePedido, recuento, recuentoEstados, recuentoMarcas, recuentoSalida, recuentoSinAsociar, separarPorPeriodo, avisoFuera, ordenarPorSku, siguienteOrdenSku, textoAvisoFuera, textoMarca, textoTienda, tiendasPresentes, valores, vistaVacia, type Contador, type FiltrosColumna } from './filas'
+import { opcionesEnviado, SIN_FILTROS, acumularVista, contadorAplicado, filtrosDeContador, filtrarColumnas, hayFiltros, rangoDe, rangoValido, numerosDePedido, recuento, recuentoEstados, recuentoMarcas, recuentoSalida, recuentoSinAsociar, separarPorPeriodo, avisoFuera, ordenarPorSku, siguienteOrdenSku, textoAvisoFuera, textoMarca, textoTienda, tiendasPresentes, valores, vistaVacia, type Contador, type FiltrosColumna } from './filas'
 
 /** Lo que se espera tras la última tecla antes de pedir la búsqueda, y los caracteres mínimos para que cuente como búsqueda. */
 const ESPERA_BUSCAR_MS = 300
@@ -111,7 +111,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   }, [ventana])
   // Los contadores cuentan sobre lo que se ve antes de los filtros de columna (el periodo, o los de fuera con «Ver»), en una sola pasada y solo cuando cambian las filas.
   const cuenta = useMemo(() => recuento(filas), [filas])
-  const etiquetas = useMemo(() => etiquetasDe(filtros), [filtros])
+  const etiquetas = useMemo(() => etiquetasDe(filtros, e.vista === 'simulador'), [filtros, e.vista])
   const sinCargar = lista.isError && !lista.data
   // El panel enseña la fila elegida (por `idFila`); si ya no está entre las recibidas, se cierra.
   const elegida = useMemo(() => (e.filaElegida === null ? null : recibidas.find((f) => f.idFila === e.filaElegida) ?? null), [recibidas, e.filaElegida])
@@ -241,7 +241,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
           orden={{ SKU: { direccion: e.ordenSku, siguiente: siguienteOrdenSku(e.ordenSku), textos: TEXTOS_ORDEN_SKU, onClick: () => setE((s) => ({ ...s, ordenSku: siguienteOrdenSku(s.ordenSku) })) } }} numeros={numeros} ventana={ventana} recibidas={filas.length} vacio="Ningún pedido cumple los filtros de columna. Pulsa «Quitar filtros» para verlos todos." filtros={{
           Plataforma: <FiltroTienda tiendas={tiendas} seleccion={filtros.plataformas} onChange={(plataformas) => setE((s) => ({ ...s, plataformas }))} />,
           SKU: <FiltroColumna columna="SKU" valores={skus} seleccion={filtros.skus} onChange={(skus) => setE((s) => ({ ...s, skus }))} />,
-          Enviado: <FiltroEnviado recuentos={estados} seleccion={filtros.enviado} onChange={(enviado) => setE((s) => ({ ...s, enviado }))} />,
+          Enviado: <FiltroEnviado simulador={e.vista === 'simulador'} recuentos={estados} seleccion={filtros.enviado} onChange={(enviado) => setE((s) => ({ ...s, enviado }))} />,
           IMEI: <FiltroImei sinImei={filtros.soloSinImei} noCuadran={filtros.noCuadran} onSinImei={(soloSinImei) => poner({ soloSinImei })} onNoCuadran={(noCuadran) => poner({ noCuadran })}
           marcas={filtros.marcas} onMarcas={(marcas) => poner({ marcas })} recuentoMarcas={conMarca}
           sinAsociar={filtros.sinAsociar} onSinAsociar={(sinAsociar) => poner({ sinAsociar })} recuentoSinAsociar={nSinAsociar} />,
@@ -256,12 +256,12 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
 type Etiqueta = { clave: string; texto: string; quitar: (s: EstadoPedidos) => EstadoPedidos }
 
 /** Los filtros de columna puestos, como etiquetas con su forma de quitarlos (uno a uno). */
-function etiquetasDe(f: FiltrosColumna): Etiqueta[] {
+function etiquetasDe(f: FiltrosColumna, simulador: boolean): Etiqueta[] {
   const sin = (conjunto: Set<string>, v: string) => { const n = new Set(conjunto); n.delete(v); return n }
   return [
     ...[...f.plataformas].map((v) => ({ clave: `p:${v}`, texto: `Plataforma: ${textoTienda(v)}`, quitar: (s: EstadoPedidos) => ({ ...s, plataformas: sin(s.plataformas, v) }) })),
     ...[...f.skus].map((v) => ({ clave: `s:${v}`, texto: `SKU: ${v}`, quitar: (s: EstadoPedidos) => ({ ...s, skus: sin(s.skus, v) }) })),
-    ...OPCIONES_ENVIADO.filter((o) => f.enviado.has(o.valor)).map((o) => ({ clave: `e:${o.valor}`, texto: o.texto, quitar: (s: EstadoPedidos) => ({ ...s, enviado: sin(s.enviado, o.valor) }) })),
+    ...opcionesEnviado(simulador).filter((o) => f.enviado.has(o.valor)).map((o) => ({ clave: `e:${o.valor}`, texto: o.texto, quitar: (s: EstadoPedidos) => ({ ...s, enviado: sin(s.enviado, o.valor) }) })),
     ...(f.soloSinImei ? [{ clave: 'sin', texto: 'Sin IMEI', quitar: (s: EstadoPedidos) => ({ ...s, soloSinImei: false }) }] : []),
     ...[...f.marcas].map((v) => ({ clave: `m:${v}`, texto: `Con marca: ${textoMarca(v)}`, quitar: (s: EstadoPedidos) => ({ ...s, marcas: sin(s.marcas, v) }) })),
     ...(f.sinAsociar ? [{ clave: 'sa', texto: 'Sin asociar', quitar: (s: EstadoPedidos) => ({ ...s, sinAsociar: false }) }] : []),

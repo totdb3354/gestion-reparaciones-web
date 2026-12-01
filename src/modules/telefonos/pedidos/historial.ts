@@ -20,7 +20,7 @@ const RANGO = { imei: 3, marca: 3, reserva: 3, enviado: 2, sincronizado: 2, etiq
 export function construirHistorial(fila: FilaVista, cambios: CambioImei[]): EntradaHistorial[] {
   const entradas: EntradaHistorial[] = cambios.flatMap((cambio, i): EntradaHistorial[] => {
     const cuando = cambio.fecha.slice(0, 19)
-    const reserva = entradasDeReserva(cambio, i, cuando)
+    const reserva = entradasDeReserva(cambio, i, cuando, fila.canal === 'SIMULADOR')
     if (reserva) return reserva
     return [entradaDeCambio(cambio, i, cuando)]
   })
@@ -28,8 +28,9 @@ export function construirHistorial(fila: FilaVista, cambios: CambioImei[]): Entr
 }
 
 /** Los apuntes de la reserva de IMEI (etiqueta de color + texto); null si el cambio no es de la reserva. La sustitución son dos
- *  entradas: el que picó otro y el reservado que vuelve a stock. */
-function entradasDeReserva(c: CambioImei, i: number, cuando: string): EntradaHistorial[] | null {
+ *  entradas: el que picó otro y el reservado que vuelve a stock. Una línea del Simulador (`simulador`) no viene de ShippyPro: se cierra
+ *  sin envío porque se borró de la hoja. */
+function entradasDeReserva(c: CambioImei, i: number, cuando: string, simulador: boolean): EntradaHistorial[] | null {
   const base = { tipo: 'reserva' as const, cuando, conHora: true as const }
   const erp = (c.usuario ?? 'ERP')
   const imei = c.imeiAnterior ?? c.imeiNuevo ?? ''
@@ -58,7 +59,7 @@ function entradasDeReserva(c: CambioImei, i: number, cuando: string): EntradaHis
       const quitada = (texto: string): EntradaHistorial[] => [{ ...base, clave: `i${i}`, etiqueta: 'Reserva quitada', tono: 'aviso', texto, quien: erp }]
       switch (c.detalle) {
         case 'CANCELADA': return [{ ...base, clave: `i${i}`, etiqueta: 'Cancelado', tono: 'mal', texto: `${imei}: se canceló el pedido`, quien: erp }]
-        case 'YA_NO_ESTA': return [{ ...base, clave: `i${i}`, etiqueta: 'Cancelado', tono: 'mal', texto: `${imei}: el pedido ya no está en ShippyPro`, quien: erp }]
+        case 'YA_NO_ESTA': return [{ ...base, clave: `i${i}`, etiqueta: 'Cancelado', tono: 'mal', texto: simulador ? `${imei}: la línea ya no está en el Simulador` : `${imei}: el pedido ya no está en ShippyPro`, quien: erp }]
         case 'MARCADA': return quitada(`${imei}: la fila se marcó`)
         case 'CON_ETIQUETA': return quitada(`${imei}: la etiqueta ya estaba impresa; no vuelve a stock solo`)
         case 'ENVIADA_SIN_IMEI': return quitada(`${imei}: se envió sin picar el IMEI`)

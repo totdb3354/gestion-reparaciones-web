@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ListFilter } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Checkbox } from '@/shared/ui/checkbox'
-import { MARCAS, OPCIONES_ENVIADO, textoTienda } from './filas'
+import { MARCAS, opcionesEnviado, textoTienda } from './filas'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 
 /** Con más valores que estos, el desplegable lleva una caja para acortar la lista (el SKU puede tener cientos). */
@@ -88,12 +88,12 @@ export function FiltroTienda({ tiendas: presentes, seleccion, onChange }: {
 
 /** El filtro de «Enviado»: Pendientes, Etiqueta generada, Enviados, Ya no están en ShippyPro e Histórico de la hoja, cada uno con su
  *  recuento (sin ninguna marcada, no filtra). */
-export function FiltroEnviado({ seleccion, onChange, recuentos }: {
-  seleccion: Set<string>; onChange: (s: Set<string>) => void; recuentos: Record<string, number>
+export function FiltroEnviado({ seleccion, onChange, recuentos, simulador = false }: {
+  seleccion: Set<string>; onChange: (s: Set<string>) => void; recuentos: Record<string, number>; simulador?: boolean
 }) {
   return (
     <Marco columna="Enviado" activo={seleccion.size > 0}>
-      {OPCIONES_ENVIADO.map((o) => (
+      {opcionesEnviado(simulador).map((o) => (
         <Casilla key={o.valor} marcada={seleccion.has(o.valor)} texto={o.texto} n={recuentos[o.valor] ?? 0}
           onCambio={(m) => { const s = new Set(seleccion); if (m) s.add(o.valor); else s.delete(o.valor); onChange(s) }} />
       ))}
