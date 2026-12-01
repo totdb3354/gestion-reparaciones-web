@@ -4,6 +4,11 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.9.51.1] - 2026-12-01 — Pedidos · vista Simulador: la celda del IMEI y el detalle enseñan los avisos, la caja y el estado igual que en Pedidos (solo lectura)
+
+- Pedidos · vista Simulador: la celda del IMEI y el detalle enseñan los avisos, la caja y el estado igual que en Pedidos
+  (solo lectura); en el detalle, la tienda es «Simulador» y una línea pendiente sin IMEI dice «Sin IMEI todavía.».
+
 ## [0.9.51] - 2026-11-30 — Pedidos: vista «Simulador»
 
 - Pedidos: nueva vista «Simulador» con las líneas de Geekmarket del Simulador de movimientos y su IMEI reservado; solo lectura,

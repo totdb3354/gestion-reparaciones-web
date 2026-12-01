@@ -387,6 +387,7 @@ export const TIENDAS: { valor: string; texto: string }[] = [
   { valor: 'DISTRIBUIDORES', texto: 'Fonestockroom' },
   { valor: 'PARTICULARES', texto: 'Fonestore' },
   { valor: 'BACKIPHONE', texto: 'BackiPhone' },
+  { valor: 'SIMULADOR', texto: 'Simulador' },
   { valor: 'OTROS', texto: 'Histórico (otros)' },
 ]
 const VALORES_TIENDA = new Set(TIENDAS.map((t) => t.valor))
