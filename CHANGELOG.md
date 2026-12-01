@@ -4,6 +4,18 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.9.52] - 2026-12-01 — Pedidos: reserva de las webs y el Simulador con C, B y N/A; reserva real del Simulador
+
+- Servidor 0.9.52: la reserva de las webs y del Simulador (siempre del mismo formato) coge, en este orden, el SKU exacto, un C del
+  mismo color y de otro color (si la línea pide A o A100), un N/A del mismo color (pida el grado que pida), un B del mismo color y de
+  otro color (si pide A o A100) y un N/A de otro color. Con el ajuste nuevo del servidor, las reservas del Simulador pasan a «Pedidos
+  realizados» en NSYS como las de Amazon y las webs. La web solo cambia el número de versión.
+
+## [0.9.51.2] - 2026-12-01 — Pedidos · vista Simulador: sin textos de ShippyPro
+
+- Pedidos · vista Simulador: el historial dice «Entró desde el Simulador» y, si la línea se borra de la hoja, «la línea ya no está
+  en el Simulador»; el filtro de «Enviado» dice «Cerradas en el Simulador». La vista Pedidos no cambia.
+
 ## [0.9.51.1] - 2026-12-01 — Pedidos · vista Simulador: la celda del IMEI y el detalle enseñan los avisos, la caja y el estado igual que en Pedidos (solo lectura)
 
 - Pedidos · vista Simulador: la celda del IMEI y el detalle enseñan los avisos, la caja y el estado igual que en Pedidos

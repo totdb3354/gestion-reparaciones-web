@@ -141,6 +141,10 @@ describe('construirHistorial: la reserva de IMEI', () => {
     expect(q('EN_PEDIDOS_REALIZADOS')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A} ya está en «Pedidos realizados» en NSYS (¿vendido por otro lado?)` })
     expect(q('NO_DISPONIBLE')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A} ya no está disponible` })
   })
+  it('YA_NO_ESTA en una línea del Simulador habla del Simulador, no de ShippyPro', () => {
+    const h = construirHistorial(fila({ fecha: '2026-11-09', canal: 'SIMULADOR' }), [cambio('2026-11-24T10:00:00', { usuario: null, imeiNuevo: null, tipo: 'RESERVA_QUITADA', imeiAnterior: A, detalle: 'YA_NO_ESTA' })])
+    expect(h.find((e) => e.tipo === 'reserva')).toMatchObject({ etiqueta: 'Cancelado', tono: 'mal', texto: `${A}: la línea ya no está en el Simulador` })
+  })
   it('SIN_STOCK: naranja', () => {
     expect(una({ tipo: 'SIN_STOCK' })).toMatchObject([{ etiqueta: 'Sin stock', tono: 'mal', texto: 'Ningún teléfono cumple los criterios' }])
   })

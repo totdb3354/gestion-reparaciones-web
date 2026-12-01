@@ -422,6 +422,13 @@ export const OPCIONES_ENVIADO: { valor: EstadoPantalla | 'SALE_HOY' | 'CON_RETRA
   { valor: 'HISTORICO', texto: 'Histórico de la hoja' },
 ]
 
+/** Las opciones del filtro «Enviado» de la vista: en la del Simulador, las cerradas no tienen nada que ver con ShippyPro (IMEI puesto
+ *  en la hoja o línea borrada). */
+export function opcionesEnviado(simulador: boolean): typeof OPCIONES_ENVIADO {
+  if (!simulador) return OPCIONES_ENVIADO
+  return OPCIONES_ENVIADO.map((o) => (o.valor === 'NO_PENDIENTE' ? { ...o, texto: 'Cerradas en el Simulador' } : o))
+}
+
 /** Cuántas filas hay de cada estado de pantalla entre las recibidas (una pasada). «Falta por enviar» cuenta aparte y también dentro de
  *  «Pendientes», porque ese filtro las deja ver. */
 export function recuentoEstados(filas: FilaVista[]): Record<EstadoPantalla, number> {
