@@ -108,3 +108,63 @@ describe('Pedidos: vista del Simulador', () => {
     expect(screen.queryByRole('group', { name: 'Vista' })).not.toBeInTheDocument()
   })
 })
+
+describe('Pedidos: la vista del Simulador ensena lo mismo que Pedidos (solo lectura)', () => {
+  const irAlSimulador = async () => {
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: /Simulador/ }))
+  }
+  const celdaDe = (pedido: string) => screen.getAllByText(pedido)[0].closest('tr')!.querySelector('td[data-imei]') as HTMLElement
+
+  it('con IMEI y aviso, la celda ensena las partes del aviso y el panel el aviso', async () => {
+    SIMULADOR = [fila({ idFila: 51, pedido: '7301', ...SIM, imei: '350000000000051', nivel: 'MAL', motivo: 'MODELO', skuMovil: 'i14128NegroA' })]
+    await irAlSimulador()
+    await screen.findByText('7301')
+    const c = celdaDe('7301')
+    expect(c).toHaveTextContent('350000000000051')
+    expect(c).toHaveTextContent('otro modelo')
+    expect(c.querySelector('button')).toBeNull()
+    await userEvent.click(screen.getByText('7301'))
+    const p = await screen.findByRole('region', { name: 'Detalle del pedido' })
+    expect(p).toHaveTextContent('Avisootro modelo: es i14128NegroA')
+    expect(p).toHaveTextContent('TiendaSimulador')
+  })
+
+  it('con caja y sin aviso, la celda ensena la caja', async () => {
+    SIMULADOR = [fila({ idFila: 52, pedido: '7302', ...SIM, imei: '350000000000052', caja: 'CAJA LISTOS' })]
+    await irAlSimulador()
+    await screen.findByText('7302')
+    expect(celdaDe('7302')).toHaveTextContent('CAJA LISTOS')
+  })
+
+  it('reservada: IMEI tenue con el titulo del Simulador, sin boton, y no abre campo', async () => {
+    SIMULADOR = [fila({ idFila: 53, pedido: '7303', ...SIM, imei: null, imeiReservado: '356001112223331' })]
+    await irAlSimulador()
+    await screen.findByText('7303')
+    const c = celdaDe('7303')
+    expect(c.querySelector('[data-reservado]')).toHaveClass('opacity-45')
+    expect(c.querySelector('button')).toBeNull()
+    expect(c.querySelector('[title]')).toHaveAttribute('title', 'Reservado: este es el IMEI que hay que poner en el Simulador')
+    await userEvent.click(c)
+    expect(screen.queryByRole('textbox', { name: 'IMEI' })).not.toBeInTheDocument()
+  })
+
+  it('una fila del historico no editable sigue ensenando solo el IMEI', async () => {
+    abrir()
+    await screen.findByText('402-8812231-1102')
+    SIMULADOR = [fila({ idFila: 54, pedido: '7304', canal: null, estado: 'HISTORICO', editable: false, imei: '350000000000054', nivel: 'MAL', motivo: 'MODELO', caja: 'CAJA LISTOS' })]
+    await userEvent.click(await screen.findByRole('button', { name: /Simulador/ }))
+    await screen.findByText('7304')
+    const c = celdaDe('7304')
+    expect(c.textContent).toBe('350000000000054')
+  })
+
+  it('el panel de una fila pendiente sin IMEI dice Simulador y «Sin IMEI todavía.»', async () => {
+    SIMULADOR = [fila({ idFila: 55, pedido: '7305', ...SIM, imei: null })]
+    await irAlSimulador()
+    await userEvent.click(await screen.findByText('7305'))
+    const p = await screen.findByRole('region', { name: 'Detalle del pedido' })
+    expect(p).toHaveTextContent('TiendaSimulador')
+    expect(p).toHaveTextContent('Sin IMEI todavía.')
+  })
+})

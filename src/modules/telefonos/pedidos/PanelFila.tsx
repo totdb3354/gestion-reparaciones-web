@@ -183,7 +183,7 @@ export function PanelFila({ fila: f, onCerrar }: { fila: FilaVista; onCerrar: ()
         {envio && f.seguimiento && <Dato nombre="Seguimiento">{f.seguimiento}</Dato>}
       </dl>
       <MarcaFalta key={`falta${f.idFila}`} fila={f} />
-      <Titulo>Marca</Titulo>
+      {(f.editable || f.marca) && <Titulo>Marca</Titulo>}
       <SeccionMarca fila={f} />
       {f.tieneEtiqueta && <PrevisualizarEtiqueta key={f.idFila} fila={f} />}
       <Titulo>El móvil</Titulo>
@@ -201,7 +201,7 @@ export function PanelFila({ fila: f, onCerrar }: { fila: FilaVista; onCerrar: ()
           )}
         </dl>
       ) : (
-        <p className="text-[12px] text-azul-gris">{f.editable ? 'Sin IMEI todavía.' : 'Sin IMEI.'}</p>
+        <p className="text-[12px] text-azul-gris">{f.editable || (f.canal === 'SIMULADOR' && estado === 'PENDIENTE') ? 'Sin IMEI todavía.' : 'Sin IMEI.'}</p>
       )}
       {f.imei && <BotonValidarSku key={`${f.idFila}:${f.motivoValidado}`} fila={f} />}
       <Titulo>Historial</Titulo>

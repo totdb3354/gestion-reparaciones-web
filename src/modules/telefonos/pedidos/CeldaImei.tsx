@@ -40,6 +40,34 @@ type Props = {
   onSaltar?: (idFila: number) => boolean
 }
 
+/** Lo de dentro de la celda en reposo (IMEI o IMEI reservado tenue, aviso, «validado» y caja): lo comparten el botón de las filas
+ *  editables y el texto de las del Simulador (solo lectura). */
+function ContenidoImei({ fila, rojo, reservado, partes, validada }: { fila: FilaVista; rojo: string | null; reservado: boolean; partes: ParteAviso[]; validada: boolean }) {
+  return (
+    <>
+    {rojo
+      ? <span className="min-w-0 truncate font-sans text-[12px] font-bold text-texto-error">{rojo}</span>
+      : reservado
+        ? <><span className="sr-only">Reservado: </span><span data-reservado className="shrink-0 opacity-45">{fila.imeiReservado}</span></>
+        : (fila.imei || fila.editable) && <span className="shrink-0">{fila.imei ?? 'pulsa para poner el IMEI…'}</span>}
+    {!rojo && !reservado && partes.length > 0 && (
+      <span className="min-w-0 truncate font-sans text-[11px] font-bold">
+        {partes.map((p: ParteAviso, i) => (
+          <Fragment key={i}>
+            {i > 0 && <span className="font-normal text-[#b9a27a]"> · </span>}
+            <span className={TONO_PARTE[p.tono]}>{p.texto}</span>
+          </Fragment>
+        ))}
+      </span>
+    )}
+    {!rojo && validada && (
+      <span data-validado className="shrink-0 rounded-lg bg-fila-reparado-bg px-1.5 py-px font-sans text-[10.5px] font-bold text-[#2f7d3b]">validado</span>
+    )}
+    {!rojo && !reservado && partes.length === 0 && !validada && fila.caja && <span className="min-w-0 truncate font-sans text-[11px] text-azul-gris">{fila.caja}</span>}
+    </>
+  )
+}
+
 /** La única celda editable de la tabla (spec 2026-11-25 §1): en reposo, el IMEI con su aviso o su caja; al pulsarla (si la fila es
  *  editable), la propia celda es el campo, con el contador y el ▾ de los recomendados. Nada flota salvo la lista de recomendados. */
 export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, onSaltar }: Props) {
@@ -65,30 +93,14 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
   // Estable entre pintados: el efecto del clic fuera de CampoImei depende de él.
   const cerrar = useCallback(() => onAbrir(fila.idFila, false), [onAbrir, fila.idFila])
 
+  // El título en reposo (IMEI, «validado», líneas del aviso, caja): el mismo en el botón y en la celda del Simulador.
+  const titulo = (vacio: string | null) => [fila.imei ?? vacio, avisoValidado, ...lineas, partes.length === 0 && !avisoValidado ? fila.caja : null].filter(Boolean).join('\n')
   const boton = (
     <button ref={botonRef} type="button" onClick={() => onAbrir(fila.idFila, true)}
-      title={tituloRojo ?? (reservado ? 'Reservado: pica este IMEI para confirmarlo o pon otro' : [fila.imei ?? 'pulsa para poner el IMEI…', avisoValidado, ...lineas, partes.length === 0 && !avisoValidado ? fila.caja : null].filter(Boolean).join('\n'))}
+      title={tituloRojo ?? (reservado ? 'Reservado: pica este IMEI para confirmarlo o pon otro' : titulo('pulsa para poner el IMEI…'))}
       className={cn('flex min-h-8 w-full cursor-pointer items-center gap-2 px-2.5 py-1 text-left font-mono text-[12.5px] hover:outline-2 hover:-outline-offset-2 hover:outline-[#9db8e8]',
         clase === 'vacia' && !rojo && !reservado && 'font-sans italic text-texto-sub')}>
-      {rojo
-        ? <span className="min-w-0 truncate font-sans text-[12px] font-bold text-texto-error">{rojo}</span>
-        : reservado
-          ? <><span className="sr-only">Reservado: </span><span data-reservado className="shrink-0 opacity-45">{fila.imeiReservado}</span></>
-          : <span className="shrink-0">{fila.imei ?? 'pulsa para poner el IMEI…'}</span>}
-      {!rojo && !reservado && partes.length > 0 && (
-        <span className="min-w-0 truncate font-sans text-[11px] font-bold">
-          {partes.map((p: ParteAviso, i) => (
-            <Fragment key={i}>
-              {i > 0 && <span className="font-normal text-[#b9a27a]"> · </span>}
-              <span className={TONO_PARTE[p.tono]}>{p.texto}</span>
-            </Fragment>
-          ))}
-        </span>
-      )}
-      {!rojo && validada && (
-        <span data-validado className="shrink-0 rounded-lg bg-fila-reparado-bg px-1.5 py-px font-sans text-[10.5px] font-bold text-[#2f7d3b]">validado</span>
-      )}
-      {!rojo && !reservado && partes.length === 0 && !validada && fila.caja && <span className="min-w-0 truncate font-sans text-[11px] text-azul-gris">{fila.caja}</span>}
+      <ContenidoImei fila={fila} rojo={rojo} reservado={reservado} partes={partes} validada={validada} />
     </button>
   )
   const tono = tonoFila(fila)
@@ -100,9 +112,15 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
       {/* La raya azul es solo color: este texto la dice a quien no la ve. Es `absolute` (sr-only): la celda es `relative` para que
           se quede dentro de ella; si no, cuelga del documento y lo alarga tanto como la tabla. */}
       {marcada && <span className="sr-only">Fila en la que estás</span>}
-      {!fila.editable ? (
-        // Sin edición (el histórico, el Simulador): solo el texto; sin IMEI, la celda queda vacía, sin invitar a ponerlo. Con un IMEI
-        // reservado (el Simulador: logística lo ve y lo teclea en su hoja) se ve tenue, como en una celda editable.
+      {!fila.editable && fila.canal === 'SIMULADOR' ? (
+        // El Simulador se ve igual que Pedidos (aviso, «validado», caja, título) pero sin poder tocarlo: el IMEI se teclea en su hoja.
+        <span className="flex min-h-8 w-full items-center gap-2 px-2.5 py-1 font-mono text-[12.5px]"
+          title={reservado ? 'Reservado: este es el IMEI que hay que poner en el Simulador' : titulo(null) || undefined}>
+          <ContenidoImei fila={fila} rojo={null} reservado={reservado} partes={partes} validada={validada} />
+        </span>
+      ) : !fila.editable ? (
+        // Sin edición (el histórico): solo el texto; sin IMEI, la celda queda vacía, sin invitar a ponerlo. Con un IMEI reservado se ve
+        // tenue, como en una celda editable.
         fila.imei
           ? <span className="flex min-h-8 items-center px-2.5 py-1 font-mono text-[12.5px]">{fila.imei}</span>
           : fila.imeiReservado && (
