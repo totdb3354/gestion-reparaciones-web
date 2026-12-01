@@ -304,7 +304,7 @@ function CampoImei({ fila, fallo, noValido, onCerrar, onSaltar }: { fila: FilaVi
 }
 
 /** Los recomendados de la fila: la caja delante, el IMEI, «es …» en nivel 3 y el nivel. El reservado de la fila llega el primero y
- *  dice «reservado para este pedido» en vez del nivel; los reservados para otras filas no llegan (Imad 25/11). Elegir uno lo guarda. */
+ *  dice «reservado para este pedido» en vez del nivel; los reservados para otras filas no llegan (25/11). Elegir uno lo guarda. */
 function ListaRecomendados({ fila, recomendados, ocupado, onElegir }: {
   fila: FilaVista; recomendados: ReturnType<typeof useRecomendados>; ocupado: boolean; onElegir: (imei: string) => void
 }) {

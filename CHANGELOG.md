@@ -36,7 +36,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
 ## [0.9.51] - 2026-11-30 — Pedidos: vista «Simulador»
 
-- Pedidos: nueva vista «Simulador» con las líneas de Geekmarket del Simulador de movimientos y su IMEI reservado; solo lectura,
+- Pedidos: nueva vista «Simulador» con las líneas del cliente B2B del Simulador de movimientos y su IMEI reservado; solo lectura,
   el IMEI se sigue tecleando en el Simulador.
 
 ## [0.9.50] - 2026-11-30 — Avisos en directo en el taller
@@ -49,7 +49,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
 ## [0.9.49] - 2026-11-26 — Reserva web: un móvil sin revisar (N/A) vale para un pedido A o A100 (solo servidor)
 
-- En los pedidos de las webs (Distribuidores, Particulares, BackiPhone) de grado A o A100, la reserva coge ahora un móvil sin
+- En los pedidos de las webs (Distribuidores, Particulares, la tercera web) de grado A o A100, la reserva coge ahora un móvil sin
   revisar (n/a, sin caja o en Devolución) del mismo modelo, capacidad, formato y color si no hay el SKU exacto. Va delante del
   B o C: al revisarlo puede salir A y ahorrarse la reparación.
 - Es lo que vende la regla «n/a como A» del ciclo de stock: sin esto, esos pedidos se quedarían sin reserva.
@@ -94,7 +94,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - En cada lectura de ShippyPro (cada 5 min), el ERP **aparta un teléfono concreto** para cada fila sin IMEI, con los criterios de
   Amazon (abanico del maestro, sustitutos eSIM/SIM física, B/C para el taller, otros colores; un Ms nunca se reserva: lo decide y lo pica una persona)
   y de las webs (SKU exacto; B/C del mismo color y formato solo para pedidos A). Primero Amazon, después Distribuidores, Particulares y
-  BackiPhone; dentro, el pedido más antiguo. Dentro de cada puesto, la caja (Listos primero), el grado y el más antiguo en stock.
+  la tercera web; dentro, el pedido más antiguo. Dentro de cada puesto, la caja (Listos primero), el grado y el más antiguo en stock.
 - En la celda, el IMEI reservado sale **tenue**. La fila sigue contando como **sin IMEI**. Al picar ese IMEI queda **confirmado**; si se
   pica otro, el reservado vuelve a stock.
 - Contadores nuevos **«reservadas»** y **«sin stock»**, pulsables.
@@ -257,7 +257,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Junto al título hay cuatro **contadores que son botones**: «N filas», «N pendientes», «N sin IMEI» y «N no cuadran». Pulsar uno **sustituye** los filtros de columna por el suyo (el buscador y el periodo no se tocan); «filas» los quita todos.
 - Los **filtros puestos se ven como etiquetas** dentro de la caja del buscador, cada una con su ✕ para quitar solo ese; «Quitar filtros» los quita todos y vacía el buscador. El filtro de «Enviado» tiene cinco casillas, cada una con su recuento (Pendientes, Etiqueta generada, Enviados, Ya no pendientes e Histórico de la hoja) y el del IMEI añade «No cuadran» junto a «Solo sin IMEI».
 - Los **recomendados** empiezan por **la caja**, resaltada, y el título dice «Recomendados para SKU · dónde buscarlo». La **última fila que tocas** (abriendo su celda de IMEI, se guarde o no un IMEI, o su detalle) queda marcada con un **fondo azul muy suave y una raya azul** a la izquierda: sirve para encontrarla al volver del almacén. Solo hay una marca a la vez; se recuerda mientras la pantalla esté abierta y no va al servidor. Antes había dos marcas azules distintas (la raya y unas líneas finas en la fila del panel).
-- El filtro de la columna **Plataforma** ofrece una casilla por **tienda** (AMZ, FNSK, Fonestockroom, Fonestore, BackiPhone e «Histórico (otros)»), solo las que tienen filas, cada una con su recuento; un cliente concreto se busca por su nombre en el buscador.
+- El filtro de la columna **Plataforma** ofrece una casilla por **tienda** (AMZ, FNSK, las tres webs e «Histórico (otros)»), solo las que tienen filas, cada una con su recuento; un cliente concreto se busca por su nombre en el buscador.
 - Al **pulsar una fila** (en cualquier celda menos la del IMEI, o con el botón del número de pedido) se abre a la derecha el **«Detalle del pedido»**: el pedido (con su estado, tienda, fechas y, si tiene etiqueta, cuándo se generó, cuándo se imprimió o «Etiqueta sin imprimir todavía», transportista y seguimiento), el móvil (IMEI, qué SKU es, su caja y el motivo del aviso) y el **Historial** de la fila, del más reciente al más antiguo: los cambios del IMEI («puso», «cambió A por B», «quitó», con quién y cuándo) mezclados con «Entró desde ShippyPro» (solo el día), «Etiqueta generada» (con el transportista) y «Enviado (etiqueta impresa)». El historial tiene su propio scroll cuando es largo, y al poner, cambiar o quitar un IMEI con el panel abierto la entrada nueva y el IMEI del móvil salen **al momento**, sin esperar a la recarga. Pulsar otra fila lo cambia; pulsar la misma, «Cerrar» o Escape lo cierra. Solo enseña: el IMEI se sigue poniendo en la celda. En las filas del histórico dice que no hay registro. Necesita `GET /api/pedidos/filas/{id}/cambios` del servidor.
 - En el panel de una fila **con etiqueta** hay un botón **«Previsualizar etiqueta»**: abre un diálogo con el PDF de la etiqueta, bajo un aviso fijo («Previsualización. Imprimir desde aquí no marca el pedido como enviado: imprime la etiqueta desde ShippyPro.») y con el estado de la fila y el número de pedido. Solo enseña: no imprime ni marca nada. Si no se ve, un enlace lo abre en una pestaña nueva; si falla (la fila no tiene etiqueta o ShippyPro no la da), lo dice dentro del diálogo con «Reintentar». El PDF no se guarda: se descarga al abrir y se olvida al cerrar. Necesita `GET /api/pedidos/filas/{id}/etiqueta` del servidor.
 - Las filas se pueden **editar siempre**, también las enviadas y las que ya no están pendientes (menos las del histórico antiguo): poner, cambiar o quitar el IMEI.

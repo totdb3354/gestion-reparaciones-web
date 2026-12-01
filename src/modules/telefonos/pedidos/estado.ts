@@ -6,7 +6,7 @@ import type { NoValido } from './noValidos'
  *  columna. Vive en un store de módulo, como el de «Stock de teléfonos», para que salir y volver lo deje donde estaba;
  *  `reiniciarStores` lo limpia al cerrar sesión. */
 export type EstadoPedidos = {
-  /** 0.9.51: qué lista se ve: los pedidos de siempre o las líneas de Geekmarket del Simulador (solo lectura). */
+  /** 0.9.51: qué lista se ve: los pedidos de siempre o las líneas del cliente B2B del Simulador (solo lectura). */
   vista: 'pedidos' | 'simulador'
   periodo: Periodo
   /** Las fechas de «Rango…» (`YYYY-MM-DD`); solo valen con `periodo === 'rango'`. */

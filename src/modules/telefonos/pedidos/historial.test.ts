@@ -118,14 +118,14 @@ describe('construirHistorial: la reserva de IMEI', () => {
     expect(una({ tipo: 'RESERVADO', imeiNuevo: A, detalle: 'Puesto 2 · CAJA RARA · B' })).toMatchObject([{ texto: `${A} · Puesto 2 · B`, caja: 'CAJA RARA' }])
   })
   it('RESERVA_CONFIRMADA: verde, por quién; sin usuario, por el ERP', () => {
-    expect(una({ tipo: 'RESERVA_CONFIRMADA', imeiAnterior: A, imeiNuevo: A, usuario: 'Fati' })).toMatchObject([{ etiqueta: 'Confirmado', tono: 'ok', texto: `por Fati · ${A}`, quien: 'Fati' }])
+    expect(una({ tipo: 'RESERVA_CONFIRMADA', imeiAnterior: A, imeiNuevo: A, usuario: 'Usuario A' })).toMatchObject([{ etiqueta: 'Confirmado', tono: 'ok', texto: `por Usuario A · ${A}`, quien: 'Usuario A' }])
     expect(una({ tipo: 'RESERVA_CONFIRMADA', imeiAnterior: A, imeiNuevo: A })).toMatchObject([{ texto: `por el ERP · ${A}`, quien: 'ERP' }])
   })
   it('RESERVA_SUSTITUIDA: dos entradas, «Picó otro» (gris, con el usuario) y «Vuelve a stock» (morado)', () => {
-    const h = una({ tipo: 'RESERVA_SUSTITUIDA', imeiAnterior: A, imeiNuevo: B, usuario: 'Fati' })
+    const h = una({ tipo: 'RESERVA_SUSTITUIDA', imeiAnterior: A, imeiNuevo: B, usuario: 'Usuario A' })
     expect(h).toHaveLength(2)
     expect(h.map((e) => e.etiqueta)).toEqual(['Picó otro', 'Vuelve a stock'])
-    expect(h.find((e) => e.etiqueta === 'Picó otro')).toMatchObject({ tono: 'gris', texto: `${B} en lugar del reservado ${A}`, quien: 'Fati' })
+    expect(h.find((e) => e.etiqueta === 'Picó otro')).toMatchObject({ tono: 'gris', texto: `${B} en lugar del reservado ${A}`, quien: 'Usuario A' })
     expect(h.find((e) => e.etiqueta === 'Vuelve a stock')).toMatchObject({ tono: 'dev', texto: A })
     expect(new Set(h.map((e) => e.clave)).size).toBe(2)
   })
