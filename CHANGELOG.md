@@ -4,6 +4,12 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.9.53] - 2026-12-01 — Bot: un móvil que devuelve el cliente vuelve al stock
+
+- Servidor 0.9.53: cuando el cliente devuelve un móvil (venta deshecha en NSYS, después de su venta), el ERP deja de mandárselo
+  descontar al bot; si el bot ya lo había vuelto a pasar a «Pedidos realizados», lo devuelve a su caja o a «sin localización»; y la
+  fila de esa venta deja de ocuparlo (aviso «IMEI en otro pedido», reservas y recomendados). La web solo cambia el número de versión.
+
 ## [0.9.52] - 2026-12-01 — Pedidos: reserva de las webs y el Simulador con C, B y N/A; reserva real del Simulador
 
 - Servidor 0.9.52: la reserva de las webs y del Simulador (siempre del mismo formato) coge, en este orden, el SKU exacto, un C del
