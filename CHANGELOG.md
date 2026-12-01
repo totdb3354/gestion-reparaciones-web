@@ -4,6 +4,13 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.0.0] - 2026-12-01 — Primera versión estable
+
+- El ERP lleva meses en producción: taller desde octubre, Pedidos desde el 21/11 y el Simulador desde el 30/11. Esta versión es la
+  0.9.53 tal cual, sin cambios de código.
+- Desde aquí, versionado semántico estricto (MAYOR.MENOR.PARCHE, sin cuarto número): PARCHE para arreglos, MENOR para funciones
+  nuevas y MAYOR solo para cambios que rompan lo anterior (por ejemplo, la API del bot o de las webs).
+
 ## [0.9.53] - 2026-12-01 — Bot: un móvil que devuelve el cliente vuelve al stock
 
 - Servidor 0.9.53: cuando el cliente devuelve un móvil (venta deshecha en NSYS, después de su venta), el ERP deja de mandárselo
