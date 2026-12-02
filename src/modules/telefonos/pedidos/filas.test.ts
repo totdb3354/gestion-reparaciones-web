@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fila, filaAmazon } from '../test/fabrica'
 import type { FilaVista } from '@/shared/api/client'
-import { textoEstado, recuentoMarcas, saltaElLector, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, acumularVista, vistaVacia } from './filas'
+import { textoEstado, recuentoMarcas, saltaElLector, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, noCuadra, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, acumularVista, vistaVacia } from './filas'
 import { MODELOS_ORDENADOS } from '@/shared/lib/modelos'
 
 const d = (p: Partial<NonNullable<FilaVista['detalle']>>) => ({ sim: null, na: false, ms: false, dato: null, trabajos: [], ...p })
@@ -635,5 +635,19 @@ describe('textoEstado de una línea del Simulador', () => {
     expect(textoEstado(p, estadoPantalla(p))).toBe('Pendiente')
     const s = fila({ canal: 'DISTRIBUIDORES', estado: 'NO_PENDIENTE', imei: '350000000000001' })
     expect(textoEstado(s, estadoPantalla(s))).toBe('Ya no está en ShippyPro')
+  })
+})
+
+describe('1.1.0: el aviso del IMEI reservado', () => {
+  const reservada = (p: Parameters<typeof fila>[0] = {}) => fila({ imei: null, imeiReservado: '350000000000777', ...p })
+  it('la celda reservada se pinta con el aviso del reservado', () => {
+    expect(claseCelda(reservada({ nivel: 'OK', detalle: { sim: null, na: true, ms: false, dato: null, trabajos: [] } }))).toBe('na')
+    expect(claseCelda(reservada({ nivel: 'MAL', motivo: 'COLOR' }))).toBe('mal')
+    expect(claseCelda(reservada({ nivel: 'MAL', motivo: 'EN_OTRA_FILA' }))).toBe('rojo')
+    expect(claseCelda(fila({ imei: null }))).toBe('vacia')
+  })
+  it('un reservado que no cuadra no cuenta en «no cuadran»', () => {
+    expect(noCuadra(reservada({ nivel: 'MAL', motivo: 'COLOR' }))).toBe(false)
+    expect(noCuadra(fila({ imei: '350000000000555', nivel: 'MAL', motivo: 'COLOR' }))).toBe(true)
   })
 })

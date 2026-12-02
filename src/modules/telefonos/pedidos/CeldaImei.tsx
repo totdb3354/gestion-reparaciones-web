@@ -50,7 +50,7 @@ function ContenidoImei({ fila, rojo, reservado, partes, validada }: { fila: Fila
       : reservado
         ? <><span className="sr-only">Reservado: </span><span data-reservado className="shrink-0 opacity-45">{fila.imeiReservado}</span></>
         : (fila.imei || fila.editable) && <span className="shrink-0">{fila.imei ?? 'pulsa para poner el IMEI…'}</span>}
-    {!rojo && !reservado && partes.length > 0 && (
+    {!rojo && partes.length > 0 && (
       <span className="min-w-0 truncate font-sans text-[11px] font-bold">
         {partes.map((p: ParteAviso, i) => (
           <Fragment key={i}>
@@ -63,7 +63,7 @@ function ContenidoImei({ fila, rojo, reservado, partes, validada }: { fila: Fila
     {!rojo && validada && (
       <span data-validado className="shrink-0 rounded-lg bg-fila-reparado-bg px-1.5 py-px font-sans text-[10.5px] font-bold text-[#2f7d3b]">validado</span>
     )}
-    {!rojo && !reservado && partes.length === 0 && !validada && fila.caja && <span className="min-w-0 truncate font-sans text-[11px] text-azul-gris">{fila.caja}</span>}
+    {!rojo && partes.length === 0 && !validada && fila.caja && <span className="min-w-0 truncate font-sans text-[11px] text-azul-gris">{fila.caja}</span>}
     </>
   )
 }
@@ -93,11 +93,11 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
   // Estable entre pintados: el efecto del clic fuera de CampoImei depende de él.
   const cerrar = useCallback(() => onAbrir(fila.idFila, false), [onAbrir, fila.idFila])
 
-  // El título en reposo (IMEI, «validado», líneas del aviso, caja): el mismo en el botón y en la celda del Simulador.
-  const titulo = (vacio: string | null) => [fila.imei ?? vacio, avisoValidado, ...lineas, partes.length === 0 && !avisoValidado ? fila.caja : null].filter(Boolean).join('\n')
+  // El título en reposo (IMEI o «Reservado: …», «validado», líneas del aviso, caja): el mismo en el botón y en la celda del Simulador.
+  const titulo = (primera: string | null) => [primera, avisoValidado, ...lineas, partes.length === 0 && !avisoValidado ? fila.caja : null].filter(Boolean).join('\n')
   const boton = (
     <button ref={botonRef} type="button" onClick={() => onAbrir(fila.idFila, true)}
-      title={tituloRojo ?? (reservado ? 'Reservado: pica este IMEI para confirmarlo o pon otro' : titulo('pulsa para poner el IMEI…'))}
+      title={tituloRojo ?? titulo(reservado ? 'Reservado: pica este IMEI para confirmarlo o pon otro' : fila.imei ?? 'pulsa para poner el IMEI…')}
       className={cn('flex min-h-8 w-full cursor-pointer items-center gap-2 px-2.5 py-1 text-left font-mono text-[12.5px] hover:outline-2 hover:-outline-offset-2 hover:outline-[#9db8e8]',
         clase === 'vacia' && !rojo && !reservado && 'font-sans italic text-texto-sub')}>
       <ContenidoImei fila={fila} rojo={rojo} reservado={reservado} partes={partes} validada={validada} />
@@ -115,7 +115,7 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
       {!fila.editable && fila.canal === 'SIMULADOR' ? (
         // El Simulador se ve igual que Pedidos (aviso, «validado», caja, título) pero sin poder tocarlo: el IMEI se teclea en su hoja.
         <span className="flex min-h-8 w-full items-center gap-2 px-2.5 py-1 font-mono text-[12.5px]"
-          title={reservado ? 'Reservado: este es el IMEI que hay que poner en el Simulador' : titulo(null) || undefined}>
+          title={titulo(reservado ? 'Reservado: este es el IMEI que hay que poner en el Simulador' : fila.imei) || undefined}>
           <ContenidoImei fila={fila} rojo={null} reservado={reservado} partes={partes} validada={validada} />
         </span>
       ) : !fila.editable ? (

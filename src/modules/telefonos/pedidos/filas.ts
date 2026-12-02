@@ -274,17 +274,19 @@ export const CLASE_TONO: Record<'gris', string> = {
 }
 
 /** Cómo se pinta la celda del IMEI: vacía; roja si es otro móvil o no se vende; naranja si no cuadra y lo arregla el taller; amarillo
- *  claro si es N/A (el único amarillo); si no, sin fondo. */
+ *  claro si es N/A (el único amarillo); si no, sin fondo. Desde la 1.1.0, una fila sin IMEI y con reserva se pinta con el aviso del
+ *  reservado (el IMEI se ve tenue). */
 export function claseCelda(f: FilaVista): 'vacia' | 'ok' | 'na' | 'mal' | 'rojo' {
-  if (!f.imei) return 'vacia'
+  if (!f.imei && !f.imeiReservado) return 'vacia'
   if (esRoja(f)) return 'rojo'
   if (f.nivel === 'MAL') return 'mal'
   if (f.detalle?.na) return 'na'
   return 'ok'
 }
 
-/** Las filas cuyo IMEI no cuadra con el pedido (la celda roja o naranja), sin las impresas: esas ya salieron y solo informan. */
-export const noCuadra = (f: FilaVista): boolean => f.nivel === 'MAL' && !esImpresa(f)
+/** Las filas cuyo IMEI picado no cuadra con el pedido (la celda roja o naranja), sin las impresas: esas ya salieron y solo informan.
+ *  Un reservado que no cuadra no cuenta (1.1.0): «no cuadran» es de IMEIs puestos. */
+export const noCuadra = (f: FilaVista): boolean => !!f.imei && f.nivel === 'MAL' && !esImpresa(f)
 
 export type Recuento = { total: number; pendientes: number; sinImei: number; noCuadran: number; reservadas: number; sinStock: number }
 
