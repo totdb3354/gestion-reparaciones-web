@@ -4,6 +4,12 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.0.1] - 2026-12-02 — Pedidos: el plugin de la web ya no recibe los IMEI solo reservados
+
+- Servidor 1.0.1: la lista de vendidos que pide el plugin de la web (con canal) trae solo los IMEI puestos en la fila; los reservados
+  que logística aún no ha picado van únicamente al bot de stock. Antes, «Revisar y sincronizar» podía proponer un móvil reservado como
+  si fuera el del pedido y acabar en la factura. La web solo cambia el número de versión.
+
 ## [1.0.0] - 2026-12-01 — Primera versión estable
 
 - El ERP lleva meses en producción: taller desde octubre, Pedidos desde el 21/11 y el Simulador desde el 30/11. Esta versión es la
