@@ -17,7 +17,7 @@ import { PildoraAsociacion } from './PildoraAsociacion'
 import { PildoraFuentes } from './PildoraFuentes'
 import { TablaFilas, UMBRAL_VENTANA } from './TablaFilas'
 import { cargarNoValidos, limpiarNoValidos } from './noValidos'
-import { opcionesEnviado, SIN_FILTROS, acumularVista, contadorAplicado, filtrosDeContador, filtrarColumnas, hayFiltros, rangoDe, rangoValido, numerosDePedido, recuento, recuentoEstados, recuentoMarcas, recuentoSalida, recuentoSinAsociar, separarPorPeriodo, avisoFuera, ordenarPorSku, siguienteOrdenSku, textoAvisoFuera, textoMarca, textoTienda, tiendasPresentes, valores, vistaVacia, type Contador, type FiltrosColumna } from './filas'
+import { opcionesEnviado, SIN_FILTROS, acumularVista, contadorAplicado, filtrosDeContador, filtrarColumnas, hayFiltros, rangoDe, rangoValido, numerosDePedido, recuento, recuentoEstados, recuentoMarcas, recuentoSalida, recuentoSinAsociar, yaNoEsta, separarPorPeriodo, avisoFuera, ordenarPorSku, siguienteOrdenSku, textoAvisoFuera, textoMarca, textoTienda, tiendasPresentes, valores, vistaVacia, type Contador, type FiltrosColumna } from './filas'
 
 /** Lo que se espera tras la última tecla antes de pedir la búsqueda, y los caracteres mínimos para que cuente como búsqueda. */
 const ESPERA_BUSCAR_MS = 300
@@ -57,7 +57,10 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   // enseña solo las del periodo (o, con «Ver», solo los pendientes de fuera); contadores y filtros de columna cuentan lo que se ve.
   const partes = useMemo(() => (buscando ? null : separarPorPeriodo(recibidas, desde, hasta)), [buscando, recibidas, desde, hasta])
   const viendoFuera = !!partes && e.verFuera
-  const filas = useMemo(() => (partes ? (e.verFuera ? partes.fuera : partes.delPeriodo) : recibidas), [partes, e.verFuera, recibidas])
+  const filasTodas = useMemo(() => (partes ? (e.verFuera ? partes.fuera : partes.delPeriodo) : recibidas), [partes, e.verFuera, recibidas])
+  // 1.2.0: las que «ya no están» no salen ni cuentan (ni en los contadores ni en los filtros), salvo con el interruptor o buscando.
+  const nYaNoEsta = useMemo(() => filasTodas.filter(yaNoEsta).length, [filasTodas])
+  const filas = useMemo(() => (buscando || e.verYaNoEsta ? filasTodas : filasTodas.filter((f) => !yaNoEsta(f))), [buscando, e.verYaNoEsta, filasTodas])
   const aviso = useMemo(() => (partes && !e.verFuera ? avisoFuera(partes.fuera, desde, hasta, hoy) : null), [partes, e.verFuera, desde, hasta, hoy])
   const tiendas = useMemo(() => tiendasPresentes(filas), [filas])
   const skus = useMemo(() => valores(filas, 'sku'), [filas])
@@ -77,7 +80,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   // contador (aunque sea el puesto: así se quitan las ya picadas). Entre medias, una fila que deja de cumplir el filtro se queda.
   // Vive en estado (no en un `useMemo`, que React puede tirar y la vista se vaciaría sola) con la clave que la originó; si la clave
   // cambia (misma identidad que antes en las dependencias del memo), se descarta y se ajusta el estado durante el render.
-  const clave = [filtros, desde, hasta, buscando ? aplicado.trim() : '', e.verFuera, pulsoVista]
+  const clave = [filtros, desde, hasta, buscando ? aplicado.trim() : '', e.verFuera, e.verYaNoEsta, pulsoVista]
   const [fija, setFija] = useState({ clave, vista: vistaVacia() })
   const mismaClave = fija.clave.length === clave.length && fija.clave.every((c, i) => Object.is(c, clave[i]))
   const base = mismaClave ? fija.vista : vistaVacia()
@@ -204,6 +207,15 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
         {(filtrando || e.buscar !== '') && (
           <button type="button" onClick={quitarFiltros}
             className="h-8 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold text-azul-medio">Quitar filtros</button>
+        )}
+        {!buscando && (nYaNoEsta > 0 || e.verYaNoEsta) && (
+          <button type="button" role="switch" aria-checked={e.verYaNoEsta} onClick={() => setE((s) => ({ ...s, verYaNoEsta: !s.verYaNoEsta }))}
+            className="flex cursor-pointer items-center gap-2 text-[12px] font-bold text-azul-medio">
+            <span className={cn('relative h-[18px] w-[34px] rounded-full transition-colors', e.verYaNoEsta ? 'bg-verde-ok' : 'bg-pill-borde')}>
+              <span className={cn('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-superficie transition-[left]', e.verYaNoEsta ? 'left-[18px]' : 'left-[2px]')} />
+            </span>
+            Ver las que ya no están ({nYaNoEsta})
+          </button>
         )}
         {buscando && <p className="text-[12px] text-azul-gris">La búsqueda mira en todo el historial; el periodo no se aplica.</p>}
         {e.avisoImei && (

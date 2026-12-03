@@ -199,6 +199,9 @@ export function esPendiente(f: FilaVista): boolean {
   return e === 'PENDIENTE' || e === 'FALTA_ENVIAR'
 }
 
+/** 1.2.0: «Ya no está en ShippyPro» o «Ya no está en el Simulador»; las del Simulador con IMEI están terminadas y no cuentan. */
+export const yaNoEsta = (f: FilaVista): boolean => estadoPantalla(f) === 'NO_PENDIENTE' && !(f.canal === 'SIMULADOR' && !!f.imei)
+
 /** Los canales de Amazon: ahi el pedido de una fila solo se ve cuando el libro de ventas lo asocia. */
 const CANALES_AMAZON = new Set(['AMAZON', 'AMAZON_STOCKROOM'])
 export const esAmazon = (f: FilaVista): boolean => f.canal != null && CANALES_AMAZON.has(f.canal)

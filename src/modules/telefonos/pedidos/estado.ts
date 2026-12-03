@@ -14,6 +14,8 @@ export type EstadoPedidos = {
   /** 0.9.38: la tabla enseña los pendientes de fuera del periodo (el «Ver» del aviso) en vez de las filas del periodo. Se quita al
    *  cambiar el periodo o el rango, con su etiqueta o con «Quitar filtros». */
   verFuera: boolean
+  /** 1.2.0: enseña también las filas que «ya no están» (ShippyPro NO_PENDIENTE, o Simulador NO_PENDIENTE sin IMEI), que por defecto no salen ni cuentan. Buscando salen siempre. */
+  verYaNoEsta: boolean
   /** 0.9.39: el orden de la columna SKU (clic en su cabecera); null = el de siempre (por fecha). No lo quita «Quitar filtros». */
   ordenSku: OrdenSku
   buscar: string
@@ -52,5 +54,5 @@ export type EstadoPedidos = {
 export type FalloImei = { imei: string | null; clave: string; mensaje: string; duplicado?: boolean }
 
 export const estadoPedidos = crearStore<EstadoPedidos>({
-  vista: 'pedidos', periodo: 'mes', rango: { desde: '', hasta: '' }, verFuera: false, ordenSku: null, buscar: '', plataformas: new Set(), skus: new Set(), soloSinImei: false, noCuadran: false, soloReservadas: false, soloSinStock: false, enviado: new Set(), marcas: new Set(), sinAsociar: false, filaAqui: null, filaElegida: null, fallosImei: {}, noValidos: {}, avisoImei: null,
+  vista: 'pedidos', periodo: 'mes', rango: { desde: '', hasta: '' }, verFuera: false, verYaNoEsta: false, ordenSku: null, buscar: '', plataformas: new Set(), skus: new Set(), soloSinImei: false, noCuadran: false, soloReservadas: false, soloSinStock: false, enviado: new Set(), marcas: new Set(), sinAsociar: false, filaAqui: null, filaElegida: null, fallosImei: {}, noValidos: {}, avisoImei: null,
 })
