@@ -39,6 +39,10 @@ export function ListaModelos({ modelos, elegido, capacidad, buscador, onAbrir }:
               <button type="button" aria-label={`${g.clave}: ${g.total} en stock`} aria-pressed={activo && capacidad === null} onClick={() => onAbrir(g.clave, null)}
                 className="flex w-full cursor-pointer items-baseline text-left">
                 <span className="text-[13px] font-bold text-azul-medio">{g.clave}</span>
+                {g.reservados > 0 && (
+                  <span title={`${g.reservados} ${g.reservados === 1 ? 'reservado' : 'reservados'} para pedidos (no cuentan)`}
+                    className="ml-1.5 rounded-md bg-[#E3F2FD] px-1 text-[10.5px] font-bold text-[#1565C0]">+{g.reservados} res.</span>
+                )}
                 <span className="ml-auto text-[15px] font-extrabold text-azul-noche">{g.total}</span>
               </button>
               <div className="mt-1 flex flex-wrap gap-1">

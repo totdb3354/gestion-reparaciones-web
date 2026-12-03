@@ -17,7 +17,7 @@ import { FiltrosMoviles } from './FiltrosMoviles'
 import { ListaModelos } from './ListaModelos'
 import { MatrizColorGrado } from './MatrizColorGrado'
 import {
-  capacidadDe, contarFiltros, cuentaComoStock, FILTROS_VACIOS, modeloDe, modelosLista, ordenarTabla, pasa, pasaSku, pestanasCapacidad,
+  capacidadDe, contarFiltros, cuentaComoStock, esReservado, FILTROS_VACIOS, modeloDe, modelosLista, ordenarTabla, pasa, pasaSku, pestanasCapacidad,
   preparar, type Filtros, type FiltroSku,
 } from './modelo'
 import { PastillaSku } from './PastillaSku'
@@ -28,7 +28,7 @@ import { listaRevisar, listaSubir, totalQueRevisar } from './queRevisar'
 import { VistaQueRevisar } from './VistaQueRevisar'
 import { BandaNsys, PildoraNsys } from './PildoraNsys'
 
-const PIE = '"Quién lo tiene" sale de las asignaciones abiertas del ERP, al momento; la caja, de la última exportación de NSYS. Pasa el ratón por encima para ver desde cuándo. El IMEI abre el detalle del móvil.'
+const PIE = '"Quién lo tiene" sale de las asignaciones abiertas del ERP, al momento; la caja, de la última exportación de NSYS. Pasa el ratón por encima para ver desde cuándo. El IMEI abre el detalle del móvil. Los reservados salen de Pedidos: el ERP los apartó para un pedido sin IMEI; si logística pica otro, el reservado vuelve a stock solo.'
 
 /** «Stock de teléfonos» (0.9.17, spec «Pieza 1 del módulo de teléfonos» §9.2; 0.9.18, spec «Columna compacta, SKU, Quién lo
  *  tiene y Revisado» §4): una fila por modelo a la izquierda, con el buscador de modelo o SKU, y a la derecha el modelo con
@@ -41,7 +41,7 @@ export function StockTelefonosPage() {
   // «Quién lo tiene» se calcula a la hora de la carga (dataUpdatedAt): el sondeo de 60 s lo vuelve a calcular.
   const moviles = useMemo(() => preparar(stock.data ?? [], stock.dataUpdatedAt), [stock.data, stock.dataUpdatedAt])
   const sinCargar = stock.isError && !stock.data
-  const [{ verNoCuenta, textoModelo, elegido, capacidad: capacidadElegida, filtrosDe, vista, queRevisar, ordenMoviles }, setEstado] = useStore(estadoStockTelefonos)
+  const [{ verNoCuenta, verReservados, textoModelo, elegido, capacidad: capacidadElegida, filtrosDe, vista, queRevisar, ordenMoviles }, setEstado] = useStore(estadoStockTelefonos)
   // 0.9.22 (spec «plantillas NSYS» §3): las tarjetas, para su pestaña y lo pendiente.
   const porPasar = usePorPasarTarjetas()
   const nPorPasar = totalPendientes(porPasar.data)
@@ -51,13 +51,14 @@ export function StockTelefonosPage() {
   const nQueRevisar = totalQueRevisar(revisar, subir)
   // El diálogo de «Pegar varios IMEIs»: null cerrado; si no, lo que se pegó (vacío con el botón).
   const [varios, setVarios] = useState<string | null>(null)
-  const lista = useMemo(() => modelosLista(moviles, verNoCuenta), [moviles, verNoCuenta])
+  const lista = useMemo(() => modelosLista(moviles, verNoCuenta, verReservados), [moviles, verNoCuenta, verReservados])
   const sugerencias = useMemo(() => sugerenciasSku(moviles, textoModelo), [moviles, textoModelo])
   const visibles = filtrarModelos(lista, textoModelo, sugerencias)
   // El modelo abierto no depende de lo escrito en el buscador: solo cambia al elegir otro (spec §4.2).
   const modelo = lista.find((g) => g.clave === elegido) ?? lista[0] ?? null
   const todos = useMemo(() => (modelo ? moviles.filter((m) => modeloDe(m) === modelo.clave) : []), [moviles, modelo])
-  const pestanas = pestanasCapacidad(todos, verNoCuenta)
+  const pestanas = pestanasCapacidad(todos, verNoCuenta, verReservados)
+  const nReservados = moviles.filter((m) => esReservado(m) && !cuentaComoStock(m)).length
   const capacidad = modelo !== null && modelo.clave === elegido && pestanas.some((p) => p.capacidad !== null && p.capacidad === capacidadElegida && p.activa)
     ? capacidadElegida : null
   const clave = modelo ? claveFiltros(modelo.clave, capacidad) : null
@@ -87,6 +88,13 @@ export function StockTelefonosPage() {
       <div className="mb-2 flex shrink-0 flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-azul-medio">Stock de teléfonos</h1>
         {!sinCargar && <PildoraContador texto={`${enStock} ${enStock === 1 ? 'móvil' : 'móviles'} en stock`} />}
+        {nReservados > 0 && (
+          <button type="button" onClick={() => setEstado((e) => ({ ...e, verReservados: true }))}
+            title="Ver los móviles reservados para un pedido (no cuentan en el stock)"
+            className="cursor-pointer rounded-xl border border-[#90CAF9] bg-[#E3F2FD] px-2.5 py-[2px] text-[12px] font-bold text-[#1565C0] hover:underline">
+            {`${nReservados} reservados`}
+          </button>
+        )}
         <PildoraNsys />
         <div role="group" aria-label="Vista" className="ml-auto flex overflow-hidden rounded-lg border border-borde-input">
           {([['moviles', 'Móviles'], ['por-pasar', 'Por pasar a NSYS'], ['que-revisar', 'Qué revisar']] as const).map(([v, texto]) => (
@@ -112,6 +120,13 @@ export function StockTelefonosPage() {
             <span className={cn('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-superficie transition-[left]', verNoCuenta ? 'left-[18px]' : 'left-[2px]')} />
           </span>
           Ver también lo que no cuenta como stock
+        </button>
+        <button type="button" role="switch" aria-checked={verReservados} onClick={() => setEstado((e) => ({ ...e, verReservados: !e.verReservados }))}
+          className="flex cursor-pointer items-center gap-2 text-[12px] font-bold text-azul-medio">
+          <span className={cn('relative h-[18px] w-[34px] rounded-full transition-colors', verReservados ? 'bg-[#1565C0]' : 'bg-pill-borde')}>
+            <span className={cn('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-superficie transition-[left]', verReservados ? 'left-[18px]' : 'left-[2px]')} />
+          </span>
+          Ver reservados <span className="font-semibold text-[#1565C0]">({nReservados})</span>
         </button>
       </div>
       {vista === 'por-pasar' ? <PorPasarNsys tarjetas={porPasar.data ?? null} cargando={porPasar.isPending} error={porPasar.isError && !porPasar.data} onAbrirImei={abrir} />
@@ -144,7 +159,7 @@ export function StockTelefonosPage() {
                 <DataTable columns={columnas} data={filas} vacio="Ningún móvil con estos filtros" ajuste="fluido" alturaMax="100%"
                   ordenacion orden={orden} onOrden={cambiarOrden}
                   getRowId={(m) => `${m.imeiSn}|${m.lote}`} onAbrir={(m) => abrir(m.imeiSn)}
-                  filaClase={(m) => cn('border-l-4', 'border-l-transparent', !cuentaComoStock(m) && 'text-texto-suave')} />
+                  filaClase={(m) => cn('border-l-4', esReservado(m) ? 'border-l-[#1565C0] bg-[#f7fbff]' : 'border-l-transparent', !cuentaComoStock(m) && !esReservado(m) && 'text-texto-suave')} />
               </div>
               <p className="shrink-0 text-[11.5px] text-azul-gris">{PIE}</p>
             </>

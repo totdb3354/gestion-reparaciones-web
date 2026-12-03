@@ -17,6 +17,8 @@ export type EstadoQueRevisar = {
  *  limpia al cerrar sesión. Los filtros llevan la clave de su modelo y su pestaña: si cambian, valen como vacíos. */
 export type EstadoStock = {
   verNoCuenta: boolean
+  /** 1.1.0: el interruptor «Ver reservados» (ayuda visual: no cambia lo que cuenta). */
+  verReservados: boolean
   textoModelo: string
   elegido: string | null
   /** La pestaña de capacidad del modelo elegido; null es «Todas». */
@@ -30,7 +32,7 @@ export type EstadoStock = {
 }
 
 export const estadoStockTelefonos = crearStore<EstadoStock>({
-  verNoCuenta: false, textoModelo: '', elegido: null, capacidad: null, filtrosDe: { clave: null, filtros: FILTROS_VACIOS, sku: null },
+  verNoCuenta: false, verReservados: false, textoModelo: '', elegido: null, capacidad: null, filtrosDe: { clave: null, filtros: FILTROS_VACIOS, sku: null },
   vista: 'moviles', ordenMoviles: [],
   queRevisar: { tarjeta: 'revisar', elegido: { revisar: null, subir: null }, buscar: '', orden: { revisar: null, subir: null } },
 })
