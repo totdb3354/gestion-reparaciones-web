@@ -16,7 +16,39 @@ export type Reparto = { listos: number; taller: number; revision: number }
 export type Capacidad = { capacidad: string; stock: number }
 /** Una fila de la columna lateral (spec §4.1): un modelo con su total en stock, sus capacidades y el reparto listos /
  *  taller / revisión. `moviles`: los que se ven del modelo (con el interruptor apagado, solo el stock). */
-export type ModeloLista = { clave: string; total: number; capacidades: Capacidad[]; reparto: Reparto; moviles: Movil[] }
+export type ModeloLista = { clave: string; total: number; reservados: number; capacidades: Capacidad[]; reparto: Reparto; moviles: Movil[] }
+export type Reserva = NonNullable<MovilStock['reserva']>
+
+/** Reservado para un pedido de Pedidos (1.1.0): ayuda visual, no cambia si cuenta como stock. */
+export const esReservado = (m: MovilStock): boolean => m.reserva != null
+
+/** Se enseña: lo que cuenta, siempre; un reservado que no cuenta, con «Ver reservados»; el resto de lo que no cuenta, con «Ver
+ *  también lo que no cuenta como stock». */
+export const seVe = (m: MovilStock, verNoCuenta: boolean, verReservados: boolean): boolean =>
+  cuentaComoStock(m) || (esReservado(m) ? verReservados : verNoCuenta)
+
+const NOMBRE_CANAL: Record<string, string> = { AMAZON: 'Amazon', AMAZON_STOCKROOM: 'Amazon Stockroom', DISTRIBUIDORES: 'Distribuidores', PARTICULARES: 'Particulares', BACKIPHONE: 'BackiPhone', SIMULADOR: 'Simulador' }
+const esAmazon = (r: Reserva) => r.canal === 'AMAZON' || r.canal === 'AMAZON_STOCKROOM'
+
+/** «RESERVADO · Cliente · 10482»; Amazon: «RESERVADO · Amazon · …2222222» (sin asociar, sin pedido); web sin cliente: «Web». */
+export function textoReserva(r: Reserva): string {
+  const quien = esAmazon(r) ? 'Amazon' : r.cliente ?? 'Web'
+  const pedido = r.pedido ? (esAmazon(r) ? `…${r.pedido.slice(-7)}` : r.pedido) : null
+  return ['RESERVADO', quien, pedido].filter(Boolean).join(' · ')
+}
+
+/** El title de la etiqueta. `deNsys`: el móvil ya sale «de pedido» en NSYS (lo descontó el bot). */
+export function tituloReserva(r: Reserva, deNsys: boolean): string {
+  const canal = r.canal ? NOMBRE_CANAL[r.canal] ?? r.canal : null
+  const quien = esAmazon(r) ? canal ?? 'Amazon' : `${r.cliente ?? 'Web'}${canal ? ` (${canal})` : ''}`
+  return [
+    `Reservado para el pedido ${r.pedido ?? 'aún sin asociar'} de ${quien}`,
+    r.desde ? `Desde el ${r.desde.slice(8, 10)}/${r.desde.slice(5, 7)} ${r.desde.slice(11, 16)}` : null,
+    deNsys ? 'En NSYS ya sale vendido (el bot), pero aún no se ha picado.' : null,
+    'Si logística pica otro móvil, este vuelve a stock solo.',
+  ].filter(Boolean).join('\n')
+}
+
 /** Una pestaña de capacidad de la cabecera del modelo (spec §4.3): `capacidad` null es «Todas»; `activa`, que tiene algo
  *  que enseñar. */
 export type Pestana = { capacidad: string | null; stock: number; activa: boolean }
@@ -146,29 +178,35 @@ export function compararModelos(a: MovilStock, b: MovilStock): number {
 
 /** La columna lateral: una fila por modelo con algo que enseñar (con el interruptor apagado, con stock), en el orden de la
  *  tienda: catálogo del más nuevo al más antiguo, después los que solo tienen modelo del maestro y al final los sin
- *  modelo. El total y las capacidades cuentan solo el stock, también con el interruptor encendido. */
-export function modelosLista(moviles: Movil[], verNoCuenta: boolean): ModeloLista[] {
+ *  modelo. El total y las capacidades cuentan solo el stock, también con el interruptor encendido (1.1.0: los reservados con
+ *  «Ver reservados»; tampoco cuentan). */
+export function modelosLista(moviles: Movil[], verNoCuenta: boolean, verReservados = false): ModeloLista[] {
   const mapa = new Map<string, Movil[]>()
   for (const m of moviles) {
-    if (!verNoCuenta && !cuentaComoStock(m)) continue
+    if (!seVe(m, verNoCuenta, verReservados)) continue
     const clave = modeloDe(m)
     const lista = mapa.get(clave)
     if (lista) lista.push(m)
     else mapa.set(clave, [m])
   }
   return [...mapa.entries()]
-    .map(([clave, lista]) => ({ clave, total: lista.filter(cuentaComoStock).length, capacidades: capacidades(lista), reparto: reparto(lista), moviles: lista }))
+    .map(([clave, lista]) => ({
+      clave, total: lista.filter(cuentaComoStock).length,
+      reservados: verReservados ? lista.filter((m) => esReservado(m) && !cuentaComoStock(m)).length : 0,
+      capacidades: capacidades(lista), reparto: reparto(lista), moviles: lista,
+    }))
     .sort((a, b) => compararModelos(a.moviles[0], b.moviles[0]))
 }
 
 /** Las pestañas de la cabecera del modelo: «Todas» y una por capacidad que el espejo tiene del modelo, con su número de
  *  stock. La web no tiene un catálogo de capacidades: salen de todos los móviles del modelo que llegan al stock, cuenten o
- *  no. Sin stock, apagada; con el interruptor encendido se puede abrir si tiene algo que no cuenta. */
-export function pestanasCapacidad(todos: Movil[], verNoCuenta: boolean): Pestana[] {
+ *  no. Sin stock, apagada; con el interruptor encendido se puede abrir si tiene algo que no cuenta (1.1.0: los reservados con «Ver reservados»). */
+export function pestanasCapacidad(todos: Movil[], verNoCuenta: boolean, verReservados = false): Pestana[] {
   const stock = todos.filter(cuentaComoStock).length
+  const conAlgo = (c: string | null) => todos.some((m) => (c === null || capacidadDe(m) === c) && seVe(m, verNoCuenta, verReservados))
   return [
-    { capacidad: null, stock, activa: stock > 0 || (verNoCuenta && todos.length > 0) },
-    ...capacidades(todos).map((c) => ({ capacidad: c.capacidad, stock: c.stock, activa: c.stock > 0 || verNoCuenta })),
+    { capacidad: null, stock, activa: stock > 0 || conAlgo(null) },
+    ...capacidades(todos).map((c) => ({ capacidad: c.capacidad, stock: c.stock, activa: c.stock > 0 || conAlgo(c.capacidad) })),
   ]
 }
 
@@ -198,11 +236,13 @@ export function partesSku(sku: string, filtro: FiltroSku | null): [string, strin
 }
 
 /** Orden de la tabla (spec 0.9.18 §4.6): primero lo que cuenta; dentro de eso, los descuadres y los «en caja, sin
- *  asignar»; luego por días, de menos a más (sin días, al final). */
+ *  asignar»; luego por días, de menos a más (sin días, al final). 1.1.0: después de lo que cuenta, los reservados y al final el
+ *  resto de lo que no cuenta. */
 export function ordenarTabla(moviles: Movil[]): Movil[] {
   const aviso = (m: Movil) => (m.quien.descuadre ? 0 : m.quien.enCaja ? 1 : 2)
   const dias = (m: Movil) => m.dias ?? Number.MAX_SAFE_INTEGER
-  return [...moviles].sort((a, b) => Number(cuentaComoStock(b)) - Number(cuentaComoStock(a)) || aviso(a) - aviso(b) || dias(a) - dias(b))
+  const grupo = (m: Movil) => (cuentaComoStock(m) ? 0 : esReservado(m) ? 1 : 2)
+  return [...moviles].sort((a, b) => grupo(a) - grupo(b) || aviso(a) - aviso(b) || dias(a) - dias(b))
 }
 
 /** Lo que se dice de un móvil encontrado por el buscador de IMEI. */

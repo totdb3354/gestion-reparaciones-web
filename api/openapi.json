@@ -8472,8 +8472,31 @@
           }
         }
       },
+      "ReservaMovil" : {
+        "required" : [ "canal", "cliente", "desde", "pedido" ],
+        "type" : "object",
+        "properties" : {
+          "pedido" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "cliente" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "canal" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "desde" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "nullable" : true
+      },
       "StockTelefonosMovilStock" : {
-        "required" : [ "bateriaNueva", "capacidad", "color", "colorNsys", "dias", "esEsim", "estado", "grado", "gradoNsys", "imeiSn", "lote", "modelo", "modeloMaestro", "sku", "skuNsys", "trabajos", "ubicacion" ],
+        "required" : [ "bateriaNueva", "capacidad", "color", "colorNsys", "dias", "esEsim", "estado", "grado", "gradoNsys", "imeiSn", "lote", "modelo", "modeloMaestro", "reserva", "sku", "skuNsys", "trabajos", "ubicacion" ],
         "type" : "object",
         "properties" : {
           "imeiSn" : {
@@ -8540,6 +8563,9 @@
           "skuNsys" : {
             "type" : "string",
             "nullable" : true
+          },
+          "reserva" : {
+            "$ref" : "#/components/schemas/ReservaMovil"
           }
         }
       },

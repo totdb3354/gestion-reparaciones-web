@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.1.0] - 2026-12-03 — Reservados: las mismas ayudas que un IMEI picado y «Ver reservados» en Stock
+
+- Pedidos: la celda de una fila reservada enseña lo mismo que con un IMEI picado (fondo, N/A, quién lo tiene, SIM, caja y su
+  explicación al pasar el ratón), con el IMEI tenue. No cuenta en «no cuadran» ni se puede validar el SKU.
+- Stock de teléfonos: interruptor «Ver reservados» y píldora «N reservados». Cada reservado sale con «RESERVADO · cliente · pedido»
+  (Amazon: «Amazon» y el pedido si está asociado). Es solo una ayuda: los reservados no cuentan como stock.
+- Servidor 1.1.0: un reservado al que el taller le pone grado F, FD o RMA suelta su reserva también cuando el bot ya lo pasó a
+  «Pedidos realizados» (motivo NO_VENDIBLE) y el pedido se reserva con otro teléfono. El bot lo devuelve a su caja, salvo que en
+  NSYS ya tenga ese grado o se haya reparado después del descuento: entonces queda «sin destino» («No se devuelve solo») y una
+  persona lo pasa a la caja de su grado.
+
 ## [1.0.1] - 2026-12-02 — Pedidos: el plugin de la web ya no recibe los IMEI solo reservados
 
 - Servidor 1.0.1: la lista de vendidos que pide el plugin de la web (con canal) trae solo los IMEI puestos en la fila; los reservados

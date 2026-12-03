@@ -464,20 +464,34 @@ describe('Pedidos: reservas y sin stock', () => {
     expect(screen.queryAllByText(/pulsa para poner el IMEI/)).toHaveLength(2)
   })
 
-  it('una fila con IMEI puesto enseña el IMEI normal aunque traiga reserva; la reservada no enseña piezas de aviso y lo dice a los lectores', async () => {
+  it('una fila con IMEI puesto enseña el IMEI normal aunque traiga reserva; la reservada enseña las piezas del aviso del reservado', async () => {
     server.use(http.get('*/api/pedidos/filas', () => HttpResponse.json({ filas: [
       fila({ idFila: 1, pedido: '402-0000000-0000021', imei: '350000000000555', imeiReservado: RES }),
-      fila({ idFila: 2, pedido: '402-0000000-0000022', imeiReservado: RES, motivo: 'MS', nivel: 'AVISO' }),
+      fila({ idFila: 2, pedido: '402-0000000-0000022', imeiReservado: RES, nivel: 'AVISO', motivo: 'EN_TALLER', caja: 'Caja 7',
+        detalle: { sim: 'ESIM', na: true, ms: false, dato: null, trabajos: [{ categoria: 'REPARACION', tecnico: 'Técnico 1', desde: '2026-11-24T09:00:00', entregado: null }] } }),
     ], hayMas: false })))
     abrir()
     const normal = await screen.findByText('350000000000555')
     expect(normal).not.toHaveAttribute('data-reservado')
-    expect(screen.getAllByText(RES)).toHaveLength(1)
     const res = screen.getByText(RES).closest('button')!
-    expect(res.querySelector('[data-reservado]')).not.toBeNull()
+    expect(res.querySelector('[data-reservado]')).toHaveClass('opacity-45')
     expect(res).toHaveTextContent(`Reservado: ${RES}`)
-    expect(res.title).toBe('Reservado: pica este IMEI para confirmarlo o pon otro')
-    expect(res.querySelectorAll('span')).toHaveLength(2)
+    expect(res).toHaveTextContent('eSIM')
+    expect(res).toHaveTextContent('N/A')
+    expect(res).toHaveTextContent(/reparándose/)
+    expect(res.title.split('\n')[0]).toBe('Reservado: pica este IMEI para confirmarlo o pon otro')
+    expect(res.title).toContain('grado n/a: NSYS no le da grado')
+    expect(res.closest('td')).toHaveClass('bg-form-agotado-bg')
+  })
+
+  it('la reservada sin piezas de aviso enseña su caja', async () => {
+    server.use(http.get('*/api/pedidos/filas', () => HttpResponse.json({ filas: [
+      fila({ idFila: 2, pedido: '402-0000000-0000022', imeiReservado: RES, nivel: 'OK', caja: 'Caja 7' }),
+    ], hayMas: false })))
+    abrir()
+    const res = (await screen.findByText(RES)).closest('button')!
+    expect(res).toHaveTextContent('Caja 7')
+    expect(res.title).toBe('Reservado: pica este IMEI para confirmarlo o pon otro\nCaja 7')
   })
 
   it('los contadores «reservadas» y «sin stock» cuentan y filtran', async () => {

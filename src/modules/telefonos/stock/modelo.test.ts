@@ -3,7 +3,7 @@ import { movil, movilBuscado, trabajo, visto } from '../test/fabrica'
 import {
   BATERIA_NUEVA, capacidadCorta, casilla, casillaElegida, colorElegido, compararCapacidades, compararModelos, contarFiltros, cuentaComoStock, modeloDe, FILTROS_VACIOS, gradoElegido, matriz, modelosLista, muestraColor, opciones, ordenarTabla, pasa,
   normalizar, partesSku, pasaSku, pestanasCapacidad, pulsarCasilla, pulsarColor, pulsarGrado, reparto, textoBuscado, textoCapacidad,
-  tituloCasilla, valores,
+  tituloCasilla, valores, seVe, textoReserva, tituloReserva,
 } from './modelo'
 import { CON_DESCUADRE, SIN_ASIGNAR } from './quien'
 
@@ -231,5 +231,45 @@ describe('orden compartido de modelos y capacidades (0.9.25, «Qué revisar»)',
 
   it('compararCapacidades: como número, y lo que no se entiende al final', () => {
     expect(['1TB', '256GB', '—', '64GB'].sort(compararCapacidades)).toEqual(['64GB', '256GB', '1TB', '—'])
+  })
+})
+
+describe('1.1.0: reservados', () => {
+  const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00' }
+  const reservado = (p = {}) => visto({ imeiSn: '350000000000045', estado: 'DE_PEDIDO', reserva: RES, ...p })
+  it('un reservado que no cuenta solo se ve con «Ver reservados»; uno que cuenta, siempre', () => {
+    expect(seVe(reservado(), true, false)).toBe(false)
+    expect(seVe(reservado(), false, true)).toBe(true)
+    expect(seVe(reservado({ estado: 'STOCK' }), false, false)).toBe(true)
+    expect(seVe(visto({ estado: 'DE_PEDIDO' }), true, false)).toBe(true)
+  })
+  it('la lista no cuenta los reservados en el total y dice cuántos hay solo con el interruptor', () => {
+    const moviles = [visto({ imeiSn: '350000000000001' }), reservado()]
+    expect(modelosLista(moviles, false, true)[0]).toMatchObject({ total: 1, reservados: 1 })
+    expect(modelosLista(moviles, false, false)[0]).toMatchObject({ total: 1, reservados: 0 })
+  })
+  it('el texto de la etiqueta: cliente y pedido; Amazon sin nombre y con el final del pedido; web sin cliente', () => {
+    expect(textoReserva(RES)).toBe('RESERVADO · Cliente Uno · 10482')
+    expect(textoReserva({ ...RES, cliente: null, canal: 'AMAZON', pedido: '402-1111111-2222222' })).toBe('RESERVADO · Amazon · …2222222')
+    expect(textoReserva({ ...RES, cliente: null, canal: 'AMAZON', pedido: null })).toBe('RESERVADO · Amazon')
+    expect(textoReserva({ ...RES, cliente: null })).toBe('RESERVADO · Web · 10482')
+  })
+  it('el title explica la reserva', () => {
+    expect(tituloReserva(RES, true)).toBe('Reservado para el pedido 10482 de Cliente Uno (Particulares)\nDesde el 02/12 09:14\nEn NSYS ya sale vendido (el bot), pero aún no se ha picado.\nSi logística pica otro móvil, este vuelve a stock solo.')
+    expect(tituloReserva(RES, false)).not.toContain('En NSYS')
+  })
+  it('la pestaña de una capacidad con solo un reservado: apagada si no se ven los reservados, activa si se ven', () => {
+    const todos = [visto({ imeiSn: '350000000000001' }), reservado({ capacidad: '512GB' })]
+    expect(pestanasCapacidad(todos, true, false)[2]).toEqual({ capacidad: '512GB', stock: 0, activa: false })
+    expect(pestanasCapacidad(todos, true, true)[2]).toEqual({ capacidad: '512GB', stock: 0, activa: true })
+  })
+  it('el title sin fecha de reserva no rompe ni pone «Desde el»', () => {
+    const t = tituloReserva({ ...RES, desde: null } as never, false)
+    expect(t).not.toContain('Desde el')
+    expect(t).toContain('Reservado para el pedido 10482')
+  })
+  it('en la tabla van primero lo que cuenta, luego los reservados y al final lo que no cuenta', () => {
+    const orden = ordenarTabla([visto({ imeiSn: 'NC', estado: 'NO_CUENTA' }), reservado({ imeiSn: 'R' }), visto({ imeiSn: 'S' })])
+    expect(orden.map((m) => m.imeiSn)).toEqual(['S', 'R', 'NC'])
   })
 })

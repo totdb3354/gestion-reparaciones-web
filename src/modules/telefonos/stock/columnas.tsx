@@ -4,7 +4,7 @@ import { cn } from '@/shared/lib/utils'
 import { MarcaTaller } from '@/shared/ui/MarcaTaller'
 import { CLASES_PILDORA } from '@/shared/ui/pildora'
 import { CeldaQuien } from './CeldaQuien'
-import { capacidadDe, compararCapacidades, compararGrados, muestraColor, partesSku, textoCapacidad, type FiltroSku, type Movil } from './modelo'
+import { capacidadDe, compararCapacidades, compararGrados, muestraColor, partesSku, textoCapacidad, textoReserva, tituloReserva, type FiltroSku, type Movil } from './modelo'
 import { PildoraGrado } from './PildoraGrado'
 
 const MARCA = 'ml-1 inline-block rounded border px-1 align-[1px] text-[10px] font-bold'
@@ -89,14 +89,22 @@ export function columnasMoviles(abrir: (imeiSn: string) => void, { conCapacidad 
     },
     {
       id: 'ubicacion', header: 'Ubicación', size: 145, ...orden((m) => m.ubicacion, compararTexto),
-      cell: ({ row }) => (
-        <span className="whitespace-normal">
-          <span className={cn(CLASES_PILDORA, clasesUbicacion(row.original.ubicacion))}>{row.original.ubicacion ?? '—'}</span>
-          {(row.original.estado === 'NO_CUENTA' || row.original.estado === 'DE_PEDIDO') && (
-            <span className={cn(MARCA, 'border-pill-borde text-azul-gris')}>{`NO CUENTA · ${textoEstadoMovil(row.original.estado)}`}</span>
-          )}
-        </span>
-      ),
+      cell: ({ row }) => {
+        const m = row.original
+        return (
+          <span className="whitespace-normal">
+            <span className={cn(CLASES_PILDORA, clasesUbicacion(m.ubicacion))}>{m.ubicacion ?? '—'}</span>
+            {m.reserva ? (
+              <span data-reserva title={tituloReserva(m.reserva, m.estado === 'DE_PEDIDO')}
+                className="ml-1 inline-block max-w-[290px] truncate rounded-md border border-[#90CAF9] bg-[#E3F2FD] px-1.5 align-[1px] text-[10.5px] font-bold text-[#1565C0]">
+                {textoReserva(m.reserva)}
+              </span>
+            ) : (m.estado === 'NO_CUENTA' || m.estado === 'DE_PEDIDO') && (
+              <span className={cn(MARCA, 'border-pill-borde text-azul-gris')}>{`NO CUENTA · ${textoEstadoMovil(m.estado)}`}</span>
+            )}
+          </span>
+        )
+      },
     },
     { id: 'quien', header: 'Quién lo tiene', size: 160, ...orden((m) => m.quien.texto, compararTexto), cell: ({ row }) => <CeldaQuien quien={row.original.quien} /> },
     { id: 'dias', header: 'Días', size: 45, maxSize: 60, ...orden((m) => m.dias, (a, b) => a - b, true) },

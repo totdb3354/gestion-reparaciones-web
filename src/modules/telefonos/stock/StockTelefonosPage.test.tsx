@@ -9,7 +9,7 @@ import { estadoNsys, filaColor, filaGrado, movil, movilBuscado, movilComprobado,
 import { StockTelefonosPage } from './StockTelefonosPage'
 
 // iPhone 13: 128GB con 001 (Listos) y 003 (En revisión), 256GB con 006 y 512GB solo de pedido (007); además 002 de pedido
-// y 004 que no cuenta. iPhone 14: 005. En stock, 4.
+// y 004 que no cuenta, y 008 reservado (de pedido por el bot). iPhone 14: 005. En stock, 4.
 const STOCK = [
   movil({ imeiSn: '350000000000001', color: 'Azul', grado: 'A', ubicacion: 'Caja · Listos', sku: 'i13128AzulA', dias: 2 }),
   movil({ imeiSn: '350000000000002', color: 'Azul', grado: 'A-', bateriaNueva: true, ubicacion: 'Caja · Glass', estado: 'DE_PEDIDO', sku: 'i13128AzulA-100', dias: 30 }),
@@ -18,6 +18,8 @@ const STOCK = [
   movil({ imeiSn: '350000000000005', modelo: '14', modeloMaestro: '14', ubicacion: 'Caja · Listos', sku: 'i14128AzulA', dias: 3 }),
   movil({ imeiSn: '350000000000006', capacidad: '256GB', color: 'Rosa', grado: 'B', ubicacion: 'Caja · Listos', sku: 'i13256RosaB', dias: 1 }),
   movil({ imeiSn: '350000000000007', capacidad: '512GB', ubicacion: 'Caja · Listos', estado: 'DE_PEDIDO', sku: 'i13512AzulA', dias: 50 }),
+  movil({ imeiSn: '350000000000008', color: 'Azul', grado: 'n/a', ubicacion: 'Caja 7', estado: 'DE_PEDIDO', sku: 'i13128AzulNA', dias: 11,
+    reserva: { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-10-16T09:14:00' } }),
 ]
 
 beforeEach(() => {
@@ -715,5 +717,31 @@ describe('el buscador de IMEI con la eSIM (0.9.24)', () => {
     abrir()
     await user.type(await screen.findByRole('searchbox', { name: 'Buscar IMEI en todos los móviles' }), '3500')
     expect(await screen.findByRole('button', { name: /^350000000000071 · iPhone 14 eSIM 256GB Negro · Caja · Listos$/ })).toBeInTheDocument()
+  })
+})
+
+describe('1.1.0: Ver reservados', () => {
+  const verReservados = () => screen.getByRole('switch', { name: /Ver reservados/ })
+  it('apagado no enseña el reservado, tampoco con «lo que no cuenta»; encendido lo enseña con su etiqueta y sin cambiar los totales', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await user.click(await screen.findByRole('button', { name: 'iPhone 13: 3 en stock' }))
+    expect(screen.queryByText('350000000000008')).not.toBeInTheDocument()
+    await user.click(interruptor())
+    expect(screen.queryByText('350000000000008')).not.toBeInTheDocument()
+    expect(verReservados()).toHaveTextContent('(1)')
+    await user.click(verReservados())
+    const fila = (await screen.findByText('350000000000008')).closest('tr')!
+    expect(fila).toHaveTextContent('RESERVADO · Cliente Uno · 10482')
+    expect(fila).not.toHaveTextContent('NO CUENTA')
+    expect(screen.getByText('4 móviles en stock')).toBeInTheDocument()
+  })
+  it('la píldora «1 reservados» enciende el interruptor', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await user.click(await screen.findByRole('button', { name: '1 reservados' }))
+    expect(verReservados()).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('button', { name: 'iPhone 13: 3 en stock' }))
+    expect(await screen.findByText('350000000000008')).toBeInTheDocument()
   })
 })

@@ -8,7 +8,7 @@ export function movil(p: Partial<MovilStock> = {}): MovilStock {
   return {
     imeiSn: '350000000000001', lote: 'BT-9001', modelo: '13', modeloMaestro: '13', capacidad: '128GB', color: 'Azul',
     grado: 'A', bateriaNueva: false, esEsim: false, sku: 'i13128AzulA', ubicacion: 'Caja · Listos', estado: 'STOCK', dias: 6,
-    trabajos: [], colorNsys: null, gradoNsys: null, skuNsys: null, ...p,
+    trabajos: [], colorNsys: null, gradoNsys: null, skuNsys: null, reserva: null, ...p,
   }
 }
 

@@ -3747,6 +3747,13 @@ export interface components {
             esEstadistica: boolean;
             esGlass: boolean;
         };
+        ReservaMovil: {
+            pedido: string | null;
+            cliente: string | null;
+            canal: string | null;
+            /** Format: date-time */
+            desde: string;
+        } | null;
         StockTelefonosMovilStock: {
             imeiSn: string;
             lote: string;
@@ -3766,6 +3773,7 @@ export interface components {
             colorNsys: string | null;
             gradoNsys: string | null;
             skuNsys: string | null;
+            reserva: components["schemas"]["ReservaMovil"];
         };
         StockTelefonosFichaMovil: {
             imeiSn: string;
