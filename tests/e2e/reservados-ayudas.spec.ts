@@ -45,7 +45,7 @@ test.describe('1.1.0: reservados con ayudas (preprod)', () => {
     console.log(`celda: «${(await celda.innerText()).replace(/\s+/g, ' ')}»`)
   })
 
-  test('Stock de teléfonos trae la reserva y enseña «RESERVADO · E2E · pedido»', async ({ page }) => {
+  test('Stock de teléfonos trae la reserva; «RESERVADO · E2E · pedido» solo si está en Pedidos realizados', async ({ page }) => {
     await entrar(page)
     await page.goto('/telefonos/stock')
     const stock = await getApi<MovilStock[]>(page, '/api/stock-telefonos')
@@ -55,10 +55,10 @@ test.describe('1.1.0: reservados con ayudas (preprod)', () => {
     expect(m.reserva).toMatchObject({ cliente: 'E2E', canal: 'DISTRIBUIDORES' })
     console.log(`móvil reservado: …${m.imeiSn.slice(-4)} · estado ${m.estado} · ${stock.filter((x) => x.reserva).length} reservas en el stock`)
 
-    // Sin bot en preprod el móvil sigue en STOCK: se ve siempre y lleva la etiqueta. Si fuera DE_PEDIDO, hace falta el interruptor.
-    if (m.estado !== 'STOCK') {
-      await page.getByRole('switch', { name: /Ver reservados/ }).click()
-    }
+    // 1.1.1: la etiqueta solo sale si el bot ya lo pasó a «Pedidos realizados» (DE_PEDIDO), y entonces hace falta el interruptor.
+    // Sin bot en preprod el móvil sigue en STOCK: se ve como cualquier otro, sin etiqueta.
+    const dePedido = m.estado === 'DE_PEDIDO'
+    if (dePedido) await page.getByRole('switch', { name: /Ver reservados/ }).click()
     // La lista dice el nombre de la tienda («iPhone 13 Pro: 68 en stock») y la API el del catálogo («13pro»): se comparan sin
     // «iPhone», espacios ni mayúsculas.
     const clave = (m.modelo ?? m.modeloMaestro ?? '').toLowerCase().replace(/\s/g, '')
@@ -68,10 +68,16 @@ test.describe('1.1.0: reservados con ayudas (preprod)', () => {
     const nombre = nombres.find((n) => n.toLowerCase().replace(/iphone|\s/g, '').startsWith(`${clave}:`))
     expect(nombre, `no encuentro el modelo ${clave} en la lista`).toBeTruthy()
     await lista.getByRole('button', { name: nombre!, exact: true }).click()
-    const etiqueta = page.getByRole('region', { name: 'Tabla de móviles' }).getByText(`RESERVADO · E2E · ${PEDIDO}`)
-    await expect(etiqueta).toBeVisible()
-    await expect(etiqueta).toHaveAttribute('title', new RegExp(`^Reservado para el pedido ${PEDIDO} de E2E \\(Distribuidores\\)`))
-    const fila = page.getByRole('region', { name: 'Tabla de móviles' }).getByRole('row').filter({ hasText: m.imeiSn })
-    await expect(fila).not.toContainText('NO CUENTA')
+    const tabla = page.getByRole('region', { name: 'Tabla de móviles' })
+    const fila = tabla.getByRole('row').filter({ hasText: m.imeiSn })
+    await expect(fila).toBeVisible()
+    if (dePedido) {
+      const etiqueta = fila.getByText(`RESERVADO · E2E · ${PEDIDO}`)
+      await expect(etiqueta).toBeVisible()
+      await expect(etiqueta).toHaveAttribute('title', new RegExp(`^Reservado para el pedido ${PEDIDO} de E2E \\(Distribuidores\\)`))
+      await expect(fila).not.toContainText('NO CUENTA')
+    } else {
+      await expect(fila).not.toContainText('RESERVADO')
+    }
   })
 })
