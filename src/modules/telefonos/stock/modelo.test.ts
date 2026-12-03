@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import type { MovilStock } from '@/shared/api/client'
 import { movil, movilBuscado, trabajo, visto } from '../test/fabrica'
 import {
   BATERIA_NUEVA, capacidadCorta, casilla, casillaElegida, colorElegido, compararCapacidades, compararModelos, contarFiltros, cuentaComoStock, modeloDe, FILTROS_VACIOS, gradoElegido, matriz, modelosLista, muestraColor, opciones, ordenarTabla, pasa,
   normalizar, partesSku, pasaSku, pestanasCapacidad, pulsarCasilla, pulsarColor, pulsarGrado, reparto, textoBuscado, textoCapacidad,
-  tituloCasilla, valores, seVe, esReservado, textoReserva, tituloReserva,
+  tituloCasilla, valores, seVe, esReservado, textoReserva, tituloReserva, tonoReserva,
 } from './modelo'
 import { CON_DESCUADRE, SIN_ASIGNAR } from './quien'
 
@@ -235,7 +236,7 @@ describe('orden compartido de modelos y capacidades (0.9.25, «Qué revisar»)',
 })
 
 describe('1.1.0: reservados', () => {
-  const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00' }
+  const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00', aviso: null }
   const reservado = (p = {}) => visto({ imeiSn: '350000000000045', estado: 'DE_PEDIDO', reserva: RES, ...p })
   it('un reservado que no cuenta solo se ve con «Ver reservados»; uno que cuenta, siempre', () => {
     expect(seVe(reservado(), true, false)).toBe(false)
@@ -280,5 +281,24 @@ describe('1.1.0: reservados', () => {
   it('en la tabla van primero lo que cuenta, luego los reservados y al final lo que no cuenta', () => {
     const orden = ordenarTabla([visto({ imeiSn: 'NC', estado: 'NO_CUENTA' }), reservado({ imeiSn: 'R' }), visto({ imeiSn: 'S' })])
     expect(orden.map((m) => m.imeiSn)).toEqual(['S', 'R', 'NC'])
+  })
+})
+
+describe('1.2.0: tono de la etiqueta RESERVADO', () => {
+  const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00' }
+  const AV: NonNullable<NonNullable<MovilStock['reserva']>['aviso']> = { nivel: 'OK', motivo: null, sim: null, na: false, ms: false, dato: null }
+  const conAviso = (aviso: NonNullable<NonNullable<MovilStock['reserva']>['aviso']> | null, p = {}) => visto({ estado: 'DE_PEDIDO', reserva: { ...RES, aviso }, ...p })
+  it('n/a ámbar, color naranja, modelo rojo, sin aviso azul (null)', () => {
+    expect(tonoReserva(conAviso({ ...AV, na: true }))).toBe('ambar')
+    expect(tonoReserva(conAviso({ ...AV, nivel: 'MAL', motivo: 'COLOR' }))).toBe('naranja')
+    expect(tonoReserva(conAviso({ ...AV, nivel: 'MAL', motivo: 'MODELO' }))).toBe('rojo')
+    expect(tonoReserva(conAviso(null))).toBeNull()
+  })
+  it('un aviso sin nada que decir es azul; un trabajo abierto sin aviso, ámbar', () => {
+    expect(tonoReserva(conAviso(AV))).toBeNull()
+    expect(tonoReserva(conAviso(null, { trabajos: [trabajo()] }))).toBe('ambar')
+  })
+  it('el title añade las frases del aviso', () => {
+    expect(tituloReserva({ ...RES, aviso: null }, true, ['grado n/a: NSYS no le da grado'])).toContain('grado n/a: NSYS no le da grado')
   })
 })

@@ -17,9 +17,24 @@ export const TEXTO_NIVEL: Record<1 | 2 | 3, string> = {
 
 export type ParteAviso = { texto: string; tono: 'rojo' | 'naranja' | 'ambar' }
 
+/** Lo que hace falta de una fila para leer su aviso: lo usa también el reservado de «Stock de teléfonos» (1.2.0). */
+export type AvisoFila = Pick<FilaVista, 'nivel' | 'motivo' | 'detalle' | 'skuMovil'>
+
+/** Colores del aviso (celda del IMEI de Pedidos y etiqueta RESERVADO de Stock): fondo según la clase de la celda y texto según el tono. */
+export const FONDO: Record<string, string> = {
+  na: 'bg-form-agotado-bg',
+  mal: 'bg-[#FFE0B2]',
+  rojo: 'bg-[#FFD9D9]',
+}
+export const TONO_PARTE: Record<ParteAviso['tono'], string> = {
+  rojo: 'text-[#B42318]',
+  naranja: 'text-[#B45309]',
+  ambar: 'text-form-agotado-text',
+}
+
 /** Los motivos «otro móvil o no se vende» (0.9.46.2): en rojo; el resto de lo que no cuadra lo arregla el taller (naranja). */
 export const MOTIVOS_ROJOS = ['NO_EN_NSYS', 'EN_OTRA_FILA', 'SKU_DESCONOCIDO', 'MODELO', 'CAPACIDAD', 'GRADO_NO_VENDIBLE']
-const esRoja = (f: FilaVista): boolean => f.nivel === 'MAL' && f.motivo != null && MOTIVOS_ROJOS.includes(f.motivo)
+export const esRoja = (f: AvisoFila): boolean => f.nivel === 'MAL' && f.motivo != null && MOTIVOS_ROJOS.includes(f.motivo)
 
 /** Enviada con la etiqueta impresa: el móvil ya salió; su aviso solo informa (no cuenta en «no cuadran» ni se valida). */
 export const esImpresa = (f: FilaVista): boolean => f.impresaEn != null
@@ -32,7 +47,7 @@ const FRASE_SIM: Record<string, string> = {
 const DE_MODELO = ['MODELO', 'CAPACIDAD']
 
 /** El motivo en corto, como se lee en la celda. */
-export function textoMotivoCorto(f: FilaVista): string {
+export function textoMotivoCorto(f: AvisoFila): string {
   const dato = f.detalle?.dato
   const con = (nombre: string, otro: string) => (dato ? `${nombre}: ${dato}` : otro)
   switch (f.motivo) {
@@ -57,7 +72,7 @@ export function textoMotivoCorto(f: FilaVista): string {
 
 /** Las piezas de la celda del IMEI (spec 2026-11-24 §2): SIM, modelo o capacidad, N/A, MS y el resto. Naranja: la SIM y lo que no
  *  cuadra; ámbar: lo demás. */
-export function partesAviso(f: FilaVista): ParteAviso[] {
+export function partesAviso(f: AvisoFila): ParteAviso[] {
   const d = f.detalle
   const p: ParteAviso[] = []
   const tonoMotivo = esRoja(f) ? 'rojo' : f.nivel === 'MAL' ? 'naranja' : 'ambar'
@@ -72,7 +87,7 @@ export function partesAviso(f: FilaVista): ParteAviso[] {
 }
 
 /** El motivo en una frase, con lo que es el móvil (`skuMovil`). Sin motivo, null. */
-export function textoMotivo(f: FilaVista): string | null {
+export function textoMotivo(f: AvisoFila): string | null {
   if (!f.motivo) return null
   const es = f.skuMovil ? `: es ${f.skuMovil}` : ''
   const dato = f.detalle?.dato ? ` (${f.detalle.dato})` : ''
@@ -94,7 +109,7 @@ export function textoMotivo(f: FilaVista): string | null {
 }
 
 /** Una frase por pieza, en el orden de la celda: para el title y el panel. */
-export function lineasAviso(f: FilaVista): string[] {
+export function lineasAviso(f: AvisoFila): string[] {
   const d = f.detalle
   const l: string[] = []
   if (d?.sim) l.push(FRASE_SIM[d.sim] ?? d.sim)

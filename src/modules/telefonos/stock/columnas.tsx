@@ -4,7 +4,8 @@ import { cn } from '@/shared/lib/utils'
 import { MarcaTaller } from '@/shared/ui/MarcaTaller'
 import { CLASES_PILDORA } from '@/shared/ui/pildora'
 import { CeldaQuien } from './CeldaQuien'
-import { capacidadDe, compararCapacidades, compararGrados, esReservado, muestraColor, partesSku, textoCapacidad, textoReserva, tituloReserva, type FiltroSku, type Movil } from './modelo'
+import { FONDO, TONO_PARTE } from '../pedidos/filas'
+import { capacidadDe, compararCapacidades, compararGrados, esReservado, frasesReserva, muestraColor, partesSku, textoCapacidad, textoReserva, tituloReserva, tonoReserva, type FiltroSku, type Movil } from './modelo'
 import { PildoraGrado } from './PildoraGrado'
 
 const MARCA = 'ml-1 inline-block rounded border px-1 align-[1px] text-[10px] font-bold'
@@ -31,6 +32,14 @@ export type OpcionesColumnas = { conCapacidad?: boolean; sku?: FiltroSku | null 
  *  «eSIM») · SKU · Ubicación (con «NO CUENTA · …» si no cuenta como stock) · Quién lo tiene · Días. El IMEI es un botón
  *  que abre el detalle. Desde la 0.9.21 (spec «SKU del taller» §2.4), color, grado y SKU son los que valen: si el taller los
  *  cambia, llevan la marca «taller» y, debajo, lo de NSYS. */
+/** Etiqueta RESERVADO: azul sin aviso; con aviso, el texto y el fondo de la celda del IMEI de Pedidos (1.2.0). */
+const CLASES_RESERVA = {
+  azul: 'border-[#90CAF9] bg-[#E3F2FD] text-[#1565C0]',
+  rojo: cn('border-[#B42318]/30', FONDO.rojo, TONO_PARTE.rojo),
+  naranja: cn('border-[#B45309]/30', FONDO.mal, TONO_PARTE.naranja),
+  ambar: cn('border-[#B45309]/30', FONDO.na, TONO_PARTE.ambar),
+}
+
 export function columnasMoviles(abrir: (imeiSn: string) => void, { conCapacidad = false, sku = null }: OpcionesColumnas = {}): ColumnDef<Movil>[] {
   const imei: ColumnDef<Movil> = {
     id: 'imei', header: 'IMEI', size: 125, maxSize: 160, ...orden((m) => m.imeiSn, compararTexto),
@@ -95,8 +104,8 @@ export function columnasMoviles(abrir: (imeiSn: string) => void, { conCapacidad 
           <span className="whitespace-normal">
             <span className={cn(CLASES_PILDORA, clasesUbicacion(m.ubicacion))}>{m.ubicacion ?? '—'}</span>
             {m.reserva && esReservado(m) ? (
-              <span data-reserva title={tituloReserva(m.reserva, true)}
-                className="ml-1 inline-block max-w-[290px] truncate rounded-md border border-[#90CAF9] bg-[#E3F2FD] px-1.5 align-[1px] text-[10.5px] font-bold text-[#1565C0]">
+              <span data-reserva title={tituloReserva(m.reserva, true, frasesReserva(m))}
+                className={cn('ml-1 inline-block max-w-[290px] truncate rounded-md border px-1.5 align-[1px] text-[10.5px] font-bold', CLASES_RESERVA[tonoReserva(m) ?? 'azul'])}>
                 {textoReserva(m.reserva)}
               </span>
             ) : (m.estado === 'NO_CUENTA' || m.estado === 'DE_PEDIDO') && (

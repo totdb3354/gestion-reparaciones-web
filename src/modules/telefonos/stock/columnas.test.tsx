@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import type { MovilStock } from '@/shared/api/client'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -60,7 +61,7 @@ describe('columnas de la tabla de móviles: por qué se ordena cada una (0.9.28,
 })
 
 describe('1.1.1: la etiqueta de reservado solo en «Pedidos realizados»', () => {
-  const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00' }
+  const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00', aviso: null }
   const pintarUno = (estado: string) => render(<DataTable columns={columnasMoviles(() => {})} vacio=""
     data={[visto({ imeiSn: '350000000000045', ubicacion: 'Caja 7', estado, reserva: RES })]} getRowId={(m) => m.imeiSn} />)
   it('de pedido (el bot lo descontó): «RESERVADO · …» en lugar de «NO CUENTA»', () => {
@@ -76,5 +77,31 @@ describe('1.1.1: la etiqueta de reservado solo en «Pedidos realizados»', () =>
     pintarUno('NO_CUENTA')
     expect(screen.queryByText(/RESERVADO/)).not.toBeInTheDocument()
     expect(screen.getByText(/NO CUENTA/)).toBeInTheDocument()
+  })
+})
+
+describe('1.2.0: RESERVADO coge el color del aviso de su reserva', () => {
+  const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00' }
+  const AV: NonNullable<NonNullable<MovilStock['reserva']>['aviso']> = { nivel: 'OK', motivo: null, sim: null, na: false, ms: false, dato: null }
+  const etiqueta = (aviso: NonNullable<NonNullable<MovilStock['reserva']>['aviso']> | null) => {
+    render(<DataTable columns={columnasMoviles(() => {})} vacio=""
+      data={[visto({ imeiSn: '350000000000045', ubicacion: 'Caja 7', estado: 'DE_PEDIDO', reserva: { ...RES, aviso } })]} getRowId={(m) => m.imeiSn} />)
+    return screen.getByText('RESERVADO · Cliente Uno · 10482')
+  }
+  it('n/a: ámbar, y el title dice por qué', () => {
+    const e = etiqueta({ ...AV, na: true })
+    expect(e.className).toContain('text-form-agotado-text')
+    expect(e.title).toContain('grado n/a: NSYS no le da grado')
+  })
+  it('MAL por color: naranja', () => {
+    expect(etiqueta({ ...AV, nivel: 'MAL', motivo: 'COLOR' }).className).toContain('text-[#B45309]')
+  })
+  it('MAL por modelo: rojo', () => {
+    expect(etiqueta({ ...AV, nivel: 'MAL', motivo: 'MODELO' }).className).toContain('text-[#B42318]')
+  })
+  it('sin aviso: azul de siempre', () => {
+    const e = etiqueta(null)
+    expect(e.className).toContain('text-[#1565C0]')
+    expect(e.title).not.toContain('n/a')
   })
 })
