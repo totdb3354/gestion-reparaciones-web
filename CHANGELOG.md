@@ -4,11 +4,15 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.1.1] - 2026-12-03 — Stock de teléfonos: «RESERVADO» solo en «Pedidos realizados»
+## [1.2.0] - 2026-12-03 — Pedidos sin lo que ya no está; RESERVADO con el color de su aviso
 
-- La etiqueta «RESERVADO · cliente · pedido», la raya azul y «Ver reservados» son solo para los reservados que el bot ya pasó a
-  «Pedidos realizados». Un reservado que sigue en stock (el bot aún no ha pasado) o en otra caja se ve como cualquier otro, sin
-  etiqueta, para no confundir. Solo web; el servidor sigue en 1.1.0.
+- Pedidos y Simulador ocultan las filas «Ya no está en ShippyPro» / «Ya no está en el Simulador» de la tabla y de todos los
+  contadores (las del Simulador con IMEI, «IMEI en el Simulador», no se ocultan). Interruptor «Ver las que ya no están (N)»; al
+  buscar, salen siempre.
+- Stock de teléfonos: la etiqueta «RESERVADO · cliente · pedido», la raya azul, la píldora y «Ver reservados» son solo para los
+  reservados que el bot ya pasó a «Pedidos realizados». Un reservado que sigue en stock o en otra caja se ve como cualquier otro.
+- Stock de teléfonos: la etiqueta RESERVADO coge el color del aviso de su reserva (rojo, naranja o ámbar, como la celda de Pedidos;
+  azul si no hay aviso) y su texto al pasar el ratón añade las frases del aviso. El servidor 1.2.0 manda `reserva.aviso`.
 
 ## [1.1.0] - 2026-12-03 — Reservados: las mismas ayudas que un IMEI picado y «Ver reservados» en Stock
 

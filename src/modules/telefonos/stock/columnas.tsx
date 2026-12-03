@@ -28,10 +28,6 @@ function orden<V extends string | number>(valor: (m: Movil) => V | null | undefi
  *  parte buscada se resalta en la columna SKU (§4.2). */
 export type OpcionesColumnas = { conCapacidad?: boolean; sku?: FiltroSku | null }
 
-/** Columnas de la tabla de móviles (0.9.18, spec §4.6): IMEI · (Cap.) · Color · Grado (con «100» si la batería es nueva y
- *  «eSIM») · SKU · Ubicación (con «NO CUENTA · …» si no cuenta como stock) · Quién lo tiene · Días. El IMEI es un botón
- *  que abre el detalle. Desde la 0.9.21 (spec «SKU del taller» §2.4), color, grado y SKU son los que valen: si el taller los
- *  cambia, llevan la marca «taller» y, debajo, lo de NSYS. */
 /** Etiqueta RESERVADO: azul sin aviso; con aviso, el texto y el fondo de la celda del IMEI de Pedidos (1.2.0). */
 const CLASES_RESERVA = {
   azul: 'border-[#90CAF9] bg-[#E3F2FD] text-[#1565C0]',
@@ -40,6 +36,10 @@ const CLASES_RESERVA = {
   ambar: cn('border-[#B45309]/30', FONDO.na, TONO_PARTE.ambar),
 }
 
+/** Columnas de la tabla de móviles (0.9.18, spec §4.6): IMEI · (Cap.) · Color · Grado (con «100» si la batería es nueva y
+ *  «eSIM») · SKU · Ubicación (con «NO CUENTA · …» si no cuenta como stock) · Quién lo tiene · Días. El IMEI es un botón
+ *  que abre el detalle. Desde la 0.9.21 (spec «SKU del taller» §2.4), color, grado y SKU son los que valen: si el taller los
+ *  cambia, llevan la marca «taller» y, debajo, lo de NSYS. */
 export function columnasMoviles(abrir: (imeiSn: string) => void, { conCapacidad = false, sku = null }: OpcionesColumnas = {}): ColumnDef<Movil>[] {
   const imei: ColumnDef<Movil> = {
     id: 'imei', header: 'IMEI', size: 125, maxSize: 160, ...orden((m) => m.imeiSn, compararTexto),

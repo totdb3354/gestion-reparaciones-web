@@ -46,11 +46,11 @@ export function avisoDeReserva(m: MovilStock): AvisoFila | null {
   const a = m.reserva?.aviso
   if (a == null && !m.trabajos.length) return null
   return {
-    nivel: a?.nivel ?? 'OK',
+    nivel: a?.nivel ?? 'OK', // solo trabajos abiertos: partesAviso solo mira 'MAL', así que 'OK' no añade nada
     motivo: a?.motivo ?? null,
     skuMovil: m.sku ?? null,
     detalle: { sim: a?.sim ?? null, na: a?.na ?? false, ms: a?.ms ?? false, dato: a?.dato ?? null, trabajos: m.trabajos },
-  } as AvisoFila
+  }
 }
 
 /** El color de la etiqueta RESERVADO: el del aviso más fuerte de su reserva (rojo > naranja > ámbar); null = azul de siempre. */
