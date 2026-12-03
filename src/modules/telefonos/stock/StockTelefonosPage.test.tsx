@@ -736,12 +736,25 @@ describe('1.1.0: Ver reservados', () => {
     expect(fila).not.toHaveTextContent('NO CUENTA')
     expect(screen.getByText('4 móviles en stock')).toBeInTheDocument()
   })
-  it('la píldora «1 reservados» enciende el interruptor', async () => {
+  it('1.2.1: el número de «Ver reservados» es el del modelo que se ve y no hay píldora con el total', async () => {
     const user = userEvent.setup()
     abrir()
-    await user.click(await screen.findByRole('button', { name: '1 reservados' }))
-    expect(verReservados()).toHaveAttribute('aria-checked', 'true')
+    // Se abre el iPhone 14 (el primero): sin reservados.
+    await primeraFila()
+    expect(verReservados()).toHaveTextContent('(0)')
+    expect(screen.queryByRole('button', { name: /reservados$/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'iPhone 13: 3 en stock' }))
-    expect(await screen.findByText('350000000000008')).toBeInTheDocument()
+    expect(verReservados()).toHaveTextContent('(1)')
+  })
+  it('1.2.1: el número sigue a la pestaña de capacidad y a los filtros, con el interruptor apagado o encendido', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await user.click(await screen.findByRole('button', { name: 'iPhone 13: 3 en stock' }))
+    expect(verReservados()).toHaveTextContent('(1)')
+    // El reservado es Azul: filtrar por Rosa lo deja fuera.
+    await user.click(within(matriz()).getByRole('button', { name: 'Color Rosa' }))
+    expect(verReservados()).toHaveTextContent('(0)')
+    await user.click(verReservados())
+    expect(verReservados()).toHaveTextContent('(0)')
   })
 })
