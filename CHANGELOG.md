@@ -11,7 +11,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Stock de teléfonos: interruptor «Ver reservados» y píldora «N reservados». Cada reservado sale con «RESERVADO · cliente · pedido»
   (Amazon: «Amazon» y el pedido si está asociado). Es solo una ayuda: los reservados no cuentan como stock.
 - Servidor 1.1.0: un reservado al que el taller le pone grado F, FD o RMA suelta su reserva también cuando el bot ya lo pasó a
-  «Pedidos realizados» (motivo NO_VENDIBLE); el bot lo devuelve a su caja y el pedido se reserva con otro teléfono.
+  «Pedidos realizados» (motivo NO_VENDIBLE) y el pedido se reserva con otro teléfono. El bot lo devuelve a su caja; si en NSYS ya
+  tiene ese grado, lo deja «sin destino» («No se devuelve solo») para que una persona lo pase a la caja de su grado.
 
 ## [1.0.1] - 2026-12-02 — Pedidos: el plugin de la web ya no recibe los IMEI solo reservados
 
