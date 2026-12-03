@@ -6,7 +6,7 @@ import { credenciales } from './credenciales.ts'
  *  (bloques P2 y P4). Solo lee: no escribe nada. */
 const PEDIDO = process.env.E2E_PEDIDO_RESERVA ?? 'E2E-RES-1'
 
-type Reserva = { pedido: string | null; cliente: string | null; canal: string | null; desde: string }
+type Reserva = { pedido: string | null; cliente: string | null; canal: string | null; desde: string; aviso: { nivel: string | null; motivo: string | null; sim: string | null; na: boolean; ms: boolean; dato: string | null } | null }
 type MovilStock = { imeiSn: string; modelo: string | null; modeloMaestro: string | null; estado: string; reserva: Reserva | null }
 
 async function entrar(page: Page) {
@@ -27,7 +27,7 @@ async function getApi<T>(page: Page, ruta: string): Promise<T> {
   }, ruta) as Promise<T>
 }
 
-test.describe('1.1.0: reservados con ayudas (preprod)', () => {
+test.describe('1.2.0: reservados con ayudas (preprod)', () => {
   test('la celda del reservado lleva las ayudas del picado, tenue y sin contar en «no cuadran»', async ({ page }) => {
     await entrar(page)
     await page.goto('/telefonos/pedidos')
@@ -53,9 +53,11 @@ test.describe('1.1.0: reservados con ayudas (preprod)', () => {
     expect(conReserva, `ningún móvil del stock trae la reserva de ${PEDIDO}`).toHaveLength(1)
     const m = conReserva[0]
     expect(m.reserva).toMatchObject({ cliente: 'E2E', canal: 'DISTRIBUIDORES' })
+    // el caso del guion es un n/a para un pedido A100
+    expect(m.reserva?.aviso).toMatchObject({ na: true })
     console.log(`móvil reservado: …${m.imeiSn.slice(-4)} · estado ${m.estado} · ${stock.filter((x) => x.reserva).length} reservas en el stock`)
 
-    // 1.1.1: la etiqueta solo sale si el bot ya lo pasó a «Pedidos realizados» (DE_PEDIDO), y entonces hace falta el interruptor.
+    // 1.2.0: la etiqueta solo sale si el bot ya lo pasó a «Pedidos realizados» (DE_PEDIDO), y entonces hace falta el interruptor.
     // Sin bot en preprod el móvil sigue en STOCK: se ve como cualquier otro, sin etiqueta.
     const dePedido = m.estado === 'DE_PEDIDO'
     if (dePedido) await page.getByRole('switch', { name: /Ver reservados/ }).click()
@@ -75,6 +77,7 @@ test.describe('1.1.0: reservados con ayudas (preprod)', () => {
       const etiqueta = fila.getByText(`RESERVADO · E2E · ${PEDIDO}`)
       await expect(etiqueta).toBeVisible()
       await expect(etiqueta).toHaveAttribute('title', new RegExp(`^Reservado para el pedido ${PEDIDO} de E2E \\(Distribuidores\\)`))
+      await expect(etiqueta).toHaveClass(/text-form-agotado-text/)
       await expect(fila).not.toContainText('NO CUENTA')
     } else {
       await expect(fila).not.toContainText('RESERVADO')

@@ -60,7 +60,7 @@ describe('columnas de la tabla de móviles: por qué se ordena cada una (0.9.28,
   })
 })
 
-describe('1.1.1: la etiqueta de reservado solo en «Pedidos realizados»', () => {
+describe('1.2.0: la etiqueta de reservado solo en «Pedidos realizados»', () => {
   const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00', aviso: null }
   const pintarUno = (estado: string) => render(<DataTable columns={columnasMoviles(() => {})} vacio=""
     data={[visto({ imeiSn: '350000000000045', ubicacion: 'Caja 7', estado, reserva: RES })]} getRowId={(m) => m.imeiSn} />)

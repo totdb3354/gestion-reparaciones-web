@@ -64,7 +64,8 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   const aviso = useMemo(() => (partes && !e.verFuera ? avisoFuera(partes.fuera, desde, hasta, hoy) : null), [partes, e.verFuera, desde, hasta, hoy])
   const tiendas = useMemo(() => tiendasPresentes(filas), [filas])
   const skus = useMemo(() => valores(filas, 'sku'), [filas])
-  const numeros = useMemo(() => numerosDePedido(recibidas), [recibidas])
+  // La numeracion «n/m» cuenta solo las filas que se ven (las ocultas de «ya no esta» no cuentan).
+  const numeros = useMemo(() => numerosDePedido(buscando || e.verYaNoEsta ? recibidas : recibidas.filter((f) => !yaNoEsta(f))), [buscando, e.verYaNoEsta, recibidas])
   const salida = useMemo(() => recuentoSalida(filas, hoy), [filas, hoy])
   const estados = useMemo(() => ({ ...recuentoEstados(filas), SALE_HOY: salida.hoy, CON_RETRASO: salida.retraso }), [filas, salida])
   const conMarca = useMemo(() => recuentoMarcas(filas), [filas])

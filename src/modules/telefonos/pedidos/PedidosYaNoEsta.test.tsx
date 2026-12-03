@@ -85,4 +85,17 @@ describe('Pedidos 1.2.0: las filas que ya no están', () => {
     await userEvent.click(screen.getByRole('switch', { name: 'Ver las que ya no están (1)' }))
     expect(await screen.findByText('Ya no está en el Simulador')).toBeInTheDocument()
   })
+
+  it('la numeracion n/m no cuenta las filas ocultas; con el interruptor, si', async () => {
+    filasWeb = [
+      fila({ idFila: 21, pedido: '402-0000000-0000021', canal: 'SHIPPYPRO' }),
+      fila({ idFila: 22, pedido: '402-0000000-0000021', canal: 'SHIPPYPRO', estado: 'NO_PENDIENTE' }),
+    ]
+    const { container } = abrir()
+    await screen.findByRole('switch', { name: 'Ver las que ya no están (1)' })
+    expect(container.querySelectorAll('[data-numero-pedido]')).toHaveLength(0)
+    await userEvent.click(screen.getByRole('switch', { name: 'Ver las que ya no están (1)' }))
+    expect(await screen.findByText('1/2')).toBeInTheDocument()
+    expect(screen.getByText('2/2')).toBeInTheDocument()
+  })
 })

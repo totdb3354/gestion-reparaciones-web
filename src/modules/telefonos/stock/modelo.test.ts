@@ -244,7 +244,7 @@ describe('1.1.0: reservados', () => {
     expect(seVe(reservado({ estado: 'STOCK' }), false, false)).toBe(true)
     expect(seVe(visto({ estado: 'DE_PEDIDO' }), true, false)).toBe(true)
   })
-  it('1.1.1: solo es «reservado» el que ya está en «Pedidos realizados» (de pedido por el bot); en stock o en otra caja, no', () => {
+  it('1.2.0: solo es «reservado» el que ya está en «Pedidos realizados» (de pedido por el bot); en stock o en otra caja, no', () => {
     expect(esReservado(reservado())).toBe(true)
     expect(esReservado(reservado({ estado: 'STOCK' }))).toBe(false)
     expect(esReservado(reservado({ estado: 'NO_CUENTA' }))).toBe(false)
