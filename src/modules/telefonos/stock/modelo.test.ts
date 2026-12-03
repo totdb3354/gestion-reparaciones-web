@@ -3,7 +3,7 @@ import { movil, movilBuscado, trabajo, visto } from '../test/fabrica'
 import {
   BATERIA_NUEVA, capacidadCorta, casilla, casillaElegida, colorElegido, compararCapacidades, compararModelos, contarFiltros, cuentaComoStock, modeloDe, FILTROS_VACIOS, gradoElegido, matriz, modelosLista, muestraColor, opciones, ordenarTabla, pasa,
   normalizar, partesSku, pasaSku, pestanasCapacidad, pulsarCasilla, pulsarColor, pulsarGrado, reparto, textoBuscado, textoCapacidad,
-  tituloCasilla, valores, seVe, textoReserva, tituloReserva,
+  tituloCasilla, valores, seVe, esReservado, textoReserva, tituloReserva,
 } from './modelo'
 import { CON_DESCUADRE, SIN_ASIGNAR } from './quien'
 
@@ -242,6 +242,15 @@ describe('1.1.0: reservados', () => {
     expect(seVe(reservado(), false, true)).toBe(true)
     expect(seVe(reservado({ estado: 'STOCK' }), false, false)).toBe(true)
     expect(seVe(visto({ estado: 'DE_PEDIDO' }), true, false)).toBe(true)
+  })
+  it('1.1.1: solo es «reservado» el que ya está en «Pedidos realizados» (de pedido por el bot); en stock o en otra caja, no', () => {
+    expect(esReservado(reservado())).toBe(true)
+    expect(esReservado(reservado({ estado: 'STOCK' }))).toBe(false)
+    expect(esReservado(reservado({ estado: 'NO_CUENTA' }))).toBe(false)
+    expect(esReservado(visto({ estado: 'DE_PEDIDO' }))).toBe(false)
+    // Un reservado en otra caja que no cuenta es «lo que no cuenta» de siempre.
+    expect(seVe(reservado({ estado: 'NO_CUENTA' }), true, false)).toBe(true)
+    expect(seVe(reservado({ estado: 'NO_CUENTA' }), false, true)).toBe(false)
   })
   it('la lista no cuenta los reservados en el total y dice cuántos hay solo con el interruptor', () => {
     const moviles = [visto({ imeiSn: '350000000000001' }), reservado()]

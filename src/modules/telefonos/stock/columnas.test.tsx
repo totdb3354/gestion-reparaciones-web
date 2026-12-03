@@ -58,3 +58,23 @@ describe('columnas de la tabla de móviles: por qué se ordena cada una (0.9.28,
     expect(within(filas[3]).getAllByRole('cell')[1]).toHaveTextContent('—')
   })
 })
+
+describe('1.1.1: la etiqueta de reservado solo en «Pedidos realizados»', () => {
+  const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00' }
+  const pintarUno = (estado: string) => render(<DataTable columns={columnasMoviles(() => {})} vacio=""
+    data={[visto({ imeiSn: '350000000000045', ubicacion: 'Caja 7', estado, reserva: RES })]} getRowId={(m) => m.imeiSn} />)
+  it('de pedido (el bot lo descontó): «RESERVADO · …» en lugar de «NO CUENTA»', () => {
+    pintarUno('DE_PEDIDO')
+    expect(screen.getByText('RESERVADO · Cliente Uno · 10482')).toBeInTheDocument()
+    expect(screen.queryByText(/NO CUENTA/)).not.toBeInTheDocument()
+  })
+  it('aún en stock: sin etiqueta, como cualquier otro', () => {
+    pintarUno('STOCK')
+    expect(screen.queryByText(/RESERVADO/)).not.toBeInTheDocument()
+  })
+  it('en una caja que no cuenta: «NO CUENTA · …» de siempre, sin etiqueta', () => {
+    pintarUno('NO_CUENTA')
+    expect(screen.queryByText(/RESERVADO/)).not.toBeInTheDocument()
+    expect(screen.getByText(/NO CUENTA/)).toBeInTheDocument()
+  })
+})

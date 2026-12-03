@@ -19,8 +19,10 @@ export type Capacidad = { capacidad: string; stock: number }
 export type ModeloLista = { clave: string; total: number; reservados: number; capacidades: Capacidad[]; reparto: Reparto; moviles: Movil[] }
 export type Reserva = NonNullable<MovilStock['reserva']>
 
-/** Reservado para un pedido de Pedidos (1.1.0): ayuda visual, no cambia si cuenta como stock. */
-export const esReservado = (m: MovilStock): boolean => m.reserva != null
+/** Reservado para un pedido de Pedidos y ya en «Pedidos realizados» (de pedido por el descuento del bot): ayuda visual, no cambia
+ *  si cuenta como stock. 1.1.1: un reservado que sigue en stock, o en otra caja, se ve como cualquier otro (sin etiqueta), para no
+ *  confundir. */
+export const esReservado = (m: MovilStock): boolean => m.reserva != null && m.estado === 'DE_PEDIDO'
 
 /** Se enseña: lo que cuenta, siempre; un reservado que no cuenta, con «Ver reservados»; el resto de lo que no cuenta, con «Ver
  *  también lo que no cuenta como stock». */

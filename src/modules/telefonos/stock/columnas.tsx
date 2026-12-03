@@ -4,7 +4,7 @@ import { cn } from '@/shared/lib/utils'
 import { MarcaTaller } from '@/shared/ui/MarcaTaller'
 import { CLASES_PILDORA } from '@/shared/ui/pildora'
 import { CeldaQuien } from './CeldaQuien'
-import { capacidadDe, compararCapacidades, compararGrados, muestraColor, partesSku, textoCapacidad, textoReserva, tituloReserva, type FiltroSku, type Movil } from './modelo'
+import { capacidadDe, compararCapacidades, compararGrados, esReservado, muestraColor, partesSku, textoCapacidad, textoReserva, tituloReserva, type FiltroSku, type Movil } from './modelo'
 import { PildoraGrado } from './PildoraGrado'
 
 const MARCA = 'ml-1 inline-block rounded border px-1 align-[1px] text-[10px] font-bold'
@@ -94,8 +94,8 @@ export function columnasMoviles(abrir: (imeiSn: string) => void, { conCapacidad 
         return (
           <span className="whitespace-normal">
             <span className={cn(CLASES_PILDORA, clasesUbicacion(m.ubicacion))}>{m.ubicacion ?? '—'}</span>
-            {m.reserva ? (
-              <span data-reserva title={tituloReserva(m.reserva, m.estado === 'DE_PEDIDO')}
+            {m.reserva && esReservado(m) ? (
+              <span data-reserva title={tituloReserva(m.reserva, true)}
                 className="ml-1 inline-block max-w-[290px] truncate rounded-md border border-[#90CAF9] bg-[#E3F2FD] px-1.5 align-[1px] text-[10.5px] font-bold text-[#1565C0]">
                 {textoReserva(m.reserva)}
               </span>
