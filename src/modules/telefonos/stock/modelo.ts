@@ -1,6 +1,7 @@
 import type { MovilBuscado, MovilStock } from '@/shared/api/client'
 import { MODELOS_ORDENADOS } from '@/shared/lib/modelos'
 import { CAJA_LISTOS, diaNsys, esCajaDeTaller, nombreModeloNsys } from '@/shared/lib/telefonoNsys'
+import { lineasAviso, partesAviso, type AvisoFila } from '../pedidos/filas'
 import { CON_DESCUADRE, quienLoTiene, SIN_ASIGNAR, type Quien } from './quien'
 
 /** Reglas puras de «Stock de teléfonos» (0.9.17, spec «Pieza 1 del módulo de teléfonos» §9.2; 0.9.18, spec «Columna
@@ -19,8 +20,10 @@ export type Capacidad = { capacidad: string; stock: number }
 export type ModeloLista = { clave: string; total: number; reservados: number; capacidades: Capacidad[]; reparto: Reparto; moviles: Movil[] }
 export type Reserva = NonNullable<MovilStock['reserva']>
 
-/** Reservado para un pedido de Pedidos (1.1.0): ayuda visual, no cambia si cuenta como stock. */
-export const esReservado = (m: MovilStock): boolean => m.reserva != null
+/** Reservado para un pedido de Pedidos y ya en «Pedidos realizados» (de pedido por el descuento del bot): ayuda visual, no cambia
+ *  si cuenta como stock. 1.2.0: un reservado que sigue en stock, o en otra caja, se ve como cualquier otro (sin etiqueta), para no
+ *  confundir. */
+export const esReservado = (m: MovilStock): boolean => m.reserva != null && m.estado === 'DE_PEDIDO'
 
 /** Se enseña: lo que cuenta, siempre; un reservado que no cuenta, con «Ver reservados»; el resto de lo que no cuenta, con «Ver
  *  también lo que no cuenta como stock». */
@@ -37,8 +40,35 @@ export function textoReserva(r: Reserva): string {
   return ['RESERVADO', quien, pedido].filter(Boolean).join(' · ')
 }
 
-/** El title de la etiqueta. `deNsys`: el móvil ya sale «de pedido» en NSYS (lo descontó el bot). */
-export function tituloReserva(r: Reserva, deNsys: boolean): string {
+/** El aviso de la reserva (lo que Pedidos pintaría en la celda del IMEI) con los trabajos abiertos del móvil; null si no hay nada
+ *  que avisar (1.2.0). */
+export function avisoDeReserva(m: MovilStock): AvisoFila | null {
+  const a = m.reserva?.aviso
+  if (a == null && !m.trabajos.length) return null
+  return {
+    nivel: a?.nivel ?? 'OK', // solo trabajos abiertos: partesAviso solo mira 'MAL', así que 'OK' no añade nada
+    motivo: a?.motivo ?? null,
+    skuMovil: m.sku ?? null,
+    detalle: { sim: a?.sim ?? null, na: a?.na ?? false, ms: a?.ms ?? false, dato: a?.dato ?? null, trabajos: m.trabajos },
+  }
+}
+
+/** El color de la etiqueta RESERVADO: el del aviso más fuerte de su reserva (rojo > naranja > ámbar); null = azul de siempre. */
+export function tonoReserva(m: MovilStock): 'rojo' | 'naranja' | 'ambar' | null {
+  const a = avisoDeReserva(m)
+  if (!a) return null
+  const tonos = partesAviso(a).map((p) => p.tono)
+  return (['rojo', 'naranja', 'ambar'] as const).find((t) => tonos.includes(t)) ?? null
+}
+
+/** Las frases del aviso de la reserva, para el title. */
+export const frasesReserva = (m: MovilStock): string[] => {
+  const a = avisoDeReserva(m)
+  return a ? lineasAviso(a) : []
+}
+
+/** El title de la etiqueta. `deNsys`: el móvil ya sale «de pedido» en NSYS (lo descontó el bot). `avisos`: las frases del aviso. */
+export function tituloReserva(r: Reserva, deNsys: boolean, avisos: string[] = []): string {
   const canal = r.canal ? NOMBRE_CANAL[r.canal] ?? r.canal : null
   const quien = esAmazon(r) ? canal ?? 'Amazon' : `${r.cliente ?? 'Web'}${canal ? ` (${canal})` : ''}`
   return [
@@ -46,6 +76,7 @@ export function tituloReserva(r: Reserva, deNsys: boolean): string {
     r.desde ? `Desde el ${r.desde.slice(8, 10)}/${r.desde.slice(5, 7)} ${r.desde.slice(11, 16)}` : null,
     deNsys ? 'En NSYS ya sale vendido (el bot), pero aún no se ha picado.' : null,
     'Si logística pica otro móvil, este vuelve a stock solo.',
+    ...avisos,
   ].filter(Boolean).join('\n')
 }
 

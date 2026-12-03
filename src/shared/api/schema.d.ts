@@ -3747,12 +3747,21 @@ export interface components {
             esEstadistica: boolean;
             esGlass: boolean;
         };
+        AvisoReserva: {
+            nivel: string | null;
+            motivo: string | null;
+            sim: string | null;
+            na: boolean;
+            ms: boolean;
+            dato: string | null;
+        } | null;
         ReservaMovil: {
             pedido: string | null;
             cliente: string | null;
             canal: string | null;
             /** Format: date-time */
             desde: string;
+            aviso: components["schemas"]["AvisoReserva"];
         } | null;
         StockTelefonosMovilStock: {
             imeiSn: string;

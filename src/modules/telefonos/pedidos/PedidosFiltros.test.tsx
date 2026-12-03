@@ -254,6 +254,7 @@ describe('Pedidos: filtros por columna', () => {
   it('el filtro de «Enviado» tiene Pendientes, Enviados, Ya no están en ShippyPro e Histórico, y se recuerda', async () => {
     const user = userEvent.setup()
     respuesta = { filas: [...MIXTAS, fila({ idFila: 5, estado: 'NO_PENDIENTE', pedido: '402-0000000-0000025' }), fila({ idFila: 6, estado: 'HISTORICO', editable: false, pedido: '402-0000000-0000026' })], hayMas: false }
+    estadoPedidos.set((s) => ({ ...s, verYaNoEsta: true })) // 1.2.0: la NO_PENDIENTE solo sale con el interruptor
     const primera = abrir()
     await screen.findByRole('button', { name: '6 filas' })
     await abrirFiltro(user, 'Enviado')

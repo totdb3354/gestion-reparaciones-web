@@ -19,7 +19,7 @@ const STOCK = [
   movil({ imeiSn: '350000000000006', capacidad: '256GB', color: 'Rosa', grado: 'B', ubicacion: 'Caja · Listos', sku: 'i13256RosaB', dias: 1 }),
   movil({ imeiSn: '350000000000007', capacidad: '512GB', ubicacion: 'Caja · Listos', estado: 'DE_PEDIDO', sku: 'i13512AzulA', dias: 50 }),
   movil({ imeiSn: '350000000000008', color: 'Azul', grado: 'n/a', ubicacion: 'Caja 7', estado: 'DE_PEDIDO', sku: 'i13128AzulNA', dias: 11,
-    reserva: { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-10-16T09:14:00' } }),
+    reserva: { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-10-16T09:14:00', aviso: null } }),
 ]
 
 beforeEach(() => {

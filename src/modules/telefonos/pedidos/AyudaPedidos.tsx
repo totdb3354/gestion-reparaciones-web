@@ -45,6 +45,7 @@ export function AyudaPedidos() {
             El periodo enseña solo las filas de esas fechas, como un filtro del Excel. Si quedan pendientes de otros días, lo dice el aviso
             amarillo y «Ver» los enseña.
           </Linea>
+          <Linea>Las filas que ya no están en ShippyPro o en el Simulador (sin IMEI) no salen ni cuentan: «Ver las que ya no están» las enseña. Buscando, salen siempre.</Linea>
           <Linea>«Descargar CSV», en el menú de tu usuario (arriba a la derecha), baja lo que se ve: el periodo o la búsqueda, con los filtros y el orden puestos.</Linea>
           <Linea muestra={celda(FONDO.rojo, '350000000000003')}>IMEI en rojo: es otro móvil o no se puede vender («modelo: 14», «capacidad: 256GB», «no se vende: F», «no está en NSYS», «en otro pedido»). Cuenta en «no cuadran».</Linea>
           <Linea muestra={celda(FONDO.mal, '350000000000002')}>IMEI en naranja: no cuadra, pero el taller lo puede dejar como pide el pedido («color: Rosa», «grado: B», «grado: C»). Cuenta en «no cuadran».</Linea>

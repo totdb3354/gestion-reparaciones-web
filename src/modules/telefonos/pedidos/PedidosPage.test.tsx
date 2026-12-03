@@ -35,6 +35,8 @@ afterEach(() => { vi.restoreAllMocks() })
 beforeEach(() => {
   puts = []
   estadoPedidos.reset()
+  // 1.2.0: estos tests usan filas NO_PENDIENTE: se enseñan (por defecto no salen; ver PedidosYaNoEsta.test.tsx).
+  estadoPedidos.set((s) => ({ ...s, verYaNoEsta: true }))
   maquetarJsdom()
   server.use(
     http.get('*/api/pedidos/filas', () => HttpResponse.json({ filas: FILAS, hayMas: false })),

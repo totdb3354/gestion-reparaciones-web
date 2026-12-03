@@ -45,6 +45,7 @@ describe('Pedidos: botón de ayuda', () => {
     expect(within(ayuda).getByRole('heading', { name: 'Cómo se lee esta tabla' })).toBeInTheDocument()
     for (const t of ['Pendiente', 'Etiqueta generada', 'Enviado', 'Ya no está en ShippyPro', 'De la hoja']) expect(within(ayuda).getByText(t)).toBeInTheDocument()
     expect(within(ayuda).getByText(/Las filas las crea el ERP/)).toBeInTheDocument()
+    expect(within(ayuda).getByText(/Ver las que ya no están/)).toBeInTheDocument()
     expect(within(ayuda).getByText(/IMEI en amarillo claro: grado N\/A/)).toBeInTheDocument()
     expect(within(ayuda).getByText(/Sin fondo pero con una palabra al lado/)).toBeInTheDocument()
     expect(within(ayuda).getByText(/IMEI en naranja/)).toBeInTheDocument()

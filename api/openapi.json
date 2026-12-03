@@ -8472,8 +8472,37 @@
           }
         }
       },
+      "AvisoReserva" : {
+        "required" : [ "dato", "motivo", "ms", "na", "nivel", "sim" ],
+        "type" : "object",
+        "properties" : {
+          "nivel" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "motivo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "sim" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "na" : {
+            "type" : "boolean"
+          },
+          "ms" : {
+            "type" : "boolean"
+          },
+          "dato" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        },
+        "nullable" : true
+      },
       "ReservaMovil" : {
-        "required" : [ "canal", "cliente", "desde", "pedido" ],
+        "required" : [ "aviso", "canal", "cliente", "desde", "pedido" ],
         "type" : "object",
         "properties" : {
           "pedido" : {
@@ -8491,6 +8520,9 @@
           "desde" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "aviso" : {
+            "$ref" : "#/components/schemas/AvisoReserva"
           }
         },
         "nullable" : true

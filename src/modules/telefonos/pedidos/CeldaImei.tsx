@@ -8,23 +8,16 @@ import { usePonerImei, useRecomendados } from '../api'
 import { estadoPedidos, type FalloImei } from './estado'
 import { marcarNoValido, quitarNoValido, textoNoValido, type MotivoNoValido, type NoValido } from './noValidos'
 import { CIFRAS_IMEI, QUIETO_MS, SUSTITUIR_MS, luhnCuadra } from './imei'
-import { CLASE_TONO, pedidoVisible, TEXTO_NIVEL, claseCelda, estaValidada, lineasAviso, partesAviso, textoMotivoValidado, tonoFila, type ParteAviso } from './filas'
+import { CLASE_TONO, FONDO, TONO_PARTE, pedidoVisible, TEXTO_NIVEL, claseCelda, estaValidada, lineasAviso, partesAviso, textoMotivoValidado, tonoFila, type ParteAviso } from './filas'
 
-export const FONDO: Record<string, string> = {
-  na: 'bg-form-agotado-bg',
-  mal: 'bg-[#FFE0B2]',
-  rojo: 'bg-[#FFD9D9]',
-}
-export const TONO_PARTE: Record<ParteAviso['tono'], string> = {
-  rojo: 'text-[#B42318]',
-  naranja: 'text-[#B45309]',
-  ambar: 'text-form-agotado-text',
-}
 const NIVEL: Record<1 | 2 | 3, string> = {
   1: 'bg-fila-reparado-bg text-[#2f7d3b]',
   2: 'bg-fila-modificada-bg text-[#00796B]',
   3: 'bg-[#FFE0B2] text-[#B45309]',
 }
+
+// Se movieron a filas.ts (1.2.0) para que Stock los use sin traerse el componente; se re-exportan para no romper imports.
+export { FONDO, TONO_PARTE }
 
 const ROJO = 'bg-[#FDE2E2]'
 const MENSAJE_CORTO = `Un IMEI son ${CIFRAS_IMEI} cifras`
