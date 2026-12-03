@@ -58,7 +58,6 @@ export function StockTelefonosPage() {
   const modelo = lista.find((g) => g.clave === elegido) ?? lista[0] ?? null
   const todos = useMemo(() => (modelo ? moviles.filter((m) => modeloDe(m) === modelo.clave) : []), [moviles, modelo])
   const pestanas = pestanasCapacidad(todos, verNoCuenta, verReservados)
-  const nReservados = moviles.filter((m) => esReservado(m) && !cuentaComoStock(m)).length
   const capacidad = modelo !== null && modelo.clave === elegido && pestanas.some((p) => p.capacidad !== null && p.capacidad === capacidadElegida && p.activa)
     ? capacidadElegida : null
   const clave = modelo ? claveFiltros(modelo.clave, capacidad) : null
@@ -75,6 +74,13 @@ export function StockTelefonosPage() {
     [modelo, capacidad, sku],
   )
   const filas = useMemo(() => ordenarTabla(delModelo.filter((m) => pasa(m, filtros))), [delModelo, filtros])
+  // 1.2.1: el número de «Ver reservados» es el de lo que se ve (modelo abierto, pestaña de capacidad, SKU y filtros), esté el
+  // interruptor como esté; nunca el total del stock, que confundía. Sale de `todos` (no de `delModelo`, que sin el interruptor no
+  // trae los reservados).
+  const nReservados = useMemo(
+    () => todos.filter((m) => esReservado(m) && (capacidad === null || capacidadDe(m) === capacidad) && pasaSku(m, sku) && pasa(m, filtros)).length,
+    [todos, capacidad, sku, filtros],
+  )
   const activos = contarFiltros(filtros) + (sku ? 1 : 0)
   const enStock = moviles.filter(cuentaComoStock).length
   const abrir = useCallback((imeiSn: string) => navigate(`/reparaciones/imeis/${encodeURIComponent(imeiSn)}`, { state: { desde: '/telefonos/stock' } }), [navigate])
@@ -88,13 +94,6 @@ export function StockTelefonosPage() {
       <div className="mb-2 flex shrink-0 flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-azul-medio">Stock de teléfonos</h1>
         {!sinCargar && <PildoraContador texto={`${enStock} ${enStock === 1 ? 'móvil' : 'móviles'} en stock`} />}
-        {nReservados > 0 && (
-          <button type="button" onClick={() => setEstado((e) => ({ ...e, verReservados: true }))}
-            title="Ver los móviles reservados para un pedido (no cuentan en el stock)"
-            className="cursor-pointer rounded-xl border border-[#90CAF9] bg-[#E3F2FD] px-2.5 py-[2px] text-[12px] font-bold text-[#1565C0] hover:underline">
-            {`${nReservados} reservados`}
-          </button>
-        )}
         <PildoraNsys />
         <div role="group" aria-label="Vista" className="ml-auto flex overflow-hidden rounded-lg border border-borde-input">
           {([['moviles', 'Móviles'], ['por-pasar', 'Por pasar a NSYS'], ['que-revisar', 'Qué revisar']] as const).map(([v, texto]) => (

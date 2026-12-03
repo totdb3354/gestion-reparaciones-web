@@ -4,6 +4,12 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.2.1] - 2026-12-03 — Stock: el número de reservados es el de lo que se ve
+
+- Stock de teléfonos: se quita la píldora «N reservados», que contaba todo el stock y confundía junto a una tabla sin reservados. El
+  número de «Ver reservados (N)» cuenta solo los reservados del modelo abierto, su pestaña de capacidad, el SKU y los filtros, y
+  cambia con ellos, esté el interruptor encendido o apagado. Solo web; el servidor sigue en 1.2.0.
+
 ## [1.2.0] - 2026-12-03 — Pedidos sin lo que ya no está; RESERVADO con el color de su aviso
 
 - Pedidos y Simulador ocultan las filas «Ya no está en ShippyPro» / «Ya no está en el Simulador» de la tabla y de todos los
