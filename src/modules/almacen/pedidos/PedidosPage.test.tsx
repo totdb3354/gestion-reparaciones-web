@@ -148,12 +148,13 @@ describe('PedidosPage: vista', () => {
     expect(router.state.location.search).toBe('')
     expect(nombresEnTabla()).toHaveLength(7)
   })
-  it('ADMIN ve la tabla sin "Nuevo pedido" ni menú contextual (desde la 0.9.16 el TECNICO no entra en Pedidos)', async () => {
+  // 1.3.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  it('ADMIN ve "Nuevo pedido" y el menú contextual (desde la 0.9.16 el TECNICO no entra en Pedidos)', async () => {
     montar(SESION_ADMIN)
     await screen.findByText('lcd-x-negro')
-    expect(screen.queryByRole('button', { name: 'Nuevo pedido' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nuevo pedido' })).toBeInTheDocument()
     await abrirMenu('lcd-x-negro')
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(await screen.findByRole('menu')).toBeInTheDocument()
   })
   it('filtros: Estado con los cinco chips, Proveedor solo con activos, Desde, buscador y "Limpiar filtros"', async () => {
     montar()

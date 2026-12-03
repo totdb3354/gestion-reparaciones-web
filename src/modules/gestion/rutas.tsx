@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router'
 import { MSG_SIN_PERMISOS } from '@/shared/api/errors'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdmin } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 
 /** Técnicos y Logs (spec 6, §6.4 y Roles): solo ADMIN. Se entra desde el grupo Gestión de la columna lateral (0.9.14).
@@ -11,7 +11,7 @@ import { useAlerta } from '@/shared/ui/AlertaProvider'
 export function RequiereAdmin() {
   const { sesion } = useSession()
   const { mostrarError } = useAlerta()
-  const permitido = esAdmin(sesion)
+  const permitido = tiene(sesion, 'ADMIN')
   useEffect(() => {
     if (!permitido) mostrarError(MSG_SIN_PERMISOS)
   }, [permitido, mostrarError])

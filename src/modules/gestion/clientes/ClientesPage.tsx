@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import type { Cliente } from '@/shared/api/client'
 import { ConexionError, esErrorGestionadoGlobalmente, mensajeDeError, mensajeSinConexion, SesionDeOtraPestanaError } from '@/shared/api/errors'
 import { crearClavesIdempotencia } from '@/shared/lib/clavesIdempotencia'
@@ -59,7 +59,7 @@ function MenuCliente({ c, onToggle, onEditar, onBorrar }: { c: Cliente; onToggle
 
 export function ClientesPage() {
   const { sesion } = useSession()
-  const puedeEditar = esSuperTecnico(sesion)
+  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.3.0: también el ADMIN, que incluye LOGISTICA
   const { mostrarError } = useAlerta()
   const { data: clientes = [] } = useClientes()
   const crear = useCrearCliente()

@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { cn } from '@/shared/lib/utils'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { alertasOrdenadas, hayAlertas } from './alertas'
 import { CLAVE_NOTIF_COMPONENTES, CLAVE_NOTIF_CONTADOR, useComponentesGestionados, useContadorNotificaciones } from './api'
 import { PanelNotificaciones } from './PanelNotificaciones'
@@ -14,7 +14,7 @@ type Pulso = 'pendiente' | 'latiendo' | 'parado'
 /** Campana de la barra superior: solo SUPERTECNICO. Para el resto no pinta nada ni pide datos. */
 export function Campana() {
   const { sesion } = useSession()
-  if (!esSuperTecnico(sesion)) return null
+  if (!tiene(sesion, 'LOGISTICA')) return null
   return <CampanaSupertecnico />
 }
 

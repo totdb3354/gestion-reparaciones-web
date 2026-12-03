@@ -6,7 +6,7 @@ import { formatear } from '@/shared/lib/fechas'
 import { imeisValidos } from '@/shared/lib/filtroImei'
 import { useStore } from '@/shared/lib/store'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { BotonPrimario, BotonSecundario } from '@/shared/ui/Botones'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -47,7 +47,7 @@ function textoConfirmarCompletar(reps: ReparacionResumen[]): string {
 
 export function PulidosPendientesPage() {
   const { sesion } = useSession()
-  const esSuper = esSuperTecnico(sesion)
+  const esSuper = tiene(sesion, 'LOGISTICA')
   const { data = [], dataUpdatedAt, errorUpdatedAt, refetch } = useAsignaciones('PULIDO')
   const [filtroImei, setFiltroImei] = useStore(filtroImeiPendientes)
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())

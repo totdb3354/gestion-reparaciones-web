@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { adoptarSesionGuardada, borrarSesion, esAdmin, esSesionDeEstaPestana, esAdminOSuperTecnico, esSuperTecnico, escribirLatido, guardarSesion, leerActividad, leerLatido, leerSesion, type Sesion } from './storage'
+import { adoptarSesionGuardada, borrarSesion, esSesionDeEstaPestana, escribirLatido, guardarSesion, leerActividad, leerLatido, leerSesion, type Sesion } from './storage'
+import { tiene } from './roles'
 
 const tecnicoF: Sesion = { idUsu: 7, nombreUsuario: 'tecnico_f', rol: 'SUPERTECNICO', idTec: 3, token: 'jwt', passwordTemporal: false }
 
@@ -99,16 +100,27 @@ describe('storage de sesión', () => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(tecnicoF))
     expect(esSesionDeEstaPestana()).toBe(false)
   })
-  it('helpers de rol calcados de Sesion.java', () => {
-    expect(esSuperTecnico(tecnicoF)).toBe(true)
-    expect(esAdmin(tecnicoF)).toBe(false)
-    expect(esAdminOSuperTecnico(tecnicoF)).toBe(true)
+  it('1.3.0: una sesión guardada por la 1.2.1 (solo rol) se lee y sus roles se traducen', () => {
+    localStorage.setItem('fsgr.sesion', JSON.stringify(tecnicoF))
+    const s = leerSesion()
+    expect(s?.roles).toBeUndefined()
+    expect(tiene(s, 'TECNICO')).toBe(true)
+    expect(tiene(s, 'LOGISTICA')).toBe(true)
+    expect(tiene(s, 'ADMIN')).toBe(false)
     const admin = { ...tecnicoF, rol: 'ADMIN', idTec: null }
-    expect(esAdmin(admin)).toBe(true)
-    expect(esSuperTecnico(admin)).toBe(false)
-    const tec = { ...tecnicoF, rol: 'TECNICO' }
-    expect(esAdminOSuperTecnico(tec)).toBe(false)
-    expect(esAdmin(null)).toBe(false)
+    expect(tiene(admin, 'LOGISTICA')).toBe(true)
+    expect(tiene(admin, 'TECNICO')).toBe(false)
+  })
+  it('1.3.0: una sesión con roles los conserva y manda sobre el rol antiguo', () => {
+    localStorage.setItem('fsgr.sesion', JSON.stringify({ ...tecnicoF, rol: 'SUPERTECNICO', roles: ['LOGISTICA'], nombre: 'Logística 1' }))
+    const s = leerSesion()
+    expect(s?.roles).toEqual(['LOGISTICA'])
+    expect(s?.nombre).toBe('Logística 1')
+    expect(tiene(s, 'TECNICO')).toBe(false)
+  })
+  it('1.3.0: unos roles que no son una lista de textos invalidan la sesión guardada', () => {
+    localStorage.setItem('fsgr.sesion', JSON.stringify({ ...tecnicoF, roles: 'ADMIN' }))
+    expect(leerSesion()).toBeNull()
   })
   it('guardar la sesion anota actividad y borrarla retira la marca', () => {
     // Entrar es actividad: si la marca de la jornada anterior sobreviviera, la vigilancia expulsaria al entrar.

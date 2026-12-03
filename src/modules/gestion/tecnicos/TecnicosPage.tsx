@@ -3,7 +3,7 @@ import type { Usuario } from '@/shared/api/client'
 import { crearClavesIdempotencia } from '@/shared/lib/clavesIdempotencia'
 import { useCerrojoEnvio } from '@/shared/lib/useCerrojoEnvio'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdmin } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { Button } from '@/shared/ui/button'
 import { ComboNavy, type OpcionCombo } from '@/shared/ui/ComboNavy'
@@ -104,7 +104,7 @@ export function TecnicosPage() {
       onEliminar: (u) => { void pedirEliminar(u) },
       // Solo el administrador entrega contraseñas temporales (spec sp7b §5.4). La ruta ya es suya, pero la condición va
       // aquí para que la acción no aparezca si algún día la página se monta en otro sitio.
-      onRestablecer: esAdmin(sesion) ? setARestablecer : null,
+      onRestablecer: tiene(sesion, 'ADMIN') ? setARestablecer : null,
     }),
     [alternarActivo, pedirEliminar, sesion],
   )

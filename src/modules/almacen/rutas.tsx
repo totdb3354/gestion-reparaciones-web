@@ -4,7 +4,8 @@ import { Navigate, Outlet } from 'react-router'
 import { MSG_SIN_PERMISOS } from '@/shared/api/errors'
 import type { Enlace } from '@/shared/lib/enlaces'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdminOSuperTecnico, type Sesion } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
+import type { Sesion } from '@/shared/session/storage'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 
 /** Sidebar de StockView.fxml (`stock-sidebar-btn`): "Stock actual" · "Compras" · "Proveedores", en ese orden y sin badges. Ahora lo que era «Pedidos» se llama «Compras» (los pedidos de clientes son otra pantalla, en Teléfonos; spec «Pedidos como la hoja»); la
@@ -15,7 +16,7 @@ import { useAlerta } from '@/shared/ui/AlertaProvider'
 // eslint-disable-next-line react-refresh/only-export-components -- la función vive con las rutas que la usan, patrón del proyecto
 export function enlacesStock(sesion: Sesion | null): Enlace[] {
   const enlaces: Enlace[] = [{ to: '/stock', label: 'Stock actual', icono: Package, end: true }]
-  if (esAdminOSuperTecnico(sesion)) {
+  if (tiene(sesion, 'LOGISTICA')) {
     enlaces.push(
       { to: '/stock/pedidos', label: 'Compras', icono: ShoppingCart },
       { to: '/stock/proveedores', label: 'Proveedores', icono: Building2 },
@@ -30,7 +31,7 @@ export function enlacesStock(sesion: Sesion | null): Enlace[] {
 export function RequiereAccesoPedidos() {
   const { sesion } = useSession()
   const { mostrarError } = useAlerta()
-  const permitido = esAdminOSuperTecnico(sesion)
+  const permitido = tiene(sesion, 'LOGISTICA')
   useEffect(() => {
     if (!permitido) mostrarError(MSG_SIN_PERMISOS)
   }, [permitido, mostrarError])

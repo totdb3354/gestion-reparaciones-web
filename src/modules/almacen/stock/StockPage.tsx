@@ -9,7 +9,7 @@ import { ESTADOS_STOCK, type EstadoStock } from '@/shared/lib/semaforoStock'
 import { useStore } from '@/shared/lib/store'
 import { useInteraccionesAbiertas } from '@/shared/lib/useInteraccionesAbiertas'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdmin, esAdminOSuperTecnico, esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { BotonSecundario } from '@/shared/ui/Botones'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -111,7 +111,7 @@ export function StockPage() {
   // La petición depende del componente master tal como viene en `data` (no de la fila agrupada, que es un objeto nuevo en
   // cada sondeo): TanStack Query conserva la referencia de lo que no cambia (structural sharing), así que un sondeo que
   // solo toca otros componentes no vuelve a pedir la cantidad.
-  const veEnCamino = esAdminOSuperTecnico(sesion)
+  const veEnCamino = tiene(sesion, 'LOGISTICA')
   const maestroSeleccionado = useMemo(() => data.find((c) => String(c.idCom) === seleccionada) ?? null, [data, seleccionada])
   const [grafico, setGrafico] = useState<Grafico | null>(null)
   useEffect(() => {
@@ -158,7 +158,8 @@ export function StockPage() {
     mostrarError(mensajeDeError(e, { staleData: MSG_MODIFICADO }))
   }
 
-  const rol = esSuperTecnico(sesion) ? 'SUPERTECNICO' : esAdmin(sesion) ? 'ADMIN' : 'TECNICO'
+  // 1.3.0: el menú de cada pieza es la suma de lo que da cada rol (MenuComponente).
+  const permisosMenu = { solicitar: tiene(sesion, 'TECNICO'), gestionar: tiene(sesion, 'LOGISTICA'), ajustarMinimo: tiene(sesion, 'ADMIN') }
   const estadosMenu = ESTADOS_STOCK.filter((e) => e !== 'Desactivado' || nDesactivados > 0)
   // Auto / Manual (0.9.6) bajo una línea: es otra condición (con Y) y solo para quien ve la previsión.
   const opcionesFiltro: string[] = veEnCamino ? [...estadosMenu, ...MODOS_PEDIDO] : estadosMenu
@@ -189,7 +190,7 @@ export function StockPage() {
         />
         <Input value={filtros.buscador} onChange={(e) => setFiltros({ ...filtros, buscador: e.target.value })} placeholder="Buscar componente…" className="w-[220px] bg-superficie" />
         <BotonSecundario onClick={() => setFiltros({ ...FILTROS_STOCK_VACIOS, estados: new Set(), modos: new Set() })}>Limpiar filtros</BotonSecundario>
-        {esAdmin(sesion) && <BotonSecundario onClick={() => setParametrosAbiertos(true)}>Parámetros de previsión</BotonSecundario>}
+        {tiene(sesion, 'ADMIN') && <BotonSecundario onClick={() => setParametrosAbiertos(true)}>Parámetros de previsión</BotonSecundario>}
       </div>
       <div className="flex gap-4">
         <div className="min-w-0 flex-1">
@@ -207,7 +208,7 @@ export function StockPage() {
             menuFila={(c) => (
               <MenuComponente
                 c={c}
-                rol={rol}
+                permisos={permisosMenu}
                 // "Pedir" abre "Nuevo pedido" como modal encima de Stock actual (calco del Stage modal, spec 4b P1): el
                 // host del shell lo pinta; la línea va vacía si el componente está desactivado (calco, T14).
                 onPedir={(x) => abrirNuevoPedido({ modo: 'componentes', idsCom: [x.idCom] })}

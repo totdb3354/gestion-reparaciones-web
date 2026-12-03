@@ -4,7 +4,9 @@ import { ContextMenuItem, ContextMenuSeparator } from '@/shared/ui/context-menu'
 
 type Props = {
   c: Componente
-  rol: 'ADMIN' | 'SUPERTECNICO' | 'TECNICO'
+  /** Lo que da cada rol (1.3.0, roles que se suman): TECNICO solicita; LOGISTICA pide, edita stock y activa/desactiva;
+   *  ADMIN ajusta el mínimo. */
+  permisos: { solicitar: boolean; gestionar: boolean; ajustarMinimo: boolean }
   onPedir: (c: Componente) => void
   onEditarStock: (c: Componente) => void
   onAjustarMinimo: (c: Componente) => void
@@ -15,23 +17,33 @@ type Props = {
 }
 
 /** Calco del menú contextual de configurarTablaStock (:353-388): supertécnico sin «Ajustar mínimo», que desde la 0.9.5
- *  es solo del ADMIN (su único ítem); técnico solo «Solicitar pieza». "Desactivar"/"Activar" alterna con el estado de la fila. */
-export function MenuComponente({ c, rol, onPedir, onEditarStock, onAjustarMinimo, onToggleActivo, onSolicitar, onInteraccion }: Props) {
+ *  es solo del ADMIN; técnico solo «Solicitar pieza». "Desactivar"/"Activar" alterna con el estado de la fila. Desde la
+ *  1.3.0 es la suma de lo que da cada rol: para técnico y supertécnico sale igual que antes; el ADMIN suma lo de LOGISTICA. */
+export function MenuComponente({ c, permisos, onPedir, onEditarStock, onAjustarMinimo, onToggleActivo, onSolicitar, onInteraccion }: Props) {
   // Radix monta el contenido solo mientras el menú está abierto: montar/desmontar = abrir/cerrar.
   useEffect(() => {
     onInteraccion(true)
     return () => onInteraccion(false)
   }, [onInteraccion])
-  if (rol === 'TECNICO') return <ContextMenuItem onSelect={() => onSolicitar(c)}>Solicitar pieza</ContextMenuItem>
-  if (rol === 'ADMIN') return <ContextMenuItem onSelect={() => onAjustarMinimo(c)}>Ajustar mínimo</ContextMenuItem>
-  return (
-    <>
-      <ContextMenuItem onSelect={() => onPedir(c)}>Pedir</ContextMenuItem>
-      <ContextMenuItem onSelect={() => onEditarStock(c)}>Editar stock</ContextMenuItem>
-      <ContextMenuSeparator />
-      <ContextMenuItem onSelect={() => onToggleActivo(c)}>{c.activo ? 'Desactivar' : 'Activar'}</ContextMenuItem>
-      <ContextMenuSeparator />
-      <ContextMenuItem onSelect={() => onSolicitar(c)}>Solicitar pieza</ContextMenuItem>
-    </>
-  )
+  const grupos = [
+    permisos.gestionar && (
+      <ContextMenuItem key="pedir" onSelect={() => onPedir(c)}>Pedir</ContextMenuItem>
+    ),
+    permisos.gestionar && (
+      <ContextMenuItem key="editar" onSelect={() => onEditarStock(c)}>Editar stock</ContextMenuItem>
+    ),
+    permisos.gestionar && 'sep',
+    permisos.gestionar && (
+      <ContextMenuItem key="activo" onSelect={() => onToggleActivo(c)}>{c.activo ? 'Desactivar' : 'Activar'}</ContextMenuItem>
+    ),
+    permisos.gestionar && (permisos.solicitar || permisos.ajustarMinimo) && 'sep',
+    permisos.solicitar && (
+      <ContextMenuItem key="solicitar" onSelect={() => onSolicitar(c)}>Solicitar pieza</ContextMenuItem>
+    ),
+    permisos.ajustarMinimo && (
+      <ContextMenuItem key="minimo" onSelect={() => onAjustarMinimo(c)}>Ajustar mínimo</ContextMenuItem>
+    ),
+  ].filter(Boolean)
+  return <>{grupos.map((g, i) => (g === 'sep' ? <ContextMenuSeparator key={`sep-${i}`} /> : g))}</>
 }
+

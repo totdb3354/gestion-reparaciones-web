@@ -57,12 +57,13 @@ describe('ProveedoresPage', () => {
     expect(within(screen.getByRole('table')).queryByText('Antiguo')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument()
   })
-  it('ADMIN: sin "Nuevo proveedor" ni menú (desde la 0.9.16 el TECNICO no entra en Proveedores)', async () => {
+  // 1.3.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  it('ADMIN: con "Nuevo proveedor" y el menú del supertécnico (desde la 0.9.16 el TECNICO no entra en Proveedores)', async () => {
     montar(SESION_ADMIN)
     await screen.findByText('ACME')
-    expect(screen.queryByRole('button', { name: 'Nuevo proveedor' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nuevo proveedor' })).toBeInTheDocument()
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('ACME') })
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Desactivar', 'Editar', 'Piezas que vende…']))
   })
   it('menú del supertécnico: Desactivar/Editar y "Borrar" solo sin pedidos; "Activar" en el inactivo', async () => {
     montar()

@@ -4,7 +4,7 @@ import { descargarCsv } from '@/shared/lib/csv'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdminOSuperTecnico, esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { BotonSecundario } from '@/shared/ui/Botones'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useRegistrarExportable } from '@/shared/ui/exportable'
@@ -35,10 +35,10 @@ export function ImeiDetallePage() {
   // Desde el stock de teléfonos se vuelve a él (con su modelo y filtros); desde cualquier otro sitio, a la lista de IMEIs.
   const volverA = (location.state as { desde?: string } | null)?.desde === '/telefonos/stock' ? '/telefonos/stock' : '/reparaciones/imeis'
   const { sesion } = useSession()
-  const puedeEditar = esSuperTecnico(sesion)
+  const puedeEditar = tiene(sesion, 'LOGISTICA')
   const trabajos = useTrabajos()
   // 0.9.17: la ficha de NSYS y el rastro, solo para SUPERTECNICO y ADMIN; el TECNICO ve el detalle como hoy.
-  const veNsys = esAdminOSuperTecnico(sesion)
+  const veNsys = tiene(sesion, 'LOGISTICA')
   const ficha = useFichaMovil(imei, veNsys)
   const rastro = useRastro(imei, veNsys && !!ficha.data)
   const [rastroAbierto, setRastroAbierto] = useState(false)
@@ -99,7 +99,7 @@ export function ImeiDetallePage() {
         onSeleccionar={setSeleccionada}
         pedirDesplazamiento={peticionDesplazamiento}
         filaClase={(r) => cn('border-l-8', estadoIncidencia(r) === 'abiertas' ? 'border-l-fila-incidencia-brd' : estadoIncidencia(r) === 'cerradas' ? 'border-l-fila-reparado-brd' : 'border-l-transparent', esAjeno(r, filtros) && 'opacity-45')}
-        menuFila={(r, celda) => <MenuHistorial rep={r} celda={celda} texto={textoCeldaTrabajo(r, celda.columnaId, FMT)} puedeEditar={puedeEditar} puedeCorregirCliente={esAdminOSuperTecnico(sesion)} acciones={accionesMenu} />}
+        menuFila={(r, celda) => <MenuHistorial rep={r} celda={celda} texto={textoCeldaTrabajo(r, celda.columnaId, FMT)} puedeEditar={puedeEditar} puedeCorregirCliente={tiene(sesion, 'LOGISTICA')} acciones={accionesMenu} />}
       />
       {rastroPresente.valor && (
         <PanelRastro imei={imei} eventos={rastroPresente.valor} saliendo={rastroPresente.saliendo} onCerrar={() => setRastroAbierto(false)}

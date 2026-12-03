@@ -3,7 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { renderConProviders, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { renderConProviders, SESION_SUPER, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
 import { componente, solicitudPreventiva, solicitudUrgente } from '../test/fabrica'
 import { CLAVE_NOTIF_COMPONENTES, CLAVE_NOTIF_CONTADOR } from './api'
@@ -49,9 +49,10 @@ const imagen = () => screen.getByTestId('campana-imagen')
 const pestanaAbierta = () => screen.getByRole('tab', { selected: true }).textContent?.toLowerCase()
 
 describe('Campana (ficha docs/paridad/notificaciones.md)', () => {
-  it('TECNICO y ADMIN no la ven ni ocupa hueco (y no piden nada)', () => {
+  // 1.3.0: la campana es de LOGISTICA; el ADMIN la incluye y también la ve (lo cubre TopBar.test).
+  it('el TECNICO no la ve ni ocupa hueco (y no pide nada)', () => {
     const gets = espiarGets()
-    for (const sesion of [SESION_TEC, SESION_ADMIN]) {
+    for (const sesion of [SESION_TEC]) {
       const { container, unmount } = renderConProviders(<Campana />, { sesion })
       expect(screen.queryByRole('button', { name: 'Notificaciones' })).not.toBeInTheDocument()
       expect(container.querySelector('button, img')).toBeNull()

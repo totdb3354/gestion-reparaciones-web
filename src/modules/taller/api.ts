@@ -3,7 +3,7 @@ import { api, type Cliente, type ContadoresPendientes, type ReparacionResumen, t
 import { CLAVE_FICHA_MOVIL, CLAVE_POR_PASAR_NSYS, CLAVE_RASTRO_MOVIL, CLAVE_STOCK_TELEFONOS } from '@/shared/api/nsys'
 import { useIntervaloRefrescoTaller } from '@/shared/api/refresco'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdmin, esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 
 export type TipoLista = 'REPARACION' | 'GLASS' | 'PULIDO'
 
@@ -42,13 +42,13 @@ async function pedirAsignaciones(tipo: TipoLista, tecnico: number | undefined): 
 /** El supertécnico pide sus propios pendientes con ?tecnico=; al técnico el servidor ya se lo fuerza (FiltroTecnico). */
 function useTecnicoPropio(): number | undefined {
   const { sesion } = useSession()
-  return esSuperTecnico(sesion) && sesion?.idTec != null ? sesion.idTec : undefined
+  return tiene(sesion, 'LOGISTICA') && sesion?.idTec != null ? sesion.idTec : undefined
 }
 
 /** Historial (R/G/P). El ADMIN no sondea, como en el JavaFX. */
 export function useHistorial(tipo: TipoLista) {
   const { sesion } = useSession()
-  const intervalo = useIntervaloRefrescoTaller(!esAdmin(sesion))
+  const intervalo = useIntervaloRefrescoTaller(!tiene(sesion, 'ADMIN'))
   return useQuery({ queryKey: claveHistorial(tipo), queryFn: () => pedirHistorial(tipo), refetchInterval: intervalo })
 }
 

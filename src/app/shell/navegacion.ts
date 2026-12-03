@@ -3,7 +3,8 @@ import { enlacesStock } from '@/modules/almacen/rutas'
 import { enlacesReparaciones } from '@/modules/taller/rutas'
 import { enlacesTelefonos } from '@/modules/telefonos/rutas'
 import type { GrupoNav } from '@/shared/lib/enlaces'
-import { esAdmin, type Sesion } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
+import type { Sesion } from '@/shared/session/storage'
 
 /**
  * Grupos de la columna lateral (0.9.14, spec «Navegación por grupos» §2), en este orden: Reparaciones (sus pestañas
@@ -19,7 +20,7 @@ export function gruposNav(sesion: Sesion | null): GrupoNav[] {
   ]
   const telefonos = enlacesTelefonos(sesion)
   if (telefonos.length > 0) grupos.splice(2, 0, { id: 'telefonos', titulo: 'Teléfonos', enlaces: telefonos })
-  if (esAdmin(sesion)) {
+  if (tiene(sesion, 'ADMIN')) {
     grupos.push({
       id: 'gestion',
       titulo: 'Gestión',
