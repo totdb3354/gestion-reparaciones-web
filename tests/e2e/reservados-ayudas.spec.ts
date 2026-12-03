@@ -59,9 +59,15 @@ test.describe('1.1.0: reservados con ayudas (preprod)', () => {
     if (m.estado !== 'STOCK') {
       await page.getByRole('switch', { name: /Ver reservados/ }).click()
     }
-    const clave = m.modelo ?? m.modeloMaestro ?? ''
-    const escapado = clave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-    await page.getByRole('navigation', { name: 'Modelos' }).getByRole('button', { name: new RegExp(`^${escapado}: `) }).first().click()
+    // La lista dice el nombre de la tienda («iPhone 13 Pro: 68 en stock») y la API el del catálogo («13pro»): se comparan sin
+    // «iPhone», espacios ni mayúsculas.
+    const clave = (m.modelo ?? m.modeloMaestro ?? '').toLowerCase().replace(/\s/g, '')
+    const lista = page.getByRole('navigation', { name: 'Modelos' })
+    await expect(lista.getByRole('button', { name: / en stock$/ }).first()).toBeVisible()
+    const nombres = await lista.getByRole('button', { name: / en stock$/ }).evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? ''))
+    const nombre = nombres.find((n) => n.toLowerCase().replace(/iphone|\s/g, '').startsWith(`${clave}:`))
+    expect(nombre, `no encuentro el modelo ${clave} en la lista`).toBeTruthy()
+    await lista.getByRole('button', { name: nombre!, exact: true }).click()
     const etiqueta = page.getByRole('region', { name: 'Tabla de móviles' }).getByText(`RESERVADO · E2E · ${PEDIDO}`)
     await expect(etiqueta).toBeVisible()
     await expect(etiqueta).toHaveAttribute('title', new RegExp(`^Reservado para el pedido ${PEDIDO} de E2E \\(Distribuidores\\)`))
