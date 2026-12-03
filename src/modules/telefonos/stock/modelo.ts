@@ -43,7 +43,7 @@ export function tituloReserva(r: Reserva, deNsys: boolean): string {
   const quien = esAmazon(r) ? canal ?? 'Amazon' : `${r.cliente ?? 'Web'}${canal ? ` (${canal})` : ''}`
   return [
     `Reservado para el pedido ${r.pedido ?? 'aún sin asociar'} de ${quien}`,
-    `Desde el ${r.desde.slice(8, 10)}/${r.desde.slice(5, 7)} ${r.desde.slice(11, 16)}`,
+    r.desde ? `Desde el ${r.desde.slice(8, 10)}/${r.desde.slice(5, 7)} ${r.desde.slice(11, 16)}` : null,
     deNsys ? 'En NSYS ya sale vendido (el bot), pero aún no se ha picado.' : null,
     'Si logística pica otro móvil, este vuelve a stock solo.',
   ].filter(Boolean).join('\n')
@@ -206,7 +206,7 @@ export function pestanasCapacidad(todos: Movil[], verNoCuenta: boolean, verReser
   const conAlgo = (c: string | null) => todos.some((m) => (c === null || capacidadDe(m) === c) && seVe(m, verNoCuenta, verReservados))
   return [
     { capacidad: null, stock, activa: stock > 0 || conAlgo(null) },
-    ...capacidades(todos).map((c) => ({ capacidad: c.capacidad, stock: c.stock, activa: c.stock > 0 || verNoCuenta || conAlgo(c.capacidad) })),
+    ...capacidades(todos).map((c) => ({ capacidad: c.capacidad, stock: c.stock, activa: c.stock > 0 || conAlgo(c.capacidad) })),
   ]
 }
 

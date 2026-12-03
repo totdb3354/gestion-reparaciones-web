@@ -258,6 +258,16 @@ describe('1.1.0: reservados', () => {
     expect(tituloReserva(RES, true)).toBe('Reservado para el pedido 10482 de Cliente Uno (Particulares)\nDesde el 02/12 09:14\nEn NSYS ya sale vendido (el bot), pero aún no se ha picado.\nSi logística pica otro móvil, este vuelve a stock solo.')
     expect(tituloReserva(RES, false)).not.toContain('En NSYS')
   })
+  it('la pestaña de una capacidad con solo un reservado: apagada si no se ven los reservados, activa si se ven', () => {
+    const todos = [visto({ imeiSn: '350000000000001' }), reservado({ capacidad: '512GB' })]
+    expect(pestanasCapacidad(todos, true, false)[2]).toEqual({ capacidad: '512GB', stock: 0, activa: false })
+    expect(pestanasCapacidad(todos, true, true)[2]).toEqual({ capacidad: '512GB', stock: 0, activa: true })
+  })
+  it('el title sin fecha de reserva no rompe ni pone «Desde el»', () => {
+    const t = tituloReserva({ ...RES, desde: null } as never, false)
+    expect(t).not.toContain('Desde el')
+    expect(t).toContain('Reservado para el pedido 10482')
+  })
   it('en la tabla van primero lo que cuenta, luego los reservados y al final lo que no cuenta', () => {
     const orden = ordenarTabla([visto({ imeiSn: 'NC', estado: 'NO_CUENTA' }), reservado({ imeiSn: 'R' }), visto({ imeiSn: 'S' })])
     expect(orden.map((m) => m.imeiSn)).toEqual(['S', 'R', 'NC'])
