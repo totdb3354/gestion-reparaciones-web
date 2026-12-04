@@ -6,7 +6,7 @@ const COLOR: Record<RolPantalla, string> = {
   LOGISTICA: 'bg-amber-100 text-amber-800',
 }
 
-/** Una etiqueta por rol (1.3.0), en el orden de la pantalla. Sin roles, un guion. */
+/** Una etiqueta por rol (1.4.0), en el orden de la pantalla. Sin roles, un guion. */
 export function EtiquetasRoles({ roles }: { roles: readonly string[] }) {
   const lista = rolesDePantalla(roles)
   if (lista.length === 0) return <span className="text-azul-gris">—</span>

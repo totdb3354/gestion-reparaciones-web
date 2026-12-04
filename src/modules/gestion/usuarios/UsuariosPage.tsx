@@ -37,7 +37,7 @@ const CAMPOS: { clave: CampoTexto; etiqueta: string; placeholder: string; autoCo
  *  prompt #A0A8B4. El `md:text-[13px]` pisa el `md:text-sm` del Input de shadcn. */
 const CLASE_CAMPO = 'h-auto rounded-lg border-borde-input bg-superficie px-3 py-2.5 text-[13px] md:text-[13px] text-azul-medio placeholder:text-texto-suave'
 
-/** Gestión › Usuarios (1.3.0, roles que se suman; antes «Gestionar técnicos», spec 6 §6.1, calco de RegisterView.fxml y
+/** Gestión › Usuarios (1.4.0, roles que se suman; antes «Gestionar técnicos», spec 6 §6.1, calco de RegisterView.fxml y
  *  RegisterController de hotfix/0.16.3). Misma página con dos cambios: el alta lleva las casillas de Técnico y Logística en
  *  vez del combo de rol, y cada fila tiene «Cambiar roles». Los administradores no salen (se gestionan fuera de la
  *  aplicación). La línea de error inline recoge la validación del alta y los fallos de carga, candado y borrado; se vacía

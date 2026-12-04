@@ -15,7 +15,7 @@ type Props = {
   onCerrar: () => void
 }
 
-/** «Cambiar roles» (1.3.0, prototipo aprobado el 04/12): las casillas de Técnico y Logística y el resumen «Antes →
+/** «Cambiar roles» (1.4.0, prototipo aprobado el 04/12): las casillas de Técnico y Logística y el resumen «Antes →
  *  Después». «Guardar» espera a que haya algún rol y algún cambio. Un rechazo del servidor (p. ej. quitar Técnico a quien
  *  tiene trabajo sin terminar) sale dentro del diálogo, que sigue abierto. La persona afectada tendrá que volver a entrar. */
 export function CambiarRolesDialog({ usuario, onCerrar }: Props) {

@@ -185,7 +185,7 @@ describe('Pedidos agrupados por bloques (0.9.9)', () => {
     cerrarFormularioPedido()
   })
 
-  // 1.3.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
   it('el administrador ve el ⋮ del bloque con las mismas acciones que el supertécnico', async () => {
     const { unmount } = montar(SESION_SUPER)
     await screen.findByText('lcd-x-negro')

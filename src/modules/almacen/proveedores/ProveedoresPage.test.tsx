@@ -57,7 +57,7 @@ describe('ProveedoresPage', () => {
     expect(within(screen.getByRole('table')).queryByText('Antiguo')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).not.toBeInTheDocument()
   })
-  // 1.3.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
   it('ADMIN: con "Nuevo proveedor" y el menú del supertécnico (desde la 0.9.16 el TECNICO no entra en Proveedores)', async () => {
     montar(SESION_ADMIN)
     await screen.findByText('ACME')

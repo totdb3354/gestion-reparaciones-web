@@ -41,7 +41,7 @@ export type CompraOtro = components['schemas']['CompraOtro']
 /** Gestión (sub-proyecto 6): usuarios TECNICO/SUPERTECNICO de GET /api/usuarios/tecnicos (sin ADMIN; `activo` es el de
  *  Tecnico) y filas del log de actividad (`detalle` y `motivo` nullables desde la Task 5 del servidor). */
 export type Usuario = components['schemas']['Usuario']
-/** Persona de Gestión › Usuarios (1.3.0): roles marcados, sin administradores. */
+/** Persona de Gestión › Usuarios (1.4.0): roles marcados, sin administradores. */
 export type UsuarioVista = components['schemas']['UsuarioVista']
 export type LogActividad = components['schemas']['LogActividad']
 

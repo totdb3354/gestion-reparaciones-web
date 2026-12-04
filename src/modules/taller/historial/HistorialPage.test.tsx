@@ -447,7 +447,7 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
     expect(tecnicoAsignado).toHaveDisplayValue('Selecciona técnico')
     expect(boton).toBeDisabled()
   })
-  // 1.3.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
   it('el admin tiene en una fila cerrada el mismo menú que el supertécnico', async () => {
     const { unmount } = abrir(SESION_SUPER)
     await screen.findByText('R20260915_133')

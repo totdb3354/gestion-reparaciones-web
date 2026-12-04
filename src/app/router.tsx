@@ -103,7 +103,7 @@ export const router = createBrowserRouter([
             element: <RequiereAdmin />,
             children: [
               { path: '/gestion/usuarios', element: <UsuariosPage /> },
-              // 1.3.0: «Técnicos» pasa a ser «Usuarios»; los enlaces guardados siguen funcionando.
+              // 1.4.0: «Técnicos» pasa a ser «Usuarios»; los enlaces guardados siguen funcionando.
               { path: '/gestion/tecnicos', element: <Navigate to="/gestion/usuarios" replace /> },
               { path: '/gestion/logs', element: <LogsPage /> },
             ],

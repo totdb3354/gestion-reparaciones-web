@@ -16,7 +16,7 @@ export type EnlaceTaller = Enlace
 export function enlacesReparaciones(sesion: Sesion | null): EnlaceTaller[] {
   const enlaces: EnlaceTaller[] = []
   // El badge de Asignaciones (total de la tabla unificada) es solo del supertécnico: para el ADMIN desaparece (spec 3a §12).
-  // 1.3.0: suma de roles. Asignaciones (con su contador) con LOGISTICA, que el ADMIN incluye; Pendientes con TECNICO.
+  // 1.4.0: suma de roles. Asignaciones (con su contador) con LOGISTICA, que el ADMIN incluye; Pendientes con TECNICO.
   if (tiene(sesion, 'LOGISTICA')) enlaces.push({ to: '/reparaciones/asignaciones', label: 'Asignaciones', icono: ClipboardList, badge: 'asignaciones' })
   if (tiene(sesion, 'TECNICO') && sesion?.idTec != null) enlaces.push({ to: '/reparaciones/pendientes', label: 'Pendientes', icono: Wrench, badge: 'pendientes' })
   enlaces.push({ to: '/reparaciones/historial', label: 'Historial', icono: History }, { to: '/reparaciones/imeis', label: 'IMEIs', icono: Smartphone })
@@ -31,7 +31,7 @@ export function enlacesReparaciones(sesion: Sesion | null): EnlaceTaller[] {
  *  - ADMIN → Historial: `pnlHistorial visible="true"` (ReparacionViewAdmin.fxml:41; `irAInicio` :209 no cambia de panel).
  *  - TECNICO → sus pendientes: `pnlMisPendientes visible="true"` (ReparacionViewTecnico.fxml:105).
  *  Sin técnico en sesión (no debería ocurrir fuera del ADMIN) se va a Historial.
- *  1.3.0 (roles que se suman), la misma entrada que antes: con ADMIN, Historial; si no, con LOGISTICA, Asignaciones; si
+ *  1.4.0 (roles que se suman), la misma entrada que antes: con ADMIN, Historial; si no, con LOGISTICA, Asignaciones; si
  *  no, con TECNICO, sus pendientes. */
 export function InicioReparaciones() {
   const { sesion } = useSession()
@@ -67,7 +67,7 @@ export function RequiereSupertecnico() {
   const { sesion } = useSession()
   const { mostrarError } = useAlerta()
   const { pathname } = useLocation()
-  const permitido = tiene(sesion, 'LOGISTICA') // 1.3.0: también el ADMIN, que incluye LOGISTICA
+  const permitido = tiene(sesion, 'LOGISTICA') // 1.4.0: también el ADMIN, que incluye LOGISTICA
   useEffect(() => {
     if (!permitido) mostrarError(MSG_SIN_PERMISOS)
   }, [permitido, mostrarError])

@@ -8,7 +8,7 @@ export const CLAVE_LISTA_USUARIOS = ['usuarios', 'lista'] as const
  *  por prefijo). Literal porque un módulo no importa de otro, como ['notificaciones'] en el 4b. */
 export const CLAVE_TECNICOS_LITERAL = ['tecnicos'] as const
 
-/** GET /api/usuarios (ADMIN, 1.3.0): las personas con sus roles marcados, sin los administradores (se gestionan fuera de
+/** GET /api/usuarios (ADMIN, 1.4.0): las personas con sus roles marcados, sin los administradores (se gestionan fuera de
  *  la aplicación), ordenadas por nombre en el servidor. Sin diálogo global de error (la página pinta "Error al cargar los
  *  usuarios." en su línea y el filtro de logs falla en silencio) y sin recarga por foco ni sondeo (spec 6, §7). */
 export function useUsuarios(opciones: { habilitada?: boolean } = {}): UseQueryResult<UsuarioVista[]> {

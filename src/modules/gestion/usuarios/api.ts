@@ -35,7 +35,7 @@ export function useRegistrar(): UseMutationResult<string, Error, { cuerpo: Cuerp
   })
 }
 
-/** Cambia los roles marcados (1.3.0). La persona afectada tendrá que volver a entrar (su sesión lleva los de antes). */
+/** Cambia los roles marcados (1.4.0). La persona afectada tendrá que volver a entrar (su sesión lleva los de antes). */
 export function useCambiarRoles(): UseMutationResult<void, Error, { idUsu: number; roles: RolPantalla[] }> {
   const recargar = useRecargaUsuarios()
   return useMutation({

@@ -49,7 +49,7 @@ const imagen = () => screen.getByTestId('campana-imagen')
 const pestanaAbierta = () => screen.getByRole('tab', { selected: true }).textContent?.toLowerCase()
 
 describe('Campana (ficha docs/paridad/notificaciones.md)', () => {
-  // 1.3.0: la campana es de LOGISTICA; el ADMIN la incluye y también la ve (lo cubre TopBar.test).
+  // 1.4.0: la campana es de LOGISTICA; el ADMIN la incluye y también la ve (lo cubre TopBar.test).
   it('el TECNICO no la ve ni ocupa hueco (y no pide nada)', () => {
     const gets = espiarGets()
     for (const sesion of [SESION_TEC]) {

@@ -276,7 +276,7 @@ describe('ImeisPage — maestro (ficha docs/paridad/imeis.md)', () => {
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText(B) })
     expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda'])
   })
-  // 1.3.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
   it('el admin tiene el mismo menú que el supertécnico', async () => {
     const { unmount } = abrir(SESION_SUPER)
     await screen.findByText(A)

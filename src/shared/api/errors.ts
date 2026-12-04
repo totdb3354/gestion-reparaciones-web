@@ -39,7 +39,7 @@ export class ConexionError extends ApiError {
 }
 
 export const MSG_SESION_EXPIRADA = 'Sesión expirada. Vuelve a iniciar sesión.'
-/** 1.3.0: texto del 401 cuando al usuario le han cambiado los roles con la sesión abierta. Contrato con el servidor
+/** 1.4.0: texto del 401 cuando al usuario le han cambiado los roles con la sesión abierta. Contrato con el servidor
  *  (`JwtAuthFilter.MSG_ROLES_CAMBIADOS`): si allí cambia, aquí deja de reconocerse y sale el aviso de sesión expirada. */
 export const MSG_401_ROLES_CAMBIADOS = 'Tus permisos han cambiado; vuelve a entrar.'
 export const MSG_SIN_PERMISOS = 'No tienes permisos para realizar esta acción.'

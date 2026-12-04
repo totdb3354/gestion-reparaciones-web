@@ -39,7 +39,7 @@ export function AsignacionesPage() {
   // reasignar y sin tocar los técnicos de glass (spec §12). Es la capa visible, nada más: las escrituras que la
   // vista usa ya exigen el rol en el servidor, así que ocultar los controles es comodidad, no la protección.
   const { sesion } = useSession()
-  const soloLectura = !tiene(sesion, 'LOGISTICA') // 1.3.0: el ADMIN incluye LOGISTICA y ya no está en solo lectura
+  const soloLectura = !tiene(sesion, 'LOGISTICA') // 1.4.0: el ADMIN incluye LOGISTICA y ya no está en solo lectura
   // D4: mientras haya un menú, un desplegable, un editor o la ventana de técnicos de glass abiertos, el sondeo se
   // congela. `marcar` es estable entre renders (useInteraccionesAbiertas lo memoiza sin dependencias), y eso es lo
   // que exigen BarraFiltros, MenuAsignacion, useEditores y el efecto del borrado: lo llevan en las dependencias de

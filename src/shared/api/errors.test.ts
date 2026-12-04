@@ -11,7 +11,7 @@ describe('clasificar (port de ApiClient.clasificar)', () => {
     expect(e).toBeInstanceOf(SesionExpiradaError)
     expect(e.message).toBe('Sesión expirada. Vuelve a iniciar sesión.')
   })
-  it('1.3.0: 401 con el texto de roles cambiados → sesión expirada que conserva ese texto (contrato con el servidor)', () => {
+  it('1.4.0: 401 con el texto de roles cambiados → sesión expirada que conserva ese texto (contrato con el servidor)', () => {
     // Contrato con el servidor: JwtAuthFilter.MSG_ROLES_CAMBIADOS.
     expect(MSG_401_ROLES_CAMBIADOS).toBe('Tus permisos han cambiado; vuelve a entrar.')
     const e = clasificar(401, MSG_401_ROLES_CAMBIADOS)

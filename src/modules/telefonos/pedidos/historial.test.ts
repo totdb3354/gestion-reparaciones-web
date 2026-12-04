@@ -83,6 +83,11 @@ describe('construirHistorial', () => {
     expect(h.find((e) => e.tipo === 'marca')).toMatchObject({ texto: 'SKU validado (otro color o grado)' })
   })
 
+  it('la validación de un GRADO_ID se lee neutra, sin dato', () => {
+    const h = construirHistorial(fila(), [cambio('2026-11-16T09:30:00', { tipo: 'VALIDADA', detalle: 'GRADO_ID', imeiNuevo: null })])
+    expect(h.find((e) => e.tipo === 'marca')).toMatchObject({ texto: 'SKU validado (grado ID: no va con el pedido)' })
+  })
+
   it('las devoluciones del bot salen como hitos con su detalle, a nombre del bot de NSYS', () => {
     const base = { usuario: null, imeiNuevo: null, fecha: '2026-11-25T10:00:00' }
     const h = construirHistorial(fila(), [
@@ -140,7 +145,7 @@ describe('construirHistorial: la reserva de IMEI', () => {
     expect(q('PUESTO_EN_OTRA')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A} se puso en otra fila` })
     expect(q('EN_PEDIDOS_REALIZADOS')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A} ya está en «Pedidos realizados» en NSYS (¿vendido por otro lado?)` })
     expect(q('NO_DISPONIBLE')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A} ya no está disponible` })
-    expect(q('NO_VENDIBLE')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A}: su grado no se vende (F, FD o RMA)` })
+    expect(q('NO_VENDIBLE')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A}: su grado no se vende para este pedido (F, FD o RMA, o un ID que no va con su pedido)` })
   })
   it('YA_NO_ESTA en una línea del Simulador habla del Simulador, no de ShippyPro', () => {
     const h = construirHistorial(fila({ fecha: '2026-11-09', canal: 'SIMULADOR' }), [cambio('2026-11-24T10:00:00', { usuario: null, imeiNuevo: null, tipo: 'RESERVA_QUITADA', imeiAnterior: A, detalle: 'YA_NO_ESTA' })])

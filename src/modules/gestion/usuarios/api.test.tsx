@@ -48,7 +48,7 @@ function registrar(patron: string, respuesta: () => Response = () => new HttpRes
   return peticiones
 }
 
-describe('api de usuarios (1.3.0)', () => {
+describe('api de usuarios (1.4.0)', () => {
   it('useRegistrar: POST /api/usuarios con el cuerpo tal cual y la Idempotency-Key recibida; devuelve la temporal y recarga usuarios y técnicos', async () => {
     const peticiones = registrar('*/api/usuarios', () => HttpResponse.json({ value: 'Temporal23' }, { status: 201 }))
     const { qc, wrapper } = envoltorio()

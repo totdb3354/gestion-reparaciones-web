@@ -22,7 +22,7 @@ function montar({ conRestablecer = true }: { conRestablecer?: boolean } = {}) {
 const celdas = (container: HTMLElement, columna: string) => Array.from(container.querySelectorAll(`[data-columna="${columna}"]`)).map((c) => c.textContent)
 const fila = (nombre: string) => screen.getByRole('row', { name: new RegExp(`^${nombre}`) })
 
-/** Calco de RegisterController.configurarTabla (:97-186) y RegisterView.fxml :105-109, con Roles (1.3.0). */
+/** Calco de RegisterController.configurarTabla (:97-186) y RegisterView.fxml :105-109, con Roles (1.4.0). */
 describe('columnas de usuarios', () => {
   it('Nombre, Usuario, Roles, Estado y una de acciones sin cabecera', () => {
     const { container } = montar()

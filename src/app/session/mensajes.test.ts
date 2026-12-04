@@ -7,7 +7,7 @@ describe('mensaje del login al cerrar la sesión', () => {
     expect(MSG_SESION_INACTIVIDAD_UI).toBe('Se cerró la sesión tras dos horas sin uso. Inicia sesión de nuevo.')
     expect(mensajeSesionCerrada()).toBe(MSG_SESION_EXPIRADA_UI)
   })
-  it('1.3.0: al cambiarle los roles, el texto del servidor', () => {
+  it('1.4.0: al cambiarle los roles, el texto del servidor', () => {
     expect(mensajeSesionCerrada('permisos')).toBe('Tus permisos han cambiado; vuelve a entrar.')
     expect(MSG_SESION_PERMISOS_UI).toBe('Tus permisos han cambiado; vuelve a entrar.')
   })

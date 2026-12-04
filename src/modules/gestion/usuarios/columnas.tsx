@@ -5,7 +5,7 @@ import { BadgeEstadoUsuario } from './BadgeEstadoUsuario'
 import { EtiquetasRoles } from './EtiquetasRoles'
 import { TOOLTIP_ACTIVAR, TOOLTIP_DESACTIVAR, TOOLTIP_RESTABLECER, TOOLTIP_ROLES } from './textos'
 
-/** prefWidth de RegisterView.fxml :105-109, con la columna Roles (1.3.0) en el hueco de la de Rol. La de acciones es la
+/** prefWidth de RegisterView.fxml :105-109, con la columna Roles (1.4.0) en el hueco de la de Rol. La de acciones es la
  *  última: absorbe el sobrante (CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN), con `ajuste="ultima"` desde la 0.8.0. */
 export const ANCHOS_USUARIOS = { nombre: 160, usuario: 130, roles: 170, estado: 90, acciones: 110 } as const
 
@@ -18,7 +18,7 @@ type Acciones = {
 }
 
 /** Columnas de «Usuarios registrados» (antes «Técnicos registrados», RegisterController.configurarTabla :97-186). Roles:
- *  una etiqueta por rol. Acciones: «Cambiar roles» (1.3.0), el candado transparente de 18 px (abierto = tiene acceso) con
+ *  una etiqueta por rol. Acciones: «Cambiar roles» (1.4.0), el candado transparente de 18 px (abierto = tiene acceso) con
  *  tooltip, la papelera de 22 px sin tooltip (el historial se comprueba al pulsar) y la llave de la contraseña temporal,
  *  que solo ve el administrador. El clic también selecciona la fila, como en el JavaFX. */
 export function columnasUsuarios({ onCambiarRoles, onToggle, onEliminar, onRestablecer }: Acciones): ColumnDef<UsuarioVista>[] {

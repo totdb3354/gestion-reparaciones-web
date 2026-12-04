@@ -1,6 +1,6 @@
 import { leerSesion } from './storage'
 
-/** Por qué se cierra la sesión, cuando no es un 401 cualquiera: cambia el mensaje del login (spec 0.9.5 §5). 1.3.0:
+/** Por qué se cierra la sesión, cuando no es un 401 cualquiera: cambia el mensaje del login (spec 0.9.5 §5). 1.4.0:
  *  «permisos», cuando al usuario le han cambiado los roles con la sesión abierta. */
 export type MotivoExpiracion = 'inactividad' | 'permisos'
 

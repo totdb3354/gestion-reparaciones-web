@@ -10,7 +10,7 @@ const lista: UsuarioVista[] = [
   { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['LOGISTICA'], activo: false, idTec: null, esGlass: null, esEstadistica: null },
 ]
 
-/** Calco de RegisterController.registrar (:255-285) y validarNombresEnVivo (:67-81), con roles (1.3.0). */
+/** Calco de RegisterController.registrar (:255-285) y validarNombresEnVivo (:67-81), con roles (1.4.0). */
 describe('validación del alta de usuarios', () => {
   it('textos y roles de la pantalla: Técnico y Logística (sin Admin ni atajo)', () => {
     expect(MSG_CAMPOS).toBe('Todos los campos son obligatorios.')

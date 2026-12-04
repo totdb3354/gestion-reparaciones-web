@@ -1,11 +1,11 @@
 export type Sesion = {
   idUsu: number
   nombreUsuario: string
-  /** Rol único de la 1.2.1 (el servidor lo sigue mandando para poder volver atrás). Para decidir, `roles` (ver `tiene`). */
+  /** Rol único de la 1.3.1 (el servidor lo sigue mandando para poder volver atrás). Para decidir, `roles` (ver `tiene`). */
   rol: string
-  /** 1.3.0: roles efectivos (con ADMIN va LOGISTICA). Una sesión guardada por la 1.2.1 no los trae: `tiene` traduce `rol`. */
+  /** 1.4.0: roles efectivos (con ADMIN va LOGISTICA). Una sesión guardada por la 1.3.1 no los trae: `tiene` traduce `rol`. */
   roles?: string[]
-  /** 1.3.0: nombre visible de la persona. */
+  /** 1.4.0: nombre visible de la persona. */
   nombre?: string
   idTec: number | null
   token: string
@@ -130,4 +130,4 @@ export function leerLatido(): number | null {
     return null
   }
 }
-// 1.3.0: esAdmin / esSuperTecnico / esAdminOSuperTecnico se sustituyen por `tiene(sesion, rol)` (shared/session/roles.ts).
+// 1.4.0: esAdmin / esSuperTecnico / esAdminOSuperTecnico se sustituyen por `tiene(sesion, rol)` (shared/session/roles.ts).

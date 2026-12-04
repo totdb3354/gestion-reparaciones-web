@@ -194,8 +194,8 @@ describe('badge de Asignaciones en el lateral del supertécnico', () => {
     expect(screen.getByRole('link', { name: 'Asignaciones' }).textContent).toBe('Asignaciones')
   })
 
-  // 1.3.0: el ADMIN incluye LOGISTICA y tiene el contador como el supertécnico (antes no lo veía, spec 3a §12).
-  it('el ADMIN también lo ve y pide las listas (1.3.0)', async () => {
+  // 1.4.0: el ADMIN incluye LOGISTICA y tiene el contador como el supertécnico (antes no lo veía, spec 3a §12).
+  it('el ADMIN también lo ve y pide las listas (1.4.0)', async () => {
     const cargas = asignaciones(2, 1, 1)
     renderConProviders(<SubNav />, { sesion: SESION_ADMIN, ruta: '/reparaciones/historial' })
     await waitFor(() => expect(cargas.n).toBe(1))

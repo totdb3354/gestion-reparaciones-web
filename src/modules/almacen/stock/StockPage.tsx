@@ -158,7 +158,7 @@ export function StockPage() {
     mostrarError(mensajeDeError(e, { staleData: MSG_MODIFICADO }))
   }
 
-  // 1.3.0: el menú de cada pieza es la suma de lo que da cada rol (MenuComponente).
+  // 1.4.0: el menú de cada pieza es la suma de lo que da cada rol (MenuComponente).
   const permisosMenu = { solicitar: tiene(sesion, 'TECNICO'), gestionar: tiene(sesion, 'LOGISTICA'), ajustarMinimo: tiene(sesion, 'ADMIN') }
   const estadosMenu = ESTADOS_STOCK.filter((e) => e !== 'Desactivado' || nDesactivados > 0)
   // Auto / Manual (0.9.6) bajo una línea: es otra condición (con Y) y solo para quien ve la previsión.

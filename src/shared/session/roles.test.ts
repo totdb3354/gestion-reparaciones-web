@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { rolesDesdeAntiguo, tiene } from './roles'
 
-describe('roles que se suman (1.3.0)', () => {
+describe('roles que se suman (1.4.0)', () => {
   it('tiene: sin sesión, nada', () => {
     expect(tiene(null, 'TECNICO')).toBe(false)
     expect(tiene({ roles: ['TECNICO', 'LOGISTICA'] }, 'LOGISTICA')).toBe(true)
     expect(tiene({ roles: ['TECNICO'] }, 'ADMIN')).toBe(false)
   })
 
-  it('el rol único de la 1.2.1 se traduce a sus roles efectivos (ADMIN incluye LOGISTICA, no TECNICO)', () => {
+  it('el rol único de la 1.3.1 se traduce a sus roles efectivos (ADMIN incluye LOGISTICA, no TECNICO)', () => {
     expect(rolesDesdeAntiguo('TECNICO')).toEqual(['TECNICO'])
     expect(rolesDesdeAntiguo('SUPERTECNICO')).toEqual(['TECNICO', 'LOGISTICA'])
     expect(rolesDesdeAntiguo('ADMIN')).toEqual(['LOGISTICA', 'ADMIN'])

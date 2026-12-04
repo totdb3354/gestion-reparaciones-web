@@ -59,7 +59,7 @@ function MenuCliente({ c, onToggle, onEditar, onBorrar }: { c: Cliente; onToggle
 
 export function ClientesPage() {
   const { sesion } = useSession()
-  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.3.0: también el ADMIN, que incluye LOGISTICA
+  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.4.0: también el ADMIN, que incluye LOGISTICA
   const { mostrarError } = useAlerta()
   const { data: clientes = [] } = useClientes()
   const crear = useCrearCliente()

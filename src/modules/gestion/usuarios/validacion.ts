@@ -1,6 +1,6 @@
 import type { UsuarioVista } from '@/shared/api/client'
 
-/** Los roles que se marcan en la pantalla (1.3.0): Técnico y Logística. ADMIN se gestiona fuera de la aplicación y
+/** Los roles que se marcan en la pantalla (1.4.0): Técnico y Logística. ADMIN se gestiona fuera de la aplicación y
  *  «Supertécnico» es marcar los dos (sin atajo). */
 export const ROLES_PANTALLA = ['TECNICO', 'LOGISTICA'] as const
 export type RolPantalla = (typeof ROLES_PANTALLA)[number]

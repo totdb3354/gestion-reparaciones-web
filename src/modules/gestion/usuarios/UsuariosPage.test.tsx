@@ -46,7 +46,7 @@ function SondaCsv() {
   return <p>{useExportable() === null ? 'SIN CSV' : 'CON CSV'}</p>
 }
 
-/** Gestión › Usuarios (1.3.0): la página de Técnicos (calco de RegisterView.fxml y RegisterController, spec 6 §6.1) con
+/** Gestión › Usuarios (1.4.0): la página de Técnicos (calco de RegisterView.fxml y RegisterController, spec 6 §6.1) con
  *  roles que se suman. Prototipo aprobado el 04/12: dos casillas, sin atajo y sin administradores en la lista. */
 describe('UsuariosPage', () => {
   it('cabecera con logo, dos campos con sus etiquetas y placeholders, casillas de rol y tabla', async () => {
@@ -430,7 +430,7 @@ describe('UsuariosPage', () => {
   })
 })
 
-/** «Cambiar roles» (1.3.0, prototipo aprobado el 04/12). */
+/** «Cambiar roles» (1.4.0, prototipo aprobado el 04/12). */
 describe('UsuariosPage · Cambiar roles', () => {
   const abrirRoles = async (nombre: string) => {
     await screen.findByText(nombre)

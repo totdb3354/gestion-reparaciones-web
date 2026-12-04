@@ -46,7 +46,7 @@ async function abrirMenuContextual() {
 }
 
 /**
- * 1.3.0, roles que se suman: el ADMIN incluye LOGISTICA y deja de entrar en solo lectura (antes spec 3a §12, D6). Ve
+ * 1.4.0, roles que se suman: el ADMIN incluye LOGISTICA y deja de entrar en solo lectura (antes spec 3a §12, D6). Ve
  * exactamente los mismos controles que el supertécnico.
  */
 describe('AsignacionesPage · el ADMIN (incluye LOGISTICA) tiene los controles del supertécnico', () => {

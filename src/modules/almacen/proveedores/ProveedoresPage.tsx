@@ -29,7 +29,7 @@ type Dialogo = { tipo: 'nuevo' } | { tipo: 'editar'; p: Proveedor } | { tipo: 'b
 /** Pestaña "Proveedores" de StockView.fxml (spec 4a §6): sin buscador ni "Limpiar filtros", filtro solo de activos. */
 export function ProveedoresPage() {
   const { sesion } = useSession()
-  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.3.0: también el ADMIN, que incluye LOGISTICA
+  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.4.0: también el ADMIN, que incluye LOGISTICA
   const { mostrarError } = useAlerta()
   const { hayAlguna, marcar } = useInteraccionesAbiertas()
   const [seleccion, setSeleccion] = useStore(filtroProveedores)

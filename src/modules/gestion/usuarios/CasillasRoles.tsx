@@ -11,7 +11,7 @@ type Props = {
   className?: string
 }
 
-/** Casillas de los roles que se marcan en la pantalla (1.3.0): Técnico y Logística. Controlado; el resultado sale en el
+/** Casillas de los roles que se marcan en la pantalla (1.4.0): Técnico y Logística. Controlado; el resultado sale en el
  *  orden de ROLES_PANTALLA. Marcar las dos es lo que antes era el supertécnico (sin atajo, D3). */
 export function CasillasRoles({ valor, onCambio, deshabilitado, etiqueta, className }: Props) {
   const idBase = useId()

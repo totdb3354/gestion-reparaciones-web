@@ -50,8 +50,8 @@ describe('grupos de la columna lateral (0.9.14)', () => {
   })
 })
 
-/** 1.3.0, roles que se suman (spec 2026-12-03 §6.2): el menú es la suma de lo que da cada rol. */
-describe('menú por combinación de roles (1.3.0)', () => {
+/** 1.4.0, roles que se suman (spec 2026-12-03 §6.2): el menú es la suma de lo que da cada rol. */
+describe('menú por combinación de roles (1.4.0)', () => {
   const base = { idUsu: 9, nombreUsuario: 'persona', rol: 'TECNICO', token: 'jwt', passwordTemporal: false }
   const con = (roles: string[], idTec: number | null) => ({ ...base, roles, idTec })
 
@@ -72,7 +72,7 @@ describe('menú por combinación de roles (1.3.0)', () => {
     expect(grupos[grupos.length - 1].id).toBe('gestion')
   })
 
-  it('una sesión de la 1.2.1 (solo rol) da el mismo menú que con sus roles traducidos', () => {
+  it('una sesión de la 1.3.1 (solo rol) da el mismo menú que con sus roles traducidos', () => {
     expect(resumen(gruposNav(SESION_ADMIN))).toEqual(resumen(gruposNav(con(['LOGISTICA', 'ADMIN'], null))))
     expect(resumen(gruposNav(SESION_TEC))).toEqual(resumen(gruposNav(con(['TECNICO'], 4))))
   })

@@ -100,7 +100,7 @@ describe('storage de sesión', () => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(tecnicoF))
     expect(esSesionDeEstaPestana()).toBe(false)
   })
-  it('1.3.0: una sesión guardada por la 1.2.1 (solo rol) se lee y sus roles se traducen', () => {
+  it('1.4.0: una sesión guardada por la 1.3.1 (solo rol) se lee y sus roles se traducen', () => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(tecnicoF))
     const s = leerSesion()
     expect(s?.roles).toBeUndefined()
@@ -111,14 +111,14 @@ describe('storage de sesión', () => {
     expect(tiene(admin, 'LOGISTICA')).toBe(true)
     expect(tiene(admin, 'TECNICO')).toBe(false)
   })
-  it('1.3.0: una sesión con roles los conserva y manda sobre el rol antiguo', () => {
+  it('1.4.0: una sesión con roles los conserva y manda sobre el rol antiguo', () => {
     localStorage.setItem('fsgr.sesion', JSON.stringify({ ...tecnicoF, rol: 'SUPERTECNICO', roles: ['LOGISTICA'], nombre: 'Logística 1' }))
     const s = leerSesion()
     expect(s?.roles).toEqual(['LOGISTICA'])
     expect(s?.nombre).toBe('Logística 1')
     expect(tiene(s, 'TECNICO')).toBe(false)
   })
-  it('1.3.0: unos roles que no son una lista de textos invalidan la sesión guardada', () => {
+  it('1.4.0: unos roles que no son una lista de textos invalidan la sesión guardada', () => {
     localStorage.setItem('fsgr.sesion', JSON.stringify({ ...tecnicoF, roles: 'ADMIN' }))
     expect(leerSesion()).toBeNull()
   })

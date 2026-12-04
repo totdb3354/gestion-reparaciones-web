@@ -41,7 +41,7 @@ describe('barra superior (calco de MainView)', () => {
     expect(screen.getByRole('menuitem', { name: 'Cerrar Sesión' })).toBeInTheDocument()
   })
   it('el menú del admin ya no tiene Gestión: Técnicos y Logs están en la columna (0.9.14)', async () => {
-    server.use(...handlersNotificaciones()) // 1.3.0: el ADMIN incluye LOGISTICA y tiene campana
+    server.use(...handlersNotificaciones()) // 1.4.0: el ADMIN incluye LOGISTICA y tiene campana
     renderConProviders(<AppLayout />, { sesion: SESION_ADMIN })
     await userEvent.click(screen.getByRole('button', { name: /Hola, admin/ }))
     expect(screen.queryByRole('menuitem', { name: 'Gestionar técnicos' })).not.toBeInTheDocument()
@@ -65,7 +65,7 @@ describe('barra superior (calco de MainView)', () => {
     // Separación de 10 px: el gap de la barra
     expect(campana.parentElement).toHaveClass('gap-2.5')
   })
-  it('el técnico no tiene campana; el admin sí (1.3.0: incluye LOGISTICA)', async () => {
+  it('el técnico no tiene campana; el admin sí (1.4.0: incluye LOGISTICA)', async () => {
     renderConProviders(<AppLayout />, { sesion: SESION_TEC })
     expect(screen.queryByRole('button', { name: 'Notificaciones' })).not.toBeInTheDocument()
     cleanup()

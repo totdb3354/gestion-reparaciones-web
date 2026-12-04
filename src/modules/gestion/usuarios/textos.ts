@@ -1,4 +1,4 @@
-/** Textos fijos de Gestión › Usuarios (1.3.0; antes «Técnicos», RegisterController de hotfix/0.16.3). */
+/** Textos fijos de Gestión › Usuarios (1.4.0; antes «Técnicos», RegisterController de hotfix/0.16.3). */
 export const MSG_ERROR_CARGA = 'Error al cargar los usuarios.'
 export const MSG_ERROR_REGISTRO = 'Error al registrar. Inténtalo de nuevo.'
 export const MSG_ERROR_ESTADO = 'Error al cambiar el estado del usuario.'
@@ -34,5 +34,5 @@ export const TITULO_PASSWORD_ENTREGADA = 'Contraseña temporal'
 export const textoPasswordEntregada = (n: string) =>
   `Entrégasela a "${n}" en persona. Solo se muestra ahora: al cerrar esta ventana no se vuelve a ver.\nAl entrar con ella tendrá que cambiarla por una propia.`
 
-/** Cambiar roles (1.3.0). */
+/** Cambiar roles (1.4.0). */
 export const TITULO_ROLES = 'Cambiar roles'

@@ -74,7 +74,7 @@ export function RedirigirPedidosOtros() {
  *  fila de un otro con «Mover a bloque» y «Añadir otro…» en el menú del bloque. */
 export function PedidosPage() {
   const { sesion } = useSession()
-  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.3.0: también el ADMIN, que incluye LOGISTICA
+  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.4.0: también el ADMIN, que incluye LOGISTICA
   const navigate = useNavigate()
   const location = useLocation()
   const { mostrarError, mostrarAviso } = useAlerta()

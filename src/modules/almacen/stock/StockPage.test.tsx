@@ -225,7 +225,7 @@ describe('StockPage', () => {
     expect(screen.getByRole('menuitem', { name: 'Activar' })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
   })
-  // 1.3.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
   // Suma de roles: lo de LOGISTICA (Pedir, Editar stock, Desactivar) y lo suyo (Ajustar mínimo); sin TECNICO no solicita.
   it('ADMIN ve lo de logística y "Ajustar mínimo"', async () => {
     montar(SESION_ADMIN)
