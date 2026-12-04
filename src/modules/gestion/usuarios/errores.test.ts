@@ -9,8 +9,8 @@ describe('mensajeInline', () => {
     expect(mensajeInline(new StaleDataError(409, 'Ese nombre de usuario ya existe.'), 'fijo', [409, 422])).toBe('Ese nombre de usuario ya existe.')
     expect(mensajeInline(new ReglaNegocioError(422, 'Rol no permitido.'), 'fijo', [409, 422])).toBe('Rol no permitido.')
   })
-  it('404 → "Técnico no encontrado." (clasificar descarta el message de los 404)', () => {
-    expect(mensajeInline(new NoEncontradoError(404, 'Recurso no encontrado.'), 'fijo', [404])).toBe('Técnico no encontrado.')
+  it('404 → "Usuario no encontrado." (clasificar descarta el message de los 404)', () => {
+    expect(mensajeInline(new NoEncontradoError(404, 'Recurso no encontrado.'), 'fijo', [404])).toBe('Usuario no encontrado.')
   })
   it('petición que no salió porque la sesión guardada es de otra pestaña → ninguna línea (null)', () => {
     expect(mensajeInline(new SesionDeOtraPestanaError(), 'fijo', [404, 409, 422])).toBeNull()

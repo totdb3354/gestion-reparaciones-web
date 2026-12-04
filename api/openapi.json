@@ -2671,6 +2671,9 @@
           },
           "404" : {
             "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
           }
         }
       }
@@ -4019,6 +4022,36 @@
           },
           "429" : {
             "description" : "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/usuarios/{idUsu}/tiene-historial" : {
+      "get" : {
+        "tags" : [ "usuarios-controller" ],
+        "operationId" : "tieneHistorial",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UsuariosValorBooleano"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
           }
         }
       }
@@ -8409,6 +8442,15 @@
           "esEstadistica" : {
             "type" : "boolean",
             "nullable" : true
+          }
+        }
+      },
+      "UsuariosValorBooleano" : {
+        "required" : [ "value" ],
+        "type" : "object",
+        "properties" : {
+          "value" : {
+            "type" : "boolean"
           }
         }
       },

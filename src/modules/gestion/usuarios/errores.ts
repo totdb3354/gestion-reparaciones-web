@@ -1,5 +1,5 @@
 import { NoEncontradoError, ReglaNegocioError, SesionDeOtraPestanaError, StaleDataError } from '@/shared/api/errors'
-import { MSG_TECNICO_NO_ENCONTRADO } from './textos'
+import { MSG_NO_ENCONTRADO } from './textos'
 
 export type CodigoConMensaje = 404 | 409 | 422
 
@@ -9,7 +9,7 @@ export type CodigoConMensaje = 404 | 409 | 422
  *  null = ninguna línea: la petición no salió porque la sesión guardada ya es de otra pestaña (esta se recarga o va al login). */
 export function mensajeInline(e: unknown, fijo: string, conMensaje: readonly CodigoConMensaje[]): string | null {
   if (e instanceof SesionDeOtraPestanaError) return null
-  if (e instanceof NoEncontradoError && conMensaje.includes(404)) return MSG_TECNICO_NO_ENCONTRADO
+  if (e instanceof NoEncontradoError && conMensaje.includes(404)) return MSG_NO_ENCONTRADO
   if (e instanceof StaleDataError && conMensaje.includes(409)) return e.message
   if (e instanceof ReglaNegocioError && e.status === 422 && conMensaje.includes(422)) return e.message
   return fijo

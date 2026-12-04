@@ -55,7 +55,7 @@ describe('columna lateral por grupos', () => {
     renderConProviders(<AppLayout />, { sesion: SESION_ADMIN, ruta: '/gestion/logs' })
     expect(cabecera('Gestión')).toBeInTheDocument()
     expect(columna().getByRole('link', { name: 'Logs' })).toHaveAttribute('aria-current', 'page')
-    expect(columna().getByRole('link', { name: 'Técnicos' })).toHaveAttribute('href', '/gestion/tecnicos')
+    expect(columna().getByRole('link', { name: 'Usuarios' })).toHaveAttribute('href', '/gestion/usuarios')
   })
 
   it('el supertécnico no tiene Gestión', () => {

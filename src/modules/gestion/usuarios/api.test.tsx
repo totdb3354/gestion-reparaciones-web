@@ -7,13 +7,13 @@ import { NoEncontradoError, StaleDataError } from '@/shared/api/errors'
 import { crearQueryClient } from '@/shared/api/queryClient'
 import { onError } from '@/shared/ui/alertas'
 import { server } from '@/test/server'
-import { consultarTieneReparaciones, useCambiarActivo, useEliminar, useRegistrar } from './api'
+import { consultarTieneHistorial, useCambiarActivo, useCambiarRoles, useEliminar, useRegistrar } from './api'
 import { MSG_ERROR_REGISTRO } from './textos'
 
 function envoltorio() {
   const qc = crearQueryClient({ retry: false })
   // Datos en caché de las consultas que una escritura debe marcar como caducadas (y una ajena que no).
-  qc.setQueryData(['usuarios', 'tecnicos'], [])
+  qc.setQueryData(['usuarios', 'lista'], [])
   qc.setQueryData(['tecnicos'], [])
   qc.setQueryData(['tecnicos', 'activos'], [])
   qc.setQueryData(['clientes'], [])
@@ -22,7 +22,7 @@ function envoltorio() {
 }
 function caducadas(qc: ReturnType<typeof crearQueryClient>) {
   return {
-    usuarios: qc.getQueryState(['usuarios', 'tecnicos'])?.isInvalidated,
+    usuarios: qc.getQueryState(['usuarios', 'lista'])?.isInvalidated,
     tecnicos: qc.getQueryState(['tecnicos'])?.isInvalidated,
     activos: qc.getQueryState(['tecnicos', 'activos'])?.isInvalidated,
     clientes: qc.getQueryState(['clientes'])?.isInvalidated,
@@ -48,17 +48,17 @@ function registrar(patron: string, respuesta: () => Response = () => new HttpRes
   return peticiones
 }
 
-describe('api de técnicos', () => {
-  it('useRegistrar: POST /api/usuarios/tecnicos con el cuerpo tal cual y la Idempotency-Key recibida; devuelve la temporal y, si sale bien, recarga usuarios y técnicos', async () => {
-    const peticiones = registrar('*/api/usuarios/tecnicos', () => HttpResponse.json({ value: 'Temporal23' }, { status: 201 }))
+describe('api de usuarios (1.3.0)', () => {
+  it('useRegistrar: POST /api/usuarios con el cuerpo tal cual y la Idempotency-Key recibida; devuelve la temporal y recarga usuarios y técnicos', async () => {
+    const peticiones = registrar('*/api/usuarios', () => HttpResponse.json({ value: 'Temporal23' }, { status: 201 }))
     const { qc, wrapper } = envoltorio()
     const { result } = renderHook(() => useRegistrar(), { wrapper })
-    const temporal = await result.current.mutateAsync({ cuerpo: { nombreTecnico: 'tecnico-c', nombreUsuario: 'usuario-c', rol: 'SUPERTECNICO' }, clave: 'clave-alta' })
+    const temporal = await result.current.mutateAsync({ cuerpo: { nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['TECNICO', 'LOGISTICA'] }, clave: 'clave-alta' })
     expect(temporal).toBe('Temporal23')
     expect(peticiones).toEqual([
       {
-        metodo: 'POST', ruta: '/api/usuarios/tecnicos', query: '', clave: 'clave-alta',
-        cuerpo: { nombreTecnico: 'tecnico-c', nombreUsuario: 'usuario-c', rol: 'SUPERTECNICO' },
+        metodo: 'POST', ruta: '/api/usuarios', query: '', clave: 'clave-alta',
+        cuerpo: { nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['TECNICO', 'LOGISTICA'] },
       },
     ])
     expect(caducadas(qc)).toEqual(RECARGADAS)
@@ -66,50 +66,58 @@ describe('api de técnicos', () => {
   it('useRegistrar con 409: rechaza con el message del servidor, sin diálogo global y sin recargar', async () => {
     const avisos = vi.fn()
     const quitar = onError(avisos)
-    registrar('*/api/usuarios/tecnicos', () => HttpResponse.json({ message: 'Ese nombre de usuario ya existe.' }, { status: 409 }))
+    registrar('*/api/usuarios', () => HttpResponse.json({ message: 'Ese nombre de usuario ya existe.' }, { status: 409 }))
     const { qc, wrapper } = envoltorio()
     const { result } = renderHook(() => useRegistrar(), { wrapper })
-    const error = await result.current.mutateAsync({ cuerpo: { nombreTecnico: 'tecnico-c', nombreUsuario: 'usuario-a', rol: 'TECNICO' }, clave: 'clave-alta' }).catch((e: unknown) => e)
+    const error = await result.current.mutateAsync({ cuerpo: { nombre: 'Persona C', nombreUsuario: 'usuario-a', roles: ['TECNICO'] }, clave: 'clave-alta' }).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(StaleDataError)
     expect((error as StaleDataError).message).toBe('Ese nombre de usuario ya existe.')
     expect(avisos).not.toHaveBeenCalled()
     expect(caducadas(qc)).toEqual(INTACTAS)
     quitar()
   })
-  it('useRegistrar con 201 sin value: termina en error con MSG_ERROR_REGISTRO y sin recargar', async () => {
-    registrar('*/api/usuarios/tecnicos', () => HttpResponse.json({}, { status: 201 }))
+  it('useRegistrar con 201 sin value: termina en error con MSG_ERROR_REGISTRO', async () => {
+    registrar('*/api/usuarios', () => HttpResponse.json({}, { status: 201 }))
     const { wrapper } = envoltorio()
     const { result } = renderHook(() => useRegistrar(), { wrapper })
-    const error = await result.current.mutateAsync({ cuerpo: { nombreTecnico: 'tecnico-c', nombreUsuario: 'usuario-c', rol: 'TECNICO' }, clave: 'clave-alta' }).catch((e: unknown) => e)
+    const error = await result.current.mutateAsync({ cuerpo: { nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['TECNICO'] }, clave: 'clave-alta' }).catch((e: unknown) => e)
     expect(error).toBeInstanceOf(Error)
     expect((error as Error).message).toBe(MSG_ERROR_REGISTRO)
   })
+  it('useCambiarRoles → PUT /api/usuarios/11/roles con los roles y recarga', async () => {
+    const peticiones = registrar('*/api/usuarios/11/roles')
+    const { qc, wrapper } = envoltorio()
+    const { result } = renderHook(() => useCambiarRoles(), { wrapper })
+    await result.current.mutateAsync({ idUsu: 11, roles: ['LOGISTICA'] })
+    expect(peticiones).toEqual([{ metodo: 'PUT', ruta: '/api/usuarios/11/roles', query: '', cuerpo: { roles: ['LOGISTICA'] } }])
+    expect(caducadas(qc)).toEqual(RECARGADAS)
+  })
   it.each([
-    [true, '/api/usuarios/tecnicos/21/activar'],
-    [false, '/api/usuarios/tecnicos/21/desactivar'],
+    [true, '/api/usuarios/11/activar'],
+    [false, '/api/usuarios/11/desactivar'],
   ])('useCambiarActivo(activar: %s) → PATCH %s sin cuerpo y recarga', async (activar, ruta) => {
-    const peticiones = registrar('*/api/usuarios/tecnicos/21/*')
+    const peticiones = registrar('*/api/usuarios/11/*')
     const { qc, wrapper } = envoltorio()
     const { result } = renderHook(() => useCambiarActivo(), { wrapper })
-    await result.current.mutateAsync({ idTec: 21, activar })
+    await result.current.mutateAsync({ idUsu: 11, activar })
     expect(peticiones).toEqual([{ metodo: 'PATCH', ruta, query: '', cuerpo: null }])
     expect(caducadas(qc)).toEqual(RECARGADAS)
   })
-  it('useEliminar → DELETE /api/usuarios/tecnicos/21?idUsu=11 y recarga', async () => {
-    const peticiones = registrar('*/api/usuarios/tecnicos/21')
+  it('useEliminar → DELETE /api/usuarios/11 y recarga', async () => {
+    const peticiones = registrar('*/api/usuarios/11')
     const { qc, wrapper } = envoltorio()
     const { result } = renderHook(() => useEliminar(), { wrapper })
-    await result.current.mutateAsync({ idTec: 21, idUsu: 11 })
-    expect(peticiones).toEqual([{ metodo: 'DELETE', ruta: '/api/usuarios/tecnicos/21', query: '?idUsu=11', cuerpo: null }])
+    await result.current.mutateAsync({ idUsu: 11 })
+    expect(peticiones).toEqual([{ metodo: 'DELETE', ruta: '/api/usuarios/11', query: '', cuerpo: null }])
     expect(caducadas(qc)).toEqual(RECARGADAS)
   })
-  it('consultarTieneReparaciones lee value de GET …/{idTec}/tiene-reparaciones', async () => {
-    server.use(http.get('*/api/usuarios/tecnicos/:idTec/tiene-reparaciones', ({ params }) => HttpResponse.json({ value: params.idTec === '21' })))
-    expect(await consultarTieneReparaciones(21)).toBe(true)
-    expect(await consultarTieneReparaciones(22)).toBe(false)
+  it('consultarTieneHistorial lee value de GET …/{idUsu}/tiene-historial', async () => {
+    server.use(http.get('*/api/usuarios/:idUsu/tiene-historial', ({ params }) => HttpResponse.json({ value: params.idUsu === '11' })))
+    expect(await consultarTieneHistorial(11)).toBe(true)
+    expect(await consultarTieneHistorial(12)).toBe(false)
   })
-  it('consultarTieneReparaciones con 404 rechaza con NoEncontradoError', async () => {
-    server.use(http.get('*/api/usuarios/tecnicos/:idTec/tiene-reparaciones', () => HttpResponse.json({ message: 'Técnico no encontrado.' }, { status: 404 })))
-    await expect(consultarTieneReparaciones(99)).rejects.toBeInstanceOf(NoEncontradoError)
+  it('consultarTieneHistorial con 404 rechaza con NoEncontradoError', async () => {
+    server.use(http.get('*/api/usuarios/:idUsu/tiene-historial', () => HttpResponse.json({ message: 'Usuario no encontrado.' }, { status: 404 })))
+    await expect(consultarTieneHistorial(99)).rejects.toBeInstanceOf(NoEncontradoError)
   })
 })

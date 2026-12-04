@@ -1780,6 +1780,22 @@ export interface paths {
         patch: operations["cambiarPassword"];
         trace?: never;
     };
+    "/api/usuarios/{idUsu}/tiene-historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tieneHistorial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios/tecnicos/{idTec}/tiene-reparaciones": {
         parameters: {
             query?: never;
@@ -3725,6 +3741,9 @@ export interface components {
             idTec: number | null;
             esGlass: boolean | null;
             esEstadistica: boolean | null;
+        };
+        UsuariosValorBooleano: {
+            value: boolean;
         };
         Usuario: {
             /** Format: int32 */
@@ -7102,6 +7121,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     incluirEstadisticas: {
@@ -8245,6 +8271,35 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tieneHistorial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsuariosValorBooleano"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

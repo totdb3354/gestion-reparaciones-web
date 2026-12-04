@@ -1,10 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderConProviders, SESION_ADMIN } from '@/test/render'
 import { server } from '@/test/server'
-import { TecnicosPage } from './TecnicosPage'
+import { UsuariosPage } from './UsuariosPage'
 
 /** Mutación de alta sustituida: `mutate` no cambia `isPending`, como pasa entre el clic y la notificación de TanStack Query.
  *  Así el único freno del segundo clic es el cerrojo síncrono de la página. */
@@ -13,15 +13,16 @@ vi.mock('./api', async (importOriginal) => ({ ...(await importOriginal<typeof im
 
 beforeEach(() => {
   registrar.mutate.mockReset()
-  server.use(http.get('*/api/usuarios/tecnicos', () => HttpResponse.json([])))
+  server.use(http.get('*/api/usuarios', () => HttpResponse.json([])))
 })
 
-describe('TecnicosPage: cerrojo del alta', () => {
-  it('dos clics seguidos en "Registrar técnico" registran una sola vez', async () => {
-    renderConProviders(<TecnicosPage />, { sesion: SESION_ADMIN, ruta: '/gestion/tecnicos' })
-    await userEvent.type(screen.getByLabelText('Nombre del técnico'), 'tecnico-c')
+describe('UsuariosPage: cerrojo del alta', () => {
+  it('dos clics seguidos en "Registrar usuario" registran una sola vez', async () => {
+    renderConProviders(<UsuariosPage />, { sesion: SESION_ADMIN, ruta: '/gestion/usuarios' })
+    await userEvent.type(screen.getByLabelText('Nombre'), 'Persona C')
     await userEvent.type(screen.getByLabelText('Nombre de usuario'), 'usuario-c')
-    const boton = screen.getByRole('button', { name: 'Registrar técnico' })
+    await userEvent.click(within(screen.getByRole('group', { name: 'Roles del nuevo usuario' })).getByRole('checkbox', { name: 'Técnico' }))
+    const boton = screen.getByRole('button', { name: 'Registrar usuario' })
     fireEvent.click(boton)
     fireEvent.click(boton)
     expect(registrar.mutate).toHaveBeenCalledTimes(1)

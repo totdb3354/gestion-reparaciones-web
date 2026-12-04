@@ -23,23 +23,23 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     expect(grupos[2].enlaces.map((e) => [e.label, e.to])).toEqual([['Stock de teléfonos', '/telefonos/stock'], ['Pedidos', '/telefonos/pedidos']])
   })
 
-  it('admin: Gestión al final con Técnicos y Logs', () => {
+  it('admin: Gestión al final con Usuarios y Logs', () => {
     const grupos = gruposNav(SESION_ADMIN)
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
     const gestion = grupos[grupos.length - 1]
     expect([gestion.id, gestion.titulo]).toEqual(['gestion', 'Gestión'])
     expect(gestion.enlaces.map((e) => [e.label, e.to])).toEqual([
-      ['Técnicos', '/gestion/tecnicos'],
+      ['Usuarios', '/gestion/usuarios'],
       ['Logs', '/gestion/logs'],
     ])
   })
 
-  it('Rendimiento, Listado, Técnicos y Logs llevan sus iconos', () => {
+  it('Rendimiento, Listado, Usuarios y Logs llevan sus iconos', () => {
     const enlaces = gruposNav(SESION_ADMIN).flatMap((g) => g.enlaces)
     const de = (label: string) => enlaces.find((e) => e.label === label)
     expect([de('Rendimiento')?.to, de('Rendimiento')?.icono]).toEqual(['/estadisticas', ChartColumn])
     expect([de('Listado')?.to, de('Listado')?.icono]).toEqual(['/clientes', Users])
-    expect(de('Técnicos')?.icono).toBe(UserCog)
+    expect(de('Usuarios')?.icono).toBe(UserCog)
     expect(de('Logs')?.icono).toBe(ScrollText)
   })
 

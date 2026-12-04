@@ -1,20 +1,20 @@
-/** Textos fijos de la página de técnicos (RegisterController de hotfix/0.16.3). */
+/** Textos fijos de Gestión › Usuarios (1.3.0; antes «Técnicos», RegisterController de hotfix/0.16.3). */
 export const MSG_ERROR_CARGA = 'Error al cargar los usuarios.'
 export const MSG_ERROR_REGISTRO = 'Error al registrar. Inténtalo de nuevo.'
-export const MSG_ERROR_ESTADO = 'Error al cambiar el estado del técnico.'
-export const MSG_ERROR_ELIMINAR = 'Error al eliminar el técnico.'
-export const MSG_ERROR_COMPROBAR = 'Error al comprobar las reparaciones del técnico.'
-/** 404 del servidor (ValidacionUsuarios.MSG_NO_ENCONTRADO): clasificar() no conserva el mensaje de un 404. */
-export const MSG_TECNICO_NO_ENCONTRADO = 'Técnico no encontrado.'
+export const MSG_ERROR_ESTADO = 'Error al cambiar el estado del usuario.'
+export const MSG_ERROR_ELIMINAR = 'Error al eliminar el usuario.'
+export const MSG_ERROR_COMPROBAR = 'Error al comprobar el historial del usuario.'
+export const MSG_ERROR_ROLES = 'Error al cambiar los roles. Inténtalo de nuevo.'
+/** 404 del servidor (UsuariosController.MSG_NO_ENCONTRADO): clasificar() no conserva el mensaje de un 404. */
+export const MSG_NO_ENCONTRADO = 'Usuario no encontrado.'
 
-/** Alert INFORMATION (:223-228): cabecera y contenido del JavaFX unidos con saltos de línea (el diálogo usa whitespace-pre-line). */
+/** Aviso INFORMATION antes de borrar (calco de :223-228): con historial no se borra, se desactiva. */
 export const TITULO_NO_ELIMINAR = 'No se puede eliminar'
 export const textoNoEliminar = (n: string) =>
-  `"${n}" tiene reparaciones asociadas.\nNo es posible eliminarlo para conservar el historial.\nPuedes desactivarlo para bloquear su acceso.`
+  `"${n}" tiene historial asociado.\nNo es posible eliminarlo para conservarlo.\nPuedes desactivarlo para bloquear su acceso.`
 
-/** Alert CONFIRMATION (:231-234), ahora ConfirmDialog con botón "Eliminar" (spec 6, G9). */
-export const TITULO_ELIMINAR = 'Eliminar técnico'
-export const textoEliminar = (n: string) => `¿Eliminar a "${n}" definitivamente?\nSe borrarán sus credenciales de acceso y su registro de técnico.`
+export const TITULO_ELIMINAR = 'Eliminar usuario'
+export const textoEliminar = (n: string) => `¿Eliminar a "${n}" definitivamente?\nSe borrarán sus credenciales de acceso.`
 
 /** Placeholder por defecto del TableView (RegisterView.fxml no define uno); fijado con la captura del JavaFX el 2026-09-26 (spec 6, §12). */
 export const TEXTO_VACIO_TABLA = 'Tabla sin contenido'
@@ -22,9 +22,10 @@ export const TEXTO_VACIO_TABLA = 'Tabla sin contenido'
 /** Tooltip del candado (:179); la papelera no tiene tooltip. */
 export const TOOLTIP_DESACTIVAR = 'Desactivar acceso'
 export const TOOLTIP_ACTIVAR = 'Activar acceso'
+export const TOOLTIP_ROLES = 'Cambiar roles'
 
 /** Contraseña temporal (spec sp7b §5.4): confirmación, entrega y aviso de que se enseña una sola vez. */
-export const MSG_ERROR_RESTABLECER = 'Error al restablecer la contraseña del técnico.'
+export const MSG_ERROR_RESTABLECER = 'Error al restablecer la contraseña del usuario.'
 export const TOOLTIP_RESTABLECER = 'Restablecer contraseña'
 export const TITULO_RESTABLECER = 'Restablecer contraseña'
 export const textoRestablecer = (n: string) =>
@@ -32,3 +33,6 @@ export const textoRestablecer = (n: string) =>
 export const TITULO_PASSWORD_ENTREGADA = 'Contraseña temporal'
 export const textoPasswordEntregada = (n: string) =>
   `Entrégasela a "${n}" en persona. Solo se muestra ahora: al cerrar esta ventana no se vuelve a ver.\nAl entrar con ella tendrá que cambiarla por una propia.`
+
+/** Cambiar roles (1.3.0). */
+export const TITULO_ROLES = 'Cambiar roles'

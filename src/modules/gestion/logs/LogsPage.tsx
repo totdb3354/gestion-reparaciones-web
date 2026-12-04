@@ -7,7 +7,7 @@ import { CampoAutocompletar } from '@/shared/ui/CampoAutocompletar'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Input } from '@/shared/ui/input'
 import { RangoFechas } from '@/shared/ui/RangoFechas'
-import { useUsuariosTecnicos } from '../api'
+import { useUsuarios } from '../api'
 import { useAccionesLog, useLogs } from './api'
 import { COLUMNAS_LOGS, textoDetalle } from './columnas'
 import { aplicarBuscador, FILTROS_LOGS_VACIOS, LIMITE_LOGS, MSG_TOPE, queryLogs, TEXTO_VACIO_LOGS, type FiltrosLogs } from './filtros'
@@ -28,7 +28,7 @@ export function LogsPage() {
   const q = useMemo(() => queryLogs(filtros), [filtros])
   const { data, error, errorUpdatedAt, isFetching, refetch } = useLogs(q)
   const { data: acciones } = useAccionesLog()
-  const { data: usuarios } = useUsuariosTecnicos()
+  const { data: usuarios } = useUsuarios()
 
   // La tabla conserva lo último que llegó bien (LogController :223-225: un fallo no toca `logsMaster`). Con otra clave
   // (cambio de filtro) `data` pasa a undefined mientras carga o si falla; aquí se ignora ese undefined. Patrón de

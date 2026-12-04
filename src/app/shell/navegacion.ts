@@ -25,7 +25,7 @@ export function gruposNav(sesion: Sesion | null): GrupoNav[] {
       id: 'gestion',
       titulo: 'Gestión',
       enlaces: [
-        { to: '/gestion/tecnicos', label: 'Técnicos', icono: UserCog },
+        { to: '/gestion/usuarios', label: 'Usuarios', icono: UserCog },
         { to: '/gestion/logs', label: 'Logs', icono: ScrollText },
       ],
     })
