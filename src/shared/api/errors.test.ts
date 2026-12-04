@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  ConexionError, MSG_403_PASSWORD_TEMPORAL, MSG_SIN_CONEXION, NoEncontradoError, PasswordTemporalError, PermisoError,
+  ConexionError, MSG_401_ROLES_CAMBIADOS, MSG_403_PASSWORD_TEMPORAL, MSG_SIN_CONEXION, NoEncontradoError, PasswordTemporalError, PermisoError,
   ReglaNegocioError, SesionExpiradaError, StaleDataError, clasificar, esErrorGestionadoGlobalmente, extraerMensaje,
   mensajeSinConexion,
 } from './errors'
@@ -10,6 +10,15 @@ describe('clasificar (port de ApiClient.clasificar)', () => {
     const e = clasificar(401, null)
     expect(e).toBeInstanceOf(SesionExpiradaError)
     expect(e.message).toBe('Sesión expirada. Vuelve a iniciar sesión.')
+  })
+  it('1.3.0: 401 con el texto de roles cambiados → sesión expirada que conserva ese texto (contrato con el servidor)', () => {
+    // Contrato con el servidor: JwtAuthFilter.MSG_ROLES_CAMBIADOS.
+    expect(MSG_401_ROLES_CAMBIADOS).toBe('Tus permisos han cambiado; vuelve a entrar.')
+    const e = clasificar(401, MSG_401_ROLES_CAMBIADOS)
+    expect(e).toBeInstanceOf(SesionExpiradaError)
+    expect(e.message).toBe(MSG_401_ROLES_CAMBIADOS)
+    // Cualquier otro texto de 401 sigue siendo la sesión expirada de siempre.
+    expect(clasificar(401, 'Token inválido o expirado').message).toBe('Sesión expirada. Vuelve a iniciar sesión.')
   })
   it('el texto del 403 de contrasena temporal es el que manda el servidor', () => {
     // Contrato con el servidor: JwtAuthFilter.MSG_PASSWORD_TEMPORAL, fijado alli por su propio test. Si dejan de

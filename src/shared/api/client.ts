@@ -3,7 +3,7 @@ import type { components, paths } from './schema'
 import { esSesionDeEstaPestana, tokenDeEstaPestana } from '@/shared/session/storage'
 import { dispararSesionExpirada } from '@/shared/session/expiracion'
 import { dispararPasswordTemporalExigida } from '@/shared/session/passwordTemporal'
-import { ConexionError, LimiteLoginError, PasswordTemporalError, MSG_LIMITE_LOGIN, MSG_SIN_CONEXION, MSG_TIMEOUT, SesionDeOtraPestanaError, SesionExpiradaError, clasificar, extraerMensaje } from './errors'
+import { ConexionError, MSG_401_ROLES_CAMBIADOS, LimiteLoginError, PasswordTemporalError, MSG_LIMITE_LOGIN, MSG_SIN_CONEXION, MSG_TIMEOUT, SesionDeOtraPestanaError, SesionExpiradaError, clasificar, extraerMensaje } from './errors'
 import { reportarExito, reportarFallo } from './conexion'
 
 /** Tipos del contrato tal cual los genera openapi-typescript: el servidor marca todas las propiedades como
@@ -182,7 +182,7 @@ const auth: Middleware = {
     const err = clasificar(response.status, msg)
     if (err instanceof ConexionError) reportarFallo()
     else if (response.status >= 500) reportarExito()
-    if (err instanceof SesionExpiradaError) dispararSesionExpirada()
+    if (err instanceof SesionExpiradaError) dispararSesionExpirada(err.message === MSG_401_ROLES_CAMBIADOS ? 'permisos' : undefined)
     else if (err instanceof PasswordTemporalError) dispararPasswordTemporalExigida()
     throw err
   },

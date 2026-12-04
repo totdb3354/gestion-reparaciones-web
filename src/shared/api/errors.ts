@@ -39,6 +39,9 @@ export class ConexionError extends ApiError {
 }
 
 export const MSG_SESION_EXPIRADA = 'Sesión expirada. Vuelve a iniciar sesión.'
+/** 1.3.0: texto del 401 cuando al usuario le han cambiado los roles con la sesión abierta. Contrato con el servidor
+ *  (`JwtAuthFilter.MSG_ROLES_CAMBIADOS`): si allí cambia, aquí deja de reconocerse y sale el aviso de sesión expirada. */
+export const MSG_401_ROLES_CAMBIADOS = 'Tus permisos han cambiado; vuelve a entrar.'
 export const MSG_SIN_PERMISOS = 'No tienes permisos para realizar esta acción.'
 /** Texto con el que el servidor distingue ese 403 de una falta de permisos de verdad. Vive en el servidor
  *  (`JwtAuthFilter.MSG_PASSWORD_TEMPORAL`); si allí cambia, aquí deja de reconocerse y el 403 vuelve a verse como falta
@@ -64,7 +67,7 @@ export function mensajeSinConexion(error: ConexionError): string {
 export function clasificar(status: number, msg: string | null): ApiError {
   switch (status) {
     case 401:
-      return new SesionExpiradaError(401, MSG_SESION_EXPIRADA)
+      return new SesionExpiradaError(401, msg !== null && msg.includes(MSG_401_ROLES_CAMBIADOS) ? MSG_401_ROLES_CAMBIADOS : MSG_SESION_EXPIRADA)
     case 403:
       // El servidor responde así a TODO mientras la contraseña sea la temporal. Sin distinguirlo, cada consulta de la
       // vista daría "No tienes permisos" en bucle y nadie deduciría que lo que falta es poner una contraseña propia.
