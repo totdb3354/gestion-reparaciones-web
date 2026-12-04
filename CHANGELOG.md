@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.3.1] - 2026-12-04 — Grado ID: solo con ID
+
+- A un pedido que pide grado ID solo se le reserva un móvil de grado ID (mismo color y formato). Si no hay, la fila queda en blanco:
+  nunca un n/a ni otro grado en su lugar. Un ID nunca va a un pedido que no pide ID.
+- La reserva de un ID que no va con su pedido (pasa a ID en un pedido que no lo pide, o deja de ser ID en uno que sí) se suelta
+  (motivo NO_VENDIBLE) y el bot lo devuelve a su caja.
+- Aviso rojo `GRADO_ID` en la celda del IMEI y en la etiqueta RESERVADO («pedido de ID: es A», «es ID: el pedido no es de ID»), con
+  «Validar SKU»; la lista de propuestos solo ofrece lo que corresponde. Si la fila está validada (sin el grado del móvil), el aviso
+  dice «grado ID: no va con el pedido». El historial de una reserva soltada por el grado dice «su grado no se vende para este pedido
+  (F, FD o RMA, o un ID que no va con su pedido)». Servidor y web, sin migración.
+
 ## [1.3.0] - 2026-12-04 — Simulador: «cancelado» en la columna M
 
 - Servidor: una línea de «Registro actividad» con «cancelado» (lo que empiece por «cancel»; «NO» o «anulado» no cuentan) en la
