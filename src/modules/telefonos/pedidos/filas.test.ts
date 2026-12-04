@@ -19,8 +19,18 @@ describe('partesAviso', () => {
     ['GRADO', 'B', 'grado: B', 'naranja'],
     ['COLOR_O_GRADO', null, 'otro color o grado', 'naranja'],
     ['GRADO_NO_VENDIBLE', 'F', 'no se vende: F', 'rojo'],
+    ['GRADO_ID', 'A100', 'pedido de ID: es A100', 'rojo'],
+    ['GRADO_ID', 'ID', 'es ID: el pedido no es de ID', 'rojo'],
   ])('%s: rojo si es otro móvil o no se vende, naranja si lo arregla el taller', (motivo, dato, texto, tono) =>
     expect(textos(fila({ imei: IMEI, nivel: 'MAL', motivo, detalle: dato ? d({ dato }) : null }))).toEqual([`${texto}|${tono}`]))
+
+  it('GRADO_ID: la frase dice hacia dónde no cuadra (04/12)', () => {
+    expect(lineasAviso(fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO_ID', skuMovil: 'i13128AzulA', detalle: d({ dato: 'A' }) })))
+      .toEqual(['el pedido es de grado ID y el móvil no (A): es i13128AzulA'])
+    expect(lineasAviso(fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO_ID', skuMovil: 'i13128AzulID', detalle: d({ dato: 'ID' }) })))
+      .toEqual(['el móvil es ID y el pedido no es de grado ID: es i13128AzulID'])
+    expect(claseCelda(fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO_ID', detalle: d({ dato: 'n/a' }) }))).toBe('rojo')
+  })
 
   it('ámbar sin fondo: B por A, MS, reparándose', () => {
     expect(textos(fila({ imei: IMEI, nivel: 'AVISO', motivo: 'B_POR_A' }))).toEqual(['B por A|ambar'])

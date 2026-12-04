@@ -32,8 +32,12 @@ export const TONO_PARTE: Record<ParteAviso['tono'], string> = {
   ambar: 'text-form-agotado-text',
 }
 
-/** Los motivos «otro móvil o no se vende» (0.9.46.2): en rojo; el resto de lo que no cuadra lo arregla el taller (naranja). */
-export const MOTIVOS_ROJOS = ['NO_EN_NSYS', 'EN_OTRA_FILA', 'SKU_DESCONOCIDO', 'MODELO', 'CAPACIDAD', 'GRADO_NO_VENDIBLE']
+/** Los motivos «otro móvil o no se vende» (0.9.46.2) y «ID solo con ID» (04/12): en rojo; el resto de lo que no cuadra lo arregla el
+ *  taller (naranja). */
+export const MOTIVOS_ROJOS = ['NO_EN_NSYS', 'EN_OTRA_FILA', 'SKU_DESCONOCIDO', 'MODELO', 'CAPACIDAD', 'GRADO_NO_VENDIBLE', 'GRADO_ID']
+
+/** GRADO_ID (04/12): el dato es el grado del móvil. Si es ID, el pedido no es de ID; si no, el pedido es de ID y el móvil no. */
+const esMovilId = (dato: string | null | undefined): boolean => /^(ms)?id$/i.test((dato ?? '').trim())
 export const esRoja = (f: AvisoFila): boolean => f.nivel === 'MAL' && f.motivo != null && MOTIVOS_ROJOS.includes(f.motivo)
 
 /** Enviada con la etiqueta impresa: el móvil ya salió; su aviso solo informa (no cuenta en «no cuadran» ni se valida). */
@@ -60,6 +64,7 @@ export function textoMotivoCorto(f: AvisoFila): string {
     case 'GRADO': return con('grado', 'otro grado')
     case 'COLOR_O_GRADO': return 'otro color o grado'
     case 'GRADO_NO_VENDIBLE': return con('no se vende', 'no se vende')
+    case 'GRADO_ID': return esMovilId(dato) ? 'es ID: el pedido no es de ID' : `pedido de ID: es ${dato ?? 'otro grado'}`
     case 'EN_TALLER': {
       const quien = textoReparandose(f.detalle?.trabajos ?? [])
       return quien ? `reparándose · ${quien}` : 'reparándose'
@@ -101,6 +106,7 @@ export function textoMotivo(f: AvisoFila): string | null {
     case 'GRADO': return `otro grado${dato}${es}`
     case 'COLOR_O_GRADO': return `el color y el grado valen por separado, pero el pedido no tiene esa combinación${es}`
     case 'GRADO_NO_VENDIBLE': return `ese grado no se vende${dato}`
+    case 'GRADO_ID': return esMovilId(f.detalle?.dato) ? `el móvil es ID y el pedido no es de grado ID${es}` : `el pedido es de grado ID y el móvil no${dato}${es}`
     case 'EN_TALLER': return `se está reparando${f.detalle?.trabajos?.length ? ` (${textoReparandose(f.detalle.trabajos)})` : ''}`
     case 'B_POR_A': return `B por A${es}`
     case 'MS': return 'es un Ms'
@@ -124,7 +130,7 @@ export function lineasAviso(f: AvisoFila): string[] {
 
 /** Los motivos del aviso naranja que una persona puede dar por buenos («Validar SKU»): solo los de SKU. NO_EN_NSYS y EN_OTRA_FILA son
  *  errores del IMEI (se arreglan cambiándolo) y el ámbar no se valida. */
-export const MOTIVOS_SKU = ['MODELO', 'CAPACIDAD', 'COLOR', 'GRADO', 'COLOR_O_GRADO', 'GRADO_NO_VENDIBLE', 'SKU_DESCONOCIDO']
+export const MOTIVOS_SKU = ['MODELO', 'CAPACIDAD', 'COLOR', 'GRADO', 'COLOR_O_GRADO', 'GRADO_NO_VENDIBLE', 'GRADO_ID', 'SKU_DESCONOCIDO']
 
 /** La fila tiene el aviso de SKU dado por bueno (el servidor ya manda el nivel OK). */
 export const estaValidada = (f: FilaVista): boolean => !!f.motivoValidado

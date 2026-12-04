@@ -70,7 +70,7 @@ const abrirPanel = async (user: ReturnType<typeof userEvent.setup>, pedido: stri
 
 describe('Pedidos: Validar SKU (el botón según estado y motivo)', () => {
   it('puedeValidar solo con los cuatro motivos de SKU, en naranja y con IMEI; estaValidada con motivoValidado', () => {
-    for (const m of ['MODELO', 'COLOR_O_GRADO', 'GRADO_NO_VENDIBLE', 'SKU_DESCONOCIDO']) expect(puedeValidar(naranja({ motivo: m }))).toBe(true)
+    for (const m of ['MODELO', 'COLOR_O_GRADO', 'GRADO_NO_VENDIBLE', 'GRADO_ID', 'SKU_DESCONOCIDO']) expect(puedeValidar(naranja({ motivo: m }))).toBe(true)
     for (const m of ['NO_EN_NSYS', 'EN_OTRA_FILA']) expect(puedeValidar(naranja({ motivo: m }))).toBe(false)
     expect(puedeValidar(naranja({ motivo: 'MODELO', nivel: 'AVISO' }))).toBe(false)
     expect(puedeValidar(naranja({ motivo: 'MODELO', imei: null }))).toBe(false)
