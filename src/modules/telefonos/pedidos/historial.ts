@@ -66,7 +66,7 @@ function entradasDeReserva(c: CambioImei, i: number, cuando: string, simulador: 
         case 'PUESTO_EN_OTRA': return quitada(`${imei} se puso en otra fila`)
         case 'NO_ENCONTRADO': return quitada(`${imei} está en «Pendiente revisar…» en NSYS`)
         case 'EN_PEDIDOS_REALIZADOS': return quitada(`${imei} ya está en «Pedidos realizados» en NSYS (¿vendido por otro lado?)`)
-        case 'NO_VENDIBLE': return quitada(`${imei}: su grado no se vende (F, FD o RMA)`)
+        case 'NO_VENDIBLE': return quitada(`${imei}: su grado no se vende para este pedido (F, FD o RMA, o un ID que no va con su pedido)`)
         default: return quitada(`${imei} ya no está disponible`)
       }
     }

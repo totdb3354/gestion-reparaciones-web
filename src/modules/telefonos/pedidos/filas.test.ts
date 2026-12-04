@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fila, filaAmazon } from '../test/fabrica'
 import type { FilaVista } from '@/shared/api/client'
-import { textoEstado, recuentoMarcas, saltaElLector, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, noCuadra, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, acumularVista, vistaVacia, yaNoEsta } from './filas'
+import { textoEstado, recuentoMarcas, saltaElLector, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, noCuadra, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, textoMotivoValidado, acumularVista, vistaVacia, yaNoEsta } from './filas'
 import { MODELOS_ORDENADOS } from '@/shared/lib/modelos'
 
 const d = (p: Partial<NonNullable<FilaVista['detalle']>>) => ({ sim: null, na: false, ms: false, dato: null, trabajos: [], ...p })
@@ -30,6 +30,17 @@ describe('partesAviso', () => {
     expect(lineasAviso(fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO_ID', skuMovil: 'i13128AzulID', detalle: d({ dato: 'ID' }) })))
       .toEqual(['el móvil es ID y el pedido no es de grado ID: es i13128AzulID'])
     expect(claseCelda(fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO_ID', detalle: d({ dato: 'n/a' }) }))).toBe('rojo')
+  })
+
+  it('GRADO_ID: esMovilId como GradoId.es, y sin dato un texto neutro', () => {
+    for (const dato of ['MsID', 'id', 'ID100'])
+      expect(textos(fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO_ID', detalle: d({ dato }) }))).toEqual(['es ID: el pedido no es de ID|rojo'])
+    for (const detalle of [null, d({ dato: null }), d({ dato: '' })]) {
+      const f = fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO_ID', skuMovil: 'i13128AzulA', detalle })
+      expect(textos(f)).toEqual(['grado ID: no va con el pedido|rojo'])
+      expect(lineasAviso(f)).toEqual(['el grado ID no va con el pedido (ID solo con ID): es i13128AzulA'])
+    }
+    expect(textoMotivoValidado(fila({ motivoValidado: 'GRADO_ID', detalle: null }))).toBe('el grado ID no va con el pedido (ID solo con ID)')
   })
 
   it('ámbar sin fondo: B por A, MS, reparándose', () => {
