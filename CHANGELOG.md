@@ -4,6 +4,21 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.3.0] - 2026-12-04 — Roles que se suman
+
+- Cada persona puede tener varios roles, que se suman: **Técnico** (repara y recibe trabajo) y **Logística** (asigna,
+  corrige, pedidos, stock de teléfonos, compras y proveedores). El supertécnico es tener los dos. **ADMIN** incluye
+  Logística y deja de estar en solo lectura: asigna, corrige y edita como el supertécnico, y tiene el contador de
+  Asignaciones y la campana. Su pantalla de entrada sigue siendo Historial. Para técnicos y supertécnicos no cambia nada.
+- Gestión › Usuarios sustituye a Técnicos: alta con las casillas Técnico y Logística, columna Roles y «Cambiar roles» (con
+  Antes → Después; no deja quitar Técnico a quien tiene trabajo sin terminar). Los administradores no salen en la lista:
+  se gestionan fuera de la aplicación. `/gestion/tecnicos` lleva a `/gestion/usuarios`.
+- Si a alguien le cambian los roles con la sesión abierta, en su siguiente acción vuelve al login con «Tus permisos han
+  cambiado; vuelve a entrar.». Las sesiones abiertas antes del despliegue siguen valiendo.
+- Stock: el menú de una pieza es la suma de lo que da cada rol (Técnico: Solicitar pieza; Logística: Pedir, Editar stock,
+  Activar/Desactivar; Admin: además Ajustar mínimo).
+- Necesita el servidor 1.3.0 (tabla Usuario_Rol, `sql/migracion-roles-acumulables.sql`).
+
 ## [1.2.1] - 2026-12-03 — Stock: el número de reservados es el de lo que se ve
 
 - Stock de teléfonos: se quita la píldora «N reservados», que contaba todo el stock y confundía junto a una tabla sin reservados. El
