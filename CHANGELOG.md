@@ -4,6 +4,12 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.3.0] - 2026-12-04 — Simulador: «cancelado» en la columna M
+
+- Servidor: una línea de «Registro actividad» con «cancelado» (lo que empiece por «cancel»; «NO» o «anulado» no cuentan) en la
+  columna M («Rectifica a factura (si procede)») cuenta como si se hubiera borrado de la hoja: la pendiente se cierra en la segunda lectura y suelta su reserva, y a la
+  cerrada se le quita el IMEI. El script de B2B lo escribe cuando el cliente quita un móvil de un pedido. La web solo sube el número.
+
 ## [1.2.1] - 2026-12-03 — Stock: el número de reservados es el de lo que se ve
 
 - Stock de teléfonos: se quita la píldora «N reservados», que contaba todo el stock y confundía junto a una tabla sin reservados. El
