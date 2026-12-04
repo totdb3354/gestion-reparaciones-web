@@ -4,6 +4,15 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.2.2] - 2026-12-04 — Grado ID: solo con ID
+
+- A un pedido que pide grado ID solo se le reserva un móvil de grado ID (mismo color y formato). Si no hay, la fila queda en blanco:
+  nunca un n/a ni otro grado en su lugar. Un ID nunca va a un pedido que no pide ID.
+- La reserva de un ID que no va con su pedido (pasa a ID en un pedido que no lo pide, o deja de ser ID en uno que sí) se suelta
+  (motivo NO_VENDIBLE) y el bot lo devuelve a su caja.
+- Aviso rojo `GRADO_ID` en la celda del IMEI y en la etiqueta RESERVADO («pedido de ID: es A», «es ID: el pedido no es de ID»), con
+  «Validar SKU»; la lista de propuestos solo ofrece lo que corresponde. Servidor y web, sin migración.
+
 ## [1.2.1] - 2026-12-03 — Stock: el número de reservados es el de lo que se ve
 
 - Stock de teléfonos: se quita la píldora «N reservados», que contaba todo el stock y confundía junto a una tabla sin reservados. El
