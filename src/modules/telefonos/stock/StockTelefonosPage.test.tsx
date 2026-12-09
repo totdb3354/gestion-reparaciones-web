@@ -803,6 +803,29 @@ describe('1.5.0: selector SIM física / eSIM', () => {
     expect(imeis()).toEqual(['350000000000103', '350000000000104'])
   })
 
+  it('una pastilla de capacidad de la columna mantiene la SIM si tiene algo en esa capacidad', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await primeraFila()
+    await user.click(screen.getByRole('button', { name: 'eSIM: 3' }))
+    await user.click(screen.getByRole('button', { name: 'iPhone 14 256GB: 2' }))
+    expect(screen.getByRole('button', { name: '256 GB: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'eSIM: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(imeis()).toEqual(['350000000000103', '350000000000104'])
+  })
+
+  it('si la SIM no tiene nada en la capacidad pulsada en la columna, gana la capacidad y la SIM vuelve a «Todas»', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await primeraFila()
+    await user.click(screen.getByRole('button', { name: 'SIM física: 1' }))
+    await user.click(colorAzul())
+    await user.click(screen.getByRole('button', { name: 'iPhone 14 256GB: 2' }))
+    expect(screen.getByRole('button', { name: '256 GB: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Todas las SIM: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(imeis()).toEqual(['350000000000103', '350000000000104'])
+  })
+
   it('cambiar de SIM mantiene los filtros; abrir otro modelo vuelve a «Todas»', async () => {
     const user = userEvent.setup()
     abrir()

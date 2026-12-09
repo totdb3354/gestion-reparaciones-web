@@ -70,8 +70,9 @@ export function StockTelefonosPage() {
   const { filtros, sku } = filtrosDe.clave === clave ? filtrosDe : { filtros: FILTROS_VACIOS, sku: null }
   const cambiarFiltros = (f: Filtros, s: FiltroSku | null) => setEstado((e) => ({ ...e, filtrosDe: { clave, filtros: f, sku: s } }))
   const abrirModelo = (d: Destino) => {
-    // 1.5.0: sin SIM en el destino, se queda la de ahora en el mismo modelo y vuelve a «Todas» en otro.
-    const simNueva = d.sim !== undefined ? d.sim : d.modelo === modelo?.clave ? sim : null
+    // 1.5.0: sin SIM en el destino, se queda la de ahora si es el mismo modelo y tiene algo en esa capacidad; si no, «Todas».
+    const simSirve = sim !== null && !!pestanasSim(todos, verNoCuenta, verReservados, d.capacidad)?.some((p) => p.sim === sim && p.activa)
+    const simNueva = d.sim !== undefined ? d.sim : d.modelo === modelo?.clave && simSirve ? sim : null
     // Volver a pulsar lo que ya está abierto no borra sus filtros; elegir un SKU sí los cambia.
     if (d.sku === null && d.modelo === modelo?.clave && d.capacidad === capacidad && simNueva === sim) return
     // 0.9.28: la columna «Cap.» solo está con «Todas»; al elegir una capacidad, un orden por «Cap.» se quita.
