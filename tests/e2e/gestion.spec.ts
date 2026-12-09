@@ -1,8 +1,8 @@
 import { expect, test, type Page, type Response } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
 
-/** Forma de GET /api/usuarios/tecnicos (schema.d.ts: Usuario). Se repite a mano porque el e2e no importa código de la app. */
-type UsuarioApi = { idUsu: number; nombreUsuario: string; rol: string; idTec: number; nombreTecnico: string; activo: boolean }
+/** Forma de GET /api/usuarios (schema.d.ts: UsuarioVista, 1.4.0). Se repite a mano porque el e2e no importa código de la app. */
+type UsuarioApi = { idUsu: number; nombre: string; nombreUsuario: string; roles: string[]; activo: boolean; idTec: number | null }
 
 /** Usuario de prueba que puede seguir vivo si el test falla antes del borrado por la interfaz; afterAll lo borra por la API. */
 let pendiente: { nombreUsuario: string } | null = null
@@ -19,9 +19,9 @@ async function entrarCon(page: Page, usuario: string, clave: string) {
   await page.getByPlaceholder('Contraseña').fill(clave)
   await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
   await expect(page.getByText('FSGR:')).toBeVisible()
-  // La barra se pinta antes de que `<Navigate>` lleve de /reparaciones a /historial (ADMIN) o /pendientes (TECNICO):
-  // se espera la URL final porque la `ruta` de `cambiarPassword` lee `page.url()` después de la redirección.
-  await expect(page).toHaveURL(/\/reparaciones\/(historial|pendientes)$/)
+  // La barra se pinta antes de que `<Navigate>` lleve de /reparaciones a /historial (ADMIN), /asignaciones (LOGISTICA) o
+  // /pendientes (TECNICO): se espera la URL final porque la `ruta` de `cambiarPassword` lee `page.url()` después.
+  await expect(page).toHaveURL(/\/reparaciones\/(historial|pendientes|asignaciones)$/)
 }
 
 /**
@@ -45,7 +45,7 @@ async function entrarConTemporal(page: Page, usuario: string, temporal: string, 
   await page.getByRole('button', { name: 'Guardar' }).click()
   expect((await respuesta).status(), 'PATCH /api/auth/cambiar-password').toBe(204)
   await expect(page.getByText('FSGR:')).toBeVisible()
-  await expect(page).toHaveURL(/\/reparaciones\/(historial|pendientes)$/)
+  await expect(page).toHaveURL(/\/reparaciones\/(historial|pendientes|asignaciones)$/)
 }
 
 async function menuUsuario(page: Page, item: string) {
@@ -53,8 +53,8 @@ async function menuUsuario(page: Page, item: string) {
   await page.getByRole('menuitem', { name: item, exact: true }).click()
 }
 
-/** Técnicos y Logs están en el grupo «Gestión» de la columna lateral (0.9.14; antes, en el menú de usuario). */
-async function irAGestion(page: Page, pestana: 'Técnicos' | 'Logs') {
+/** Usuarios (antes Técnicos) y Logs están en el grupo «Gestión» de la columna lateral (0.9.14; 1.4.0: «Usuarios»). */
+async function irAGestion(page: Page, pestana: 'Usuarios' | 'Logs') {
   await page.getByRole('navigation', { name: 'Sub-navegación' }).getByRole('link', { name: pestana, exact: true }).click()
 }
 
@@ -63,12 +63,12 @@ async function cerrarSesion(page: Page) {
   await expect(page).toHaveURL(/\/login$/)
 }
 
-/** GET /api/usuarios/tecnicos con el token de la sesión de la página (misma origin que la app; patrón de pedidos.spec.ts). */
-async function usuariosTecnicos(page: Page): Promise<UsuarioApi[]> {
+/** GET /api/usuarios con el token de la sesión de la página (misma origin que la app; patrón de pedidos.spec.ts). */
+async function listaUsuarios(page: Page): Promise<UsuarioApi[]> {
   return page.evaluate(async () => {
     const sesion = JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { token?: string }
-    const r = await fetch('/api/usuarios/tecnicos', { headers: { Authorization: `Bearer ${sesion.token}` } })
-    if (!r.ok) throw new Error(`GET /api/usuarios/tecnicos: ${r.status}`)
+    const r = await fetch('/api/usuarios', { headers: { Authorization: `Bearer ${sesion.token}` } })
+    if (!r.ok) throw new Error(`GET /api/usuarios: ${r.status}`)
     return (await r.json()) as UsuarioApi[]
   })
 }
@@ -96,17 +96,17 @@ async function cambiarPassword(page: Page, actual: string, nueva: string) {
 }
 
 /**
- * ESCRIBE en el entorno de destino: con ADMIN_USER registra un técnico de prueba `e2e-tecnico-<marca>` (usuario
- * `e2e-usuario-<marca>`, rol TECNICO, contraseña temporal generada por el servidor), lo desactiva y lo activa, busca su CREAR_USUARIO en el visor de
- * logs, entra con él (la contraseña del alta es temporal: la cambia en la pantalla obligatoria y otra vez por el diálogo
- * del menú), vuelve a entrar ya directo en la aplicación, y por último lo borra como ADMIN desde la
- * papelera. Solo toca ese usuario: las escrituras de /api/usuarios/tecnicos/{id} a otro id se abortan.
+ * ESCRIBE en el entorno de destino: con ADMIN_USER da de alta en «Usuarios» (1.4.0) a `e2e-persona-<marca>` (usuario
+ * `e2e-usuario-<marca>`, rol Técnico, contraseña temporal generada por el servidor), lo desactiva y lo activa, busca su
+ * CREAR_USUARIO en el visor de logs, entra con él (cambia la temporal en la pantalla obligatoria y otra vez por el diálogo
+ * del menú), vuelve a entrar ya directo, y por último lo borra como ADMIN desde la papelera. Solo toca ese usuario: las
+ * escrituras de /api/usuarios/{id} a otro id se abortan.
  */
-test('admin: técnico de prueba registrado, bloqueado y desbloqueado, visto en el log, con contraseña cambiada y borrado', async ({ page }) => {
+test('admin: usuario de prueba registrado con rol, bloqueado y desbloqueado, visto en el log, con contraseña cambiada y borrado', async ({ page }) => {
   test.setTimeout(180_000)
   const admin = credenciales('ADMIN_USER', 'ADMIN_PASS')
   const marca = Date.now()
-  const nombreTecnico = `e2e-tecnico-${marca}`
+  const nombre = `e2e-persona-${marca}`
   const nombreUsuario = `e2e-usuario-${marca}`
   // Contraseñas del usuario de prueba: frases de palabras sueltas, para que la barra las dé por «Segura» o más.
   const clave = `tortuga violeta ${marca} lampara`
@@ -114,27 +114,31 @@ test('admin: técnico de prueba registrado, bloqueado y desbloqueado, visto en e
 
   await entrarCon(page, admin.usuario, admin.clave) // inicio de sesión 1/4
 
-  let idTec = 0
   let idUsu = 0
   let temporal = ''
-  await test.step('alta desde «Técnicos»', async () => {
-    const lista = page.waitForResponse(esRespuesta('/api/usuarios/tecnicos', 'GET'))
-    await irAGestion(page, 'Técnicos')
-    await expect(page).toHaveURL(/\/gestion\/tecnicos$/)
+  await test.step('alta desde «Usuarios» con el rol Técnico', async () => {
+    const lista = page.waitForResponse(esRespuesta('/api/usuarios', 'GET'))
+    await irAGestion(page, 'Usuarios')
+    await expect(page).toHaveURL(/\/gestion\/usuarios$/)
     await expect(page.getByText('Gestión de usuarios', { exact: true })).toBeVisible()
     expect((await lista).ok()).toBe(true)
+    // Los administradores no salen en la lista (D9): tampoco el de esta sesión.
+    expect((await listaUsuarios(page)).some((u) => u.nombreUsuario === admin.usuario)).toBe(false)
 
-    await page.getByPlaceholder('Nombre visible en reparaciones').fill(nombreTecnico)
+    await page.getByPlaceholder('Nombre visible en el ERP').fill(nombre)
     await page.getByPlaceholder('Credencial de login').fill(nombreUsuario)
+    const casillas = page.getByRole('group', { name: 'Roles del nuevo usuario' })
+    await expect(page.getByRole('button', { name: 'Registrar usuario' })).toBeDisabled()
+    await casillas.getByRole('checkbox', { name: 'Técnico' }).check()
 
     // Se registra ANTES del clic: si el alta llega a escribir y el test cae después, afterAll sabe qué borrar.
     pendiente = { nombreUsuario }
-    test.info().annotations.push({ type: 'e2e-creado', description: `técnico ${nombreTecnico} / usuario ${nombreUsuario}` })
-    const alta = page.waitForResponse(esRespuesta('/api/usuarios/tecnicos', 'POST'))
-    await page.getByRole('button', { name: 'Registrar técnico' }).click()
+    test.info().annotations.push({ type: 'e2e-creado', description: `persona ${nombre} / usuario ${nombreUsuario}` })
+    const alta = page.waitForResponse(esRespuesta('/api/usuarios', 'POST'))
+    await page.getByRole('button', { name: 'Registrar usuario' }).click()
     const respuesta = await alta
-    expect(respuesta.status(), 'POST /api/usuarios/tecnicos').toBe(201)
-    expect(respuesta.request().postDataJSON()).toEqual({ nombreTecnico, nombreUsuario, rol: 'TECNICO' })
+    expect(respuesta.status(), 'POST /api/usuarios').toBe(201)
+    expect(respuesta.request().postDataJSON()).toEqual({ nombre, nombreUsuario, roles: ['TECNICO'] })
     temporal = ((await respuesta.json()) as { value: string }).value
     expect(temporal).toMatch(/^[A-Za-z0-9]{10}$/)
     const ventana = page.getByRole('dialog', { name: 'Contraseña temporal' })
@@ -142,40 +146,38 @@ test('admin: técnico de prueba registrado, bloqueado y desbloqueado, visto en e
     await page.keyboard.press('Escape')
     await expect(ventana).toBeHidden()
     // Sin mensaje de éxito (calco): el formulario se vacía.
-    await expect(page.getByPlaceholder('Nombre visible en reparaciones')).toHaveValue('')
+    await expect(page.getByPlaceholder('Nombre visible en el ERP')).toHaveValue('')
 
-    const creados = (await usuariosTecnicos(page)).filter((u) => u.nombreUsuario === nombreUsuario)
+    const creados = (await listaUsuarios(page)).filter((u) => u.nombreUsuario === nombreUsuario)
     expect(creados).toHaveLength(1)
-    expect(creados[0]).toMatchObject({ nombreTecnico, rol: 'TECNICO', activo: true })
-    idTec = creados[0].idTec
+    expect(creados[0]).toMatchObject({ nombre, roles: ['TECNICO'], activo: true })
+    expect(creados[0].idTec, 'con Técnico se le crea su ficha').not.toBeNull()
     idUsu = creados[0].idUsu
   })
 
-  // A partir de aquí solo se deja escribir sobre el técnico de prueba (patrón soloBorrar de pedidos.spec.ts).
-  const propias = new Set([
-    `/api/usuarios/tecnicos/${idTec}`, `/api/usuarios/tecnicos/${idTec}/activar`, `/api/usuarios/tecnicos/${idTec}/desactivar`,
-  ])
-  await page.route('**/api/usuarios/tecnicos/**', (route) => {
+  // A partir de aquí solo se deja escribir sobre el usuario de prueba (patrón soloBorrar de pedidos.spec.ts).
+  const propias = new Set([`/api/usuarios/${idUsu}`, `/api/usuarios/${idUsu}/activar`, `/api/usuarios/${idUsu}/desactivar`])
+  await page.route('**/api/usuarios/**', (route) => {
     const req = route.request()
     if (req.method() !== 'GET' && !propias.has(new URL(req.url()).pathname)) return route.abort()
     return route.continue()
   })
-  const fila = page.getByRole('row').filter({ hasText: nombreTecnico })
+  const fila = page.getByRole('row').filter({ hasText: nombre })
 
-  await test.step('fila nueva, desactivar y activar con el candado', async () => {
+  await test.step('fila nueva con su etiqueta, desactivar y activar con el candado', async () => {
     await expect(fila).toHaveCount(1)
     await expect(fila).toContainText(nombreUsuario)
-    await expect(fila).toContainText('TECNICO')
+    await expect(fila.locator('[data-columna="roles"]')).toHaveText('Técnico')
     await expect(fila.getByText('Activo', { exact: true })).toBeVisible()
 
-    const desactivar = page.waitForResponse(esRespuesta(`/api/usuarios/tecnicos/${idTec}/desactivar`, 'PATCH'))
+    const desactivar = page.waitForResponse(esRespuesta(`/api/usuarios/${idUsu}/desactivar`, 'PATCH'))
     await fila.getByRole('button', { name: 'Desactivar acceso' }).click()
-    expect((await desactivar).status(), `PATCH /api/usuarios/tecnicos/${idTec}/desactivar`).toBe(204)
+    expect((await desactivar).status(), `PATCH /api/usuarios/${idUsu}/desactivar`).toBe(204)
     await expect(fila.getByText('Inactivo', { exact: true })).toBeVisible()
 
-    const activar = page.waitForResponse(esRespuesta(`/api/usuarios/tecnicos/${idTec}/activar`, 'PATCH'))
+    const activar = page.waitForResponse(esRespuesta(`/api/usuarios/${idUsu}/activar`, 'PATCH'))
     await fila.getByRole('button', { name: 'Activar acceso' }).click()
-    expect((await activar).status(), `PATCH /api/usuarios/tecnicos/${idTec}/activar`).toBe(204)
+    expect((await activar).status(), `PATCH /api/usuarios/${idUsu}/activar`).toBe(204)
     await expect(fila.getByText('Activo', { exact: true })).toBeVisible()
     await expect(fila.getByRole('button', { name: 'Desactivar acceso' })).toBeVisible()
   })
@@ -198,8 +200,8 @@ test('admin: técnico de prueba registrado, bloqueado y desbloqueado, visto en e
     await page.getByRole('option', { name: 'CREAR_USUARIO', exact: true }).click()
     expect((await filtrada).ok(), 'GET /api/logs?accion=CREAR_USUARIO').toBe(true)
 
-    // El filtro "Técnico..." no lista ADMIN (calco), así que el autor se comprueba en la celda Usuario.
-    const detalle = `NOMBRE_USUARIO: ${nombreUsuario}, ROL: TECNICO, TECNICO: ${nombreTecnico}`
+    // El autor (el admin, que no sale en el filtro de usuarios) se comprueba en la celda Usuario.
+    const detalle = `NOMBRE_USUARIO: ${nombreUsuario}, NOMBRE: ${nombre}, ROLES: [TECNICO]`
     const filaLog = page.getByRole('row').filter({ hasText: detalle })
     await expect(filaLog).toHaveCount(1)
     await expect(filaLog.getByRole('cell').nth(1)).toHaveText(admin.usuario)
@@ -228,21 +230,19 @@ test('admin: técnico de prueba registrado, bloqueado y desbloqueado, visto en e
 
   await test.step('el ADMIN lo borra desde la papelera', async () => {
     await entrarCon(page, admin.usuario, admin.clave) // inicio de sesión 4/4
-    await irAGestion(page, 'Técnicos')
+    await irAGestion(page, 'Usuarios')
     await expect(fila).toHaveCount(1)
-    const comprobacion = page.waitForResponse(esRespuesta(`/api/usuarios/tecnicos/${idTec}/tiene-reparaciones`, 'GET'))
+    const comprobacion = page.waitForResponse(esRespuesta(`/api/usuarios/${idUsu}/tiene-historial`, 'GET'))
     await fila.locator('button:has(img[src="/borrar.png"])').click()
     const tiene = await comprobacion
     expect(tiene.ok()).toBe(true)
     expect(await tiene.json()).toEqual({ value: false })
 
-    const confirmar = page.getByRole('dialog', { name: 'Eliminar técnico' })
-    await expect(confirmar).toContainText(`¿Eliminar a "${nombreTecnico}" definitivamente?`)
-    const borrado = page.waitForResponse(esRespuesta(`/api/usuarios/tecnicos/${idTec}`, 'DELETE'))
+    const confirmar = page.getByRole('dialog', { name: 'Eliminar usuario' })
+    await expect(confirmar).toContainText(`¿Eliminar a "${nombre}" definitivamente?`)
+    const borrado = page.waitForResponse(esRespuesta(`/api/usuarios/${idUsu}`, 'DELETE'))
     await confirmar.getByRole('button', { name: 'Eliminar', exact: true }).click()
-    const respuesta = await borrado
-    expect(respuesta.status(), `DELETE /api/usuarios/tecnicos/${idTec}`).toBe(204)
-    expect(new URL(respuesta.url()).searchParams.get('idUsu')).toBe(String(idUsu))
+    expect((await borrado).status(), `DELETE /api/usuarios/${idUsu}`).toBe(204)
     pendiente = null
     await expect(fila).toHaveCount(0)
   })
@@ -266,12 +266,12 @@ test.afterAll(async ({ playwright }, testInfo) => {
     if (!login.ok()) return
     const { token } = (await login.json()) as { token: string }
     const headers = { Authorization: `Bearer ${token}` }
-    const lista = await ctx.get('/api/usuarios/tecnicos', { headers })
-    expect.soft(lista.status(), 'limpieza GET /api/usuarios/tecnicos').toBe(200)
+    const lista = await ctx.get('/api/usuarios', { headers })
+    expect.soft(lista.status(), 'limpieza GET /api/usuarios').toBe(200)
     if (!lista.ok()) return
     const quedan = ((await lista.json()) as UsuarioApi[]).filter((u) => u.nombreUsuario === restante.nombreUsuario)
     for (const u of quedan) {
-      const ruta = `/api/usuarios/tecnicos/${u.idTec}?idUsu=${u.idUsu}`
+      const ruta = `/api/usuarios/${u.idUsu}`
       const r = await ctx.delete(ruta, { headers })
       expect.soft(r.status(), `limpieza DELETE ${ruta}`).toBe(204)
     }

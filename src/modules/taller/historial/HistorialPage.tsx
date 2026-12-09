@@ -6,7 +6,7 @@ import { imeisValidos } from '@/shared/lib/filtroImei'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdminOSuperTecnico, esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { BotonSecundario } from '@/shared/ui/Botones'
 import { DataTable } from '@/shared/ui/DataTable'
 import { EtiquetaActualizado } from '@/shared/ui/EtiquetaActualizado'
@@ -28,8 +28,8 @@ import { cabecerasHistorial, filaHistorial } from './csvTrabajos'
 
 export function HistorialPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const { sesion } = useSession()
-  const puedeEditar = esSuperTecnico(sesion)
-  const global = esAdminOSuperTecnico(sesion)
+  const puedeEditar = tiene(sesion, 'LOGISTICA')
+  const global = tiene(sesion, 'LOGISTICA')
   const { data = [], dataUpdatedAt, refetch } = useHistorial(tipo)
   const { data: tecnicos = [] } = useTecnicos()
   const [filtroImei, setFiltroImei] = useStore(filtroImeiHistorial)

@@ -3,7 +3,8 @@ import { ClipboardList, History, Smartphone, Wrench } from 'lucide-react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { MSG_SIN_PERMISOS } from '@/shared/api/errors'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdmin, esAdminOSuperTecnico, esSuperTecnico, type Sesion } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
+import type { Sesion } from '@/shared/session/storage'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import type { Enlace } from '@/shared/lib/enlaces'
 
@@ -15,9 +16,9 @@ export type EnlaceTaller = Enlace
 export function enlacesReparaciones(sesion: Sesion | null): EnlaceTaller[] {
   const enlaces: EnlaceTaller[] = []
   // El badge de Asignaciones (total de la tabla unificada) es solo del supertécnico: para el ADMIN desaparece (spec 3a §12).
-  if (esSuperTecnico(sesion)) enlaces.push({ to: '/reparaciones/asignaciones', label: 'Asignaciones', icono: ClipboardList, badge: 'asignaciones' })
-  else if (esAdmin(sesion)) enlaces.push({ to: '/reparaciones/asignaciones', label: 'Asignaciones', icono: ClipboardList })
-  if (!esAdmin(sesion) && sesion?.idTec != null) enlaces.push({ to: '/reparaciones/pendientes', label: 'Pendientes', icono: Wrench, badge: 'pendientes' })
+  // 1.4.0: suma de roles. Asignaciones (con su contador) con LOGISTICA, que el ADMIN incluye; Pendientes con TECNICO.
+  if (tiene(sesion, 'LOGISTICA')) enlaces.push({ to: '/reparaciones/asignaciones', label: 'Asignaciones', icono: ClipboardList, badge: 'asignaciones' })
+  if (tiene(sesion, 'TECNICO') && sesion?.idTec != null) enlaces.push({ to: '/reparaciones/pendientes', label: 'Pendientes', icono: Wrench, badge: 'pendientes' })
   enlaces.push({ to: '/reparaciones/historial', label: 'Historial', icono: History }, { to: '/reparaciones/imeis', label: 'IMEIs', icono: Smartphone })
   return enlaces
 }
@@ -29,18 +30,20 @@ export function enlacesReparaciones(sesion: Sesion | null): EnlaceTaller[] {
  *    pestaña "Asignaciones" (ReparacionViewSuperTecnico.fxml:28 y :115-116, PendientesSuperTecnicoView).
  *  - ADMIN → Historial: `pnlHistorial visible="true"` (ReparacionViewAdmin.fxml:41; `irAInicio` :209 no cambia de panel).
  *  - TECNICO → sus pendientes: `pnlMisPendientes visible="true"` (ReparacionViewTecnico.fxml:105).
- *  Sin técnico en sesión (no debería ocurrir fuera del ADMIN) se va a Historial. */
+ *  Sin técnico en sesión (no debería ocurrir fuera del ADMIN) se va a Historial.
+ *  1.4.0 (roles que se suman), la misma entrada que antes: con ADMIN, Historial; si no, con LOGISTICA, Asignaciones; si
+ *  no, con TECNICO, sus pendientes. */
 export function InicioReparaciones() {
   const { sesion } = useSession()
-  if (esSuperTecnico(sesion)) return <Navigate to="/reparaciones/asignaciones" replace />
-  const aPendientes = !esAdminOSuperTecnico(sesion) && sesion?.idTec != null
+  if (!tiene(sesion, 'ADMIN') && tiene(sesion, 'LOGISTICA')) return <Navigate to="/reparaciones/asignaciones" replace />
+  const aPendientes = !tiene(sesion, 'LOGISTICA') && tiene(sesion, 'TECNICO') && sesion?.idTec != null
   return <Navigate to={aPendientes ? '/reparaciones/pendientes' : '/reparaciones/historial'} replace />
 }
 
-/** Pendientes exige técnico en sesión: el ADMIN (sin idTec) va a Historial. */
+/** Pendientes exige el rol TECNICO y su ficha en sesión: sin ellos (el ADMIN, logística) va a Historial. */
 export function RequiereTecnico() {
   const { sesion } = useSession()
-  if (esAdmin(sesion) || sesion?.idTec == null) return <Navigate to="/reparaciones/historial" replace />
+  if (!tiene(sesion, 'TECNICO') || sesion?.idTec == null) return <Navigate to="/reparaciones/historial" replace />
   return <Outlet />
 }
 
@@ -50,7 +53,7 @@ export function RequiereTecnico() {
 export function RequiereSupertecnicoOAdmin() {
   const { sesion } = useSession()
   const { mostrarError } = useAlerta()
-  const permitido = esAdminOSuperTecnico(sesion)
+  const permitido = tiene(sesion, 'LOGISTICA')
   useEffect(() => {
     if (!permitido) mostrarError(MSG_SIN_PERMISOS)
   }, [permitido, mostrarError])
@@ -64,7 +67,7 @@ export function RequiereSupertecnico() {
   const { sesion } = useSession()
   const { mostrarError } = useAlerta()
   const { pathname } = useLocation()
-  const permitido = esSuperTecnico(sesion)
+  const permitido = tiene(sesion, 'LOGISTICA') // 1.4.0: también el ADMIN, que incluye LOGISTICA
   useEffect(() => {
     if (!permitido) mostrarError(MSG_SIN_PERMISOS)
   }, [permitido, mostrarError])

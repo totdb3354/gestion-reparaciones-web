@@ -7,7 +7,7 @@ import { validarCambioPassword } from '@/modules/gestion/cuenta/validacion'
 import { esErrorGestionadoGlobalmente, mensajeDeError } from '@/shared/api/errors'
 import { useCerrojoEnvio } from '@/shared/lib/useCerrojoEnvio'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdmin } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { VigilanciaInactividad } from '@/shared/session/VigilanciaInactividad'
 import { Button } from '@/shared/ui/button'
 import { CampoPassword } from '@/shared/ui/CampoPassword'
@@ -92,7 +92,7 @@ export function CambioObligatorioPage() {
         </Campo>
         <Campo etiqueta="Nueva contraseña">
           <CampoPassword valor={nueva} onChange={setNueva} placeholder="Nueva contraseña" aria-label="Nueva contraseña" autoComplete="new-password" className={CLASE_CAMPO} />
-          <MedidorPassword estado={nota} esAdmin={esAdmin(sesion)} />
+          <MedidorPassword estado={nota} esAdmin={tiene(sesion, 'ADMIN')} />
         </Campo>
         <Campo etiqueta="Confirmar nueva contraseña">
           <CampoPassword valor={confirmar} onChange={setConfirmar} placeholder="Confirmar contraseña" aria-label="Confirmar nueva contraseña" autoComplete="new-password" className={CLASE_CAMPO} />

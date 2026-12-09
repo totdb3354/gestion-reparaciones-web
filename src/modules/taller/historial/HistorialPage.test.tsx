@@ -447,11 +447,17 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
     expect(tecnicoAsignado).toHaveDisplayValue('Selecciona técnico')
     expect(boton).toBeDisabled()
   })
-  it('el admin tiene "Copiar celda" y "Corregir cliente" (sin Editar ni Borrar) en una fila cerrada', async () => {
+  // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  it('el admin tiene en una fila cerrada el mismo menú que el supertécnico', async () => {
+    const { unmount } = abrir(SESION_SUPER)
+    await screen.findByText('R20260915_133')
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getAllByText('R20260916_6')[0] })
+    const delSuper = (await screen.findAllByRole('menuitem')).map((m) => m.textContent)
+    unmount()
     abrir(SESION_ADMIN)
     await screen.findByText('R20260915_133')
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getAllByText('R20260916_6')[0] })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Corregir cliente'])
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(delSuper)
   })
   it('el técnico solo tiene "Copiar celda"', async () => {
     abrir(SESION_TEC)

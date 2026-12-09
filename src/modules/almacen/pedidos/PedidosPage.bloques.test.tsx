@@ -185,12 +185,19 @@ describe('Pedidos agrupados por bloques (0.9.9)', () => {
     cerrarFormularioPedido()
   })
 
-  it('el administrador ve el ⋮ del bloque solo con «Exportar bloque en CSV» (0.9.13)', async () => {
+  // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  it('el administrador ve el ⋮ del bloque con las mismas acciones que el supertécnico', async () => {
+    const { unmount } = montar(SESION_SUPER)
+    await screen.findByText('lcd-x-negro')
+    await userEvent.click(screen.getByRole('button', { name: 'Acciones del bloque 41' }))
+    const delSuper = screen.getAllByRole('menuitem').map((m) => m.textContent)
+    unmount()
     montar(SESION_ADMIN)
     await screen.findByText('lcd-x-negro')
-    expect(screen.getByText('Bloque 41')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Acciones del bloque 41' }))
-    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['Exportar bloque en CSV'])
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(delSuper)
+    expect(delSuper).toContain('Exportar bloque en CSV')
+    expect(delSuper.length).toBeGreaterThan(1)
   })
 
   it('con el ⋮ de un bloque abierto el sondeo se congela y vuelve al cerrarlo', async () => {

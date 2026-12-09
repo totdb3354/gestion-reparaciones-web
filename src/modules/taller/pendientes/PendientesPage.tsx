@@ -9,7 +9,7 @@ import { imeisValidos } from '@/shared/lib/filtroImei'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { BadgeTipo } from '@/shared/ui/BadgeTipo'
 import { BotonPrimario, BotonSecundario } from '@/shared/ui/Botones'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -51,7 +51,7 @@ function BotonAnadir({ rep, glass }: { rep: ReparacionResumen; glass: boolean })
 export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const glass = tipo === 'GLASS'
   const { sesion } = useSession()
-  const esSuper = esSuperTecnico(sesion)
+  const esSuper = tiene(sesion, 'LOGISTICA')
   const idTec = sesion?.idTec ?? null
   const { data = [], dataUpdatedAt, refetch } = useAsignaciones(tipo)
   const [filtroImei, setFiltroImei] = useStore(filtroImeiPendientes)

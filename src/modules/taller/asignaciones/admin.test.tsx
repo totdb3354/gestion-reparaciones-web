@@ -46,60 +46,26 @@ async function abrirMenuContextual() {
 }
 
 /**
- * Solo lectura del ADMIN (spec 3a §12, D6): la ruta la abren SUPERTECNICO y ADMIN, pero el ADMIN no escribe.
- * Es la capa visible —las escrituras ya exigen el rol en el servidor—, así que lo que se comprueba aquí es
- * exactamente lo que el usuario ve: qué controles desaparecen y cuáles siguen funcionando.
+ * 1.4.0, roles que se suman: el ADMIN incluye LOGISTICA y deja de entrar en solo lectura (antes spec 3a §12, D6). Ve
+ * exactamente los mismos controles que el supertécnico.
  */
-describe('AsignacionesPage · el ADMIN entra en solo lectura', () => {
-  it('no se ve el botón "Asignar"', async () => {
+describe('AsignacionesPage · el ADMIN (incluye LOGISTICA) tiene los controles del supertécnico', () => {
+  it('ve el botón "Asignar", la papelera, el menú completo, el desplegable de técnico y los checks de glass activos', async () => {
     abrir(SESION_ADMIN)
     await screen.findByText('A20260916_1')
-    expect(screen.queryByRole('button', { name: 'Asignar' })).not.toBeInTheDocument()
-  })
+    expect(screen.getByRole('button', { name: 'Asignar' })).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader')).toHaveLength(11)
+    expect(within(filaDe('A20260916_1')).getByRole('button', { name: 'Borrar asignación' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Técnico de A20260916_1' })).toBeInTheDocument()
+    expect(await abrirMenuContextual()).toEqual(
+      [TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Marcar chasis'],
+    )
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('menuitem')).not.toBeInTheDocument())
 
-  it('no se ve la columna de la papelera', async () => {
-    abrir(SESION_ADMIN)
-    await screen.findByText('A20260916_1')
-    // La columna entera desaparece (no queda una celda vacía): diez cabeceras en vez de once.
-    expect(screen.getAllByRole('columnheader')).toHaveLength(10)
-    expect(screen.queryByRole('button', { name: 'Borrar asignación' })).not.toBeInTheDocument()
-  })
-
-  it('el menú contextual solo tiene "Copiar celda"', async () => {
-    abrir(SESION_ADMIN)
-    await screen.findByText('A20260916_1')
-    expect(await abrirMenuContextual()).toEqual([TEXTO_COPIAR_CELDA])
-  })
-
-  it('la celda de técnico es texto plano, sin desplegable', async () => {
-    abrir(SESION_ADMIN)
-    await screen.findByText('A20260916_1')
-    const fila = filaDe('A20260916_1')
-    expect(within(fila).getByText('Técnico A')).toBeInTheDocument()
-    expect(within(fila).queryByRole('combobox')).not.toBeInTheDocument()
-  })
-
-  it('la celda de técnico es solo el nombre: sin el subtexto "Llegó …" que el JavaFX no tiene', async () => {
-    // En el JavaFX la columna Técnico en solo lectura es texto plano (PendientesSuperTecnicoController:254-259).
-    // La web reutilizaba la celda de reparador del Historial, que en una glass entregada cuelga "Llegó dd/MM HH:mm".
-    server.use(http.get('*/api/glass/asignaciones', () => HttpResponse.json([{ ...glass, entregadoAt: '2026-09-16T07:02:00', entregadoPorNombre: 'Técnico A' }])))
-    abrir(SESION_ADMIN)
-    await screen.findByText('AG20260916_2')
-    const fila = filaDe('AG20260916_2')
-    expect(within(fila).getByText('Técnico B')).toBeInTheDocument()
-    // El subtexto lleva siempre día y hora; el badge de entrega de la columna Estado, que sí se queda, no.
-    expect(within(fila).queryByText('Llegó 16/09 09:02')).not.toBeInTheDocument()
-    expect(within(fila).getByText(/^Llegó/)).toBeInTheDocument()
-  })
-
-  it('los checks de "Técnicos de glass" están deshabilitados y solo hay botón de cerrar', async () => {
-    abrir(SESION_ADMIN)
-    await screen.findByText('A20260916_1')
     await userEvent.click(screen.getByRole('button', { name: 'Técnicos de glass' }))
-    expect(await screen.findByRole('checkbox', { name: 'Técnico A' })).toBeDisabled()
-    expect(screen.getByRole('checkbox', { name: 'Técnico B' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('checkbox', { name: 'Técnico A' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Aceptar' })).toBeInTheDocument()
   })
 
   it('los filtros y el panel de carga siguen funcionando', async () => {
@@ -129,8 +95,7 @@ describe('AsignacionesPage · el ADMIN entra en solo lectura', () => {
 })
 
 /**
- * El control del cableado: sin esto un `soloLectura` fijo a `true` dejaría los seis de arriba en verde y le
- * quitaría al supertécnico media vista.
+ * El supertécnico conserva todos sus controles (antes, el control del cableado del solo lectura del ADMIN).
  */
 describe('AsignacionesPage · el SUPERTECNICO conserva todos los controles', () => {
   it('ve el botón "Asignar", la papelera, el menú completo, el desplegable de técnico y los checks de glass activos', async () => {

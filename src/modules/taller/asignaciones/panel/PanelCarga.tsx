@@ -8,7 +8,7 @@ import {
 import { cn } from '@/shared/lib/utils'
 import { ATRIBUTO_ENCIMA_DE_VENTANAS } from '@/shared/ui/dialog'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdminOSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { useCargaTecnicos } from '../api'
 import { altoMiniBarra, CLASE_BARRA_NIVEL, cuantosAlta, nivelCarga, ordenarPorCarga, pctTotal } from '../carga'
 import { FilaTecnico } from './FilaTecnico'
@@ -31,7 +31,7 @@ const hayVentanaAbierta = () => document.querySelector('[data-slot="dialog-overl
 export function PanelCarga() {
   const { sesion } = useSession()
   const { pathname } = useLocation()
-  if (!esAdminOSuperTecnico(sesion)) return null
+  if (!tiene(sesion, 'LOGISTICA')) return null
   // En «Teléfonos › Pedidos» no se pinta (taparía las cabeceras de la tabla). No se toca lo recordado: al salir vuelve como estaba.
   if (RUTAS_SIN_PANEL.includes(pathname.replace(/\/+$/, ''))) return null
   return <PanelCargaVisible />

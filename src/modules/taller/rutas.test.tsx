@@ -60,9 +60,9 @@ describe('rutas del taller', () => {
     expect(enlacesReparaciones(SESION_SUPER).map((e) => e.label)).toEqual(['Asignaciones', 'Pendientes', 'Historial', 'IMEIs'])
     expect(enlacesReparaciones(SESION_ADMIN).map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
     expect(enlacesReparaciones(SESION_TEC)[0].badge).toBe('pendientes')
-    // El badge de Asignaciones es solo del supertécnico: para el ADMIN desaparece (spec 3a §12).
+    // 1.4.0: el badge de Asignaciones es de LOGISTICA, que el ADMIN incluye (antes era solo del supertécnico).
     expect(enlacesReparaciones(SESION_SUPER)[0].badge).toBe('asignaciones')
-    expect(enlacesReparaciones(SESION_ADMIN)[0].badge).toBeUndefined()
+    expect(enlacesReparaciones(SESION_ADMIN)[0].badge).toBe('asignaciones')
   })
 
   it('cada enlace de la columna lleva su icono (0.9.10)', () => {
@@ -70,7 +70,7 @@ describe('rutas del taller', () => {
     expect(enlacesReparaciones(SESION_TEC).map((e) => e.icono)).toEqual([Wrench, History, Smartphone])
     expect(enlacesReparaciones(SESION_ADMIN)[0].icono).toBe(ClipboardList)
   })
-  it('RequiereSupertecnico: TECNICO y ADMIN por URL reciben el aviso genérico y vuelven a la lista; el supertécnico pasa', async () => {
+  it('RequiereSupertecnico: el TECNICO por URL recibe el aviso genérico y vuelve a la lista; el supertécnico y (1.4.0) el ADMIN pasan', async () => {
     const rutas = [
       { path: '/reparaciones/historial', element: <><p>HISTORIAL</p><Outlet /></>, children: [{ element: <RequiereSupertecnico />, children: [{ path: 'editar/:idRep', element: <p>FORMULARIO</p> }] }] },
       { path: '/reparaciones/historial/glass', element: <><p>HISTORIAL GLASS</p><Outlet /></>, children: [{ element: <RequiereSupertecnico />, children: [{ path: 'editar/:idRep', element: <p>FORMULARIO</p> }] }] },
@@ -82,9 +82,10 @@ describe('rutas del taller', () => {
     expect(screen.queryByText('FORMULARIO')).not.toBeInTheDocument()
     tec.unmount()
 
+    // 1.4.0: editar una reparación ya hecha es de LOGISTICA, que el ADMIN incluye.
     const admin = renderConRouter(rutas, { sesion: SESION_ADMIN, ruta: '/reparaciones/imeis/351900000000041/editar/G20260912_1' })
-    expect(await screen.findByRole('dialog', { name: 'Error' })).toHaveTextContent('No tienes permisos para realizar esta acción.')
-    expect(admin.router.state.location.pathname).toBe('/reparaciones/imeis/351900000000041')
+    expect(await screen.findByText('FORMULARIO')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Error' })).not.toBeInTheDocument()
     admin.unmount()
 
     const glass = renderConRouter(rutas, { sesion: SESION_TEC, ruta: '/reparaciones/historial/glass/editar/G20260912_1' })

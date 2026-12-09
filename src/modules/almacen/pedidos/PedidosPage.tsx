@@ -8,7 +8,7 @@ import { useStore } from '@/shared/lib/store'
 import { useInteraccionesAbiertas } from '@/shared/lib/useInteraccionesAbiertas'
 import { cn } from '@/shared/lib/utils'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { BotonPrimario, BotonSecundario } from '@/shared/ui/Botones'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -74,7 +74,7 @@ export function RedirigirPedidosOtros() {
  *  fila de un otro con «Mover a bloque» y «Añadir otro…» en el menú del bloque. */
 export function PedidosPage() {
   const { sesion } = useSession()
-  const puedeEditar = esSuperTecnico(sesion)
+  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.4.0: también el ADMIN, que incluye LOGISTICA
   const navigate = useNavigate()
   const location = useLocation()
   const { mostrarError, mostrarAviso } = useAlerta()

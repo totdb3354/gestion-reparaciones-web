@@ -4,14 +4,15 @@ import { Navigate, Outlet } from 'react-router'
 import { MSG_SIN_PERMISOS } from '@/shared/api/errors'
 import type { Enlace } from '@/shared/lib/enlaces'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdminOSuperTecnico, type Sesion } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
+import type { Sesion } from '@/shared/session/storage'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 
 /** Grupo «Teléfonos» (0.9.17, spec «Pieza 1 del módulo de teléfonos» §3): solo SUPERTECNICO y ADMIN. El TECNICO (o sin
  *  sesión) no tiene grupo. */
 // eslint-disable-next-line react-refresh/only-export-components -- la función vive con las rutas que la usan, patrón del proyecto
 export function enlacesTelefonos(sesion: Sesion | null): Enlace[] {
-  return esAdminOSuperTecnico(sesion)
+  return tiene(sesion, 'LOGISTICA')
     ? [
         { to: '/telefonos/stock', label: 'Stock de teléfonos', icono: Smartphone },
         // «Pedidos» de clientes, spec «Pedidos como la hoja»
@@ -25,7 +26,7 @@ export function enlacesTelefonos(sesion: Sesion | null): Enlace[] {
 export function RequiereAccesoTelefonos() {
   const { sesion } = useSession()
   const { mostrarError } = useAlerta()
-  const permitido = esAdminOSuperTecnico(sesion)
+  const permitido = tiene(sesion, 'LOGISTICA')
   useEffect(() => {
     if (!permitido) mostrarError(MSG_SIN_PERMISOS)
   }, [permitido, mostrarError])
