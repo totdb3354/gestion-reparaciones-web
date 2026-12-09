@@ -1,6 +1,6 @@
 import type { SortingState } from '@tanstack/react-table'
 import { crearStore } from '@/shared/lib/store'
-import { FILTROS_VACIOS, type FiltroSku, type Filtros } from './modelo'
+import { FILTROS_VACIOS, type FiltroSku, type Filtros, type Sim } from './modelo'
 import { elegidoPorImei, palabrasClave, TARJETAS_QR, type GrupoBase, type OrdenQR, type TarjetaQR } from './queRevisar'
 
 /** 0.9.25, «Qué revisar»: la tarjeta elegida, el modelo-color elegido en cada tarjeta (su clave; null sin elegir), que sale en el
@@ -23,6 +23,9 @@ export type EstadoStock = {
   elegido: string | null
   /** La pestaña de capacidad del modelo elegido; null es «Todas». */
   capacidad: string | null
+  /** 1.5.0: la pestaña de SIM del modelo elegido; null es «Todas». No forma parte de la clave de los filtros: cambiarla no los
+   *  borra. */
+  sim: Sim | null
   filtrosDe: { clave: string | null; filtros: Filtros; sku: FiltroSku | null }
   /** 0.9.21: la pestaña de la pantalla, la de los móviles o «Por pasar a NSYS»; desde la 0.9.25, también «Qué revisar». */
   vista: 'moviles' | 'por-pasar' | 'que-revisar'
@@ -32,7 +35,7 @@ export type EstadoStock = {
 }
 
 export const estadoStockTelefonos = crearStore<EstadoStock>({
-  verNoCuenta: false, verReservados: false, textoModelo: '', elegido: null, capacidad: null, filtrosDe: { clave: null, filtros: FILTROS_VACIOS, sku: null },
+  verNoCuenta: false, verReservados: false, textoModelo: '', elegido: null, capacidad: null, sim: null, filtrosDe: { clave: null, filtros: FILTROS_VACIOS, sku: null },
   vista: 'moviles', ordenMoviles: [],
   queRevisar: { tarjeta: 'revisar', elegido: { revisar: null, subir: null }, buscar: '', orden: { revisar: null, subir: null } },
 })

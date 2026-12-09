@@ -17,11 +17,12 @@ import { FiltrosMoviles } from './FiltrosMoviles'
 import { ListaModelos } from './ListaModelos'
 import { MatrizColorGrado } from './MatrizColorGrado'
 import {
-  capacidadDe, contarFiltros, cuentaComoStock, esReservado, FILTROS_VACIOS, modeloDe, modelosLista, ordenarTabla, pasa, pasaSku, pestanasCapacidad,
-  preparar, type Filtros, type FiltroSku,
+  capacidadDe, contarFiltros, cuentaComoStock, esReservado, FILTROS_VACIOS, modeloDe, modelosLista, ordenarTabla, pasa, pasaSku, pasaSim, pestanasCapacidad,
+  pestanasSim, preparar, type Filtros, type FiltroSku, type Sim,
 } from './modelo'
 import { PastillaSku } from './PastillaSku'
 import { PestanasCapacidad } from './PestanasCapacidad'
+import { SelectorSim } from './SelectorSim'
 import { totalPendientes } from './porPasar'
 import { PorPasarNsys } from './PorPasarNsys'
 import { listaRevisar, listaSubir, totalQueRevisar } from './queRevisar'
@@ -41,7 +42,7 @@ export function StockTelefonosPage() {
   // «Quién lo tiene» se calcula a la hora de la carga (dataUpdatedAt): el sondeo de 60 s lo vuelve a calcular.
   const moviles = useMemo(() => preparar(stock.data ?? [], stock.dataUpdatedAt), [stock.data, stock.dataUpdatedAt])
   const sinCargar = stock.isError && !stock.data
-  const [{ verNoCuenta, verReservados, textoModelo, elegido, capacidad: capacidadElegida, filtrosDe, vista, queRevisar, ordenMoviles }, setEstado] = useStore(estadoStockTelefonos)
+  const [{ verNoCuenta, verReservados, textoModelo, elegido, capacidad: capacidadElegida, sim: simElegida, filtrosDe, vista, queRevisar, ordenMoviles }, setEstado] = useStore(estadoStockTelefonos)
   // 0.9.22 (spec «plantillas NSYS» §3): las tarjetas, para su pestaña y lo pendiente.
   const porPasar = usePorPasarTarjetas()
   const nPorPasar = totalPendientes(porPasar.data)
@@ -57,29 +58,42 @@ export function StockTelefonosPage() {
   // El modelo abierto no depende de lo escrito en el buscador: solo cambia al elegir otro (spec §4.2).
   const modelo = lista.find((g) => g.clave === elegido) ?? lista[0] ?? null
   const todos = useMemo(() => (modelo ? moviles.filter((m) => modeloDe(m) === modelo.clave) : []), [moviles, modelo])
-  const pestanas = pestanasCapacidad(todos, verNoCuenta, verReservados)
-  const capacidad = modelo !== null && modelo.clave === elegido && pestanas.some((p) => p.capacidad !== null && p.capacidad === capacidadElegida && p.activa)
+  // 1.5.0: la SIM se valida con todas las capacidades; las pestañas de capacidad, con la SIM; y el selector, con la capacidad.
+  const mismoModelo = modelo !== null && modelo.clave === elegido
+  const simsDelModelo = pestanasSim(todos, verNoCuenta, verReservados, null)
+  const sim = mismoModelo && simsDelModelo?.some((p) => p.sim !== null && p.sim === simElegida && p.activa) ? simElegida : null
+  const pestanas = pestanasCapacidad(todos, verNoCuenta, verReservados, sim)
+  const capacidad = mismoModelo && pestanas.some((p) => p.capacidad !== null && p.capacidad === capacidadElegida && p.activa)
     ? capacidadElegida : null
+  const pestanasDeSim = pestanasSim(todos, verNoCuenta, verReservados, capacidad)
   const clave = modelo ? claveFiltros(modelo.clave, capacidad) : null
   const { filtros, sku } = filtrosDe.clave === clave ? filtrosDe : { filtros: FILTROS_VACIOS, sku: null }
   const cambiarFiltros = (f: Filtros, s: FiltroSku | null) => setEstado((e) => ({ ...e, filtrosDe: { clave, filtros: f, sku: s } }))
   const abrirModelo = (d: Destino) => {
+    // 1.5.0: sin SIM en el destino, se queda la de ahora si es el mismo modelo y tiene algo en esa capacidad; si no, «Todas».
+    const simSirve = sim !== null && !!pestanasSim(todos, verNoCuenta, verReservados, d.capacidad)?.some((p) => p.sim === sim && p.activa)
+    const simNueva = d.sim !== undefined ? d.sim : d.modelo === modelo?.clave && simSirve ? sim : null
     // Volver a pulsar lo que ya está abierto no borra sus filtros; elegir un SKU sí los cambia.
-    if (d.sku === null && d.modelo === modelo?.clave && d.capacidad === capacidad) return
+    if (d.sku === null && d.modelo === modelo?.clave && d.capacidad === capacidad && simNueva === sim) return
     // 0.9.28: la columna «Cap.» solo está con «Todas»; al elegir una capacidad, un orden por «Cap.» se quita.
-    setEstado((e) => ({ ...e, ordenMoviles: d.capacidad === null ? e.ordenMoviles : e.ordenMoviles.filter((o) => o.id !== 'capacidad'), elegido: d.modelo, capacidad: d.capacidad, filtrosDe: { clave: claveFiltros(d.modelo, d.capacidad), filtros: FILTROS_VACIOS, sku: d.sku } }))
+    setEstado((e) => ({ ...e, ordenMoviles: d.capacidad === null ? e.ordenMoviles : e.ordenMoviles.filter((o) => o.id !== 'capacidad'), elegido: d.modelo, capacidad: d.capacidad, sim: simNueva, filtrosDe: { clave: claveFiltros(d.modelo, d.capacidad), filtros: FILTROS_VACIOS, sku: d.sku } }))
+  }
+  // 1.5.0: cambiar de SIM no toca los filtros (su clave es el modelo y la capacidad). Fija también el modelo y la capacidad que se
+  // ven, por si el modelo abierto es el primero de la lista sin haberlo elegido.
+  const elegirSim = (s: Sim | null) => {
+    if (modelo) setEstado((e) => ({ ...e, elegido: modelo.clave, capacidad, sim: s }))
   }
   const delModelo = useMemo(
-    () => (modelo?.moviles ?? []).filter((m) => (capacidad === null || capacidadDe(m) === capacidad) && pasaSku(m, sku)),
-    [modelo, capacidad, sku],
+    () => (modelo?.moviles ?? []).filter((m) => (capacidad === null || capacidadDe(m) === capacidad) && pasaSim(m, sim) && pasaSku(m, sku)),
+    [modelo, capacidad, sim, sku],
   )
   const filas = useMemo(() => ordenarTabla(delModelo.filter((m) => pasa(m, filtros))), [delModelo, filtros])
   // 1.2.1: el número de «Ver reservados» es el de lo que se ve (modelo abierto, pestaña de capacidad, SKU y filtros), esté el
   // interruptor como esté; nunca el total del stock, que confundía. Sale de `todos` (no de `delModelo`, que sin el interruptor no
   // trae los reservados).
   const nReservados = useMemo(
-    () => todos.filter((m) => esReservado(m) && (capacidad === null || capacidadDe(m) === capacidad) && pasaSku(m, sku) && pasa(m, filtros)).length,
-    [todos, capacidad, sku, filtros],
+    () => todos.filter((m) => esReservado(m) && (capacidad === null || capacidadDe(m) === capacidad) && pasaSim(m, sim) && pasaSku(m, sku) && pasa(m, filtros)).length,
+    [todos, capacidad, sim, sku, filtros],
   )
   const activos = contarFiltros(filtros) + (sku ? 1 : 0)
   const enStock = moviles.filter(cuentaComoStock).length
@@ -141,6 +155,7 @@ export function StockTelefonosPage() {
               <div className="flex shrink-0 flex-wrap items-center gap-2.5">
                 <h2 className="text-base font-bold text-azul-noche">{modelo.clave}</h2>
                 <PestanasCapacidad pestanas={pestanas} elegida={capacidad} onElegir={(c) => abrirModelo({ modelo: modelo.clave, capacidad: c, sku: null })} />
+                {pestanasDeSim && <SelectorSim pestanas={pestanasDeSim} elegida={sim} onElegir={elegirSim} />}
                 <PildoraContador texto={`${filas.length} ${filas.length === 1 ? 'móvil' : 'móviles'}`} />
                 {sku && <PastillaSku sku={sku} onQuitar={() => cambiarFiltros(filtros, null)} />}
                 {activos > 0 && (

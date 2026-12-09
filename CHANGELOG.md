@@ -4,6 +4,15 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.0] - 2026-12-09 — Stock de teléfonos: selector SIM física / eSIM
+
+- En la cabecera del modelo, detrás de las pestañas de capacidad, «SIM: Todas · Física · eSIM» con su número de stock. Solo sale si
+  el modelo tiene móviles de los dos tipos. Se combina con la capacidad (los números de cada uno cuentan con lo elegido en el otro)
+  y filtra la tabla color × grado, los filtros, el contador, la tabla y el número de «Ver reservados».
+- Cambiar de SIM no borra los filtros; abrir otro modelo vuelve a «Todas»; cambiar de capacidad la mantiene si esa SIM
+  tiene algo en la capacidad nueva (si no, vuelve a «Todas»). El buscador de SKU elige también la SIM si todos los móviles del
+  SKU son de un tipo. Solo web: el servidor ya mandaba `esEsim`.
+
 ## [1.4.0] - 2026-12-04 — Roles que se suman
 
 - Cada persona puede tener varios roles, que se suman: **Técnico** (repara y recibe trabajo) y **Logística** (asigna,

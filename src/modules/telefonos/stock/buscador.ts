@@ -1,12 +1,13 @@
-import { capacidadDe, cuentaComoStock, modeloDe, normalizar, type FiltroSku, type ModeloLista, type Movil } from './modelo'
+import { capacidadDe, cuentaComoStock, modeloDe, normalizar, simDe, type FiltroSku, type ModeloLista, type Movil, type Sim } from './modelo'
 
 /** El buscador de la columna lateral (0.9.18, spec «Columna compacta, SKU, Quién lo tiene y Revisado» §4.2): acepta un
  *  modelo («13 pro») o un SKU, entero o el principio, sin mayúsculas ni espacios. Los SKU que cuentan son los del stock. */
 
 export const MAX_SUGERENCIAS = 7
 export type SugerenciaSku = { sku: string; modelo: string; capacidad: string; cuenta: number }
-/** Adónde lleva el buscador: un modelo, su pestaña de capacidad (null = «Todas») y el filtro de SKU. */
-export type Destino = { modelo: string; capacidad: string | null; sku: FiltroSku | null }
+/** Adónde lleva el buscador: un modelo, su pestaña de capacidad (null = «Todas») y el filtro de SKU. 1.5.0: `sim`, la pestaña de
+ *  SIM (null = «Todas»); sin poner, se queda la de ahora si es el mismo modelo y vuelve a «Todas» si es otro. */
+export type Destino = { modelo: string; capacidad: string | null; sku: FiltroSku | null; sim?: Sim | null }
 export type Resultado = { destino: Destino } | { aviso: string }
 
 const enStockConSku = (m: Movil): m is Movil & { sku: string } => cuentaComoStock(m) && !!m.sku
@@ -43,19 +44,25 @@ export function modeloExacto(lista: ModeloLista[], texto: string): ModeloLista |
 }
 
 /** Filtrar por SKU: los móviles en stock con ese SKU (exacto) o que empiezan por lo escrito. Si son de un modelo, lo abre;
- *  si además son de una capacidad, también la elige. Si algún SKU es igual a lo escrito, el filtro es ese SKU exacto. */
+ *  si además son de una capacidad, también la elige; 1.5.0: y si son de un tipo de SIM y el modelo tiene de los dos, ese tipo.
+ *  Si algún SKU es igual a lo escrito, el filtro es ese SKU exacto. */
 export function aplicarSku(moviles: Movil[], texto: string, exacto: boolean): Resultado {
   const q = normalizar(texto)
   const xs = moviles.filter(enStockConSku).filter((m) => (exacto ? normalizar(m.sku) === q : normalizar(m.sku).startsWith(q)))
   if (xs.length === 0) return { aviso: 'Ningún móvil en stock tiene un SKU que empiece así' }
   const modelos = new Set(xs.map(modeloDe))
   if (modelos.size > 1) return { aviso: `Hay SKU de ${modelos.size} modelos que empiezan así: elige uno o escribe más` }
+  const modelo = modeloDe(xs[0])
   const capacidades = new Set(xs.map(capacidadDe))
+  const sims = new Set(xs.map(simDe))
+  const delModelo = moviles.filter((m) => modeloDe(m) === modelo)
+  const mixto = delModelo.some((m) => m.esEsim) && delModelo.some((m) => !m.esEsim)
   const igual = xs.find((m) => normalizar(m.sku) === q)
   return {
     destino: {
-      modelo: modeloDe(xs[0]),
+      modelo,
       capacidad: capacidades.size === 1 ? [...capacidades][0] : null,
+      sim: mixto && sims.size === 1 ? [...sims][0] : null,
       sku: igual ? { texto: igual.sku, exacto: true } : { texto: texto.trim(), exacto: false },
     },
   }
@@ -67,6 +74,6 @@ export function resolverEnter(lista: ModeloLista[], moviles: Movil[], texto: str
   const exacto = modeloExacto(lista, texto)
   const q = normalizar(texto)
   const algunSku = moviles.filter(enStockConSku).some((m) => normalizar(m.sku).startsWith(q))
-  if (exacto && !algunSku) return { destino: { modelo: exacto.clave, capacidad: null, sku: null } }
+  if (exacto && !algunSku) return { destino: { modelo: exacto.clave, capacidad: null, sim: null, sku: null } }
   return aplicarSku(moviles, texto, false)
 }

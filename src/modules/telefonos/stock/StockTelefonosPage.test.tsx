@@ -758,3 +758,110 @@ describe('1.1.0: Ver reservados', () => {
     expect(verReservados()).toHaveTextContent('(0)')
   })
 })
+
+describe('1.5.0: selector SIM física / eSIM', () => {
+  // iPhone 14: 101 física (128GB, Azul); eSIM 102 (128GB, Rosa), 103 y 104 (256GB, Azul). iPhone 13: 105, solo física.
+  const MIXTO = [
+    movil({ imeiSn: '350000000000101', modelo: '14', modeloMaestro: '14', color: 'Azul', sku: 'i14128AzulA', dias: 1 }),
+    movil({ imeiSn: '350000000000102', modelo: '14', modeloMaestro: '14', color: 'Rosa', esEsim: true, sku: 'i14128RosaA', dias: 2 }),
+    movil({ imeiSn: '350000000000103', modelo: '14', modeloMaestro: '14', capacidad: '256GB', color: 'Azul', esEsim: true, sku: 'i14256AzulA', dias: 3 }),
+    movil({ imeiSn: '350000000000104', modelo: '14', modeloMaestro: '14', capacidad: '256GB', color: 'Azul', esEsim: true, sku: 'i14256AzulA', dias: 4 }),
+    movil({ imeiSn: '350000000000105', color: 'Azul', sku: 'i13128AzulA', dias: 5 }),
+  ]
+  beforeEach(() => {
+    server.use(http.get('*/api/stock-telefonos', () => HttpResponse.json(MIXTO)))
+  })
+  const grupoSim = () => screen.queryByRole('group', { name: 'Tipo de SIM' })
+  // `imeiDe` busca IMEIs de dos cifras al final; aquí son de tres.
+  const imeis = () => filas().map((f) => f.textContent?.match(/35000000000\d{4}/)?.[0]).sort()
+
+  it('sale con un modelo que tiene de los dos tipos, con sus números, y no con uno de un solo tipo', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await primeraFila()
+    expect(screen.getByRole('heading', { level: 2, name: 'iPhone 14' })).toBeInTheDocument()
+    const g = grupoSim()!
+    expect(within(g).getByRole('button', { name: 'Todas las SIM: 4' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(g).getByRole('button', { name: 'SIM física: 1' })).toHaveTextContent('Física1')
+    expect(within(g).getByRole('button', { name: 'eSIM: 3' })).toHaveTextContent('eSIM3')
+    await user.click(screen.getByRole('button', { name: 'iPhone 13: 1 en stock' }))
+    expect(grupoSim()).not.toBeInTheDocument()
+  })
+
+  it('eSIM filtra la tabla y los números de capacidad; cambiar de capacidad la mantiene', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await primeraFila()
+    await user.click(screen.getByRole('button', { name: 'eSIM: 3' }))
+    expect(imeis()).toEqual(['350000000000102', '350000000000103', '350000000000104'])
+    expect(screen.getByText('3 móviles')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Todas: 3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: '128 GB: 1' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: '256 GB: 2' }))
+    expect(screen.getByRole('button', { name: 'eSIM: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'SIM física: 0' })).toBeDisabled()
+    expect(imeis()).toEqual(['350000000000103', '350000000000104'])
+  })
+
+  it('una pastilla de capacidad de la columna mantiene la SIM si tiene algo en esa capacidad', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await primeraFila()
+    await user.click(screen.getByRole('button', { name: 'eSIM: 3' }))
+    await user.click(screen.getByRole('button', { name: 'iPhone 14 256GB: 2' }))
+    expect(screen.getByRole('button', { name: '256 GB: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'eSIM: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(imeis()).toEqual(['350000000000103', '350000000000104'])
+  })
+
+  it('si la SIM no tiene nada en la capacidad pulsada en la columna, gana la capacidad y la SIM vuelve a «Todas»', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await primeraFila()
+    await user.click(screen.getByRole('button', { name: 'SIM física: 1' }))
+    await user.click(colorAzul())
+    await user.click(screen.getByRole('button', { name: 'iPhone 14 256GB: 2' }))
+    expect(screen.getByRole('button', { name: '256 GB: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Todas las SIM: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(imeis()).toEqual(['350000000000103', '350000000000104'])
+  })
+
+  it('cambiar de SIM mantiene los filtros; abrir otro modelo vuelve a «Todas»', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await primeraFila()
+    await user.click(colorAzul())
+    expect(screen.getByRole('button', { name: 'Quitar filtros (1)' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'eSIM: 3' }))
+    expect(screen.getByRole('button', { name: 'Quitar filtros (1)' })).toBeInTheDocument()
+    expect(imeis()).toEqual(['350000000000103', '350000000000104'])
+    await user.click(screen.getByRole('button', { name: 'iPhone 13: 1 en stock' }))
+    await user.click(screen.getByRole('button', { name: 'iPhone 14: 4 en stock' }))
+    expect(screen.getByRole('button', { name: 'Todas las SIM: 4' })).toHaveAttribute('aria-pressed', 'true')
+    expect(filas()).toHaveLength(4)
+  })
+
+  it('un SKU del buscador que solo es eSIM abre su capacidad con eSIM', async () => {
+    const user = userEvent.setup()
+    abrir()
+    await primeraFila()
+    await user.type(screen.getByRole('textbox', { name: 'Buscar modelo o SKU' }), 'i14256')
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: '256 GB: 2' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'eSIM: 2' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('al volver de un móvil sigue la SIM elegida', async () => {
+    const user = userEvent.setup()
+    const primera = abrir()
+    await primeraFila()
+    await user.click(screen.getByRole('button', { name: 'eSIM: 3' }))
+    await user.click(screen.getAllByRole('button', { name: /^Abrir / })[0])
+    expect(await screen.findByText(/^Detalle del IMEI/)).toBeInTheDocument()
+    primera.unmount()
+
+    abrir()
+    expect(await screen.findByRole('button', { name: 'eSIM: 3' })).toHaveAttribute('aria-pressed', 'true')
+    expect(filas()).toHaveLength(3)
+  })
+})

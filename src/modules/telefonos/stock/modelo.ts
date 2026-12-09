@@ -84,6 +84,15 @@ export function tituloReserva(r: Reserva, deNsys: boolean, avisos: string[] = []
  *  que enseñar. */
 export type Pestana = { capacidad: string | null; stock: number; activa: boolean }
 
+/** 1.5.0 (spec «selector SIM física / eSIM»): el tipo de SIM de un móvil, de `esEsim` de NSYS. */
+export type Sim = 'fisica' | 'esim'
+/** Una pestaña del selector de SIM de la cabecera del modelo: `sim` null es «Todas»; `activa`, que tiene algo que enseñar. */
+export type PestanaSim = { sim: Sim | null; stock: number; activa: boolean }
+
+export const simDe = (m: MovilStock): Sim => (m.esEsim ? 'esim' : 'fisica')
+/** ¿Es del tipo de SIM elegido? null («Todas») deja pasar todo. */
+export const pasaSim = (m: MovilStock, sim: Sim | null): boolean => sim === null || simDe(m) === sim
+
 export const FILTROS_VACIOS: Filtros = { color: new Set(), grado: new Set(), bateria: new Set(), ubicacion: new Set(), tecnico: new Set() }
 export const BATERIA_NUEVA = 'Nueva (100 %)'
 export const BATERIA_ORIGINAL = 'Original'
@@ -231,14 +240,33 @@ export function modelosLista(moviles: Movil[], verNoCuenta: boolean, verReservad
 
 /** Las pestañas de la cabecera del modelo: «Todas» y una por capacidad que el espejo tiene del modelo, con su número de
  *  stock. La web no tiene un catálogo de capacidades: salen de todos los móviles del modelo que llegan al stock, cuenten o
- *  no. Sin stock, apagada; con el interruptor encendido se puede abrir si tiene algo que no cuenta (1.1.0: los reservados con «Ver reservados»). */
-export function pestanasCapacidad(todos: Movil[], verNoCuenta: boolean, verReservados = false): Pestana[] {
-  const stock = todos.filter(cuentaComoStock).length
-  const conAlgo = (c: string | null) => todos.some((m) => (c === null || capacidadDe(m) === c) && seVe(m, verNoCuenta, verReservados))
+ *  no. Sin stock, apagada; con el interruptor encendido se puede abrir si tiene algo que no cuenta (1.1.0: los reservados con «Ver reservados»).
+ *  1.5.0: con una SIM elegida, los números y lo que se puede abrir son solo de ese tipo; las capacidades siguen siendo todas. */
+export function pestanasCapacidad(todos: Movil[], verNoCuenta: boolean, verReservados = false, sim: Sim | null = null): Pestana[] {
+  const deSim = todos.filter((m) => pasaSim(m, sim))
+  const stock = deSim.filter(cuentaComoStock).length
+  const conAlgo = (c: string | null) => deSim.some((m) => (c === null || capacidadDe(m) === c) && seVe(m, verNoCuenta, verReservados))
+  const stockDe = new Map(capacidades(deSim).map((c) => [c.capacidad, c.stock]))
   return [
     { capacidad: null, stock, activa: stock > 0 || conAlgo(null) },
-    ...capacidades(todos).map((c) => ({ capacidad: c.capacidad, stock: c.stock, activa: c.stock > 0 || conAlgo(c.capacidad) })),
+    ...capacidades(todos).map((c) => {
+      const n = stockDe.get(c.capacidad) ?? 0
+      return { capacidad: c.capacidad, stock: n, activa: n > 0 || conAlgo(c.capacidad) }
+    }),
   ]
+}
+
+/** 1.5.0: el selector de SIM de la cabecera del modelo. null si el modelo no tiene de los dos tipos entre `todos` (los mismos de
+ *  las pestañas de capacidad); si no, «Todas», «Física» y «eSIM» con su número de stock en la capacidad elegida, apagadas con la
+ *  misma regla que las pestañas de capacidad. */
+export function pestanasSim(todos: Movil[], verNoCuenta: boolean, verReservados: boolean, capacidad: string | null): PestanaSim[] | null {
+  if (!todos.some((m) => m.esEsim) || todos.every((m) => m.esEsim)) return null
+  const deCap = todos.filter((m) => capacidad === null || capacidadDe(m) === capacidad)
+  return ([null, 'fisica', 'esim'] as const).map((sim) => {
+    const xs = deCap.filter((m) => pasaSim(m, sim))
+    const stock = xs.filter(cuentaComoStock).length
+    return { sim, stock, activa: stock > 0 || xs.some((m) => seVe(m, verNoCuenta, verReservados)) }
+  })
 }
 
 export function contarFiltros(f: Filtros): number {
