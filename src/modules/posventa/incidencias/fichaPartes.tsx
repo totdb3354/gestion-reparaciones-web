@@ -1,15 +1,9 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import type { IncidenciaFicha, IncidenciaMini } from '@/shared/api/client'
 import { formatear } from '@/shared/lib/fechas'
 import { cn } from '@/shared/lib/utils'
 import { ESTADOS, SOLUCIONES } from './textos'
-
-/** Una fecha sin hora (LocalDate, «2026-06-02»): se reordena, no se pasa por la zona horaria. */
-export function dia(d: string | null | undefined): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d ?? '')
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : ''
-}
 
 export function Bloque({ titulo, children }: { titulo: ReactNode; children: ReactNode }) {
   return (
@@ -41,7 +35,10 @@ export function Pildora({ children, rojo, className }: { children: ReactNode; ro
 
 /** Enlace que cambia la ficha abierta (?inc=). */
 export function NumeroInc({ id, children }: { id: number; children: ReactNode }) {
-  return <Link to={`?inc=${id}`} className="font-bold text-texto-accion underline">{children}</Link>
+  const { search } = useLocation()
+  const p = new URLSearchParams(search)
+  p.set('inc', String(id))
+  return <Link to={`?${p.toString()}`} className="font-bold text-texto-accion underline">{children}</Link>
 }
 
 type ReparadorVista = NonNullable<IncidenciaFicha['reparador']>

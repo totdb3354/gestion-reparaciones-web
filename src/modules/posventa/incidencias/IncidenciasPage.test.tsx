@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/test/server'
 import { renderConProviders, SESION_SUPER } from '@/test/render'
 import type { EstadoEspejo, IncidenciasLista } from '@/shared/api/client'
-import { ESPEJO_AL_DIA, HOY, LISTA } from '../test/datos'
+import { ESPEJO_AL_DIA, fichaDe, HOY, IMPORTACIONES, LISTA } from '../test/datos'
 import { FranjaEspejo } from './FranjaEspejo'
 import { IncidenciasPage } from './IncidenciasPage'
 
@@ -161,6 +161,42 @@ describe('IncidenciasPage', () => {
     lista()
     await u.click(screen.getByRole('button', { name: 'Reintentar' }))
     await waitFor(() => expect(screen.getByRole('tab', { name: /Por hacer/ })).toBeInTheDocument())
+  })
+})
+
+describe('ficha y comprobación', () => {
+  beforeEach(() => {
+    server.use(
+      http.get('*/api/incidencias/importaciones', () => HttpResponse.json(IMPORTACIONES)),
+      http.get('*/api/incidencias/:id', ({ params }) => HttpResponse.json(fichaDe(Number(params.id)))),
+    )
+  })
+
+  it('con ?inc=2051 sale la ficha y «Cerrar» quita inc', async () => {
+    const u = await abrir('/posventa/incidencias?inc=2051')
+    expect(await screen.findByRole('button', { name: 'Cerrar' })).toBeInTheDocument()
+    expect(screen.getAllByText('R2051').length).toBeGreaterThan(1)
+    await u.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(screen.getByTestId('ubicacion')).toHaveTextContent(/^\/posventa\/incidencias$/)
+    expect(screen.queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument()
+  })
+
+  it('«Comprobación» cierra la ficha y muestra la comprobación', async () => {
+    const u = await abrir('/posventa/incidencias?inc=2051')
+    await screen.findByRole('button', { name: 'Cerrar' })
+    await u.click(screen.getByRole('button', { name: 'Comprobación' }))
+    expect(await screen.findByRole('complementary', { name: 'Comprobación del espejo' })).toBeInTheDocument()
+    expect(screen.getByTestId('ubicacion')).not.toHaveTextContent('inc=')
+    expect(screen.getAllByRole('button', { name: 'Cerrar' })).toHaveLength(1)
+  })
+
+  it('el ejemplo numérico de la comprobación abre esa ficha y cierra la comprobación', async () => {
+    const u = await abrir()
+    await u.click(screen.getByRole('button', { name: 'Comprobación' }))
+    await u.click(await screen.findByRole('link', { name: '1990' }))
+    expect(screen.getByTestId('ubicacion')).toHaveTextContent('inc=1990')
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Comprobación del espejo' })).not.toBeInTheDocument())
+    expect(await screen.findByText('R1990', { selector: 'h2, h2 *' })).toBeInTheDocument()
   })
 })
 

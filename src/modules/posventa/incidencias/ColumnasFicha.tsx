@@ -2,7 +2,8 @@ import { Link } from 'react-router'
 import type { IncidenciaFicha } from '@/shared/api/client'
 import { formatear } from '@/shared/lib/fechas'
 import { cn } from '@/shared/lib/utils'
-import { Bloque, dia, FilaMini, NumeroInc, Pares, Pildora, Sin, Tecnico } from './fichaPartes'
+import { dia } from './fechasFicha'
+import { Bloque, FilaMini, NumeroInc, Pares, Pildora, Sin, Tecnico } from './fichaPartes'
 import { AVISO, COMO_LLEGA, ESTADOS, ESTADO_ATASCADA, SOLUCIONES } from './textos'
 import { pasosRecorrido } from './vista'
 
@@ -71,7 +72,7 @@ export function ColumnaDos({ f, motivos }: { f: IncidenciaFicha; motivos: Record
           ['NSYS (nuevo)', r.imeiNuevo && (e.nsysNuevo.length ? e.nsysNuevo.map((n, i) => <div key={i}>{[n.estado, n.ubicacion, n.grado, n.batch].filter(Boolean).join(' · ')}</div>) : <Sin>no está en NSYS</Sin>)],
           ['Ventas', e.ventas.length ? e.ventas.map((v, i) => <div key={i}>{[v.pedido, v.canal, v.plataforma, dia(v.fecha)].filter(Boolean).join(' · ')}</div>) : <Sin>el ERP no conoce su venta</Sin>],
           ['Taller', e.taller.length ? e.taller.map((t) => (
-            <div key={t.idRep}><Link to={`/reparaciones/imeis/${r.imei}`} className="font-bold text-texto-accion underline">{t.idRep}</Link>{' '}{[formatear(t.fechaAsig, 'dd/MM/yyyy'), t.tecnico].filter(Boolean).join(' · ')}</div>
+            <div key={t.idRep}>{r.imei ? <Link to={`/reparaciones/imeis/${r.imei}`} className="font-bold text-texto-accion underline">{t.idRep}</Link> : <span className="font-bold">{t.idRep}</span>}{' '}{[formatear(t.fechaAsig, 'dd/MM/yyyy'), t.tecnico].filter(Boolean).join(' · ')}</div>
           )) : <Sin>sin reparaciones en el taller</Sin>],
         ]} />
       </Bloque>

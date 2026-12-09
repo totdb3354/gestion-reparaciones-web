@@ -7,10 +7,10 @@ import { renderConProviders, SESION_SUPER } from '@/test/render'
 import { fichaDe, HOY, LISTA } from '../test/datos'
 import { FichaIncidencia } from './FichaIncidencia'
 
-function abrir(id: number, onCerrar = vi.fn()) {
+function abrir(id: number, onCerrar = vi.fn(), resumen: Record<string, unknown> = {}) {
   server.use(
     http.get('*/api/incidencias', () => HttpResponse.json(LISTA)),
-    http.get('*/api/incidencias/:id', ({ params }) => HttpResponse.json(fichaDe(Number(params.id)))),
+    http.get('*/api/incidencias/:id', ({ params }) => HttpResponse.json((() => { const f = fichaDe(Number(params.id)); return { ...f, resumen: { ...f.resumen, ...resumen } } })())),
   )
   renderConProviders(<FichaIncidencia id={id} onCerrar={onCerrar} />, { sesion: SESION_SUPER, ruta: '/posventa/incidencias' })
   return { onCerrar, u: userEvent.setup() }
@@ -55,6 +55,21 @@ describe('FichaIncidencia', () => {
     expect(screen.getByText('Fuera de garantía')).toBeInTheDocument()
     // «Becario» es una persona sin emparejar: el texto tal cual
     expect(screen.getByText(/Becario/)).toBeInTheDocument()
+  })
+
+  it('«Sin venta» sale con pedido PROF o vacío', async () => {
+    for (const pedido of ['PROF', null]) {
+      cleanup()
+      abrir(2051, vi.fn(), { pedido })
+      await screen.findByText('R2051')
+      expect(await screen.findByText('Sin venta')).toBeInTheDocument()
+    }
+  })
+
+  it('«Fuera de garantía» sale en la cabecera', async () => {
+    abrir(2051, vi.fn(), { fueraDeGarantia: true })
+    await screen.findByText('R2051')
+    expect(await screen.findByText('Fuera de garantía')).toBeInTheDocument()
   })
 
   it('R2044: «taller externo»', async () => {

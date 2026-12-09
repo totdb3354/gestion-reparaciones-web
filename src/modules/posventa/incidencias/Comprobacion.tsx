@@ -1,10 +1,9 @@
-import { Link } from 'react-router'
 import { formatear } from '@/shared/lib/fechas'
 import { cn } from '@/shared/lib/utils'
 import { useImportacionesIncidencias } from '../api'
-import { useCerrarConEscape } from './FichaIncidencia'
-import { Bloque, Sin } from './fichaPartes'
+import { Bloque, NumeroInc, Sin } from './fichaPartes'
 import { ESTADOS } from './textos'
+import { useCerrarConEscape } from './useCerrarConEscape'
 
 const RESULTADO: Record<string, { texto: string; clases: string }> = {
   OK: { texto: 'Aplicada', clases: 'text-azul-medio' },
@@ -61,7 +60,7 @@ export function Comprobacion({ abierto, onCerrar }: { abierto: boolean; onCerrar
             )}
           </Bloque>
           <Bloque titulo={`Lo que no se pudo traducir (${data.noTraducido.length})`}>
-            <ul className="flex flex-col gap-1 text-[12px]">
+            {data.noTraducido.length === 0 ? <Sin>Nada sin traducir.</Sin> : <ul className="flex flex-col gap-1 text-[12px]">
               {data.noTraducido.map((n, i) => {
                 const id = n.ejemplo && /^\d+$/.test(n.ejemplo) ? Number(n.ejemplo) : null
                 return (
@@ -69,11 +68,11 @@ export function Comprobacion({ abierto, onCerrar }: { abierto: boolean; onCerrar
                     <span className="rounded-[10px] bg-badge-sin-stock-bg px-2 py-px text-[11px] font-semibold text-texto-error">{ETIQUETA[n.tipo] ?? n.tipo}</span>
                     <span>«{n.valor}»</span>
                     <span className="text-azul-gris">({n.cuantas})</span>
-                    {n.ejemplo && (id != null ? <Link to={`?inc=${id}`} className="font-bold text-texto-accion underline">{n.ejemplo}</Link> : <span className="text-azul-gris">{n.ejemplo}</span>)}
+                    {n.ejemplo && (id != null ? <NumeroInc id={id}>{n.ejemplo}</NumeroInc> : <span className="text-azul-gris">{n.ejemplo}</span>)}
                   </li>
                 )
               })}
-            </ul>
+            </ul>}
           </Bloque>
           <p className="text-[11px] text-texto-sub">Las firmas automáticas de la app externa no son personas: salen tal cual.</p>
         </div>

@@ -34,6 +34,14 @@ export function IncidenciasPage() {
     if (pestanaUrl && PESTANAS_VALIDAS.has(pestanaUrl)) estadoIncidencias.set((e) => ({ ...e, pestana: pestanaUrl as Pestana }))
   }, [pestanaUrl])
 
+  const hayInc = params.has('inc')
+  // La ficha y la comprobación ocupan el mismo sitio: si entra ?inc=, la comprobación se cierra.
+  const [hayIncAntes, setHayIncAntes] = useState(hayInc)
+  if (hayInc !== hayIncAntes) {
+    setHayIncAntes(hayInc)
+    if (hayInc) setVerComprobacion(false)
+  }
+
   if (isError) {
     return (
       <div className="p-6 text-center">
@@ -54,6 +62,10 @@ export function IncidenciasPage() {
   const seleccionada = Number.isInteger(incParam) && incParam > 0 ? incParam : null
   const abrir = (id: number) => setParams((p) => { const n = new URLSearchParams(p); n.set('inc', String(id)); return n })
   const cerrarFicha = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('inc'); return n })
+  const alternarComprobacion = () => {
+    if (!verComprobacion) cerrarFicha()
+    setVerComprobacion(!verComprobacion)
+  }
   const cambiar = (p: Partial<typeof estado>) => setEstado({ ...estado, ...p })
   const otras = hayMasEn(todas, pestana, filtros, hoy)
 
@@ -73,7 +85,7 @@ export function IncidenciasPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <FranjaEspejo espejo={data.espejo} onComprobacion={() => setVerComprobacion((v) => !v)} />
+      <FranjaEspejo espejo={data.espejo} onComprobacion={alternarComprobacion} />
       <div className="px-6 pt-4">
         <h1 className="text-[20px] font-bold text-azul-noche">Incidencias</h1>
         <p className="mb-3 text-[12px] text-texto-sub">Incidencias de los revendedores · copia de la app externa, solo lectura</p>

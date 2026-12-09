@@ -44,6 +44,13 @@ describe('Comprobacion', () => {
     expect(within(linea).getByText('(3)')).toBeInTheDocument()
   })
 
+  it('sin nada sin traducir: «Nada sin traducir.»', async () => {
+    server.use(http.get('*/api/incidencias/importaciones', () => HttpResponse.json({ ...IMPORTACIONES, noTraducido: [] })))
+    renderConProviders(<Comprobacion abierto onCerrar={vi.fn()} />, { sesion: SESION_SUPER, ruta: '/posventa/incidencias' })
+    expect(await screen.findByRole('heading', { name: 'Lo que no se pudo traducir (0)' })).toBeInTheDocument()
+    expect(screen.getByText('Nada sin traducir.')).toBeInTheDocument()
+  })
+
   it('cerrado no pinta nada; Escape y «Cerrar» cierran', async () => {
     const c = abrir(false)
     expect(screen.queryByRole('heading', { name: 'Últimas importaciones' })).not.toBeInTheDocument()

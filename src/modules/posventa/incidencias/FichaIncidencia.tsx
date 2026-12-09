@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { NoEncontradoError } from '@/shared/api/errors'
 import { formatear } from '@/shared/lib/fechas'
 import { cn } from '@/shared/lib/utils'
@@ -6,22 +6,13 @@ import { useFichaIncidencia, useIncidencias } from '../api'
 import { ColumnaDos, ColumnaTres, ColumnaUno } from './ColumnasFicha'
 import { Pildora } from './fichaPartes'
 import { ESTADOS, ESTADO_ATASCADA } from './textos'
+import { useCerrarConEscape } from './useCerrarConEscape'
 
 const CLAVE_GRANDE = 'incidencias.fichaGrande'
 const BTN = 'h-[30px] cursor-pointer rounded-lg border border-borde-input bg-superficie px-3 text-[12px] font-semibold text-azul-noche hover:bg-badge-neutro-bg'
 
 function leerGrande(): boolean {
   try { return localStorage.getItem(CLAVE_GRANDE) === '1' } catch { return false }
-}
-
-/** Escape cierra el panel (lo comparten la ficha y la comprobación). */
-export function useCerrarConEscape(activo: boolean, onCerrar: () => void) {
-  useEffect(() => {
-    if (!activo) return
-    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar() }
-    document.addEventListener('keydown', f)
-    return () => document.removeEventListener('keydown', f)
-  }, [activo, onCerrar])
 }
 
 /** La ficha de una incidencia (solo lectura): panel lateral o «Ver en grande», con tres columnas. */
