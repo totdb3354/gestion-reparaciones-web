@@ -12,8 +12,8 @@ const UMBRAL: Record<string, [number, string]> = {
   devolver: [2, 'sin enviarse'],
 }
 
-function dias(desde: string): number {
-  return Math.floor((HOY.getTime() - new Date(desde).getTime()) / 86_400_000)
+function dias(desde: string, hasta: Date = HOY): number {
+  return Math.max(0, Math.floor((hasta.getTime() - new Date(desde).getTime()) / 86_400_000))
 }
 
 function avisoTarde(r: Pick<IncidenciaResumen, 'estado' | 'estadoDesde' | 'atascada' | 'comoLlega'>): string | null {
@@ -24,8 +24,16 @@ function avisoTarde(r: Pick<IncidenciaResumen, 'estado' | 'estadoDesde' | 'atasc
   return u && n > u[0] ? `Lleva ${n} días ${u[1]}` : null
 }
 
-const QUIEN_TOCA: Record<string, string> = {
-  abierta: 'Cliente', llegada: 'Logística', reparacion: 'Técnico', pieza: 'Técnico', cliente: 'Cliente', devolver: 'Logística',
+const FINALES = ['enviada', 'cerrada']
+
+/** Igual que `ReglasIncidencia.quienToca` del servidor. */
+function quienToca(estado: string, comoLlega: string | null, atascada: boolean): IncidenciaResumen['quienToca'] {
+  if (FINALES.includes(estado)) return null
+  if (atascada) return 'TOCA'
+  if (estado === 'abierta') return comoLlega === 'recogida_pendiente' ? 'TOCA' : 'ESPERA'
+  if (estado === 'cliente') return 'CLIENTE'
+  if (estado === 'pieza') return 'PIEZA'
+  return 'TOCA'
 }
 
 type Base = Pick<IncidenciaResumen, 'id' | 'numero' | 'caja' | 'creada' | 'aviso' | 'cliente' | 'pedidosCliente' | 'pedido' | 'estado' | 'estadoDesde'> &
@@ -36,9 +44,10 @@ function resumen(b: Base): IncidenciaResumen {
     compra: null, sku: null, modelo: null, imei: null, imeiNuevo: null, motivos: [], motivoTexto: null, comoLlega: null, atascada: false,
     llegada: false, solucion: null, avisoTarde: null, quienToca: null, fueraDeGarantia: false, dias: 0, ...b,
   }
-  r.dias = dias(r.creada ?? r.estadoDesde ?? HOY.toISOString())
+  // Las finales cuentan hasta que se cerraron; el resto, hasta hoy.
+  r.dias = Math.max(0, dias(r.creada ?? r.estadoDesde ?? HOY.toISOString(), FINALES.includes(r.estado) ? new Date(r.estadoDesde ?? HOY) : HOY))
   r.avisoTarde = avisoTarde(r)
-  r.quienToca = r.atascada ? null : (QUIEN_TOCA[r.estado] ?? null)
+  r.quienToca = quienToca(r.estado, r.comoLlega, r.atascada)
   return r
 }
 
@@ -116,7 +125,8 @@ const cambio = (fecha: string, quien: string, campo: string, antes: string, desp
 
 const FICHA_VACIA: Omit<IncidenciaFicha, 'resumen'> = {
   fechaAprox: false, recogidaNum: null, seguimientoLlegada: null, llegada: null, llegadaQuien: persona(''), llegaCaja: false, llegaComplementos: false,
-  reparador: { texto: null, tipo: 'ninguno', idTec: null, idExt: null }, tecnicos: [], solucionMotivo: null, presupuesto: null, acepta: null,
+  // El servidor manda null sin reparador; schema.d.ts (sin regenerar) aún lo tipa como objeto.
+  reparador: null as unknown as IncidenciaFicha['reparador'], tecnicos: [], solucionMotivo: null, presupuesto: null, acepta: null,
   diagnosticoTexto: null, encontrado: [], vueltaTransportista: null, vueltaSeguimiento: null, vueltaFecha: null, vueltaJunto: null, cierreMotivo: null,
   docTipo: null, docNum: null, telefono: null, email: null, direccion: null, webCasoId: null, webEnvio: null, excelEstado: null, excelTecnicos: null,
   excelCheckImei: null, excelRecepcion: null, fotos: 0, notas: [], historial: [], mismaCaja: [], otrasAbiertas: [], yaVino: [], origen: [],
@@ -130,7 +140,7 @@ export const FICHAS: Record<number, IncidenciaFicha> = {
   // Reemplazo, con «De dónde viene este móvil», el técnico del ERP y el cliente con web.
   2051: ficha(2051, {
     recogidaNum: 'GLS 5544001', llegada: '2026-11-24T09:05:00', llegadaQuien: persona('Logística 1'), llegaCaja: true,
-    reparador: { texto: 'Técnico A', tipo: 'erp', idTec: 3, idExt: null }, tecnicos: [{ texto: 'Técnico A', tipo: 'erp', idTec: 3, idExt: null }],
+    reparador: { texto: 'Técnico A', tipo: 'ERP', idTec: 3, idExt: null }, tecnicos: [{ texto: 'Técnico A', tipo: 'ERP', idTec: 3, idExt: null }],
     encontrado: ['placa', 'bat'], webCasoId: 7781, webEnvio: 'E9921', docTipo: 'NIF', docNum: 'B00000000', telefono: '600 000 001',
     email: 'compras@ejemplo.test', direccion: 'Calle Falsa 1, 28000 Madrid',
     notas: [
@@ -156,23 +166,23 @@ export const FICHAS: Record<number, IncidenciaFicha> = {
     historial: [cambio('2026-12-05T10:00:00', 'Logística 2', 'Estado', 'Abierta', 'Ha llegado')],
   }),
   2048: ficha(2048, {
-    llegada: '2026-12-05T10:00:00', llegadaQuien: persona('Logística 2'), reparador: { texto: 'Técnico B', tipo: 'erp', idTec: 4, idExt: null },
-    tecnicos: [{ texto: 'Técnico B', tipo: 'erp', idTec: 4, idExt: null }], encontrado: ['cam'],
+    llegada: '2026-12-05T10:00:00', llegadaQuien: persona('Logística 2'), reparador: { texto: 'Técnico B', tipo: 'ERP', idTec: 4, idExt: null },
+    tecnicos: [{ texto: 'Técnico B', tipo: 'ERP', idTec: 4, idExt: null }], encontrado: ['cam'],
   }),
   2049: ficha(2049, {
     llegada: '2026-12-02T18:00:00', llegadaQuien: persona('Logística 2'), presupuesto: 45, acepta: null, encontrado: ['rotura'],
-    reparador: { texto: 'Técnico B', tipo: 'erp', idTec: 4, idExt: null }, tecnicos: [{ texto: 'Técnico B', tipo: 'erp', idTec: 4, idExt: null }],
+    reparador: { texto: 'Técnico B', tipo: 'ERP', idTec: 4, idExt: null }, tecnicos: [{ texto: 'Técnico B', tipo: 'ERP', idTec: 4, idExt: null }],
     notas: [{ fecha: '2026-12-03T12:01:00', quien: persona('Logística 2'), texto: 'Conector roto por golpe: fuera de garantía, presupuesto enviado.' }],
   }),
   // La repara un taller externo.
   2044: ficha(2044, {
-    llegada: '2026-11-26T09:00:00', llegadaQuien: persona('Logística 1'), reparador: { texto: 'Taller externo 1', tipo: 'ext', idTec: null, idExt: 1 },
-    tecnicos: [{ texto: 'Técnico A', tipo: 'erp', idTec: 3, idExt: null }, { texto: 'Taller externo 1', tipo: 'ext', idTec: null, idExt: 1 }], encontrado: ['FACE'],
+    llegada: '2026-11-26T09:00:00', llegadaQuien: persona('Logística 1'), reparador: { texto: 'Taller externo 1', tipo: 'EXTERNO', idTec: null, idExt: 1 },
+    tecnicos: [{ texto: 'Técnico A', tipo: 'ERP', idTec: 3, idExt: null }, { texto: 'Taller externo 1', tipo: 'EXTERNO', idTec: null, idExt: 1 }], encontrado: ['FACE'],
   }),
   // El IMEI ya vino dos veces (una del Excel antiguo) y el técnico no se pudo emparejar.
   2039: ficha(2039, {
-    llegada: '2026-12-01T10:00:00', llegadaQuien: persona('Becario'), reparador: { texto: 'Técnico Z', tipo: 'txt', idTec: null, idExt: null },
-    tecnicos: [{ texto: 'Técnico Z', tipo: 'txt', idTec: null, idExt: null }], yaVino: [mini(porId(2010)), { ...mini(porId(2010), true), id: 1620, numero: 'R1620', estado: 'cerrada' }],
+    llegada: '2026-12-01T10:00:00', llegadaQuien: persona('Becario'), reparador: { texto: 'Técnico Z', tipo: 'TEXTO', idTec: null, idExt: null },
+    tecnicos: [{ texto: 'Técnico Z', tipo: 'TEXTO', idTec: null, idExt: null }], yaVino: [mini(porId(2010)), { ...mini(porId(2010), true), id: 1620, numero: 'R1620', estado: 'cerrada' }],
   }),
   2052: ficha(2052, { webCasoId: 7802, webEnvio: 'E9930' }),
   // Atascada: solo lo que trae el Excel.
@@ -181,8 +191,8 @@ export const FICHAS: Record<number, IncidenciaFicha> = {
     historial: [cambio('2026-11-19T08:00:00', 'Excel', 'importada', '', 'datos del 19/11')],
   }),
   2010: ficha(2010, {
-    llegada: '2026-11-07T10:00:00', llegadaQuien: persona('Logística 1'), reparador: { texto: 'Técnico A', tipo: 'erp', idTec: 3, idExt: null },
-    tecnicos: [{ texto: 'Técnico A', tipo: 'erp', idTec: 3, idExt: null }], vueltaTransportista: 'GLS', vueltaSeguimiento: '61342300001', vueltaFecha: '2026-11-15',
+    llegada: '2026-11-07T10:00:00', llegadaQuien: persona('Logística 1'), reparador: { texto: 'Técnico A', tipo: 'ERP', idTec: 3, idExt: null },
+    tecnicos: [{ texto: 'Técnico A', tipo: 'ERP', idTec: 3, idExt: null }], vueltaTransportista: 'GLS', vueltaSeguimiento: '61342300001', vueltaFecha: '2026-11-15',
   }),
   2020: ficha(2020, { solucionMotivo: 'Fuera de plazo' }),
   2025: ficha(2025, { cierreMotivo: 'El cliente lo encontró en su almacén' }),
