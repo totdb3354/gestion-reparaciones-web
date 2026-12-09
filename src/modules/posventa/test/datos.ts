@@ -1,5 +1,5 @@
 import { parsearUtc } from '@/shared/lib/fechas'
-import type { EstadoEspejo, IncidenciaFicha, IncidenciaMini, IncidenciaResumen, IncidenciasLista, ImeiAbierto } from '@/shared/api/client'
+import type { EstadoEspejo, IncidenciaFicha, IncidenciaMini, IncidenciaResumen, IncidenciasLista, ImeiAbierto, ImportacionesIncidencias } from '@/shared/api/client'
 
 /** Datos inventados de Incidencias (los del prototipo): IMEI 3500000000…, clientes ficticios. «Hoy» de las pruebas: 10/12/2026 09:30 en Madrid (08:30 UTC). Las fechas del servidor son LocalDateTime sin zona = UTC. */
 export const HOY = new Date('2026-12-10T08:30:00Z')
@@ -174,7 +174,11 @@ export const FICHAS: Record<number, IncidenciaFicha> = {
   2047: ficha(2047, {
     llegada: '2026-12-05T10:00:00', llegadaQuien: persona('Logística 2'), llegaCaja: true, llegaComplementos: true,
     mismaCaja: [mini(porId(2048)), mini(porId(2049))], otrasAbiertas: [mini(porId(2048)), mini(porId(2049))],
-    historial: [cambio('2026-12-05T10:00:00', 'Logística 2', 'Estado', 'Abierta', 'Ha llegado')],
+    historial: [
+      cambio('2026-12-05T10:00:00', 'Logística 2', 'Estado', 'Abierta', 'Ha llegado'),
+      cambio('2026-12-05T10:00:00', 'Logística 2', 'Caja', '', 'C0042'),
+      cambio('2026-12-02T16:20:00', 'Web', 'Creada', '', ''),
+    ],
   }),
   2048: ficha(2048, {
     llegada: '2026-12-05T10:00:00', llegadaQuien: persona('Logística 2'), reparador: { texto: 'Técnico B', tipo: 'ERP', idTec: 4, idExt: null },
@@ -212,6 +216,21 @@ export const FICHAS: Record<number, IncidenciaFicha> = {
 /** La ficha de cualquier incidencia de `RESUMENES`: la detallada si la hay, o lo mínimo. */
 export function fichaDe(id: number): IncidenciaFicha {
   return FICHAS[id] ?? ficha(id, {})
+}
+
+export const IMPORTACIONES: ImportacionesIncidencias = {
+  ultimas: [
+    { id: 4, fichero: 'copia-2026-12-10.sqlite', fechaCopia: '2026-12-10', inicio: '2026-12-10T01:30:00', fin: '2026-12-10T01:31:00', resultado: 'RECHAZADO', total: 1204, motivo: 'Trae 1204 incidencias frente a 2143 de la anterior' },
+    { id: 3, fichero: 'copia-2026-12-09.sqlite', fechaCopia: '2026-12-09', inicio: '2026-12-09T01:30:00', fin: '2026-12-09T01:31:00', resultado: 'OK', total: 2143, motivo: null },
+    { id: 2, fichero: 'copia-2026-12-08.sqlite', fechaCopia: '2026-12-08', inicio: '2026-12-08T01:30:00', fin: null, resultado: 'ERROR', total: null, motivo: 'No se pudo leer la copia' },
+  ],
+  porEstado: { abierta: 61, llegada: 9, reparacion: 23, enviada: 1210, cerrada: 802 },
+  noTraducido: [
+    { tipo: 'tecnico', valor: 'Técnico Z', cuantas: 3, ejemplo: 'R2039' },
+    { tipo: 'persona', valor: 'Becario', cuantas: 12, ejemplo: null },
+    { tipo: 'imei', valor: '35000000001234S', cuantas: 1, ejemplo: '1990' },
+    { tipo: 'motivo', valor: 'humedad', cuantas: 2, ejemplo: 'R2044' },
+  ],
 }
 
 export const IMEIS_ABIERTOS: ImeiAbierto[] = RESUMENES.filter((r) => r.imei && r.estado !== 'enviada' && r.estado !== 'cerrada')

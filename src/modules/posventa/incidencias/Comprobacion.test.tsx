@@ -1,0 +1,58 @@
+import { cleanup, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { server } from '@/test/server'
+import { renderConProviders, SESION_SUPER } from '@/test/render'
+import { IMPORTACIONES } from '../test/datos'
+import { Comprobacion } from './Comprobacion'
+
+afterEach(cleanup)
+
+function abrir(abierto = true) {
+  server.use(http.get('*/api/incidencias/importaciones', () => HttpResponse.json(IMPORTACIONES)))
+  const onCerrar = vi.fn()
+  renderConProviders(<Comprobacion abierto={abierto} onCerrar={onCerrar} />, { sesion: SESION_SUPER, ruta: '/posventa/incidencias' })
+  return { onCerrar, u: userEvent.setup() }
+}
+
+describe('Comprobacion', () => {
+  it('pinta los tres bloques y la rechazada con su motivo', async () => {
+    abrir()
+    expect(await screen.findByRole('heading', { name: 'Últimas importaciones' })).toBeInTheDocument()
+    expect(screen.getByText('copia-2026-12-10.sqlite')).toBeInTheDocument()
+    expect(screen.getByText('Rechazada')).toBeInTheDocument()
+    expect(screen.getByText('Trae 1204 incidencias frente a 2143 de la anterior')).toBeInTheDocument()
+    expect(screen.getByText('Aplicada')).toBeInTheDocument()
+    expect(screen.getByText('Error')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Por estado (última aplicada)' })).toBeInTheDocument()
+    expect(screen.getByText('Compáralo con la app externa: lo que ves aquí es lo de las 02:00.')).toBeInTheDocument()
+    expect(screen.getByText('Enviada de vuelta')).toBeInTheDocument()
+    expect(screen.getByText('1.210')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Lo que no se pudo traducir (4)' })).toBeInTheDocument()
+    expect(screen.getByText('«Técnico Z»')).toBeInTheDocument()
+    expect(screen.getByText('Las firmas automáticas de la app externa no son personas: salen tal cual.')).toBeInTheDocument()
+  })
+
+  it('el ejemplo numérico enlaza con ?inc=', async () => {
+    abrir()
+    await screen.findByRole('heading', { name: 'Últimas importaciones' })
+    expect(screen.getByRole('link', { name: '1990' })).toHaveAttribute('href', expect.stringContaining('inc=1990'))
+    expect(screen.queryByRole('link', { name: 'R2039' })).not.toBeInTheDocument()
+    const linea = screen.getByText('«Técnico Z»').closest('li') as HTMLElement
+    expect(within(linea).getByText('técnico')).toBeInTheDocument()
+    expect(within(linea).getByText('(3)')).toBeInTheDocument()
+  })
+
+  it('cerrado no pinta nada; Escape y «Cerrar» cierran', async () => {
+    const c = abrir(false)
+    expect(screen.queryByRole('heading', { name: 'Últimas importaciones' })).not.toBeInTheDocument()
+    cleanup()
+    const { onCerrar, u } = abrir()
+    await screen.findByRole('heading', { name: 'Últimas importaciones' })
+    await u.keyboard('{Escape}')
+    await u.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(onCerrar).toHaveBeenCalledTimes(2)
+    expect(c.onCerrar).not.toHaveBeenCalled()
+  })
+})

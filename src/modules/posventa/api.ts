@@ -21,6 +21,7 @@ export function useFichaIncidencia(id: number | null) {
     queryKey: [...CLAVE_INCIDENCIAS, 'ficha', id],
     enabled: id != null,
     queryFn: async () => (await api.GET('/api/incidencias/{id}', { params: { path: { id: id as number } } })).data ?? null,
+    meta: { silenciarError: true }, // el panel dice él mismo «Esa incidencia no existe.»
   })
 }
 

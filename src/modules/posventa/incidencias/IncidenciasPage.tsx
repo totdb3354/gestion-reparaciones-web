@@ -5,6 +5,8 @@ import { cn } from '@/shared/lib/utils'
 import { BotonSecundario } from '@/shared/ui/Botones'
 import { useIncidencias } from '../api'
 import { estadoIncidencias } from './estado'
+import { Comprobacion } from './Comprobacion'
+import { FichaIncidencia } from './FichaIncidencia'
 import { FranjaEspejo } from './FranjaEspejo'
 import { TablaIncidencias } from './TablaIncidencias'
 import { Tablero } from './Tablero'
@@ -23,7 +25,7 @@ export function IncidenciasPage() {
   const { data, isError, isPending, refetch } = useIncidencias()
   const [estado, setEstado] = useStore(estadoIncidencias)
   const [params, setParams] = useSearchParams()
-  const [, setVerComprobacion] = useState(false) // Task 15 pinta el panel con esto
+  const [verComprobacion, setVerComprobacion] = useState(false)
   const [hoy] = useState(() => new Date())
   const pestanaUrl = params.get('pestana')
 
@@ -51,6 +53,7 @@ export function IncidenciasPage() {
   const incParam = Number(params.get('inc'))
   const seleccionada = Number.isInteger(incParam) && incParam > 0 ? incParam : null
   const abrir = (id: number) => setParams((p) => { const n = new URLSearchParams(p); n.set('inc', String(id)); return n })
+  const cerrarFicha = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('inc'); return n })
   const cambiar = (p: Partial<typeof estado>) => setEstado({ ...estado, ...p })
   const otras = hayMasEn(todas, pestana, filtros, hoy)
 
@@ -121,6 +124,8 @@ export function IncidenciasPage() {
         </div>
       </div>
       <div className="flex-1 overflow-auto px-6 pb-6">{cuerpo}</div>
+      {seleccionada != null && <FichaIncidencia id={seleccionada} onCerrar={cerrarFicha} />}
+      <Comprobacion abierto={verComprobacion} onCerrar={() => setVerComprobacion(false)} />
     </div>
   )
 }
