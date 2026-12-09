@@ -39,15 +39,25 @@ function quienToca(estado: string, comoLlega: string | null, atascada: boolean):
 type Base = Pick<IncidenciaResumen, 'id' | 'numero' | 'caja' | 'creada' | 'aviso' | 'cliente' | 'pedidosCliente' | 'pedido' | 'estado' | 'estadoDesde'> &
   Partial<IncidenciaResumen>
 
+/** Igual que `ReglasIncidencia.fueraDeGarantia` del servidor: fuera si el día de `creada` es posterior a `compra` + 1 año (con `plusYears`: 29/02 pasa a 28/02). */
+function fueraDeGarantia(compra: string | null, creada: string | null): boolean | null {
+  if (!compra || !creada) return null
+  const [y, m, d] = compra.slice(0, 10).split('-').map(Number)
+  const ultimoDia = new Date(Date.UTC(y + 1, m, 0)).getUTCDate()
+  const limite = `${y + 1}-${String(m).padStart(2, '0')}-${String(Math.min(d, ultimoDia)).padStart(2, '0')}`
+  return creada.slice(0, 10) > limite
+}
+
 function resumen(b: Base): IncidenciaResumen {
   const r: IncidenciaResumen = {
     compra: null, sku: null, modelo: null, imei: null, imeiNuevo: null, motivos: [], motivoTexto: null, comoLlega: null, atascada: false,
-    llegada: false, solucion: null, avisoTarde: null, quienToca: null, fueraDeGarantia: false, dias: 0, ...b,
+    llegada: false, solucion: null, avisoTarde: null, quienToca: null, fueraDeGarantia: null, dias: 0, ...b,
   }
   // Las finales cuentan hasta que se cerraron; el resto, hasta hoy.
   r.dias = Math.max(0, dias(r.creada ?? r.estadoDesde ?? HOY.toISOString(), FINALES.includes(r.estado) ? new Date(r.estadoDesde ?? HOY) : HOY))
   r.avisoTarde = avisoTarde(r)
   r.quienToca = quienToca(r.estado, r.comoLlega, r.atascada)
+  r.fueraDeGarantia = fueraDeGarantia(r.compra, r.creada)
   return r
 }
 
@@ -64,19 +74,19 @@ export const RESUMENES: IncidenciaResumen[] = [
     motivoTexto: 'La cámara trasera no enfoca.', estado: 'reparacion', estadoDesde: '2026-12-08T09:00:00', comoLlega: 'cliente', llegada: true }),
   resumen({ id: 2049, numero: 'R2049', caja: 'C0042', creada: '2026-12-02T16:20:00', aviso: 'telefono', cliente: 'Cliente Prueba Tienda Norte', pedidosCliente: 6,
     pedido: 'Sim 40012', compra: '2026-11-01', sku: 'i12P256GrafitoB', modelo: 'iPhone 12 Pro 256 GB Grafito', imei: '350000000045678', motivos: ['carga'],
-    motivoTexto: 'No carga con cable.', estado: 'cliente', estadoDesde: '2026-12-03T12:00:00', comoLlega: 'cliente', llegada: true, fueraDeGarantia: true }),
+    motivoTexto: 'No carga con cable.', estado: 'cliente', estadoDesde: '2026-12-03T12:00:00', comoLlega: 'cliente', llegada: true }),
   resumen({ id: 2044, numero: 'R2044', caja: 'C0040', creada: '2026-11-25T11:00:00', aviso: 'whatsapp', cliente: 'Cliente Prueba Electrónica CB', pedidosCliente: 3,
     pedido: 'Web 87990', compra: '2026-08-20', sku: 'i15128NegroA', modelo: 'iPhone 15 128 GB Negro', imei: '350000000056789', motivos: ['FACE'],
     motivoTexto: 'Face ID no funciona.', estado: 'pieza', estadoDesde: '2026-11-27T09:00:00', comoLlega: 'cliente', llegada: true }),
   resumen({ id: 2039, numero: 'R2039', caja: 'C0038', creada: '2026-11-28T09:40:00', aviso: 'simulador', cliente: 'Cliente Prueba Comercial Ficticia', pedidosCliente: 22,
     pedido: 'Sim 39870', compra: '2025-10-01', sku: 'i11128RojoB', modelo: 'iPhone 11 128 GB Rojo', imei: '350000000067890', motivos: ['sonido'],
-    motivoTexto: 'No se oye en llamadas.', estado: 'reparacion', estadoDesde: '2026-12-04T10:00:00', comoLlega: 'cliente', llegada: true, fueraDeGarantia: true }),
+    motivoTexto: 'No se oye en llamadas.', estado: 'reparacion', estadoDesde: '2026-12-04T10:00:00', comoLlega: 'cliente', llegada: true }),
   resumen({ id: 2052, numero: 'R2052', caja: 'C0046', creada: '2026-12-08T17:00:00', aviso: 'web', cliente: 'Cliente Prueba Móviles Ejemplo', pedidosCliente: 14,
     pedido: 'Web 88400', compra: '2026-09-10', sku: 'i14P256MoradoA', modelo: 'iPhone 14 Pro 256 GB Morado', imei: '350000000078901', motivos: ['ESIM'],
     motivoTexto: 'No deja añadir la eSIM.', estado: 'abierta', estadoDesde: '2026-12-08T17:00:00', comoLlega: 'recogida_pendiente' }),
   resumen({ id: 2053, numero: 'R2053', caja: 'C0047', creada: '2026-12-09T10:00:00', aviso: 'telefono', cliente: 'Cliente Prueba Tienda Sur', pedidosCliente: 2,
     pedido: 'PROF', modelo: 'iPhone 12 64 GB', imei: '350000000089012', motivos: ['no_enciende'], motivoTexto: 'No enciende.', estado: 'abierta',
-    estadoDesde: '2026-12-09T10:00:00', comoLlega: 'cliente', fueraDeGarantia: null }),
+    estadoDesde: '2026-12-09T10:00:00', comoLlega: 'cliente' }),
   resumen({ id: 2030, numero: 'R2030', caja: 'C0031', creada: '2026-11-18T09:00:00', aviso: 'telefono', cliente: 'Cliente Prueba Electrónica CB', pedidosCliente: 3,
     pedido: 'Sim 39001', compra: '2026-04-11', sku: 'i13128VerdeA', modelo: 'iPhone 13 128 GB Verde', imei: '350000000090123', motivos: ['lcd'],
     motivoTexto: 'Pantalla con manchas.', estado: 'abierta', estadoDesde: '2026-11-18T09:00:00', comoLlega: 'recogida_pedida' }),
@@ -87,7 +97,7 @@ export const RESUMENES: IncidenciaResumen[] = [
     pedido: 'Web 87950', compra: '2026-07-07', sku: 'i13128AzulA', modelo: 'iPhone 13 128 GB Azul', imei: '350000000002345', motivos: ['botones'],
     motivoTexto: 'El botón de volumen no va.', estado: 'devolver', estadoDesde: '2026-12-09T15:00:00', comoLlega: 'cliente', llegada: true, solucion: 'sin_fallo' }),
   resumen({ id: 1990, numero: 'R1990', caja: 'C0020', creada: '2026-10-30T09:00:00', aviso: 'importada', cliente: 'Cliente Prueba Tienda Norte', pedidosCliente: 6,
-    pedido: 'Sim 38001', compra: '2026-05-01', sku: 'i12128NegroB', modelo: 'iPhone 12 128 GB Negro', imei: '35000000001234S', motivos: ['red'],
+    pedido: 'Sim 38001', compra: '2026-05-01', sku: 'i12128NegroB', modelo: 'iPhone 12 128 GB Negro', imei: '35000000001234S' /* a propósito no son todos dígitos: modela un IMEI sucio que llega de la app externa */, motivos: ['red'],
     motivoTexto: 'Sin cobertura.', estado: 'reparacion', estadoDesde: '2026-10-30T09:00:00', atascada: true }),
   resumen({ id: 2010, numero: 'R2010', caja: 'C0025', creada: '2026-11-05T10:00:00', aviso: 'telefono', cliente: 'Cliente Prueba Comercial Ficticia', pedidosCliente: 22,
     pedido: 'Sim 38500', compra: '2026-02-01', sku: 'i11128RojoB', modelo: 'iPhone 11 128 GB Rojo', imei: '350000000067890', motivos: ['sonido'],
@@ -98,7 +108,7 @@ export const RESUMENES: IncidenciaResumen[] = [
     solucion: 'reemplazado' }),
   resumen({ id: 2020, numero: 'R2020', caja: 'C0028', creada: '2026-11-10T10:00:00', aviso: 'whatsapp', cliente: 'Cliente Prueba Tienda Sur', pedidosCliente: 2,
     pedido: 'Sim 38900', compra: '2024-09-01', sku: 'i11128BlancoC', modelo: 'iPhone 11 128 GB Blanco', imei: '350000000023457', motivos: ['estetico'],
-    motivoTexto: 'Rayado.', estado: 'cerrada', estadoDesde: '2026-11-12T10:00:00', comoLlega: 'cliente', solucion: 'rechazada', fueraDeGarantia: true }),
+    motivoTexto: 'Rayado.', estado: 'cerrada', estadoDesde: '2026-11-12T10:00:00', comoLlega: 'cliente', solucion: 'rechazada' }),
   resumen({ id: 2025, numero: 'R2025', caja: 'C0029', creada: '2026-11-12T10:00:00', aviso: 'telefono', cliente: 'Cliente Prueba Electrónica CB', pedidosCliente: 3,
     pedido: 'Sim 38950', compra: '2026-06-01', sku: 'i13128NegroA', modelo: 'iPhone 13 128 GB Negro', imei: '350000000033344', motivos: ['otro'],
     motivoTexto: 'El cliente se equivocó de móvil.', estado: 'cerrada', estadoDesde: '2026-11-13T10:00:00', comoLlega: 'cliente' }),
@@ -171,7 +181,7 @@ export const FICHAS: Record<number, IncidenciaFicha> = {
   2049: ficha(2049, {
     llegada: '2026-12-02T18:00:00', llegadaQuien: persona('Logística 2'), presupuesto: 45, acepta: null, encontrado: ['rotura'],
     reparador: { texto: 'Técnico B', tipo: 'ERP', idTec: 4, idExt: null }, tecnicos: [{ texto: 'Técnico B', tipo: 'ERP', idTec: 4, idExt: null }],
-    notas: [{ fecha: '2026-12-03T12:01:00', quien: persona('Logística 2'), texto: 'Conector roto por golpe: fuera de garantía, presupuesto enviado.' }],
+    notas: [{ fecha: '2026-12-03T12:01:00', quien: persona('Logística 2'), texto: 'Conector roto por golpe: presupuesto enviado.' }],
   }),
   // La repara un taller externo.
   2044: ficha(2044, {

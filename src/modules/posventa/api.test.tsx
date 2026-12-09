@@ -74,6 +74,20 @@ describe('consultas de Incidencias', () => {
   it('los datos de prueba cubren los avisos por tarde', () => {
     expect(CONTADOR_CON_AVISOS.avisos).toBeGreaterThan(0)
     expect(RESUMENES.find((r) => r.numero === 'R2030')?.avisoTarde).toMatch(/esperando el móvil/)
-    expect(RESUMENES.find((r) => r.numero === 'R1990')?.avisoTarde).toBeNull()
+    // Calculados a mano con HOY = 10/12/2026 09:30.
+    const por = (numero: string) => RESUMENES.find((r) => r.numero === numero)
+    // estadoDesde 05/12 10:00 → 4 días completos (> 2 del umbral «sin revisar»).
+    expect(por('R2047')?.avisoTarde).toBe('Lleva 4 días sin revisar')
+    // Recogida pendiente desde 08/12 17:00 → 1 día (no supera 1): sin aviso, y le toca al equipo.
+    expect(por('R2052')?.avisoTarde).toBeNull()
+    expect(por('R2052')?.quienToca).toBe('TOCA')
+    // Atascada: sin aviso por tarde, y le toca al equipo.
+    expect(por('R1990')?.avisoTarde).toBeNull()
+    expect(por('R1990')?.quienToca).toBe('TOCA')
+    // Esperando al cliente.
+    expect(por('R2049')?.quienToca).toBe('CLIENTE')
+    expect(por('R2049')?.fueraDeGarantia).toBe(false)
+    // Compra 01/10/2025, creada 28/11/2026: pasó el año.
+    expect(por('R2039')?.fueraDeGarantia).toBe(true)
   })
 })
