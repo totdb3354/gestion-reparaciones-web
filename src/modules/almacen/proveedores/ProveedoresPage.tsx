@@ -6,7 +6,7 @@ import { descargarCsv } from '@/shared/lib/csv'
 import { useStore } from '@/shared/lib/store'
 import { useInteraccionesAbiertas } from '@/shared/lib/useInteraccionesAbiertas'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { BotonPrimario } from '@/shared/ui/Botones'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -29,7 +29,7 @@ type Dialogo = { tipo: 'nuevo' } | { tipo: 'editar'; p: Proveedor } | { tipo: 'b
 /** Pestaña "Proveedores" de StockView.fxml (spec 4a §6): sin buscador ni "Limpiar filtros", filtro solo de activos. */
 export function ProveedoresPage() {
   const { sesion } = useSession()
-  const puedeEditar = esSuperTecnico(sesion)
+  const puedeEditar = tiene(sesion, 'LOGISTICA') // 1.4.0: también el ADMIN, que incluye LOGISTICA
   const { mostrarError } = useAlerta()
   const { hayAlguna, marcar } = useInteraccionesAbiertas()
   const [seleccion, setSeleccion] = useStore(filtroProveedores)

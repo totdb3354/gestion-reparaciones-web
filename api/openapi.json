@@ -52,6 +52,45 @@
         }
       }
     },
+    "/api/usuarios/{idUsu}/roles" : {
+      "put" : {
+        "tags" : [ "usuarios-controller" ],
+        "operationId" : "cambiarRoles",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UsuariosCambiarRolesRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/telefonos/{imei}/revision-logistica" : {
       "put" : {
         "tags" : [ "telefono-controller" ],
@@ -293,7 +332,7 @@
       },
       "delete" : {
         "tags" : [ "reparacion-controller" ],
-        "operationId" : "eliminar_1",
+        "operationId" : "eliminar_2",
         "parameters" : [ {
           "name" : "idRep",
           "in" : "path",
@@ -999,6 +1038,67 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/usuarios" : {
+      "get" : {
+        "tags" : [ "usuarios-controller" ],
+        "operationId" : "listar",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/UsuarioVista"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "usuarios-controller" ],
+        "operationId" : "alta",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UsuariosAltaUsuarioRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValorTexto"
+                }
+              }
+            }
+          },
+          "409" : {
+            "description" : "Conflict"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
           }
         }
       }
@@ -2526,6 +2626,58 @@
         }
       }
     },
+    "/api/usuarios/{idUsu}/desactivar" : {
+      "patch" : {
+        "tags" : [ "usuarios-controller" ],
+        "operationId" : "desactivar",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          }
+        }
+      }
+    },
+    "/api/usuarios/{idUsu}/activar" : {
+      "patch" : {
+        "tags" : [ "usuarios-controller" ],
+        "operationId" : "activar",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          }
+        }
+      }
+    },
     "/api/usuarios/tecnicos/{idTec}/incluir-estadisticas" : {
       "patch" : {
         "tags" : [ "usuario-controller" ],
@@ -3870,6 +4022,36 @@
           },
           "429" : {
             "description" : "Too Many Requests"
+          }
+        }
+      }
+    },
+    "/api/usuarios/{idUsu}/tiene-historial" : {
+      "get" : {
+        "tags" : [ "usuarios-controller" ],
+        "operationId" : "tieneHistorial",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UsuariosValorBooleano"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
           }
         }
       }
@@ -5498,6 +5680,32 @@
         }
       }
     },
+    "/api/usuarios/{idUsu}" : {
+      "delete" : {
+        "tags" : [ "usuarios-controller" ],
+        "operationId" : "eliminar",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          }
+        }
+      }
+    },
     "/api/usuarios/tecnicos/{idTec}" : {
       "delete" : {
         "tags" : [ "usuario-controller" ],
@@ -5536,7 +5744,7 @@
     "/api/telefonos/{imei}" : {
       "delete" : {
         "tags" : [ "telefono-controller" ],
-        "operationId" : "eliminar",
+        "operationId" : "eliminar_1",
         "parameters" : [ {
           "name" : "imei",
           "in" : "path",
@@ -5660,6 +5868,18 @@
           "puntos" : {
             "type" : "number",
             "format" : "double"
+          }
+        }
+      },
+      "UsuariosCambiarRolesRequest" : {
+        "required" : [ "roles" ],
+        "type" : "object",
+        "properties" : {
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -6229,6 +6449,24 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "UsuariosAltaUsuarioRequest" : {
+        "required" : [ "nombre", "nombreUsuario", "roles" ],
+        "type" : "object",
+        "properties" : {
+          "nombre" : {
+            "type" : "string"
+          },
+          "nombreUsuario" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -7561,7 +7799,7 @@
         }
       },
       "LoginResponse" : {
-        "required" : [ "idTec", "idUsu", "nombreUsuario", "passwordTemporal", "rol", "token" ],
+        "required" : [ "idTec", "idUsu", "nombre", "nombreUsuario", "passwordTemporal", "rol", "roles", "token" ],
         "type" : "object",
         "properties" : {
           "idUsu" : {
@@ -7584,6 +7822,15 @@
           },
           "passwordTemporal" : {
             "type" : "boolean"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -8157,6 +8404,53 @@
           },
           "passwordNueva" : {
             "type" : "string"
+          }
+        }
+      },
+      "UsuarioVista" : {
+        "required" : [ "activo", "esEstadistica", "esGlass", "idTec", "idUsu", "nombre", "nombreUsuario", "roles" ],
+        "type" : "object",
+        "properties" : {
+          "idUsu" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "nombreUsuario" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "activo" : {
+            "type" : "boolean"
+          },
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "esGlass" : {
+            "type" : "boolean",
+            "nullable" : true
+          },
+          "esEstadistica" : {
+            "type" : "boolean",
+            "nullable" : true
+          }
+        }
+      },
+      "UsuariosValorBooleano" : {
+        "required" : [ "value" ],
+        "type" : "object",
+        "properties" : {
+          "value" : {
+            "type" : "boolean"
           }
         }
       },

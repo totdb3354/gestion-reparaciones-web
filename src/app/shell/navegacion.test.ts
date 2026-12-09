@@ -23,23 +23,23 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     expect(grupos[2].enlaces.map((e) => [e.label, e.to])).toEqual([['Stock de teléfonos', '/telefonos/stock'], ['Pedidos', '/telefonos/pedidos']])
   })
 
-  it('admin: Gestión al final con Técnicos y Logs', () => {
+  it('admin: Gestión al final con Usuarios y Logs', () => {
     const grupos = gruposNav(SESION_ADMIN)
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
     const gestion = grupos[grupos.length - 1]
     expect([gestion.id, gestion.titulo]).toEqual(['gestion', 'Gestión'])
     expect(gestion.enlaces.map((e) => [e.label, e.to])).toEqual([
-      ['Técnicos', '/gestion/tecnicos'],
+      ['Usuarios', '/gestion/usuarios'],
       ['Logs', '/gestion/logs'],
     ])
   })
 
-  it('Rendimiento, Listado, Técnicos y Logs llevan sus iconos', () => {
+  it('Rendimiento, Listado, Usuarios y Logs llevan sus iconos', () => {
     const enlaces = gruposNav(SESION_ADMIN).flatMap((g) => g.enlaces)
     const de = (label: string) => enlaces.find((e) => e.label === label)
     expect([de('Rendimiento')?.to, de('Rendimiento')?.icono]).toEqual(['/estadisticas', ChartColumn])
     expect([de('Listado')?.to, de('Listado')?.icono]).toEqual(['/clientes', Users])
-    expect(de('Técnicos')?.icono).toBe(UserCog)
+    expect(de('Usuarios')?.icono).toBe(UserCog)
     expect(de('Logs')?.icono).toBe(ScrollText)
   })
 
@@ -47,5 +47,33 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     const grupos = gruposNav(null)
     expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes'])
     expect(grupos.flatMap((g) => g.enlaces).some((e) => e.badge)).toBe(false)
+  })
+})
+
+/** 1.4.0, roles que se suman (spec 2026-12-03 §6.2): el menú es la suma de lo que da cada rol. */
+describe('menú por combinación de roles (1.4.0)', () => {
+  const base = { idUsu: 9, nombreUsuario: 'persona', rol: 'TECNICO', token: 'jwt', passwordTemporal: false }
+  const con = (roles: string[], idTec: number | null) => ({ ...base, roles, idTec })
+
+  it('solo LOGISTICA: lo del supertécnico salvo «Pendientes», sin Gestión', () => {
+    const grupos = gruposNav(con(['LOGISTICA'], null))
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes'])
+    expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
+    expect(grupos[1].enlaces.map((e) => e.label)).toEqual(['Stock actual', 'Compras', 'Proveedores'])
+  })
+
+  it('TECNICO + LOGISTICA: igual que el supertécnico de antes', () => {
+    expect(resumen(gruposNav(con(['TECNICO', 'LOGISTICA'], 3)))).toEqual(resumen(gruposNav(SESION_SUPER)))
+  })
+
+  it('ADMIN (con LOGISTICA incluida) + TECNICO: Asignaciones y Pendientes, y Gestión al final', () => {
+    const grupos = gruposNav(con(['TECNICO', 'LOGISTICA', 'ADMIN'], 5))
+    expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Pendientes', 'Historial', 'IMEIs'])
+    expect(grupos[grupos.length - 1].id).toBe('gestion')
+  })
+
+  it('una sesión de la 1.3.1 (solo rol) da el mismo menú que con sus roles traducidos', () => {
+    expect(resumen(gruposNav(SESION_ADMIN))).toEqual(resumen(gruposNav(con(['LOGISTICA', 'ADMIN'], null))))
+    expect(resumen(gruposNav(SESION_TEC))).toEqual(resumen(gruposNav(con(['TECNICO'], 4))))
   })
 })

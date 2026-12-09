@@ -1,7 +1,8 @@
 import { leerSesion } from './storage'
 
-/** Por qué se cierra la sesión, cuando no es un 401 cualquiera: cambia el mensaje del login (spec 0.9.5 §5). */
-export type MotivoExpiracion = 'inactividad'
+/** Por qué se cierra la sesión, cuando no es un 401 cualquiera: cambia el mensaje del login (spec 0.9.5 §5). 1.4.0:
+ *  «permisos», cuando al usuario le han cambiado los roles con la sesión abierta. */
+export type MotivoExpiracion = 'inactividad' | 'permisos'
 
 /** Un 401 con sesión activa expulsa al usuario una sola vez (varias peticiones pueden fallar a la vez). */
 let handler: ((motivo?: MotivoExpiracion) => void) | null = null

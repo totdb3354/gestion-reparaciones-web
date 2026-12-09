@@ -1,7 +1,12 @@
 export type Sesion = {
   idUsu: number
   nombreUsuario: string
+  /** Rol único de la 1.3.1 (el servidor lo sigue mandando para poder volver atrás). Para decidir, `roles` (ver `tiene`). */
   rol: string
+  /** 1.4.0: roles efectivos (con ADMIN va LOGISTICA). Una sesión guardada por la 1.3.1 no los trae: `tiene` traduce `rol`. */
+  roles?: string[]
+  /** 1.4.0: nombre visible de la persona. */
+  nombre?: string
   idTec: number | null
   token: string
   /** La contraseña con la que se ha entrado la entregó el administrador: hay que cambiarla antes de usar la aplicación. */
@@ -36,6 +41,7 @@ export function leerSesion(): Sesion | null {
     const s = JSON.parse(raw) as Partial<Sesion>
     if (typeof s.token !== 'string' || typeof s.nombreUsuario !== 'string') return null
     if (typeof s.idUsu !== 'number' || typeof s.rol !== 'string') return null
+    if (s.roles !== undefined && !(Array.isArray(s.roles) && s.roles.every((r) => typeof r === 'string'))) return null
     // La marca se normaliza a booleano: una sesión guardada antes de que existiera el campo no la trae, y entonces la
     // contraseña es la de siempre (solo el login la enciende).
     return { ...(s as Sesion), passwordTemporal: s.passwordTemporal === true }
@@ -124,6 +130,4 @@ export function leerLatido(): number | null {
     return null
   }
 }
-export const esAdmin = (s: Sesion | null) => s?.rol === 'ADMIN'
-export const esSuperTecnico = (s: Sesion | null) => s?.rol === 'SUPERTECNICO'
-export const esAdminOSuperTecnico = (s: Sesion | null) => esAdmin(s) || esSuperTecnico(s)
+// 1.4.0: esAdmin / esSuperTecnico / esAdminOSuperTecnico se sustituyen por `tiene(sesion, rol)` (shared/session/roles.ts).

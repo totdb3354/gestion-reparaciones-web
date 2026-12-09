@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{idUsu}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["cambiarRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/telefonos/{imei}/revision-logistica": {
         parameters: {
             query?: never;
@@ -110,7 +126,7 @@ export interface paths {
         get?: never;
         put: operations["editarReparacion"];
         post?: never;
-        delete: operations["eliminar_1"];
+        delete: operations["eliminar_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -335,6 +351,22 @@ export interface paths {
         put: operations["editar_3"];
         post?: never;
         delete: operations["borrar_5"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/usuarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listar"];
+        put?: never;
+        post: operations["alta"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1010,6 +1042,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/usuarios/{idUsu}/desactivar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["desactivar"];
+        trace?: never;
+    };
+    "/api/usuarios/{idUsu}/activar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["activar"];
         trace?: never;
     };
     "/api/usuarios/tecnicos/{idTec}/incluir-estadisticas": {
@@ -1714,6 +1778,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["cambiarPassword"];
+        trace?: never;
+    };
+    "/api/usuarios/{idUsu}/tiene-historial": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tieneHistorial"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/usuarios/tecnicos/{idTec}/tiene-reparaciones": {
@@ -2644,6 +2724,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{idUsu}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["eliminar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios/tecnicos/{idTec}": {
         parameters: {
             query?: never;
@@ -2670,7 +2766,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["eliminar"];
+        delete: operations["eliminar_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2748,6 +2844,9 @@ export interface components {
             clave: string;
             /** Format: double */
             puntos: number;
+        };
+        UsuariosCambiarRolesRequest: {
+            roles: string[];
         };
         TelefonoRevisionLogisticaRequest: {
             revisado: boolean;
@@ -2951,6 +3050,11 @@ export interface components {
             nombre: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        UsuariosAltaUsuarioRequest: {
+            nombre: string;
+            nombreUsuario: string;
+            roles: string[];
         };
         ValorTexto: {
             value: string | null;
@@ -3417,6 +3521,8 @@ export interface components {
             idTec: number | null;
             token: string;
             passwordTemporal: boolean;
+            nombre: string;
+            roles: string[];
         };
         AuthEvaluarPasswordRequest: {
             password: string;
@@ -3623,6 +3729,21 @@ export interface components {
         AuthCambiarPasswordRequest: {
             passwordActual: string;
             passwordNueva: string;
+        };
+        UsuarioVista: {
+            /** Format: int32 */
+            idUsu: number;
+            nombre: string;
+            nombreUsuario: string;
+            roles: string[];
+            activo: boolean;
+            /** Format: int32 */
+            idTec: number | null;
+            esGlass: boolean | null;
+            esEstadistica: boolean | null;
+        };
+        UsuariosValorBooleano: {
+            value: boolean;
         };
         Usuario: {
             /** Format: int32 */
@@ -4609,6 +4730,51 @@ export interface operations {
             };
         };
     };
+    cambiarRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuariosCambiarRolesRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     actualizarRevisionLogistica: {
         parameters: {
             query?: never;
@@ -4839,7 +5005,7 @@ export interface operations {
             };
         };
     };
-    eliminar_1: {
+    eliminar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5494,6 +5660,66 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsuarioVista"][];
+                };
+            };
+        };
+    };
+    alta: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuariosAltaUsuarioRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ValorTexto"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6836,6 +7062,74 @@ export interface operations {
             };
         };
     };
+    desactivar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    activar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     incluirEstadisticas: {
         parameters: {
             query?: never;
@@ -7977,6 +8271,35 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    tieneHistorial: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UsuariosValorBooleano"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9283,6 +9606,40 @@ export interface operations {
             };
         };
     };
+    eliminar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     eliminarTecnico: {
         parameters: {
             query?: {
@@ -9320,7 +9677,7 @@ export interface operations {
             };
         };
     };
-    eliminar: {
+    eliminar_1: {
         parameters: {
             query?: never;
             header?: never;

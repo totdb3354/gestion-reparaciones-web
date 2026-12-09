@@ -98,6 +98,14 @@ describe('cliente API', () => {
     await expect(api.GET('/api/clientes')).rejects.toBeInstanceOf(SesionExpiradaError)
     expect(h).toHaveBeenCalledTimes(1)
   })
+  it('1.4.0: el 401 de roles cambiados dispara la expulsión con el motivo «permisos»', async () => {
+    guardarSesion({ idUsu: 1, nombreUsuario: 'a', rol: 'ADMIN', idTec: null, token: 'jwt-1', passwordTemporal: false })
+    const h = vi.fn()
+    onSesionExpirada(h)
+    server.use(http.get('*/api/clientes', () => HttpResponse.json({ message: 'Tus permisos han cambiado; vuelve a entrar.' }, { status: 401 })))
+    await expect(api.GET('/api/clientes')).rejects.toBeInstanceOf(SesionExpiradaError)
+    expect(h).toHaveBeenCalledWith('permisos')
+  })
   it('fallo de red lanza ConexionError y marca desconectado; un éxito posterior autocura', async () => {
     server.use(http.get('*/api/clientes', () => HttpResponse.error()))
     await expect(api.GET('/api/clientes')).rejects.toBeInstanceOf(ConexionError)

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { esErrorGestionadoGlobalmente, mensajeDeError } from '@/shared/api/errors'
 import { useCerrojoEnvio } from '@/shared/lib/useCerrojoEnvio'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdmin } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { Button } from '@/shared/ui/button'
 import { CampoPassword } from '@/shared/ui/CampoPassword'
@@ -96,7 +96,7 @@ function Cuerpo({ cambiar, onCerrar }: { cambiar: ReturnType<typeof useCambiarPa
       </Campo>
       <Campo etiqueta="Nueva contraseña">
         <CampoPassword valor={nueva} onChange={setNueva} placeholder="Nueva contraseña" aria-label="Nueva contraseña" autoComplete="new-password" className={CLASE_CAMPO} />
-        <MedidorPassword estado={nota} esAdmin={esAdmin(sesion)} />
+        <MedidorPassword estado={nota} esAdmin={tiene(sesion, 'ADMIN')} />
       </Campo>
       <Campo etiqueta="Confirmar nueva contraseña">
         {/* Placeholder "Confirmar contraseña", distinto de su etiqueta: calco (CambiarPasswordView.fxml :84, :89). */}

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { Outlet } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { LogActividad, Usuario } from '@/shared/api/client'
+import type { LogActividad, UsuarioVista } from '@/shared/api/client'
 import { estaConectado } from '@/shared/api/conexion'
 import { ExportableProvider, useExportable } from '@/shared/ui/exportable'
 import { renderConProviders, renderConRouter, SESION_ADMIN } from '@/test/render'
@@ -19,8 +19,8 @@ const L2 = log({ idLog: 2, fecha: '2026-09-25T08:10:00', nombreUsuario: 'usuario
 const L3 = log({ idLog: 1, fecha: '2026-09-24T22:30:00', nombreUsuario: 'admin-prueba', accion: 'LOGIN', detalle: '' })
 const LOGS = [L1, L2, L3]
 
-const usuario = (idUsu: number, nombreUsuario: string): Usuario => ({
-  idUsu, nombreUsuario, rol: 'TECNICO', idTec: idUsu + 10, nombreTecnico: `tecnico-${idUsu}`, activo: idUsu !== 3,
+const usuario = (idUsu: number, nombreUsuario: string): UsuarioVista => ({
+  idUsu, nombre: `persona-${idUsu}`, nombreUsuario, roles: ['TECNICO'], idTec: idUsu + 10, activo: idUsu !== 3, esGlass: false, esEstadistica: true,
 })
 // Desordenados a propósito: la página los ordena con el orden natural de String (mayúsculas antes que minúsculas).
 const USUARIOS = [usuario(1, 'usuario-b'), usuario(2, 'Usuario-C'), usuario(3, 'usuario-a')]
@@ -45,7 +45,7 @@ const ultima = (p: Peticion[]) => p[p.length - 1]
 beforeEach(() => {
   server.use(
     http.get('*/api/logs/acciones', () => HttpResponse.json(['CREAR_ASIGNACION', 'ELIMINAR_ASIGNACION', 'LOGIN'])),
-    http.get('*/api/usuarios/tecnicos', () => HttpResponse.json(USUARIOS)),
+    http.get('*/api/usuarios', () => HttpResponse.json(USUARIOS)),
   )
 })
 
@@ -262,7 +262,7 @@ describe('LogsPage: errores', () => {
     // `reportarExito()` y el banner se apagaría solo. Mismo recurso que `ClientesPage.test.tsx:148`.
     server.use(
       http.get('*/api/logs/acciones', () => new HttpResponse(null, { status: 500 })),
-      http.get('*/api/usuarios/tecnicos', () => new HttpResponse(null, { status: 500 })),
+      http.get('*/api/usuarios', () => new HttpResponse(null, { status: 500 })),
     )
     registrarLogs(() => new HttpResponse(null, { status: 500 }))
     abrir()
@@ -273,7 +273,7 @@ describe('LogsPage: errores', () => {
   it('un fallo de las listas de acciones o de usuarios es silencioso: los autocompletar quedan vacíos', async () => {
     server.use(
       http.get('*/api/logs/acciones', () => new HttpResponse(null, { status: 403 })),
-      http.get('*/api/usuarios/tecnicos', () => new HttpResponse(null, { status: 403 })),
+      http.get('*/api/usuarios', () => new HttpResponse(null, { status: 403 })),
     )
     registrarLogs()
     abrir()

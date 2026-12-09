@@ -6,7 +6,7 @@ import { StockPage } from '@/modules/almacen/stock/StockPage'
 import { ClientesPage } from '@/modules/gestion/clientes/ClientesPage'
 import { LogsPage } from '@/modules/gestion/logs/LogsPage'
 import { RequiereAdmin } from '@/modules/gestion/rutas'
-import { TecnicosPage } from '@/modules/gestion/tecnicos/TecnicosPage'
+import { UsuariosPage } from '@/modules/gestion/usuarios/UsuariosPage'
 import { AsignacionesPage } from '@/modules/taller/asignaciones/AsignacionesPage'
 import { FormularioEditarRuta, FormularioNuevoRuta } from '@/modules/taller/formulario/rutas'
 import { HistorialPage } from '@/modules/taller/historial/HistorialPage'
@@ -102,7 +102,9 @@ export const router = createBrowserRouter([
             // Solo ADMIN (spec 6): TECNICO y SUPERTECNICO por URL reciben el aviso genérico y vuelven a /reparaciones.
             element: <RequiereAdmin />,
             children: [
-              { path: '/gestion/tecnicos', element: <TecnicosPage /> },
+              { path: '/gestion/usuarios', element: <UsuariosPage /> },
+              // 1.4.0: «Técnicos» pasa a ser «Usuarios»; los enlaces guardados siguen funcionando.
+              { path: '/gestion/tecnicos', element: <Navigate to="/gestion/usuarios" replace /> },
               { path: '/gestion/logs', element: <LogsPage /> },
             ],
           },

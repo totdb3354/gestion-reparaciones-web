@@ -6,7 +6,7 @@ import { formatear } from '@/shared/lib/fechas'
 import { imeisValidos } from '@/shared/lib/filtroImei'
 import { useStore } from '@/shared/lib/store'
 import { useSession } from '@/shared/session/SessionProvider'
-import { esAdminOSuperTecnico, esSuperTecnico } from '@/shared/session/storage'
+import { tiene } from '@/shared/session/roles'
 import { BotonSecundario } from '@/shared/ui/Botones'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/shared/ui/context-menu'
@@ -60,8 +60,8 @@ const COLUMNAS: ColumnDef<ReparacionResumen>[] = [
 
 export function HistorialPulidosPage() {
   const { sesion } = useSession()
-  const puedeEditar = esSuperTecnico(sesion)
-  const global = esAdminOSuperTecnico(sesion)
+  const puedeEditar = tiene(sesion, 'LOGISTICA')
+  const global = tiene(sesion, 'LOGISTICA')
   const { data = [], dataUpdatedAt, refetch } = useHistorial('PULIDO')
   const { data: tecnicos = [] } = useTecnicos(true)
   const [filtroImei, setFiltroImei] = useStore(filtroImeiHistorial)

@@ -9,8 +9,24 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - En la cabecera del modelo, detrás de las pestañas de capacidad, «SIM: Todas · Física · eSIM» con su número de stock. Solo sale si
   el modelo tiene móviles de los dos tipos. Se combina con la capacidad (los números de cada uno cuentan con lo elegido en el otro)
   y filtra la tabla color × grado, los filtros, el contador, la tabla y el número de «Ver reservados».
-- Cambiar de SIM no borra los filtros; abrir otro modelo vuelve a «Todas»; cambiar de capacidad la mantiene. El buscador de SKU
-  elige también la SIM si todos los móviles del SKU son de un tipo. Solo web: el servidor ya mandaba `esEsim`.
+- Cambiar de SIM no borra los filtros; abrir otro modelo vuelve a «Todas»; cambiar de capacidad la mantiene si esa SIM
+  tiene algo en la capacidad nueva (si no, vuelve a «Todas»). El buscador de SKU elige también la SIM si todos los móviles del
+  SKU son de un tipo. Solo web: el servidor ya mandaba `esEsim`.
+
+## [1.4.0] - 2026-12-04 — Roles que se suman
+
+- Cada persona puede tener varios roles, que se suman: **Técnico** (repara y recibe trabajo) y **Logística** (asigna,
+  corrige, pedidos, stock de teléfonos, compras y proveedores). El supertécnico es tener los dos. **ADMIN** incluye
+  Logística y deja de estar en solo lectura: asigna, corrige y edita como el supertécnico, y tiene el contador de
+  Asignaciones y la campana. Su pantalla de entrada sigue siendo Historial. Para técnicos y supertécnicos no cambia nada.
+- Gestión › Usuarios sustituye a Técnicos: alta con las casillas Técnico y Logística, columna Roles y «Cambiar roles» (con
+  Antes → Después; no deja quitar Técnico a quien tiene trabajo sin terminar). Los administradores no salen en la lista:
+  se gestionan fuera de la aplicación. `/gestion/tecnicos` lleva a `/gestion/usuarios`.
+- Si a alguien le cambian los roles con la sesión abierta, en su siguiente acción vuelve al login con «Tus permisos han
+  cambiado; vuelve a entrar.». Las sesiones abiertas antes del despliegue siguen valiendo.
+- Stock: el menú de una pieza es la suma de lo que da cada rol (Técnico: Solicitar pieza; Logística: Pedir, Editar stock,
+  Activar/Desactivar; Admin: además Ajustar mínimo).
+- Necesita el servidor 1.4.0 (tabla Usuario_Rol, `sql/migracion-roles-acumulables.sql`).
 
 ## [1.3.1] - 2026-12-04 — Grado ID: solo con ID
 

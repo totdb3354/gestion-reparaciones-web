@@ -225,11 +225,13 @@ describe('StockPage', () => {
     expect(screen.getByRole('menuitem', { name: 'Activar' })).toBeInTheDocument()
     await userEvent.keyboard('{Escape}')
   })
-  it('ADMIN solo ve "Ajustar mínimo"', async () => {
+  // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
+  // Suma de roles: lo de LOGISTICA (Pedir, Editar stock, Desactivar) y lo suyo (Ajustar mínimo); sin TECNICO no solicita.
+  it('ADMIN ve lo de logística y "Ajustar mínimo"', async () => {
     montar(SESION_ADMIN)
     await screen.findByText('lcd-x / lcd-y')
     await userEvent.pointer({ keys: '[MouseRight]', target: filaDe('lcd-x') })
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Ajustar mínimo'])
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Pedir', 'Editar stock', 'Desactivar', 'Ajustar mínimo'])
   })
   it('TECNICO solo ve "Solicitar pieza"', async () => {
     montar(SESION_TEC)
