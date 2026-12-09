@@ -257,10 +257,11 @@ test('supertécnico: una asignación cerrada con dos piezas resueltas sale una v
   for (const t of await cerradosDe(page, imei)) expect(t.idCli, t.idRep).toBe(activos[0].idCli)
 })
 
-/** Solo lectura: el administrador no tiene el menú de edición del Historial, pero sí «Corregir cliente»; y en «Logs»
+/** 1.4.0: el administrador incluye LOGISTICA y tiene en el Historial el mismo menú que el supertécnico («Editar» y
+ *  «Corregir cliente»; antes solo «Corregir cliente», en solo lectura); y en «Logs»
  *  están las líneas CORREGIR_CLIENTE_TRABAJO de las correcciones de los dos primeros tests, con el cliente anterior y el
  *  nuevo. */
-test('admin: el menú ofrece Corregir cliente y no Editar, y Logs muestra las correcciones', async ({ page }) => {
+test('admin: el menú ofrece Corregir cliente y Editar (1.4.0), y Logs muestra las correcciones', async ({ page }) => {
   const { usuario, clave } = credenciales('ADMIN_USER', 'ADMIN_PASS')
   await entrar(page, usuario, clave)
   await page.goto('/reparaciones/historial')
@@ -273,7 +274,7 @@ test('admin: el menú ofrece Corregir cliente y no Editar, y Logs muestra las co
   await page.getByPlaceholder('Filtrar por IMEI').fill(imei)
   await filaDeId(page, idRep).locator('td[data-columna="cliente"]').click({ button: 'right' })
   await expect(page.getByRole('menuitem', { name: 'Corregir cliente' })).toBeVisible()
-  await expect(page.getByRole('menuitem', { name: 'Editar' })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: 'Editar' })).toBeVisible()
   await page.getByRole('menuitem', { name: 'Corregir cliente' }).click()
   const dialogo = page.getByRole('dialog', { name: 'Corregir cliente' })
   await expect(dialogo.getByText(`guardado ahora: ${original.nombre}`)).toBeVisible()
