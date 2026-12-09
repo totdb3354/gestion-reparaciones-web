@@ -41,15 +41,15 @@ describe('buscador de modelo o SKU (spec 0.9.18 §4.2)', () => {
 
   it('un SKU exacto abre su modelo y su capacidad con ese SKU', () => {
     expect(aplicarSku(MOVILES, 'i13PRO128GrafitoA', true)).toEqual({
-      destino: { modelo: 'iPhone 13 Pro', capacidad: '128GB', sku: { texto: 'i13PRO128GrafitoA', exacto: true } },
+      destino: { modelo: 'iPhone 13 Pro', capacidad: '128GB', sim: null, sku: { texto: 'i13PRO128GrafitoA', exacto: true } },
     })
   })
 
   it('un principio de SKU: su modelo y, si es de una capacidad, también esa; si un SKU es igual a lo escrito, ese exacto', () => {
-    expect(aplicarSku(MOVILES, 'i13pro', false)).toEqual({ destino: { modelo: 'iPhone 13 Pro', capacidad: null, sku: { texto: 'i13pro', exacto: false } } })
-    expect(aplicarSku(MOVILES, 'i13PRO128', false)).toEqual({ destino: { modelo: 'iPhone 13 Pro', capacidad: '128GB', sku: { texto: 'i13PRO128', exacto: false } } })
+    expect(aplicarSku(MOVILES, 'i13pro', false)).toEqual({ destino: { modelo: 'iPhone 13 Pro', capacidad: null, sim: null, sku: { texto: 'i13pro', exacto: false } } })
+    expect(aplicarSku(MOVILES, 'i13PRO128', false)).toEqual({ destino: { modelo: 'iPhone 13 Pro', capacidad: '128GB', sim: null, sku: { texto: 'i13PRO128', exacto: false } } })
     expect(aplicarSku(MOVILES, 'i13pro128grafitoa', false)).toEqual({
-      destino: { modelo: 'iPhone 13 Pro', capacidad: '128GB', sku: { texto: 'i13PRO128GrafitoA', exacto: true } },
+      destino: { modelo: 'iPhone 13 Pro', capacidad: '128GB', sim: null, sku: { texto: 'i13PRO128GrafitoA', exacto: true } },
     })
   })
 
@@ -59,7 +59,28 @@ describe('buscador de modelo o SKU (spec 0.9.18 §4.2)', () => {
   })
 
   it('Enter: el modelo exacto si ningún SKU empieza así; si no, el filtro por el principio del SKU', () => {
-    expect(resolverEnter(LISTA, MOVILES, '14')).toEqual({ destino: { modelo: 'iPhone 14', capacidad: null, sku: null } })
-    expect(resolverEnter(LISTA, MOVILES, 'i14')).toEqual({ destino: { modelo: 'iPhone 14', capacidad: '128GB', sku: { texto: 'i14', exacto: false } } })
+    expect(resolverEnter(LISTA, MOVILES, '14')).toEqual({ destino: { modelo: 'iPhone 14', capacidad: null, sim: null, sku: null } })
+    expect(resolverEnter(LISTA, MOVILES, 'i14')).toEqual({ destino: { modelo: 'iPhone 14', capacidad: '128GB', sim: null, sku: { texto: 'i14', exacto: false } } })
+  })
+
+  it('1.5.0: si todos los móviles del SKU son de un tipo de SIM y el modelo tiene de los dos, también elige ese tipo', () => {
+    const c = (p: Parameters<typeof visto>[0]) => visto({ modelo: '14', modeloMaestro: '14', ...p })
+    const xs = [
+      c({ imeiSn: '350000000000301', sku: 'i14128AzulA' }),
+      c({ imeiSn: '350000000000302', sku: 'i14128RosaA', esEsim: true }),
+      c({ imeiSn: '350000000000303', sku: 'i14256AzulA', capacidad: '256GB', esEsim: true }),
+    ]
+    expect(aplicarSku(xs, 'i14256', false)).toEqual({
+      destino: { modelo: 'iPhone 14', capacidad: '256GB', sim: 'esim', sku: { texto: 'i14256', exacto: false } },
+    })
+    expect(aplicarSku(xs, 'i14128AzulA', true)).toEqual({
+      destino: { modelo: 'iPhone 14', capacidad: '128GB', sim: 'fisica', sku: { texto: 'i14128AzulA', exacto: true } },
+    })
+    expect(aplicarSku(xs, 'i14128', false), 'mezclados: Todas').toEqual({
+      destino: { modelo: 'iPhone 14', capacidad: '128GB', sim: null, sku: { texto: 'i14128', exacto: false } },
+    })
+    expect(aplicarSku([xs[1], xs[2]], 'i14256', false), 'modelo solo eSIM: sin selector, Todas').toEqual({
+      destino: { modelo: 'iPhone 14', capacidad: '256GB', sim: null, sku: { texto: 'i14256', exacto: false } },
+    })
   })
 })
