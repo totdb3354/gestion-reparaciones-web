@@ -55,7 +55,7 @@ export function IncidenciasPage() {
   const otras = hayMasEn(todas, pestana, filtros, hoy)
 
   let cuerpo
-  if (pestana === 'tablero') cuerpo = <Tablero filas={filas} hoy={hoy} seleccionada={seleccionada} onAbrir={abrir} />
+  if (pestana === 'tablero') cuerpo = <Tablero filas={filas} seleccionada={seleccionada} onAbrir={abrir} />
   else if (pestana === 'hacer') {
     const secs = secciones(delSub(filas, sub))
     cuerpo = secs.length === 0

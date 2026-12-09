@@ -1,7 +1,8 @@
+import { parsearUtc } from '@/shared/lib/fechas'
 import type { EstadoEspejo, IncidenciaFicha, IncidenciaMini, IncidenciaResumen, IncidenciasLista, ImeiAbierto } from '@/shared/api/client'
 
-/** Datos inventados de Incidencias (los del prototipo): IMEI 3500000000…, clientes ficticios. «Hoy» de las pruebas: 10/12/2026. */
-export const HOY = new Date('2026-12-10T09:30:00')
+/** Datos inventados de Incidencias (los del prototipo): IMEI 3500000000…, clientes ficticios. «Hoy» de las pruebas: 10/12/2026 09:30 en Madrid (08:30 UTC). Las fechas del servidor son LocalDateTime sin zona = UTC. */
+export const HOY = new Date('2026-12-10T08:30:00Z')
 
 const UMBRAL: Record<string, [number, string]> = {
   abierta: [7, 'esperando el móvil'],
@@ -13,7 +14,7 @@ const UMBRAL: Record<string, [number, string]> = {
 }
 
 function dias(desde: string, hasta: Date = HOY): number {
-  return Math.max(0, Math.floor((hasta.getTime() - new Date(desde).getTime()) / 86_400_000))
+  return Math.max(0, Math.floor((hasta.getTime() - (parsearUtc(desde) ?? hasta).getTime()) / 86_400_000))
 }
 
 function avisoTarde(r: Pick<IncidenciaResumen, 'estado' | 'estadoDesde' | 'atascada' | 'comoLlega'>): string | null {
@@ -51,10 +52,11 @@ function fueraDeGarantia(compra: string | null, creada: string | null): boolean 
 function resumen(b: Base): IncidenciaResumen {
   const r: IncidenciaResumen = {
     compra: null, sku: null, modelo: null, imei: null, imeiNuevo: null, motivos: [], motivoTexto: null, comoLlega: null, atascada: false,
-    llegada: false, solucion: null, avisoTarde: null, quienToca: null, fueraDeGarantia: null, dias: 0, ...b,
+    llegada: false, solucion: null, avisoTarde: null, quienToca: null, fueraDeGarantia: null, dias: 0, diasEnPaso: 0, ...b,
   }
   // Las finales cuentan hasta que se cerraron; el resto, hasta hoy.
-  r.dias = Math.max(0, dias(r.creada ?? r.estadoDesde ?? HOY.toISOString(), FINALES.includes(r.estado) ? new Date(r.estadoDesde ?? HOY) : HOY))
+  r.dias = Math.max(0, dias(r.creada ?? r.estadoDesde ?? HOY.toISOString(), FINALES.includes(r.estado) ? (parsearUtc(r.estadoDesde) ?? HOY) : HOY))
+  r.diasEnPaso = r.estadoDesde ? dias(r.estadoDesde) : 0
   r.avisoTarde = avisoTarde(r)
   r.quienToca = quienToca(r.estado, r.comoLlega, r.atascada)
   r.fueraDeGarantia = fueraDeGarantia(r.compra, r.creada)
@@ -120,8 +122,8 @@ export const MOTIVOS: Record<string, string> = {
 }
 
 export const ESPEJO_AL_DIA: EstadoEspejo = {
-  activo: true, fechaDatos: '2026-12-10T03:00:00', ultimoFichero: 'copia-2026-12-10.sqlite', ultimoResultado: 'APLICADA', ultimoMotivo: null,
-  ultimoFin: '2026-12-10T03:07:00', faltaCopiaDeHoy: false, modoPrueba: false,
+  activo: true, fechaDatos: '2026-12-10T01:00:00', ultimoFichero: 'copia-2026-12-10.sqlite', ultimoResultado: 'APLICADA', ultimoMotivo: null,
+  ultimoFin: '2026-12-10T01:07:00', faltaCopiaDeHoy: false, modoPrueba: false,
 }
 
 export const LISTA: IncidenciasLista = { espejo: ESPEJO_AL_DIA, motivos: MOTIVOS, incidencias: RESUMENES }

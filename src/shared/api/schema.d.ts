@@ -4672,6 +4672,8 @@ export interface components {
             fueraDeGarantia: boolean | null;
             /** Format: int64 */
             dias: number;
+            /** Format: int64 */
+            diasEnPaso: number;
         };
         VistasIncidenciasCambioVista: {
             /** Format: date-time */

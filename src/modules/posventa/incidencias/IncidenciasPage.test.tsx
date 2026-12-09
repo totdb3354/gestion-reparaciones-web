@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { useLocation } from 'react-router'
@@ -7,6 +7,7 @@ import { server } from '@/test/server'
 import { renderConProviders, SESION_SUPER } from '@/test/render'
 import type { EstadoEspejo, IncidenciasLista } from '@/shared/api/client'
 import { ESPEJO_AL_DIA, HOY, LISTA } from '../test/datos'
+import { FranjaEspejo } from './FranjaEspejo'
 import { IncidenciasPage } from './IncidenciasPage'
 
 function Ubicacion() {
@@ -116,6 +117,13 @@ describe('IncidenciasPage', () => {
     expect(screen.getByText('4 d en este paso')).toHaveClass('text-texto-error')
   })
 
+  it('el tablero pinta los días en el paso que manda el servidor', async () => {
+    lista({ ...LISTA, incidencias: LISTA.incidencias.map((r) => (r.numero === 'R2047' ? { ...r, diasEnPaso: 99 } : r)) })
+    const u = await abrir()
+    await u.click(screen.getByRole('tab', { name: 'Tablero' }))
+    expect(screen.getByText('99 d en este paso')).toHaveClass('text-texto-error')
+  })
+
   it('pulsar una fila pone ?inc=', async () => {
     const u = await abrir()
     await u.click(screen.getByText('R2051'))
@@ -140,8 +148,7 @@ describe('IncidenciasPage', () => {
   it('el estado de las pestañas se recuerda al volver', async () => {
     const u = await abrir()
     await u.click(screen.getByRole('tab', { name: /Abiertas/ }))
-    const { unmount } = renderConProviders(<IncidenciasPage />, { sesion: SESION_SUPER, ruta: '/posventa/incidencias', patron: '/posventa/incidencias' })
-    unmount()
+    cleanup()
     await abrir()
     expect(screen.getAllByRole('tab', { name: /Abiertas/ }).some((t) => t.getAttribute('aria-selected') === 'true')).toBe(true)
   })
@@ -163,7 +170,7 @@ describe('franja del espejo', () => {
   it('al día', async () => {
     await abrir()
     expect(screen.getByRole('status', { name: 'Estado del espejo' })).toHaveTextContent(
-      'Copia de solo lectura de la app externa · datos del 10/12 a las 04:00 · Las incidencias se siguen trabajando en la app externa.')
+      'Copia de solo lectura de la app externa · datos del 10/12 a las 02:00 · Las incidencias se siguen trabajando en la app externa.')
   })
 
   it('sin la copia de hoy', async () => {
@@ -181,7 +188,21 @@ describe('franja del espejo', () => {
   it('en modo prueba', async () => {
     con({ modoPrueba: true })
     await abrir()
-    expect(screen.getByRole('status', { name: 'Estado del espejo' })).toHaveTextContent('Ojo: la app externa está en modo prueba (números PR…)')
+    expect(screen.getByRole('status', { name: 'Estado del espejo' })).toHaveTextContent('Copia de solo lectura de la app externa · datos del 10/12 a las 02:00 · Las incidencias se siguen trabajando en la app externa. Ojo: la app externa está en modo prueba (números PR…)')
+  })
+
+  it('rechazada y en modo prueba: las dos frases', async () => {
+    con({ ultimoResultado: 'RECHAZADO', ultimoMotivo: 'trae 1.204 incidencias frente a 2.143', fechaDatos: '2026-12-09T01:00:00', modoPrueba: true })
+    await abrir()
+    expect(screen.getByRole('status', { name: 'Estado del espejo' })).toHaveTextContent(
+      'La copia del 10/12 no se aplicó (trae 1.204 incidencias frente a 2.143). Lo que ves es del 09/12 a las 02:00. Ojo: la app externa está en modo prueba (números PR…)')
+  })
+
+  it('sin la copia de hoy y en modo prueba: las dos frases', async () => {
+    con({ faltaCopiaDeHoy: true, fechaDatos: '2026-12-09T01:00:00', modoPrueba: true })
+    await abrir()
+    expect(screen.getByRole('status', { name: 'Estado del espejo' })).toHaveTextContent(
+      'La copia de hoy no ha llegado: lo que ves es del 09/12 a las 02:00 · Las incidencias se siguen trabajando en la app externa. Ojo: la app externa está en modo prueba (números PR…)')
   })
 
   it('espejo inactivo y sin datos', async () => {
@@ -192,8 +213,6 @@ describe('franja del espejo', () => {
 
   it('«Comprobación» avisa al padre', async () => {
     const alComprobar = vi.fn()
-    const { FranjaEspejo } = await import('./FranjaEspejo')
-    const { render } = await import('@testing-library/react')
     const u = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
     render(<FranjaEspejo espejo={ESPEJO_AL_DIA} onComprobacion={alComprobar} />)
     await act(async () => { await u.click(screen.getByRole('button', { name: 'Comprobación' })) })

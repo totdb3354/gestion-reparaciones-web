@@ -10964,7 +10964,7 @@
         }
       },
       "VistasIncidenciasResumen" : {
-        "required" : [ "atascada", "aviso", "avisoTarde", "caja", "cliente", "comoLlega", "compra", "creada", "dias", "estado", "estadoDesde", "fueraDeGarantia", "id", "imei", "imeiNuevo", "llegada", "modelo", "motivoTexto", "motivos", "numero", "pedido", "pedidosCliente", "quienToca", "sku", "solucion" ],
+        "required" : [ "atascada", "aviso", "avisoTarde", "caja", "cliente", "comoLlega", "compra", "creada", "dias", "diasEnPaso", "estado", "estadoDesde", "fueraDeGarantia", "id", "imei", "imeiNuevo", "llegada", "modelo", "motivoTexto", "motivos", "numero", "pedido", "pedidosCliente", "quienToca", "sku", "solucion" ],
         "type" : "object",
         "properties" : {
           "id" : {
@@ -11065,6 +11065,10 @@
             "nullable" : true
           },
           "dias" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "diasEnPaso" : {
             "type" : "integer",
             "format" : "int64"
           }

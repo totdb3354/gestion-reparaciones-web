@@ -1,4 +1,5 @@
 import type { IncidenciaResumen } from '@/shared/api/client'
+import { parsearUtc } from '@/shared/lib/fechas'
 
 export type Pestana = 'hacer' | 'abiertas' | 'tablero' | 'finalizadas'
 export type Sub = 'toca' | 'espera' | 'todo'
@@ -10,7 +11,8 @@ const DIA_MS = 86_400_000
 const TITULOS: Record<Pestana, string> = { hacer: 'Por hacer', abiertas: 'Abiertas', tablero: 'Tablero', finalizadas: 'Finalizadas' }
 
 const esFinal = (r: IncidenciaResumen) => r.estado === 'enviada' || r.estado === 'cerrada'
-const ms = (iso: string | null) => (iso ? Date.parse(iso) : 0)
+/** El servidor manda LocalDateTime sin zona = UTC: se parsea con la convención del ERP, no con la zona del navegador. */
+const ms = (iso: string | null) => parsearUtc(iso)?.getTime() ?? 0
 
 /** Las incidencias que van en cada pestaña. */
 export function dePestana(lista: IncidenciaResumen[], p: Pestana, hoy: Date): IncidenciaResumen[] {

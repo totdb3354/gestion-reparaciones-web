@@ -1,19 +1,12 @@
 import type { IncidenciaResumen } from '@/shared/api/client'
-import { parsearUtc } from '@/shared/lib/fechas'
 import { cn } from '@/shared/lib/utils'
 import { MarcaQuienToca } from './TablaIncidencias'
 import { ESTADOS } from './textos'
 
 const COLUMNAS = ['abierta', 'llegada', 'reparacion', 'pieza', 'cliente', 'devolver', 'enviada']
-const DIA_MS = 86_400_000
-
-function diasEnPaso(r: IncidenciaResumen, hoy: Date): number {
-  const d = parsearUtc(r.estadoDesde)
-  return d ? Math.max(0, Math.floor((hoy.getTime() - d.getTime()) / DIA_MS)) : 0
-}
 
 /** El tablero de 7 columnas, de «Abierta» a «Enviada de vuelta». Solo se mira: nada se arrastra. */
-export function Tablero({ filas, hoy, seleccionada, onAbrir }: { filas: IncidenciaResumen[]; hoy: Date; seleccionada: number | null; onAbrir: (id: number) => void }) {
+export function Tablero({ filas, seleccionada, onAbrir }: { filas: IncidenciaResumen[]; seleccionada: number | null; onAbrir: (id: number) => void }) {
   return (
     <>
       <div className="grid grid-cols-[repeat(7,minmax(170px,1fr))] items-start gap-2.5 overflow-x-auto">
@@ -32,7 +25,7 @@ export function Tablero({ filas, hoy, seleccionada, onAbrir }: { filas: Incidenc
                     <span className="font-bold text-azul-medio">{r.numero}</span>
                     <span>{r.modelo}</span>
                     <span className="text-[11px] text-texto-sub">{r.cliente}</span>
-                    <span className={cn('text-[11px]', r.avisoTarde ? 'font-bold text-texto-error' : 'text-texto-sub')}>{diasEnPaso(r, hoy)} d en este paso</span>
+                    <span className={cn('text-[11px]', r.avisoTarde ? 'font-bold text-texto-error' : 'text-texto-sub')}>{r.diasEnPaso} d en este paso</span>
                     <MarcaQuienToca quienToca={r.quienToca} />
                   </button>
                 ))}
