@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, matchPath, useLocation } from 'react-router'
+import { BadgeIncidencias } from '@/modules/posventa/BadgeIncidencias'
 import { BadgeAsignaciones } from '@/modules/taller/asignaciones/BadgeAsignaciones'
 import { BadgePendientes } from '@/modules/taller/componentes/BadgePendientes'
 import { BadgeSumaLateral } from '@/modules/taller/componentes/BadgeSumaLateral'
@@ -160,6 +161,7 @@ function EnlaceLateral({ enlace: e, grupo, plegada }: { enlace: Enlace; grupo: s
           {!plegada && e.label}
           {e.badge === 'pendientes' && <BadgePendientes activo={isActive} compacto={plegada} />}
           {e.badge === 'asignaciones' && <BadgeAsignaciones activo={isActive} compacto={plegada} />}
+          {e.badge === 'incidencias' && <BadgeIncidencias activo={isActive} compacto={plegada} />}
         </>
       )}
     </NavLink>

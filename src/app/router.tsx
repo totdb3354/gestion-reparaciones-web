@@ -16,6 +16,8 @@ import { ImeisPage } from '@/modules/taller/imeis/ImeisPage'
 import { PendientesPage } from '@/modules/taller/pendientes/PendientesPage'
 import { PulidosPendientesPage } from '@/modules/taller/pendientes/PulidosPendientesPage'
 import { InicioReparaciones, RequiereSupertecnico, RequiereSupertecnicoOAdmin, RequiereTecnico } from '@/modules/taller/rutas'
+import { IncidenciasPage } from '@/modules/posventa/incidencias/IncidenciasPage'
+import { RequiereAccesoPosventa } from '@/modules/posventa/rutas'
 import { RequiereAccesoTelefonos } from '@/modules/telefonos/rutas'
 import { PedidosPage as PedidosTelefonosPage } from '@/modules/telefonos/pedidos/PedidosPage'
 import { StockTelefonosPage } from '@/modules/telefonos/stock/StockTelefonosPage'
@@ -95,6 +97,11 @@ export const router = createBrowserRouter([
               { path: '/telefonos/stock', element: <StockTelefonosPage /> },
               { path: '/telefonos/pedidos', element: <PedidosTelefonosPage /> },
             ],
+          },
+          {
+            // 1.6.0: Incidencias solo para LOGISTICA; sin ella, el aviso y vuelta a /reparaciones.
+            element: <RequiereAccesoPosventa />,
+            children: [{ path: '/posventa/incidencias', element: <IncidenciasPage /> }],
           },
           { path: '/estadisticas/*', element: <PendienteDeMigrar nombre="Estadísticas" /> },
           { path: '/clientes', element: <ClientesPage /> },

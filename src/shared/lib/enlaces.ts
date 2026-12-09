@@ -7,10 +7,10 @@ export type Enlace = {
   to: string
   label: string
   icono: LucideIcon
-  badge?: 'pendientes' | 'asignaciones'
+  badge?: 'pendientes' | 'asignaciones' | 'incidencias'
   end?: boolean
 }
 
 /** Grupos de la columna lateral (0.9.14, spec «Navegación por grupos»): una cabecera plegable y sus pestañas. */
-export type IdGrupoNav = 'reparaciones' | 'stock' | 'telefonos' | 'estadisticas' | 'clientes' | 'gestion'
+export type IdGrupoNav = 'reparaciones' | 'stock' | 'telefonos' | 'posventa' | 'estadisticas' | 'clientes' | 'gestion'
 export type GrupoNav = { id: IdGrupoNav; titulo: string; enlaces: Enlace[] }

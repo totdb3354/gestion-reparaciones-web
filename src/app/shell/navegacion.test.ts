@@ -17,7 +17,7 @@ describe('grupos de la columna lateral (0.9.14)', () => {
 
   it('supertécnico: Asignaciones y Pendientes en Reparaciones, Stock con Pedidos y Proveedores, sin Gestión', () => {
     const grupos = gruposNav(SESION_SUPER)
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'posventa', 'estadisticas', 'clientes'])
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Pendientes', 'Historial', 'IMEIs'])
     expect(grupos[1].enlaces.map((e) => e.label)).toEqual(['Stock actual', 'Compras', 'Proveedores'])
     expect(grupos[2].enlaces.map((e) => [e.label, e.to])).toEqual([['Stock de teléfonos', '/telefonos/stock'], ['Pedidos', '/telefonos/pedidos']])
@@ -57,7 +57,7 @@ describe('menú por combinación de roles (1.4.0)', () => {
 
   it('solo LOGISTICA: lo del supertécnico salvo «Pendientes», sin Gestión', () => {
     const grupos = gruposNav(con(['LOGISTICA'], null))
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'posventa', 'estadisticas', 'clientes'])
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
     expect(grupos[1].enlaces.map((e) => e.label)).toEqual(['Stock actual', 'Compras', 'Proveedores'])
   })
@@ -75,5 +75,22 @@ describe('menú por combinación de roles (1.4.0)', () => {
   it('una sesión de la 1.3.1 (solo rol) da el mismo menú que con sus roles traducidos', () => {
     expect(resumen(gruposNav(SESION_ADMIN))).toEqual(resumen(gruposNav(con(['LOGISTICA', 'ADMIN'], null))))
     expect(resumen(gruposNav(SESION_TEC))).toEqual(resumen(gruposNav(con(['TECNICO'], 4))))
+  })
+})
+
+describe('Posventa › Incidencias (1.6.0)', () => {
+  it('el técnico no tiene grupo Posventa', () => {
+    expect(gruposNav(SESION_TEC).map((g) => g.id)).not.toContain('posventa')
+  })
+
+  it('supertécnico y admin: Posventa entre Teléfonos y Estadísticas, con el contador de incidencias', () => {
+    for (const s of [SESION_SUPER, SESION_ADMIN]) {
+      const grupos = gruposNav(s)
+      const ids = grupos.map((g) => g.id)
+      expect(ids.indexOf('posventa')).toBe(ids.indexOf('telefonos') + 1)
+      expect(ids.indexOf('estadisticas')).toBe(ids.indexOf('posventa') + 1)
+      const g = grupos[ids.indexOf('posventa')]
+      expect([g.titulo, g.enlaces.map((e) => [e.label, e.to, e.badge])]).toEqual(['Posventa', [['Incidencias', '/posventa/incidencias', 'incidencias']]])
+    }
   })
 })

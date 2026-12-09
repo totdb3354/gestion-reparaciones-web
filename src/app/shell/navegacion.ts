@@ -1,5 +1,6 @@
 import { ChartColumn, ScrollText, UserCog, Users } from 'lucide-react'
 import { enlacesStock } from '@/modules/almacen/rutas'
+import { enlacesPosventa } from '@/modules/posventa/rutas'
 import { enlacesReparaciones } from '@/modules/taller/rutas'
 import { enlacesTelefonos } from '@/modules/telefonos/rutas'
 import type { GrupoNav } from '@/shared/lib/enlaces'
@@ -20,6 +21,8 @@ export function gruposNav(sesion: Sesion | null): GrupoNav[] {
   ]
   const telefonos = enlacesTelefonos(sesion)
   if (telefonos.length > 0) grupos.splice(2, 0, { id: 'telefonos', titulo: 'Teléfonos', enlaces: telefonos })
+  const posventa = enlacesPosventa(sesion)
+  if (posventa.length > 0) grupos.splice(telefonos.length > 0 ? 3 : 2, 0, { id: 'posventa', titulo: 'Posventa', enlaces: posventa })
   if (tiene(sesion, 'ADMIN')) {
     grupos.push({
       id: 'gestion',
