@@ -124,9 +124,8 @@ const persona = (texto: string) => ({ texto, idUsu: null })
 const cambio = (fecha: string, quien: string, campo: string, antes: string, despues: string) => ({ fecha, quien: persona(quien), campo, antes, despues })
 
 const FICHA_VACIA: Omit<IncidenciaFicha, 'resumen'> = {
-  fechaAprox: false, recogidaNum: null, seguimientoLlegada: null, llegada: null, llegadaQuien: persona(''), llegaCaja: false, llegaComplementos: false,
-  // El servidor manda null sin reparador; schema.d.ts (sin regenerar) aún lo tipa como objeto.
-  reparador: null as unknown as IncidenciaFicha['reparador'], tecnicos: [], solucionMotivo: null, presupuesto: null, acepta: null,
+  fechaAprox: false, recogidaNum: null, seguimientoLlegada: null, llegada: null, llegadaQuien: null, llegaCaja: false, llegaComplementos: false,
+  reparador: null, tecnicos: [], solucionMotivo: null, presupuesto: null, acepta: null,
   diagnosticoTexto: null, encontrado: [], vueltaTransportista: null, vueltaSeguimiento: null, vueltaFecha: null, vueltaJunto: null, cierreMotivo: null,
   docTipo: null, docNum: null, telefono: null, email: null, direccion: null, webCasoId: null, webEnvio: null, excelEstado: null, excelTecnicos: null,
   excelCheckImei: null, excelRecepcion: null, fotos: 0, notas: [], historial: [], mismaCaja: [], otrasAbiertas: [], yaVino: [], origen: [],

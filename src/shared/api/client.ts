@@ -231,7 +231,11 @@ api.use(auth)
 // 1.6.0: Posventa › Incidencias (espejo de solo lectura). IncidenciaImeiAbierto lo usan también IMEIs y Stock de teléfonos.
 export type IncidenciasLista = components['schemas']['VistasIncidenciasLista']
 export type IncidenciaResumen = components['schemas']['VistasIncidenciasResumen']
-export type IncidenciaFicha = components['schemas']['VistasIncidenciasFicha']
+// OpenAPI 3.0 ignora `nullable` junto a un $ref, así que el servidor manda null aquí y el tipo generado no lo admite.
+export type IncidenciaFicha = Omit<components['schemas']['VistasIncidenciasFicha'], 'reparador' | 'llegadaQuien'> & {
+  reparador: components['schemas']['VistasIncidenciasReparadorVista'] | null
+  llegadaQuien: components['schemas']['VistasIncidenciasPersona'] | null
+}
 export type EstadoEspejo = components['schemas']['VistasIncidenciasEstadoEspejo']
 export type ImportacionesIncidencias = components['schemas']['VistasIncidenciasImportaciones']
 export type ImeiAbierto = components['schemas']['VistasIncidenciasImeiAbierto']
