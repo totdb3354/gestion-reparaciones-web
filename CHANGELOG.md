@@ -4,6 +4,12 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.1] - 2026-12-09 — Stock de teléfonos: el selector SIM sale siempre
+
+- El selector «SIM: Todas · Física · eSIM» sale en todos los modelos, también en los que solo tienen móviles de un tipo: la
+  opción que no tiene ninguno sale con 0, en gris y sin poder pulsarse (como una capacidad sin stock). Así el selector está
+  siempre en el mismo sitio y se ve de un vistazo si un modelo no tiene eSIM o SIM física.
+
 ## [1.5.0] - 2026-12-09 — Stock de teléfonos: selector SIM física / eSIM
 
 - En la cabecera del modelo, detrás de las pestañas de capacidad, «SIM: Todas · Física · eSIM» con su número de stock. Solo sale si

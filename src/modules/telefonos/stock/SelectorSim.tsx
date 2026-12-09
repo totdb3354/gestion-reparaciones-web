@@ -7,7 +7,8 @@ const TEXTO = { todas: 'Todas', fisica: 'Física', esim: 'eSIM' } as const
 const NOMBRE = { todas: 'Todas las SIM', fisica: 'SIM física', esim: 'eSIM' } as const
 
 /** 1.5.0 (spec «selector SIM física / eSIM»): «SIM: Todas · Física · eSIM» detrás de las pestañas de capacidad, con su número de
- *  stock; sin nada que enseñar, apagado. Mismo aspecto que `PestanasCapacidad`; eSIM en su color (cian oscuro). */
+ *  stock; sin nada que enseñar, apagado (1.5.1: también su número, en gris). Mismo aspecto que `PestanasCapacidad`; eSIM en su color
+ *  (cian oscuro). */
 export function SelectorSim({ pestanas, elegida, onElegir }: Props) {
   return (
     <div className="flex items-center gap-1.5">
@@ -25,7 +26,7 @@ export function SelectorSim({ pestanas, elegida, onElegir }: Props) {
                   : cn('bg-superficie hover:bg-seleccion-suave', esim ? 'text-[#0e7490]' : 'text-azul-medio'),
                 'disabled:cursor-default disabled:text-texto-suave disabled:hover:bg-superficie')}>
               {TEXTO[k]}
-              <span className={cn('ml-1', on ? (esim ? 'text-[#c8eef5]' : 'text-[#c9d3e6]') : esim ? 'text-[#0e7490]' : 'text-azul-gris')}>{p.stock}</span>
+              <span className={cn('ml-1', on ? (esim ? 'text-[#c8eef5]' : 'text-[#c9d3e6]') : !p.activa ? 'text-texto-suave' : esim ? 'text-[#0e7490]' : 'text-azul-gris')}>{p.stock}</span>
             </button>
           )
         })}

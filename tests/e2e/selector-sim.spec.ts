@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
 
-// selector-sim.spec.ts (1.5.0, spec «Stock de teléfonos: selector SIM física / eSIM»): con los datos de NSYS de preprod, el
-// selector «SIM: Todas · Física · eSIM» de la cabecera del modelo cuenta y filtra bien, y se combina con la capacidad. Solo LEE:
+// selector-sim.spec.ts (1.5.0-1.5.1, spec «Stock de teléfonos: selector SIM física / eSIM»): con los datos de NSYS de preprod, el
+// selector «SIM: Todas · Física · eSIM» de la cabecera del modelo sale siempre, cuenta y filtra bien, y se combina con la capacidad. Solo LEE:
 // no se apunta ningún modelo ni IMEI en el código (se usa el primer modelo de la columna que tenga los dos tipos). Si preprod no
 // tiene ninguno, se salta y lo dice. Como todas las E2E, solo contra PREPRODUCCIÓN: se niega a seguir sin el letrero.
 const LETRERO_PRE = 'PREPRODUCCIÓN · datos de prueba'
@@ -34,31 +34,35 @@ const filas = (page: Page) => page.getByRole('region', { name: 'Tabla de móvile
 test('el selector SIM cuenta y filtra con los datos de preprod, y se combina con la capacidad', async ({ page }) => {
   test.setTimeout(180_000)
   await entrar(page)
-  await expect(page.getByText('V.1.5.0')).toBeVisible()
+  await expect(page.getByText('V.1.5.1')).toBeVisible()
   await page.getByRole('navigation', { name: 'Sub-navegación' }).getByRole('link', { name: 'Stock de teléfonos', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Stock de teléfonos', exact: true })).toBeVisible()
 
-  // El primer modelo de la columna con los dos tipos; de paso, uno sin ellos (si lo hay) no enseña el selector.
+  // 1.5.1: el selector sale en todos los modelos. El primer modelo de la columna con los dos tipos; de paso, uno de un solo tipo
+  // (si lo hay) tiene la otra opción a 0 y apagada.
   const modelos = page.getByRole('navigation', { name: 'Modelos' }).getByRole('button', { name: / en stock$/ })
   await expect(modelos.first()).toBeVisible()
   const total = await modelos.count()
   let mixto: string | null = null
-  let sinSelector: string | null = null
-  for (let i = 0; i < total && (mixto === null || sinSelector === null); i++) {
+  let unTipo: string | null = null
+  for (let i = 0; i < total && (mixto === null || unTipo === null); i++) {
     const nombre = (await modelos.nth(i).getAttribute('aria-label')) ?? ''
     await modelos.nth(i).click()
-    await expect(grupoCapacidad(page)).toBeVisible()
-    if (await grupoSim(page).isVisible()) mixto ??= nombre
-    else sinSelector ??= nombre
+    await expect(grupoSim(page), `${nombre}: el selector SIM sale siempre`).toBeVisible()
+    const f = await numero(botonSim(page, /^SIM física: /))
+    const e = await numero(botonSim(page, /^eSIM: /))
+    if (f > 0 && e > 0) mixto ??= nombre
+    else unTipo ??= nombre
   }
-  test.skip(mixto === null, 'preprod no tiene ningún modelo con móviles de los dos tipos en stock: el selector no sale en ninguno')
-  test.info().annotations.push({ type: 'modelo mixto', description: mixto ?? '' }, { type: 'modelo sin selector', description: sinSelector ?? '(ninguno)' })
+  test.skip(mixto === null, 'preprod no tiene ningún modelo con móviles de los dos tipos en stock')
+  test.info().annotations.push({ type: 'modelo mixto', description: mixto ?? '' }, { type: 'modelo de un solo tipo', description: unTipo ?? '(ninguno)' })
 
   const columna = page.getByRole('navigation', { name: 'Modelos' })
-  if (sinSelector) {
-    await columna.getByRole('button', { name: sinSelector, exact: true }).click()
-    await expect(grupoCapacidad(page)).toBeVisible()
-    await expect(grupoSim(page)).toHaveCount(0)
+  if (unTipo) {
+    await columna.getByRole('button', { name: unTipo, exact: true }).click()
+    const cero = (await numero(botonSim(page, /^eSIM: /))) === 0 ? botonSim(page, /^eSIM: /) : botonSim(page, /^SIM física: /)
+    await expect(cero).toHaveAttribute('aria-label', /: 0$/)
+    await expect(cero).toBeDisabled()
   }
   await columna.getByRole('button', { name: mixto!, exact: true }).click()
   await expect(grupoSim(page)).toBeVisible()
