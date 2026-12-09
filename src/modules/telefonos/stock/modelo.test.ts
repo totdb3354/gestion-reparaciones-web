@@ -318,9 +318,15 @@ describe('1.5.0: SIM física / eSIM', () => {
     expect(pasaSim(E1, 'esim')).toBe(true)
   })
 
-  it('sin los dos tipos en el modelo no hay selector', () => {
-    expect(pestanasSim([F1], false, false, null)).toBeNull()
-    expect(pestanasSim([E1, E2], false, false, null)).toBeNull()
+  it('1.5.1: con un solo tipo en el modelo el selector sale igual, con el otro a 0 y apagado; sin móviles, no hay', () => {
+    expect(pestanasSim([F1], false, false, null)).toEqual([
+      { sim: null, stock: 1, activa: true }, { sim: 'fisica', stock: 1, activa: true }, { sim: 'esim', stock: 0, activa: false },
+    ])
+    expect(pestanasSim([E1, E2], false, false, null)).toEqual([
+      { sim: null, stock: 2, activa: true }, { sim: 'fisica', stock: 0, activa: false }, { sim: 'esim', stock: 2, activa: true },
+    ])
+    expect(pestanasSim([E1, E2], true, false, null)?.[1]).toEqual({ sim: 'fisica', stock: 0, activa: false })
+    expect(pestanasSim([], false, false, null)).toBeNull()
   })
 
   it('el selector cuenta el stock de la capacidad elegida; sin nada, apagado salvo con el interruptor si tiene algo', () => {

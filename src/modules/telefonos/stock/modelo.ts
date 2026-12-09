@@ -256,11 +256,11 @@ export function pestanasCapacidad(todos: Movil[], verNoCuenta: boolean, verReser
   ]
 }
 
-/** 1.5.0: el selector de SIM de la cabecera del modelo. null si el modelo no tiene de los dos tipos entre `todos` (los mismos de
- *  las pestañas de capacidad); si no, «Todas», «Física» y «eSIM» con su número de stock en la capacidad elegida, apagadas con la
- *  misma regla que las pestañas de capacidad. */
+/** 1.5.0: el selector de SIM de la cabecera del modelo: «Todas», «Física» y «eSIM» con su número de stock en la capacidad elegida,
+ *  apagadas con la misma regla que las pestañas de capacidad. 1.5.1: sale siempre, también con un modelo de un solo tipo (el otro
+ *  a 0 y apagado); null solo sin móviles (`todos`, los mismos de las pestañas de capacidad). */
 export function pestanasSim(todos: Movil[], verNoCuenta: boolean, verReservados: boolean, capacidad: string | null): PestanaSim[] | null {
-  if (!todos.some((m) => m.esEsim) || todos.every((m) => m.esEsim)) return null
+  if (todos.length === 0) return null
   const deCap = todos.filter((m) => capacidad === null || capacidadDe(m) === capacidad)
   return ([null, 'fisica', 'esim'] as const).map((sim) => {
     const xs = deCap.filter((m) => pasaSim(m, sim))

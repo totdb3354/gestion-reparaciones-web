@@ -589,7 +589,7 @@ describe('Stock de teléfonos: ordenar la tabla de móviles por columna (0.9.28)
     expect(imeis()[2]).toBe('350000000000006')
     await user.click(screen.getByRole('button', { name: /^256 GB/ }))
     expect(within(tabla()).queryByRole('columnheader', { name: 'Cap.' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^Todas/ }))
+    await user.click(within(screen.getByRole('group', { name: 'Capacidad' })).getByRole('button', { name: /^Todas/ }))
     expect(within(tabla()).getByRole('columnheader', { name: 'Cap.' })).not.toHaveAttribute('aria-sort')
   })
 })
@@ -775,7 +775,7 @@ describe('1.5.0: selector SIM física / eSIM', () => {
   // `imeiDe` busca IMEIs de dos cifras al final; aquí son de tres.
   const imeis = () => filas().map((f) => f.textContent?.match(/35000000000\d{4}/)?.[0]).sort()
 
-  it('sale con un modelo que tiene de los dos tipos, con sus números, y no con uno de un solo tipo', async () => {
+  it('sale con sus números; 1.5.1: también con un modelo de un solo tipo, con el otro a 0 y apagado', async () => {
     const user = userEvent.setup()
     abrir()
     await primeraFila()
@@ -785,7 +785,10 @@ describe('1.5.0: selector SIM física / eSIM', () => {
     expect(within(g).getByRole('button', { name: 'SIM física: 1' })).toHaveTextContent('Física1')
     expect(within(g).getByRole('button', { name: 'eSIM: 3' })).toHaveTextContent('eSIM3')
     await user.click(screen.getByRole('button', { name: 'iPhone 13: 1 en stock' }))
-    expect(grupoSim()).not.toBeInTheDocument()
+    const g13 = grupoSim()!
+    expect(within(g13).getByRole('button', { name: 'Todas las SIM: 1' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(g13).getByRole('button', { name: 'SIM física: 1' })).toBeEnabled()
+    expect(within(g13).getByRole('button', { name: 'eSIM: 0' })).toBeDisabled()
   })
 
   it('eSIM filtra la tabla y los números de capacidad; cambiar de capacidad la mantiene', async () => {
