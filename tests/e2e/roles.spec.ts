@@ -38,7 +38,8 @@ async function entrar(page: Page, usuario: string, clave: string, destino: RegEx
 }
 
 const columna = (page: Page) => page.getByRole('navigation', { name: 'Sub-navegación' })
-const enlaces = async (page: Page) => (await columna(page).getByRole('link').allTextContents()).map((t) => t.trim())
+/** Textos de los enlaces de la columna, sin el contador que llevan Asignaciones y Pendientes («Asignaciones65»). */
+const enlaces = async (page: Page) => (await columna(page).getByRole('link').allTextContents()).map((t) => t.trim().replace(/\d+\+?$/, ''))
 
 /** GET con el token de la sesión de la página: el código de respuesta. */
 async function estadoGet(page: Page, ruta: string): Promise<number> {
@@ -51,6 +52,8 @@ async function estadoGet(page: Page, ruta: string): Promise<number> {
 test.describe.configure({ mode: 'serial' })
 
 test.beforeAll(async ({ playwright }, testInfo) => {
+  // Dos altas con un cambio de contraseña cada una y pausas de 12 s entre inicios de sesión: más que los 30 s por defecto.
+  test.setTimeout(120_000)
   const usuario = process.env.ADMIN_USER
   const clave = process.env.ADMIN_PASS
   if (!usuario || !clave) return
