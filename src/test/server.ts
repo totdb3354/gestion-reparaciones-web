@@ -48,6 +48,9 @@ export const server = setupServer(
   http.get('*/api/stock-telefonos/buscar', () => HttpResponse.json([])),
   http.get('*/api/stock-telefonos/:imeiSn/rastro', () => HttpResponse.json([])),
   http.get('*/api/stock-telefonos/:imeiSn', () => HttpResponse.json({ message: 'NSYS no conoce el IMEI' }, { status: 404 })),
+  // 1.6.0: la insignia de Incidencias del menú (sin avisos) y la marca de IMEI con incidencia abierta en IMEIs y Stock (ninguno).
+  http.get('*/api/incidencias/contador', () => HttpResponse.json({ avisos: 0 })),
+  http.get('*/api/incidencias/imeis-abiertos', () => HttpResponse.json([])),
   // 0.9.23: el modal de asignación pregunta a NSYS por cada IMEI que se pica o se pega. Por defecto NSYS los conoce todos (no
   // sale «no está en NSYS»), así los tests del modal que no van de esto no cambian.
   http.post('*/api/stock-telefonos/comprobar', async ({ request }) => {

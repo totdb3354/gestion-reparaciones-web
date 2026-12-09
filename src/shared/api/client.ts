@@ -227,3 +227,13 @@ export const api = createClient<paths>({
   fetch: fetchConTimeout,
 })
 api.use(auth)
+
+// 1.6.0: Posventa › Incidencias (espejo de solo lectura). IncidenciaImeiAbierto lo usan también IMEIs y Stock de teléfonos.
+export type IncidenciasLista = components['schemas']['VistasIncidenciasLista']
+export type IncidenciaResumen = components['schemas']['VistasIncidenciasResumen']
+export type IncidenciaFicha = components['schemas']['VistasIncidenciasFicha']
+export type EstadoEspejo = components['schemas']['VistasIncidenciasEstadoEspejo']
+export type ImportacionesIncidencias = components['schemas']['VistasIncidenciasImportaciones']
+export type ImeiAbierto = components['schemas']['VistasIncidenciasImeiAbierto']
+export type ContadorIncidencias = components['schemas']['VistasIncidenciasContador']
+export type IncidenciaMini = components['schemas']['VistasIncidenciasMini']

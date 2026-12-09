@@ -5494,6 +5494,108 @@
         }
       }
     },
+    "/api/incidencias" : {
+      "get" : {
+        "tags" : [ "incidencias-controller" ],
+        "operationId" : "lista",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistasIncidenciasLista"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidencias/{id}" : {
+      "get" : {
+        "tags" : [ "incidencias-controller" ],
+        "operationId" : "ficha_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistasIncidenciasFicha"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidencias/importaciones" : {
+      "get" : {
+        "tags" : [ "incidencias-controller" ],
+        "operationId" : "importaciones_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistasIncidenciasImportaciones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidencias/imeis-abiertos" : {
+      "get" : {
+        "tags" : [ "incidencias-controller" ],
+        "operationId" : "imeisAbiertos",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VistasIncidenciasImeiAbierto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/incidencias/contador" : {
+      "get" : {
+        "tags" : [ "incidencias-controller" ],
+        "operationId" : "contador",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistasIncidenciasContador"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/glass/historial" : {
       "get" : {
         "tags" : [ "glass-controller" ],
@@ -10800,6 +10902,673 @@
           "motivo" : {
             "type" : "string",
             "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasEstadoEspejo" : {
+        "required" : [ "activo", "faltaCopiaDeHoy", "fechaDatos", "modoPrueba", "ultimoFichero", "ultimoFin", "ultimoMotivo", "ultimoResultado" ],
+        "type" : "object",
+        "properties" : {
+          "activo" : {
+            "type" : "boolean"
+          },
+          "fechaDatos" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "ultimoFichero" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "ultimoResultado" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "ultimoMotivo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "ultimoFin" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "faltaCopiaDeHoy" : {
+            "type" : "boolean"
+          },
+          "modoPrueba" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "VistasIncidenciasLista" : {
+        "required" : [ "espejo", "incidencias", "motivos" ],
+        "type" : "object",
+        "properties" : {
+          "espejo" : {
+            "$ref" : "#/components/schemas/VistasIncidenciasEstadoEspejo"
+          },
+          "motivos" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "incidencias" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasResumen"
+            }
+          }
+        }
+      },
+      "VistasIncidenciasResumen" : {
+        "required" : [ "atascada", "aviso", "avisoTarde", "caja", "cliente", "comoLlega", "compra", "creada", "dias", "estado", "estadoDesde", "fueraDeGarantia", "id", "imei", "imeiNuevo", "llegada", "modelo", "motivoTexto", "motivos", "numero", "pedido", "pedidosCliente", "quienToca", "sku", "solucion" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numero" : {
+            "type" : "string"
+          },
+          "caja" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "creada" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "aviso" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "cliente" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "pedidosCliente" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "pedido" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "compra" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "sku" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "modelo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "imei" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "imeiNuevo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "motivos" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "motivoTexto" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "estado" : {
+            "type" : "string"
+          },
+          "estadoDesde" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "comoLlega" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "atascada" : {
+            "type" : "boolean"
+          },
+          "llegada" : {
+            "type" : "boolean"
+          },
+          "solucion" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "avisoTarde" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "quienToca" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "fueraDeGarantia" : {
+            "type" : "boolean",
+            "nullable" : true
+          },
+          "dias" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "VistasIncidenciasCambioVista" : {
+        "required" : [ "antes", "campo", "despues", "fecha", "quien" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "quien" : {
+            "$ref" : "#/components/schemas/VistasIncidenciasPersona"
+          },
+          "campo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "antes" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "despues" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasErpImei" : {
+        "required" : [ "nsys", "nsysNuevo", "taller", "ventas" ],
+        "type" : "object",
+        "properties" : {
+          "nsys" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasNsysVista"
+            }
+          },
+          "nsysNuevo" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasNsysVista"
+            }
+          },
+          "ventas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasVentaVista"
+            }
+          },
+          "taller" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasTallerVista"
+            }
+          }
+        }
+      },
+      "VistasIncidenciasFicha" : {
+        "required" : [ "acepta", "cierreMotivo", "diagnosticoTexto", "direccion", "docNum", "docTipo", "email", "encontrado", "erp", "excelCheckImei", "excelEstado", "excelRecepcion", "excelTecnicos", "fechaAprox", "fotos", "historial", "llegaCaja", "llegaComplementos", "llegada", "llegadaQuien", "mismaCaja", "notas", "origen", "otrasAbiertas", "presupuesto", "recogidaNum", "reparador", "resumen", "seguimientoLlegada", "solucionMotivo", "tecnicos", "telefono", "vueltaFecha", "vueltaJunto", "vueltaSeguimiento", "vueltaTransportista", "webCasoId", "webEnvio", "yaVino" ],
+        "type" : "object",
+        "properties" : {
+          "resumen" : {
+            "$ref" : "#/components/schemas/VistasIncidenciasResumen"
+          },
+          "fechaAprox" : {
+            "type" : "boolean"
+          },
+          "recogidaNum" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "seguimientoLlegada" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "llegada" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "llegadaQuien" : {
+            "$ref" : "#/components/schemas/VistasIncidenciasPersona"
+          },
+          "llegaCaja" : {
+            "type" : "boolean"
+          },
+          "llegaComplementos" : {
+            "type" : "boolean"
+          },
+          "reparador" : {
+            "$ref" : "#/components/schemas/VistasIncidenciasReparadorVista"
+          },
+          "tecnicos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasReparadorVista"
+            }
+          },
+          "solucionMotivo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "presupuesto" : {
+            "type" : "number",
+            "nullable" : true
+          },
+          "acepta" : {
+            "type" : "boolean",
+            "nullable" : true
+          },
+          "diagnosticoTexto" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "encontrado" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "vueltaTransportista" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "vueltaSeguimiento" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "vueltaFecha" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "vueltaJunto" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "cierreMotivo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "docTipo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "docNum" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "telefono" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "email" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "direccion" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "webCasoId" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "webEnvio" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "excelEstado" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "excelTecnicos" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "excelCheckImei" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "excelRecepcion" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "fotos" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "notas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasNotaVista"
+            }
+          },
+          "historial" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasCambioVista"
+            }
+          },
+          "mismaCaja" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasMini"
+            }
+          },
+          "otrasAbiertas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasMini"
+            }
+          },
+          "yaVino" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasMini"
+            }
+          },
+          "origen" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasMini"
+            }
+          },
+          "erp" : {
+            "$ref" : "#/components/schemas/VistasIncidenciasErpImei"
+          }
+        }
+      },
+      "VistasIncidenciasMini" : {
+        "required" : [ "archivo", "creada", "estado", "id", "modelo", "motivoTexto", "numero", "solucion" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numero" : {
+            "type" : "string"
+          },
+          "modelo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "estado" : {
+            "type" : "string"
+          },
+          "creada" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "motivoTexto" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "solucion" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "archivo" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "VistasIncidenciasNotaVista" : {
+        "required" : [ "fecha", "quien", "texto" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "quien" : {
+            "$ref" : "#/components/schemas/VistasIncidenciasPersona"
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VistasIncidenciasNsysVista" : {
+        "required" : [ "batch", "estado", "grado", "ubicacion" ],
+        "type" : "object",
+        "properties" : {
+          "estado" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "ubicacion" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "grado" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "batch" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasPersona" : {
+        "required" : [ "idUsu", "texto" ],
+        "type" : "object",
+        "properties" : {
+          "texto" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "idUsu" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasReparadorVista" : {
+        "required" : [ "idExt", "idTec", "texto", "tipo" ],
+        "type" : "object",
+        "properties" : {
+          "texto" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "idExt" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasTallerVista" : {
+        "required" : [ "fechaAsig", "fechaFin", "idRep", "tecnico" ],
+        "type" : "object",
+        "properties" : {
+          "idRep" : {
+            "type" : "string"
+          },
+          "fechaAsig" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "fechaFin" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "tecnico" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasVentaVista" : {
+        "required" : [ "canal", "fecha", "pedido", "plataforma" ],
+        "type" : "object",
+        "properties" : {
+          "canal" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "pedido" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "fecha" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "plataforma" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasImportacion" : {
+        "required" : [ "fechaCopia", "fichero", "fin", "id", "inicio", "motivo", "resultado", "total" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fichero" : {
+            "type" : "string"
+          },
+          "fechaCopia" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "inicio" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "fin" : {
+            "type" : "string",
+            "format" : "date-time",
+            "nullable" : true
+          },
+          "resultado" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "motivo" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasImportaciones" : {
+        "required" : [ "noTraducido", "porEstado", "ultimas" ],
+        "type" : "object",
+        "properties" : {
+          "ultimas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasImportacion"
+            }
+          },
+          "porEstado" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "noTraducido" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasIncidenciasNoTraducidoVista"
+            }
+          }
+        }
+      },
+      "VistasIncidenciasNoTraducidoVista" : {
+        "required" : [ "cuantas", "ejemplo", "tipo", "valor" ],
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "string"
+          },
+          "cuantas" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "ejemplo" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasIncidenciasImeiAbierto" : {
+        "required" : [ "estado", "idInc", "imei", "numero" ],
+        "type" : "object",
+        "properties" : {
+          "imei" : {
+            "type" : "string"
+          },
+          "idInc" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "numero" : {
+            "type" : "string"
+          },
+          "estado" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VistasIncidenciasContador" : {
+        "required" : [ "avisos" ],
+        "type" : "object",
+        "properties" : {
+          "avisos" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

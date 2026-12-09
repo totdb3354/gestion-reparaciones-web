@@ -2596,6 +2596,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["lista"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidencias/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ficha_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidencias/importaciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["importaciones_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidencias/imeis-abiertos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["imeisAbiertos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidencias/contador": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["contador"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/glass/historial": {
         parameters: {
             query?: never;
@@ -4540,6 +4620,209 @@ export interface components {
             accion: string;
             detalle: string | null;
             motivo: string | null;
+        };
+        VistasIncidenciasEstadoEspejo: {
+            activo: boolean;
+            /** Format: date-time */
+            fechaDatos: string | null;
+            ultimoFichero: string | null;
+            ultimoResultado: string | null;
+            ultimoMotivo: string | null;
+            /** Format: date-time */
+            ultimoFin: string | null;
+            faltaCopiaDeHoy: boolean;
+            modoPrueba: boolean;
+        };
+        VistasIncidenciasLista: {
+            espejo: components["schemas"]["VistasIncidenciasEstadoEspejo"];
+            motivos: {
+                [key: string]: string;
+            };
+            incidencias: components["schemas"]["VistasIncidenciasResumen"][];
+        };
+        VistasIncidenciasResumen: {
+            /** Format: int32 */
+            id: number;
+            numero: string;
+            caja: string | null;
+            /** Format: date-time */
+            creada: string | null;
+            aviso: string | null;
+            cliente: string | null;
+            /** Format: int32 */
+            pedidosCliente: number;
+            pedido: string | null;
+            /** Format: date */
+            compra: string | null;
+            sku: string | null;
+            modelo: string | null;
+            imei: string | null;
+            imeiNuevo: string | null;
+            motivos: string[];
+            motivoTexto: string | null;
+            estado: string;
+            /** Format: date-time */
+            estadoDesde: string | null;
+            comoLlega: string | null;
+            atascada: boolean;
+            llegada: boolean;
+            solucion: string | null;
+            avisoTarde: string | null;
+            quienToca: string | null;
+            fueraDeGarantia: boolean | null;
+            /** Format: int64 */
+            dias: number;
+        };
+        VistasIncidenciasCambioVista: {
+            /** Format: date-time */
+            fecha: string | null;
+            quien: components["schemas"]["VistasIncidenciasPersona"];
+            campo: string | null;
+            antes: string | null;
+            despues: string | null;
+        };
+        VistasIncidenciasErpImei: {
+            nsys: components["schemas"]["VistasIncidenciasNsysVista"][];
+            nsysNuevo: components["schemas"]["VistasIncidenciasNsysVista"][];
+            ventas: components["schemas"]["VistasIncidenciasVentaVista"][];
+            taller: components["schemas"]["VistasIncidenciasTallerVista"][];
+        };
+        VistasIncidenciasFicha: {
+            resumen: components["schemas"]["VistasIncidenciasResumen"];
+            fechaAprox: boolean;
+            recogidaNum: string | null;
+            seguimientoLlegada: string | null;
+            /** Format: date-time */
+            llegada: string | null;
+            llegadaQuien: components["schemas"]["VistasIncidenciasPersona"];
+            llegaCaja: boolean;
+            llegaComplementos: boolean;
+            reparador: components["schemas"]["VistasIncidenciasReparadorVista"];
+            tecnicos: components["schemas"]["VistasIncidenciasReparadorVista"][];
+            solucionMotivo: string | null;
+            presupuesto: number | null;
+            acepta: boolean | null;
+            diagnosticoTexto: string | null;
+            encontrado: string[];
+            vueltaTransportista: string | null;
+            vueltaSeguimiento: string | null;
+            /** Format: date */
+            vueltaFecha: string | null;
+            vueltaJunto: string | null;
+            cierreMotivo: string | null;
+            docTipo: string | null;
+            docNum: string | null;
+            telefono: string | null;
+            email: string | null;
+            direccion: string | null;
+            /** Format: int32 */
+            webCasoId: number | null;
+            webEnvio: string | null;
+            excelEstado: string | null;
+            excelTecnicos: string | null;
+            excelCheckImei: string | null;
+            excelRecepcion: string | null;
+            /** Format: int32 */
+            fotos: number;
+            notas: components["schemas"]["VistasIncidenciasNotaVista"][];
+            historial: components["schemas"]["VistasIncidenciasCambioVista"][];
+            mismaCaja: components["schemas"]["VistasIncidenciasMini"][];
+            otrasAbiertas: components["schemas"]["VistasIncidenciasMini"][];
+            yaVino: components["schemas"]["VistasIncidenciasMini"][];
+            origen: components["schemas"]["VistasIncidenciasMini"][];
+            erp: components["schemas"]["VistasIncidenciasErpImei"];
+        };
+        VistasIncidenciasMini: {
+            /** Format: int32 */
+            id: number;
+            numero: string;
+            modelo: string | null;
+            estado: string;
+            /** Format: date-time */
+            creada: string | null;
+            motivoTexto: string | null;
+            solucion: string | null;
+            archivo: boolean;
+        };
+        VistasIncidenciasNotaVista: {
+            /** Format: date-time */
+            fecha: string | null;
+            quien: components["schemas"]["VistasIncidenciasPersona"];
+            texto: string;
+        };
+        VistasIncidenciasNsysVista: {
+            estado: string | null;
+            ubicacion: string | null;
+            grado: string | null;
+            batch: string | null;
+        };
+        VistasIncidenciasPersona: {
+            texto: string | null;
+            /** Format: int32 */
+            idUsu: number | null;
+        };
+        VistasIncidenciasReparadorVista: {
+            texto: string | null;
+            tipo: string;
+            /** Format: int32 */
+            idTec: number | null;
+            /** Format: int32 */
+            idExt: number | null;
+        };
+        VistasIncidenciasTallerVista: {
+            idRep: string;
+            /** Format: date-time */
+            fechaAsig: string | null;
+            /** Format: date-time */
+            fechaFin: string | null;
+            tecnico: string | null;
+        };
+        VistasIncidenciasVentaVista: {
+            canal: string | null;
+            pedido: string | null;
+            /** Format: date */
+            fecha: string | null;
+            plataforma: string | null;
+        };
+        VistasIncidenciasImportacion: {
+            /** Format: int32 */
+            id: number;
+            fichero: string;
+            /** Format: date */
+            fechaCopia: string;
+            /** Format: date-time */
+            inicio: string | null;
+            /** Format: date-time */
+            fin: string | null;
+            resultado: string;
+            /** Format: int32 */
+            total: number | null;
+            motivo: string | null;
+        };
+        VistasIncidenciasImportaciones: {
+            ultimas: components["schemas"]["VistasIncidenciasImportacion"][];
+            porEstado: {
+                [key: string]: number;
+            };
+            noTraducido: components["schemas"]["VistasIncidenciasNoTraducidoVista"][];
+        };
+        VistasIncidenciasNoTraducidoVista: {
+            tipo: string;
+            valor: string;
+            /** Format: int32 */
+            cuantas: number;
+            ejemplo: string | null;
+        };
+        VistasIncidenciasImeiAbierto: {
+            imei: string;
+            /** Format: int32 */
+            idInc: number;
+            numero: string;
+            estado: string;
+        };
+        VistasIncidenciasContador: {
+            /** Format: int32 */
+            avisos: number;
         };
         SseEmitter: {
             /** Format: int64 */
@@ -9434,6 +9717,108 @@ export interface operations {
                 };
                 content: {
                     "*/*": string[];
+                };
+            };
+        };
+    };
+    lista: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasIncidenciasLista"];
+                };
+            };
+        };
+    };
+    ficha_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasIncidenciasFicha"];
+                };
+            };
+        };
+    };
+    importaciones_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasIncidenciasImportaciones"];
+                };
+            };
+        };
+    };
+    imeisAbiertos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasIncidenciasImeiAbierto"][];
+                };
+            };
+        };
+    };
+    contador: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasIncidenciasContador"];
                 };
             };
         };
