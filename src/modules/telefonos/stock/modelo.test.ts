@@ -4,7 +4,7 @@ import { movil, movilBuscado, trabajo, visto } from '../test/fabrica'
 import {
   BATERIA_NUEVA, capacidadCorta, casilla, casillaElegida, colorElegido, compararCapacidades, compararModelos, contarFiltros, cuentaComoStock, modeloDe, FILTROS_VACIOS, gradoElegido, matriz, modelosLista, muestraColor, opciones, ordenarTabla, pasa,
   normalizar, partesSku, pasaSku, pestanasCapacidad, pulsarCasilla, pulsarColor, pulsarGrado, reparto, textoBuscado, textoCapacidad,
-  tituloCasilla, valores, seVe, esReservado, textoReserva, tituloReserva, tonoReserva,
+  tituloCasilla, valores, seVe, esReservado, textoReserva, tituloReserva, tonoReserva, pasaSim, pestanasSim, simDe,
 } from './modelo'
 import { CON_DESCUADRE, SIN_ASIGNAR } from './quien'
 
@@ -300,5 +300,47 @@ describe('1.2.0: tono de la etiqueta RESERVADO', () => {
   })
   it('el title añade las frases del aviso', () => {
     expect(tituloReserva({ ...RES, aviso: null }, true, ['grado n/a: NSYS no le da grado'])).toContain('grado n/a: NSYS no le da grado')
+  })
+})
+
+describe('1.5.0: SIM física / eSIM', () => {
+  const F1 = visto({ imeiSn: '350000000000201', capacidad: '128GB' })
+  const E1 = visto({ imeiSn: '350000000000202', capacidad: '128GB', esEsim: true })
+  const E2 = visto({ imeiSn: '350000000000203', capacidad: '256GB', esEsim: true })
+  const E3 = visto({ imeiSn: '350000000000204', capacidad: '256GB', esEsim: true, estado: 'DE_PEDIDO' })
+  const todos = [F1, E1, E2, E3]
+
+  it('el tipo de SIM de un móvil; «Todas» (null) deja pasar todo', () => {
+    expect(simDe(F1)).toBe('fisica')
+    expect(simDe(E1)).toBe('esim')
+    expect(pasaSim(F1, null)).toBe(true)
+    expect(pasaSim(F1, 'esim')).toBe(false)
+    expect(pasaSim(E1, 'esim')).toBe(true)
+  })
+
+  it('sin los dos tipos en el modelo no hay selector', () => {
+    expect(pestanasSim([F1], false, false, null)).toBeNull()
+    expect(pestanasSim([E1, E2], false, false, null)).toBeNull()
+  })
+
+  it('el selector cuenta el stock de la capacidad elegida; sin nada, apagado salvo con el interruptor si tiene algo', () => {
+    expect(pestanasSim(todos, false, false, null)).toEqual([
+      { sim: null, stock: 3, activa: true }, { sim: 'fisica', stock: 1, activa: true }, { sim: 'esim', stock: 2, activa: true },
+    ])
+    expect(pestanasSim(todos, false, false, '256GB')).toEqual([
+      { sim: null, stock: 1, activa: true }, { sim: 'fisica', stock: 0, activa: false }, { sim: 'esim', stock: 1, activa: true },
+    ])
+    expect(pestanasSim([F1, E3], false, false, null)?.[2]).toEqual({ sim: 'esim', stock: 0, activa: false })
+    expect(pestanasSim([F1, E3], true, false, null)?.[2]).toEqual({ sim: 'esim', stock: 0, activa: true })
+  })
+
+  it('las pestañas de capacidad con una SIM cuentan solo ese tipo y no desaparecen: las que se quedan sin nada, apagadas', () => {
+    expect(pestanasCapacidad(todos, false, false, 'fisica')).toEqual([
+      { capacidad: null, stock: 1, activa: true }, { capacidad: '128GB', stock: 1, activa: true }, { capacidad: '256GB', stock: 0, activa: false },
+    ])
+    expect(pestanasCapacidad(todos, false, false, 'esim')).toEqual([
+      { capacidad: null, stock: 2, activa: true }, { capacidad: '128GB', stock: 1, activa: true }, { capacidad: '256GB', stock: 1, activa: true },
+    ])
+    expect(pestanasCapacidad(todos, false, false)).toEqual(pestanasCapacidad(todos, false, false, null))
   })
 })
