@@ -1,7 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import type { MovilStock } from '@/shared/api/client'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { HttpResponse, http } from 'msw'
+import { server } from '@/test/server'
+import { renderConProviders, SESION_SUPER } from '@/test/render'
 import { DataTable } from '@/shared/ui/DataTable'
 import { visto } from '../test/fabrica'
 import { columnasMoviles, compararTexto } from './columnas'
@@ -15,7 +18,7 @@ const MOVILES = [
 ]
 
 function pintar() {
-  render(<DataTable columns={columnasMoviles(() => {}, { conCapacidad: true })} data={MOVILES} vacio="" ordenacion getRowId={(m) => m.imeiSn} />)
+  renderConProviders(<DataTable columns={columnasMoviles(() => {}, { conCapacidad: true })} data={MOVILES} vacio="" ordenacion getRowId={(m) => m.imeiSn} />)
 }
 /** La última cifra del IMEI de cada fila, en el orden en que se pintan. */
 const orden = () => screen.getAllByRole('row').slice(1).map((f) => within(f).getByRole('button', { name: /^Abrir / }).textContent?.slice(-1)).join('')
@@ -62,7 +65,7 @@ describe('columnas de la tabla de móviles: por qué se ordena cada una (0.9.28,
 
 describe('1.2.0: la etiqueta de reservado solo en «Pedidos realizados»', () => {
   const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00', aviso: null }
-  const pintarUno = (estado: string) => render(<DataTable columns={columnasMoviles(() => {})} vacio=""
+  const pintarUno = (estado: string) => renderConProviders(<DataTable columns={columnasMoviles(() => {})} vacio=""
     data={[visto({ imeiSn: '350000000000045', ubicacion: 'Caja 7', estado, reserva: RES })]} getRowId={(m) => m.imeiSn} />)
   it('de pedido (el bot lo descontó): «RESERVADO · …» en lugar de «NO CUENTA»', () => {
     pintarUno('DE_PEDIDO')
@@ -84,7 +87,7 @@ describe('1.2.0: RESERVADO coge el color del aviso de su reserva', () => {
   const RES = { pedido: '10482', cliente: 'Cliente Uno', canal: 'PARTICULARES', desde: '2026-12-02T09:14:00' }
   const AV: NonNullable<NonNullable<MovilStock['reserva']>['aviso']> = { nivel: 'OK', motivo: null, sim: null, na: false, ms: false, dato: null }
   const etiqueta = (aviso: NonNullable<NonNullable<MovilStock['reserva']>['aviso']> | null) => {
-    render(<DataTable columns={columnasMoviles(() => {})} vacio=""
+    renderConProviders(<DataTable columns={columnasMoviles(() => {})} vacio=""
       data={[visto({ imeiSn: '350000000000045', ubicacion: 'Caja 7', estado: 'DE_PEDIDO', reserva: { ...RES, aviso } })]} getRowId={(m) => m.imeiSn} />)
     return screen.getByText('RESERVADO · Cliente Uno · 10482')
   }
@@ -103,5 +106,19 @@ describe('1.2.0: RESERVADO coge el color del aviso de su reserva', () => {
     const e = etiqueta(null)
     expect(e.className).toContain('text-[#1565C0]')
     expect(e.title).not.toContain('n/a')
+  })
+})
+
+describe('columna IMEI: marca de incidencia (1.6.0)', () => {
+  it('la pastilla va fuera del botón del IMEI, lleva a la incidencia y su clic no abre la fila', async () => {
+    server.use(http.get('*/api/incidencias/imeis-abiertos', () => HttpResponse.json([{ imei: '350000000000002', idInc: 9, numero: 'R2051', estado: 'llegada' }])))
+    const abrir = vi.fn()
+    renderConProviders(<DataTable columns={columnasMoviles(abrir)} data={MOVILES} vacio="" getRowId={(m) => m.imeiSn} />, { sesion: SESION_SUPER })
+    const enlace = await screen.findByRole('link', { name: 'Incidencia R2051' })
+    expect(enlace).toHaveAttribute('href', '/posventa/incidencias?inc=9')
+    expect(enlace.closest('button')).toBeNull()
+    expect(within(enlace.closest('tr')!).getByRole('button', { name: 'Abrir 350000000000002' })).toBeInTheDocument()
+    await userEvent.click(enlace)
+    expect(abrir).not.toHaveBeenCalled()
   })
 })

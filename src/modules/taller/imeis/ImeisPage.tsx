@@ -1,3 +1,4 @@
+import { MarcaIncidencia } from '@/shared/ui/MarcaIncidencia'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -95,6 +96,7 @@ export function ImeisPage() {
       cell: ({ row }) => (
         <div className="flex items-center justify-between gap-2">
           <span className={`text-[12px] font-bold text-azul-medio ${CREMA_EN_FILA_SELECCIONADA}`}>{row.original.imei}</span>
+          <MarcaIncidencia imei={row.original.imei} />
           <button type="button" aria-label={`Ver trabajos de ${row.original.imei}`} onClick={(e) => { e.stopPropagation(); abrir(row.original.imei) }} className="shrink-0 cursor-pointer">
             <img src="/Historial.png" alt="" className="h-[25px] w-[25px]" />
           </button>

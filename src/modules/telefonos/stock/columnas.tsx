@@ -1,3 +1,4 @@
+import { MarcaIncidencia } from '@/shared/ui/MarcaIncidencia'
 import type { ColumnDef, Row } from '@tanstack/react-table'
 import { clasesUbicacion, SIN_SKU_MAESTRO, textoEstadoMovil } from '@/shared/lib/telefonoNsys'
 import { cn } from '@/shared/lib/utils'
@@ -44,8 +45,11 @@ export function columnasMoviles(abrir: (imeiSn: string) => void, { conCapacidad 
   const imei: ColumnDef<Movil> = {
     id: 'imei', header: 'IMEI', size: 125, maxSize: 160, ...orden((m) => m.imeiSn, compararTexto),
     cell: ({ row }) => (
-      <button type="button" aria-label={`Abrir ${row.original.imeiSn}`} onClick={(e) => { e.stopPropagation(); abrir(row.original.imeiSn) }}
-        className="cursor-pointer font-mono text-[11.5px] text-azul-noche hover:underline">{row.original.imeiSn}</button>
+      <span className="flex flex-wrap items-center gap-1">
+        <button type="button" aria-label={`Abrir ${row.original.imeiSn}`} onClick={(e) => { e.stopPropagation(); abrir(row.original.imeiSn) }}
+          className="cursor-pointer font-mono text-[11.5px] text-azul-noche hover:underline">{row.original.imeiSn}</button>
+        <MarcaIncidencia imei={row.original.imeiSn} />
+      </span>
     ),
   }
   const capacidad: ColumnDef<Movil> = {

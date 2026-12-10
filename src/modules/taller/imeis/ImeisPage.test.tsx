@@ -45,6 +45,15 @@ const abrir = (sesion = SESION_SUPER) =>
   renderConProviders(<ImeisPage />, { sesion, ruta: '/reparaciones/imeis', rutas: <Route path="/reparaciones/imeis/:imei" element={<ImeiDetallePage />} /> })
 
 describe('ImeisPage — maestro (ficha docs/paridad/imeis.md)', () => {
+  it('1.6.0: con Logística, el IMEI con incidencia abierta lleva la pastilla «Incidencia R…» junto al número; el otro no', async () => {
+    server.use(http.get('*/api/incidencias/imeis-abiertos', () => HttpResponse.json([{ imei: A, idInc: 5, numero: 'R2051', estado: 'abierta' }])))
+    abrir()
+    const enlace = await screen.findByRole('link', { name: 'Incidencia R2051' })
+    expect(enlace).toHaveAttribute('href', '/posventa/incidencias?inc=5')
+    expect(screen.getAllByRole('link', { name: /^Incidencia R/ })).toHaveLength(1)
+    expect(enlace.closest('tr')).toHaveTextContent(A)
+  })
+
   it('título, contador, columnas, agrupación y orden por actividad', async () => {
     abrir()
     expect(await screen.findByRole('heading', { name: 'Agrupado por IMEI' })).toBeInTheDocument()
