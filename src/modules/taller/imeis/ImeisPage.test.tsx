@@ -54,6 +54,19 @@ describe('ImeisPage — maestro (ficha docs/paridad/imeis.md)', () => {
     expect(enlace.closest('tr')).toHaveTextContent(A)
   })
 
+  it('1.6.0: clicar la pastilla lleva a la incidencia sin abrir el detalle del IMEI, y «Ver trabajos de …» sigue ahí', async () => {
+    server.use(http.get('*/api/incidencias/imeis-abiertos', () => HttpResponse.json([{ imei: A, idInc: 5, numero: 'R2051', estado: 'abierta' }])))
+    renderConProviders(<ImeisPage />, {
+      sesion: SESION_SUPER, ruta: '/reparaciones/imeis',
+      rutas: <><Route path="/reparaciones/imeis/:imei" element={<ImeiDetallePage />} /><Route path="/posventa/incidencias" element={<p>Pantalla de incidencias</p>} /></>,
+    })
+    const enlace = await screen.findByRole('link', { name: 'Incidencia R2051' })
+    expect(enlace.closest('tr')).toContainElement(screen.getByRole('button', { name: `Ver trabajos de ${A}` }))
+    await userEvent.click(enlace)
+    expect(await screen.findByText('Pantalla de incidencias')).toBeInTheDocument()
+    expect(screen.queryByText(`IMEI: ${A}`)).not.toBeInTheDocument()
+  })
+
   it('título, contador, columnas, agrupación y orden por actividad', async () => {
     abrir()
     expect(await screen.findByRole('heading', { name: 'Agrupado por IMEI' })).toBeInTheDocument()

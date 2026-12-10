@@ -1,7 +1,7 @@
-import { MarcaIncidencia } from '@/shared/ui/MarcaIncidencia'
 import type { ColumnDef, Row } from '@tanstack/react-table'
 import { clasesUbicacion, SIN_SKU_MAESTRO, textoEstadoMovil } from '@/shared/lib/telefonoNsys'
 import { cn } from '@/shared/lib/utils'
+import { MarcaIncidencia } from '@/shared/ui/MarcaIncidencia'
 import { MarcaTaller } from '@/shared/ui/MarcaTaller'
 import { CLASES_PILDORA } from '@/shared/ui/pildora'
 import { CeldaQuien } from './CeldaQuien'

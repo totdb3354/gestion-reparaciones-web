@@ -1,4 +1,3 @@
-import { MarcaIncidencia } from '@/shared/ui/MarcaIncidencia'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -17,6 +16,7 @@ import { CeldaFechas } from '@/shared/ui/CeldaFechas'
 import { ContextMenuItem, ContextMenuSeparator } from '@/shared/ui/context-menu'
 import { CREMA_EN_FILA_SELECCIONADA, DataTable } from '@/shared/ui/DataTable'
 import { useRegistrarExportable } from '@/shared/ui/exportable'
+import { MarcaIncidencia } from '@/shared/ui/MarcaIncidencia'
 import { MenuCopiarCelda } from '@/shared/ui/MenuCopiarCelda'
 import { PildoraContador } from '@/shared/ui/PildoraContador'
 import { SelectorLista } from '@/shared/ui/SelectorLista'
@@ -94,12 +94,15 @@ export function ImeisPage() {
     {
       id: 'imei', header: 'IMEI teléfono', size: 180, maxSize: 180,
       cell: ({ row }) => (
-        <div className="flex items-center justify-between gap-2">
-          <span className={`text-[12px] font-bold text-azul-medio ${CREMA_EN_FILA_SELECCIONADA}`}>{row.original.imei}</span>
-          <MarcaIncidencia imei={row.original.imei} />
-          <button type="button" aria-label={`Ver trabajos de ${row.original.imei}`} onClick={(e) => { e.stopPropagation(); abrir(row.original.imei) }} className="shrink-0 cursor-pointer">
-            <img src="/Historial.png" alt="" className="h-[25px] w-[25px]" />
-          </button>
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <span className={`text-[12px] font-bold text-azul-medio ${CREMA_EN_FILA_SELECCIONADA}`}>{row.original.imei}</span>
+            <button type="button" aria-label={`Ver trabajos de ${row.original.imei}`} onClick={(e) => { e.stopPropagation(); abrir(row.original.imei) }} className="shrink-0 cursor-pointer">
+              <img src="/Historial.png" alt="" className="h-[25px] w-[25px]" />
+            </button>
+          </div>
+          {/* La pastilla va en su propia línea: junto al IMEI y al botón no cabe en los 180 px y tapaba «Ver trabajos». Sin incidencia el div queda vacío y no ocupa. */}
+          <div className="empty:hidden"><MarcaIncidencia imei={row.original.imei} /></div>
         </div>
       ),
     },
