@@ -39,6 +39,20 @@ describe('BadgeIncidencias', () => {
     expect(await screen.findByText('6')).toBeInTheDocument()
   })
 
+  it('el contador es rojo, como los demás contadores urgentes', async () => {
+    server.use(http.get('*/api/incidencias/contador', () => HttpResponse.json({ avisos: 6 })))
+    renderConProviders(<BadgeIncidencias activo={false} />, { sesion: SESION_SUPER })
+    const b = await screen.findByText('6')
+    expect(b.className).toContain('bg-rojo-accion')
+    expect(b.className).not.toContain('bg-azul-noche')
+  })
+
+  it('con 99 o más pinta 99+', async () => {
+    server.use(http.get('*/api/incidencias/contador', () => HttpResponse.json({ avisos: 150 })))
+    renderConProviders(<BadgeIncidencias activo={false} />, { sesion: SESION_SUPER })
+    expect(await screen.findByText('99+')).toBeInTheDocument()
+  })
+
   it('con 0 no pinta nada', async () => {
     const { container } = renderConProviders(<BadgeIncidencias activo={false} />, { sesion: SESION_SUPER })
     await new Promise((r) => setTimeout(r, 50))

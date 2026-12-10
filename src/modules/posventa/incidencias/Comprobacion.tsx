@@ -1,6 +1,7 @@
 import { formatear } from '@/shared/lib/fechas'
 import { cn } from '@/shared/lib/utils'
-import { useImportacionesIncidencias } from '../api'
+import { BotonSecundario } from '@/shared/ui/Botones'
+import { useImportacionesIncidencias, useIncidencias } from '../api'
 import { Bloque, NumeroInc, Sin } from './fichaPartes'
 import { ESTADOS } from './textos'
 import { useCerrarConEscape } from './useCerrarConEscape'
@@ -21,7 +22,10 @@ const miles = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 
 /** El panel «Comprobación»: qué se ha importado, cuántas hay por estado y lo que no se supo traducir. */
 export function Comprobacion({ abierto, onCerrar }: { abierto: boolean; onCerrar: () => void }) {
-  const { data } = useImportacionesIncidencias(abierto)
+  const { data, isError, refetch } = useImportacionesIncidencias(abierto)
+  // El ejemplo de «no se pudo traducir» es el NÚMERO de la incidencia (R…): su id sale de la lista ya cargada.
+  const { data: lista } = useIncidencias()
+  const idPorNumero = new Map((lista?.incidencias ?? []).map((i) => [i.numero, i.id]))
   useCerrarConEscape(abierto, onCerrar)
   if (!abierto) return null
   const estados = data ? Object.entries(data.porEstado) : []
@@ -31,7 +35,12 @@ export function Comprobacion({ abierto, onCerrar }: { abierto: boolean; onCerrar
         <h2 className="text-[17px] font-bold text-azul-medio">Comprobación del espejo</h2>
         <button type="button" aria-label="Cerrar" onClick={onCerrar} className="ml-auto h-[30px] cursor-pointer rounded-lg border border-borde-input bg-superficie px-3 text-[12px] font-semibold text-azul-noche hover:bg-badge-neutro-bg">✕</button>
       </header>
-      {!data ? <p className="p-5 text-[12px] text-texto-sub">Cargando…</p> : (
+      {isError ? (
+        <div className="flex items-center gap-3 p-5 text-[12px] text-texto-error">
+          <span>No se pudo cargar la comprobación.</span>
+          <BotonSecundario onClick={() => void refetch()}>Reintentar</BotonSecundario>
+        </div>
+      ) : !data ? <p className="p-5 text-[12px] text-texto-sub">Cargando…</p> : (
         <div className="flex flex-1 flex-col gap-3 overflow-auto px-5 pt-3.5 pb-8">
           <Bloque titulo="Últimas importaciones">
             <table className="w-full text-[12px]">
@@ -62,7 +71,7 @@ export function Comprobacion({ abierto, onCerrar }: { abierto: boolean; onCerrar
           <Bloque titulo={`Lo que no se pudo traducir (${data.noTraducido.length})`}>
             {data.noTraducido.length === 0 ? <Sin>Nada sin traducir.</Sin> : <ul className="flex flex-col gap-1 text-[12px]">
               {data.noTraducido.map((n, i) => {
-                const id = n.ejemplo && /^\d+$/.test(n.ejemplo) ? Number(n.ejemplo) : null
+                const id = n.ejemplo ? idPorNumero.get(n.ejemplo) ?? null : null
                 return (
                   <li key={i} className="flex flex-wrap items-baseline gap-1.5">
                     <span className="rounded-[10px] bg-badge-sin-stock-bg px-2 py-px text-[11px] font-semibold text-texto-error">{ETIQUETA[n.tipo] ?? n.tipo}</span>

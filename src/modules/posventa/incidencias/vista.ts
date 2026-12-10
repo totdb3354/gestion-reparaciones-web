@@ -96,3 +96,9 @@ export function hayMasEn(lista: IncidenciaResumen[], actual: Pestana, filtros: F
 export function pasosRecorrido(r: IncidenciaResumen): [boolean, boolean, boolean, boolean, boolean] {
   return [true, r.comoLlega === 'recogida_pedida' || r.llegada, r.llegada, !!r.solucion || r.estado === 'cerrada', esFinal(r)]
 }
+
+/** Misma regla que el servidor: pedido en blanco o «PROF» (sin mirar mayúsculas ni espacios). */
+export function sinVenta(pedido: string | null | undefined): boolean {
+  const p = pedido?.trim() ?? ''
+  return p === '' || p.toUpperCase() === 'PROF'
+}

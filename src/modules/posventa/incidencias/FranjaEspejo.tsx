@@ -18,12 +18,16 @@ const OJO_PRUEBA = 'Ojo: la app externa está en modo prueba (números PR…)'
 function texto(e: EstadoEspejo): { tono: 'ok' | 'ambar' | 'rojo'; texto: string } {
   const datos = e.fechaDatos ? `${dia(e.fechaDatos)} a las ${hora(e.fechaDatos)}` : ''
   if (!e.activo && !e.fechaDatos) return { tono: 'ambar', texto: 'El espejo de incidencias no está activo en este entorno.' }
-  // El aviso de modo prueba se suma a cualquiera de las tres frases: no es una variante aparte.
+  // El aviso de modo prueba se suma a cualquiera de las frases: no es una variante aparte.
   const prueba = e.modoPrueba ? ` ${OJO_PRUEBA}` : ''
-  if (e.ultimoResultado === 'RECHAZADO') {
+  // Si ya hay algún dato se dice de cuándo es; si no, que todavía no hay (nunca «del  ·»).
+  const deCuando = e.fechaDatos ? `Lo que ves es del ${datos}.` : 'Aún no hay datos del espejo.'
+  if (e.ultimoResultado === 'RECHAZADO' || e.ultimoResultado === 'ERROR') {
     const motivo = e.ultimoMotivo ? ` (${e.ultimoMotivo})` : ''
-    return { tono: 'rojo', texto: `La copia del ${diaDeLaCopia(e)} no se aplicó${motivo}. Lo que ves es del ${datos}.${prueba}` }
+    const frase = e.ultimoResultado === 'ERROR' ? 'no se pudo aplicar' : 'no se aplicó'
+    return { tono: 'rojo', texto: `La copia del ${diaDeLaCopia(e)} ${frase}${motivo}. ${deCuando}${prueba}` }
   }
+  if (!e.fechaDatos) return { tono: 'ambar', texto: `Aún no hay datos del espejo: la primera copia llegará esta noche.${prueba}` }
   if (e.faltaCopiaDeHoy) return { tono: 'ambar', texto: `La copia de hoy no ha llegado: lo que ves es del ${datos} · ${SIGUE}${prueba}` }
   if (e.modoPrueba) return { tono: 'ambar', texto: `Copia de solo lectura de la app externa · datos del ${datos} · ${SIGUE}${prueba}` }
   return { tono: 'ok', texto: `Copia de solo lectura de la app externa · datos del ${datos} · ${SIGUE}` }

@@ -7,6 +7,7 @@ import { ColumnaDos, ColumnaTres, ColumnaUno } from './ColumnasFicha'
 import { Pildora } from './fichaPartes'
 import { ESTADOS, ESTADO_ATASCADA } from './textos'
 import { useCerrarConEscape } from './useCerrarConEscape'
+import { sinVenta } from './vista'
 
 const CLAVE_GRANDE = 'incidencias.fichaGrande'
 const BTN = 'h-[30px] cursor-pointer rounded-lg border border-borde-input bg-superficie px-3 text-[12px] font-semibold text-azul-noche hover:bg-badge-neutro-bg'
@@ -43,7 +44,7 @@ export function FichaIncidencia({ id, onCerrar }: { id: number; onCerrar: () => 
             <span className="rounded-[10px] bg-badge-neutro-bg px-2.5 py-0.5 text-[11px] font-bold text-azul-noche">{r.atascada ? ESTADO_ATASCADA : (ESTADOS[r.estado] ?? r.estado)}</span>
             {r.avisoTarde && <Pildora rojo>{r.avisoTarde}</Pildora>}
             {r.fueraDeGarantia && <Pildora rojo>Fuera de garantía</Pildora>}
-            {(!r.pedido || r.pedido === 'PROF') && <Pildora rojo>Sin venta</Pildora>}
+            {sinVenta(r.pedido) && <Pildora rojo>Sin venta</Pildora>}
             {ficha.yaVino.length > 0 && <Pildora rojo>Ya vino {ficha.yaVino.length} {ficha.yaVino.length === 1 ? 'vez' : 'veces'}</Pildora>}
             {r.atascada && <Pildora rojo>Sin revisar</Pildora>}
           </>

@@ -42,5 +42,6 @@ export function useImportacionesIncidencias(abierto: boolean) {
     queryKey: [...CLAVE_INCIDENCIAS, 'importaciones'],
     enabled: abierto,
     queryFn: async () => (await api.GET('/api/incidencias/importaciones')).data ?? null,
+    meta: { silenciarError: true }, // el panel dice él mismo «No se pudo cargar la comprobación.»
   })
 }

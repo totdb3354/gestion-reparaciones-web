@@ -228,7 +228,7 @@ export const IMPORTACIONES: ImportacionesIncidencias = {
   noTraducido: [
     { tipo: 'tecnico', valor: 'Técnico Z', cuantas: 3, ejemplo: 'R2039' },
     { tipo: 'persona', valor: 'Becario', cuantas: 12, ejemplo: null },
-    { tipo: 'imei', valor: '35000000001234S', cuantas: 1, ejemplo: '1990' },
+    { tipo: 'imei', valor: '35000000001234S', cuantas: 1, ejemplo: 'R1990' },
     { tipo: 'motivo', valor: 'humedad', cuantas: 2, ejemplo: 'R2044' },
   ],
 }

@@ -57,8 +57,8 @@ describe('FichaIncidencia', () => {
     expect(screen.getByText(/Becario/)).toBeInTheDocument()
   })
 
-  it('«Sin venta» sale con pedido PROF o vacío', async () => {
-    for (const pedido of ['PROF', null]) {
+  it('«Sin venta» sale con pedido PROF (sin mirar mayúsculas ni espacios) o en blanco', async () => {
+    for (const pedido of ['PROF', 'prof', ' Prof ', '  ', '', null]) {
       cleanup()
       abrir(2051, vi.fn(), { pedido })
       await screen.findByText('R2051')

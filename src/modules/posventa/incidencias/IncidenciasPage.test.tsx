@@ -193,7 +193,7 @@ describe('ficha y comprobación', () => {
   it('el ejemplo numérico de la comprobación abre esa ficha y cierra la comprobación', async () => {
     const u = await abrir()
     await u.click(screen.getByRole('button', { name: 'Comprobación' }))
-    await u.click(await screen.findByRole('link', { name: '1990' }))
+    await u.click(await screen.findByRole('link', { name: 'R1990' }))
     expect(screen.getByTestId('ubicacion')).toHaveTextContent('inc=1990')
     await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Comprobación del espejo' })).not.toBeInTheDocument())
     expect(await screen.findByText('R1990', { selector: 'h2, h2 *' })).toBeInTheDocument()
@@ -239,6 +239,29 @@ describe('franja del espejo', () => {
     await abrir()
     expect(screen.getByRole('status', { name: 'Estado del espejo' })).toHaveTextContent(
       'La copia de hoy no ha llegado: lo que ves es del 09/12 a las 02:00 · Las incidencias se siguen trabajando en la app externa. Ojo: la app externa está en modo prueba (números PR…)')
+  })
+
+  it('con error de importación: rojo, con el motivo y de cuándo son los datos', async () => {
+    con({ ultimoResultado: 'ERROR', ultimoMotivo: 'java.io.IOException: Drive respondió 500', ultimoFichero: 'incidencias-2026-12-10.db', fechaDatos: '2026-12-09T01:00:00' })
+    await abrir()
+    const franja = screen.getByRole('status', { name: 'Estado del espejo' })
+    expect(franja).toHaveTextContent('La copia del 10/12 no se pudo aplicar (java.io.IOException: Drive respondió 500). Lo que ves es del 09/12 a las 02:00.')
+    expect(franja.className).toContain('text-texto-error')
+  })
+
+  it('con error y en modo prueba: las dos frases', async () => {
+    con({ ultimoResultado: 'ERROR', ultimoMotivo: 'fallo', ultimoFichero: 'incidencias-2026-12-10.db', fechaDatos: '2026-12-09T01:00:00', modoPrueba: true })
+    await abrir()
+    expect(screen.getByRole('status', { name: 'Estado del espejo' })).toHaveTextContent(
+      'La copia del 10/12 no se pudo aplicar (fallo). Lo que ves es del 09/12 a las 02:00. Ojo: la app externa está en modo prueba (números PR…)')
+  })
+
+  it('activo pero sin ningún dato todavía: la primera copia llega esta noche', async () => {
+    con({ activo: true, fechaDatos: null, ultimoResultado: null, ultimoFichero: null, faltaCopiaDeHoy: true })
+    await abrir()
+    const franja = screen.getByRole('status', { name: 'Estado del espejo' })
+    expect(franja).toHaveTextContent('Aún no hay datos del espejo: la primera copia llegará esta noche.')
+    expect(franja).not.toHaveTextContent('del  ·')
   })
 
   it('espejo inactivo y sin datos', async () => {
