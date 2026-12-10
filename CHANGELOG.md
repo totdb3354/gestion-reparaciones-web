@@ -4,6 +4,11 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.6.0] - 2026-12-10 — Posventa › Incidencias: copia de solo lectura
+
+- Posventa › Incidencias (etapa 1): copia de solo lectura de las incidencias de los revendedores, puesta al día cada noche; mismas pestañas, avisos y ficha; técnicos, IMEI y ventas enlazados con el ERP.
+- Marca «Incidencia R…» junto al IMEI en Reparaciones › IMEIs y en Stock de teléfonos.
+
 ## [1.5.1] - 2026-12-09 — Stock de teléfonos: el selector SIM sale siempre
 
 - El selector «SIM: Todas · Física · eSIM» sale en todos los modelos, también en los que solo tienen móviles de un tipo: la
