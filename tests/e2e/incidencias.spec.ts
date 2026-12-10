@@ -35,8 +35,8 @@ test('Logística: menú, franja, listado, ficha y comprobación de Incidencias',
   // La franja avisa de que es una copia de solo lectura.
   await expect(page.getByRole('status', { name: 'Estado del espejo' })).toContainText('Copia de solo lectura')
 
-  // «Todo» trae la R9001 de la copia inventada.
-  await page.getByRole('tab', { name: /^Todo/ }).click()
+  // «Todo» (selector de «Por hacer», no una pestaña) trae la R9001 de la copia inventada.
+  await page.getByRole('button', { name: 'Todo', exact: true }).click()
   const fila = page.getByRole('row').filter({ hasText: 'R9001' })
   await expect(fila.first()).toBeVisible()
 
