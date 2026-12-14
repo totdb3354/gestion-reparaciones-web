@@ -135,3 +135,23 @@ test('el panel de notificaciones cabe en la pantalla', async ({ page }) => {
   await expect(panel).toBeVisible()
   await cabe(panel)
 })
+
+for (const panel of ['abierto', 'minimizado'] as const) {
+  test(`con el panel de carga ${panel}, una ventana va por delante de él`, async ({ page }) => {
+    await prepararApiFalsa(page, { panel })
+    await page.goto('/clientes')
+    await esperarCarga(page)
+    await page.getByRole('button', { name: 'Nuevo cliente' }).click()
+    const ventana = page.getByRole('dialog')
+    await expect(ventana).toBeVisible()
+    // Lo que hay encima del centro del panel (o de la pastilla) no puede ser el panel: la ventana va por delante en el móvil.
+    const tapado = await page.evaluate((abierto) => {
+      const caja = abierto ? document.querySelector('[data-testid=panel-carga]') : document.querySelector('[data-testid=pastilla-carga]')
+      if (!caja) throw new Error('no hay panel')
+      const r = caja.getBoundingClientRect()
+      const arriba = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      return !!arriba && caja.contains(arriba)
+    }, panel === 'abierto')
+    expect(tapado).toBe(false)
+  })
+}

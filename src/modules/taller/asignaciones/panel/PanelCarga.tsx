@@ -92,8 +92,10 @@ type PropsVista = {
 /** Capa del panel y la pastilla (spec 0.9.20 §2, «Capas»): z-30 normalmente (bajo la campana, el rastro y los menús); con
  *  una ventana abierta (existe su fondo oscuro), por encima de ella (z-[55]) y por debajo de la capa de carga (z-[60]).
  *  1.6.0: en el móvil (< 768 px), la posición que pone `useColocarAnclado` se pisa con `max-md:!…`: el panel va abajo a todo el ancho
- *  y la pastilla abajo a la derecha. Arrastrar no la mueve. */
-const CAPA = 'z-30 [body:has([data-slot=dialog-overlay])_&]:z-[55]'
+ *  y la pastilla abajo a la derecha. Arrastrar no la mueve.
+ *  También en el móvil las ventanas van a pantalla entera y su pie (los botones) quedaría tapado: allí el panel se queda en z-30,
+ *  por debajo de ellas (`max-md:` va después en el CSS y gana a la variante de ventana abierta). */
+const CAPA = 'z-30 [body:has([data-slot=dialog-overlay])_&]:z-[55] max-md:[body:has([data-slot=dialog-overlay])_&]:z-30'
 const ENCIMA = { [ATRIBUTO_ENCIMA_DE_VENTANAS]: '' }
 
 function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: PropsVista & { error: boolean }) {
