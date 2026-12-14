@@ -56,9 +56,10 @@ function ContenidoImei({ fila, rojo, reservado, partes, validada }: { fila: Fila
     {!rojo && validada && (
       <span data-validado className="shrink-0 rounded-lg bg-fila-reparado-bg px-1.5 py-px font-sans text-[10.5px] font-bold text-[#2f7d3b]">validado</span>
     )}
-    {/* 1.5.4: la caja sale siempre (antes, solo sin aviso), la última. Si falta sitio cede ella antes que el aviso (shrink alto):
-        el aviso es lo que evita mandar un móvil que no es; la caja sigue en el title y en el panel. */}
-    {!rojo && fila.caja && <span data-caja className="min-w-0 shrink-[100] truncate font-sans text-[11px] text-azul-gris">{fila.caja}</span>}
+    {/* 1.5.4: la caja sale siempre (antes, solo sin aviso), la última. Ocupa solo el sitio que sobra (flex-1 = base 0): si falta,
+        se recorta ella entera antes de que el aviso pierda una letra. El aviso es lo que evita mandar un móvil que no es; la caja
+        sigue en el title y en el panel. */}
+    {!rojo && fila.caja && <span data-caja className="min-w-0 flex-1 truncate font-sans text-[11px] text-azul-gris">{fila.caja}</span>}
     </>
   )
 }

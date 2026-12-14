@@ -111,7 +111,7 @@ describe('TablaFilas: la celda del IMEI enseña las piezas del aviso', () => {
     const [c1, c2] = Array.from(container.querySelectorAll('td[data-imei]'))
     expect(c1).toHaveTextContent('350000000000001color: BlancoCaja · Listos')
     // Con poco sitio cede la caja antes que el aviso (que es lo que evita mandar un móvil que no es).
-    expect(c1.querySelector('[data-caja]')).toHaveClass('shrink-[100]', 'truncate')
+    expect(c1.querySelector('[data-caja]')).toHaveClass('flex-1', 'min-w-0', 'truncate')
     expect(c1.querySelector('button')!.getAttribute('title')!.split('\n').at(-1)).toBe('Caja · Listos')
     expect(c2).toHaveTextContent('350000000000002eSIMCaja · Pulir')
     expect(c2.querySelector('button')!.getAttribute('title')!.split('\n').at(-1)).toBe('Caja · Pulir')
