@@ -49,7 +49,8 @@ for (const vista of ['Pedidos', 'Simulador'] as const) {
       await page.setViewportSize({ width: 1600, height: 900 })
       await entrar(page)
       await page.goto('/telefonos/pedidos')
-      await expect(page.getByText('V.1.5.4')).toBeVisible()
+      // La 1.5.4 o una posterior (la E2E se sigue usando como regresión en las versiones siguientes).
+      await expect(page.getByText(/V\.1\.(5\.([4-9]|\d{2,})|([6-9]|\d{2,})\.\d+)/)).toBeVisible()
       if (vista === 'Simulador') await page.getByRole('button', { name: /^Simulador/ }).click()
       const tabla = page.getByRole('region', { name: 'Tabla de pedidos' })
       await expect(tabla.locator('td[data-imei]').first()).toBeVisible({ timeout: 15_000 })

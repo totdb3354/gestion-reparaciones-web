@@ -366,7 +366,7 @@ describe('Pedidos v2: panel de una fila validada', () => {
     const user = userEvent.setup()
     respuesta = [fila({ idFila: 7, canal: 'DISTRIBUIDORES', plataforma: 'Cliente Web A', pedido: '402-0000000-0000077', imei: '350000000000077', nivel: 'OK', motivo: null,
       motivoValidado: 'COLOR', validadaPor: 'Supertécnico 1', validadaEn: '2026-11-20T10:00:00', skuMovil: 'i14128NegroA',
-      detalle: { sim: 'ESIM', na: false, ms: false, dato: null, trabajos: [] } })]
+      detalle: { sim: 'ESIM', na: false, ms: false, dato: null, trabajos: [], color: null } })]
     abrir()
     await screen.findByText('402-0000000-0000077')
     await user.click(celda('Cliente Web A'))

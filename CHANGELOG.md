@@ -4,6 +4,12 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.5] - 2026-12-14 — Pedidos y Simulador: un C sin reparar de otro color dice también el color
+
+- Si el móvil picado o reservado es un **C sin reparar** y además **no es del color del pedido**, la celda del IMEI dice los dos:
+  «grado: C · color: Negro» (antes solo «grado: C», y el color no se veía). Al pasar el ratón, «otro color (Negro)» va detrás del
+  grado. Si es del color del pedido, como siempre. Lo decide el servidor (servidor y web van juntos).
+
 ## [1.5.4] - 2026-12-14 — Pedidos y Simulador: la caja sale siempre en la celda del IMEI
 
 - La celda del IMEI enseña siempre la caja del móvil (picado o reservado), también cuando lleva un aviso («color: …», eSIM, N/A,

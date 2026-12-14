@@ -88,9 +88,9 @@ describe('TablaFilas: la celda del IMEI enseña las piezas del aviso', () => {
   it('las piezas salen juntas y el fondo sigue al peor: naranja si no cuadra, amarillo claro si solo es N/A', () => {
     const filas = [
       fila({ idFila: 1, imei: '350000000000001', nivel: 'MAL', motivo: 'COLOR', skuMovil: 'i13128RosaA',
-        detalle: { sim: 'ESIM', na: false, ms: false, dato: 'Rosa', trabajos: [] } }),
+        detalle: { sim: 'ESIM', na: false, ms: false, dato: 'Rosa', trabajos: [], color: null } }),
       fila({ idFila: 2, imei: '350000000000002', nivel: 'AVISO', motivo: null,
-        detalle: { sim: null, na: true, ms: false, dato: null, trabajos: [] } }),
+        detalle: { sim: null, na: true, ms: false, dato: null, trabajos: [], color: null } }),
     ]
     const { container } = renderConProviders(<TablaFilas filas={filas} />, { sesion: SESION_SUPER })
     const [c1, c2] = Array.from(container.querySelectorAll('td[data-imei]'))
@@ -103,9 +103,9 @@ describe('TablaFilas: la celda del IMEI enseña las piezas del aviso', () => {
   it('1.5.4: la caja sale siempre, también con aviso, detrás de él y la última del title (la reservada, la suya)', () => {
     const filas = [
       fila({ idFila: 1, imei: '350000000000001', nivel: 'MAL', motivo: 'COLOR', skuMovil: 'i16512BlancoA', caja: 'Caja · Listos',
-        detalle: { sim: null, na: false, ms: false, dato: 'Blanco', trabajos: [] } }),
+        detalle: { sim: null, na: false, ms: false, dato: 'Blanco', trabajos: [], color: null } }),
       fila({ idFila: 2, imei: null, imeiReservado: '350000000000002', nivel: 'AVISO', motivo: null, caja: 'Caja · Pulir',
-        detalle: { sim: 'ESIM', na: false, ms: false, dato: null, trabajos: [] } }),
+        detalle: { sim: 'ESIM', na: false, ms: false, dato: null, trabajos: [], color: null } }),
     ]
     const { container } = renderConProviders(<TablaFilas filas={filas} />, { sesion: SESION_SUPER })
     const [c1, c2] = Array.from(container.querySelectorAll('td[data-imei]'))
@@ -120,9 +120,9 @@ describe('TablaFilas: la celda del IMEI enseña las piezas del aviso', () => {
   it('una fila validada: «validado», la SIM y la caja, sin el motivo de SKU; una pieza por línea del title', () => {
     const filas = [
       fila({ idFila: 1, imei: '350000000000001', nivel: 'OK', motivo: null, motivoValidado: 'COLOR', validadaPor: 'Supertécnico 1', caja: 'CAJA LISTOS', skuMovil: 'i13128RosaA',
-        detalle: { sim: 'ESIM', na: false, ms: false, dato: null, trabajos: [] } }),
+        detalle: { sim: 'ESIM', na: false, ms: false, dato: null, trabajos: [], color: null } }),
       fila({ idFila: 2, imei: '350000000000002', nivel: 'AVISO', motivo: 'B_POR_A', skuMovil: 'i13128RosaB',
-        detalle: { sim: null, na: true, ms: false, dato: null, trabajos: [] } }),
+        detalle: { sim: null, na: true, ms: false, dato: null, trabajos: [], color: null } }),
     ]
     const { container } = renderConProviders(<TablaFilas filas={filas} />, { sesion: SESION_SUPER })
     const [c1, c2] = Array.from(container.querySelectorAll('td[data-imei]'))

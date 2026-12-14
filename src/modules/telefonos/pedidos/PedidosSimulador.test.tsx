@@ -139,7 +139,7 @@ describe('Pedidos: la vista del Simulador ensena lo mismo que Pedidos (solo lect
 
   it('1.5.4: con aviso, la celda ensena tambien la caja, detras del aviso', async () => {
     SIMULADOR = [fila({ idFila: 56, pedido: '7306', ...SIM, imei: '350000000000056', nivel: 'MAL', motivo: 'COLOR', skuMovil: 'i16512BlancoA',
-      caja: 'Caja · Listos', detalle: { sim: null, na: false, ms: false, dato: 'Blanco', trabajos: [] } })]
+      caja: 'Caja · Listos', detalle: { sim: null, na: false, ms: false, dato: 'Blanco', trabajos: [], color: null } })]
     await irAlSimulador()
     await screen.findByText('7306')
     const c = celdaDe('7306')
