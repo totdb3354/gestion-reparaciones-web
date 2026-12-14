@@ -155,3 +155,19 @@ for (const panel of ['abierto', 'minimizado'] as const) {
     expect(tapado).toBe(false)
   })
 }
+
+test('con «NSYS sin datos» en la barra superior, nada se sale de la pantalla', async ({ page }) => {
+  await prepararApiFalsa(page, { nsys: 'SIN_DATOS' })
+  await page.goto('/stock')
+  await esperarCarga(page)
+  const aviso = page.getByRole('link', { name: 'NSYS sin datos' })
+  await expect(aviso).toBeVisible()
+  const { ancho, visible } = await page.evaluate(() => ({ ancho: document.documentElement.scrollWidth, visible: window.innerWidth }))
+  expect(ancho).toBeLessThanOrEqual(visible)
+  // Todo lo que hay en la barra (el último, el menú del usuario, incluido) cabe dentro de la pantalla.
+  const fuera = await page.evaluate(() => [...document.querySelectorAll('header > *')]
+    .filter((e) => e.getBoundingClientRect().width > 0)
+    .map((e) => { const r = e.getBoundingClientRect(); return { x: Math.round(r.left), derecha: Math.round(r.right), t: e.textContent?.slice(0, 20) } })
+    .filter((r) => r.x < 0 || r.derecha > window.innerWidth))
+  expect(fuera).toEqual([])
+})

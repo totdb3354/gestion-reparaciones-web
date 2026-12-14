@@ -33,8 +33,8 @@ const DEL_ARMAZON: Record<string, unknown> = {
   '/api/reparaciones/pendientes/contadores': { reparaciones: 0, glass: 0, pulidos: 0 },
 }
 
-export async function prepararApiFalsa(page: Page, opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean } = {}) {
-  const { panel = 'cerrado', plegada = false } = opciones
+export async function prepararApiFalsa(page: Page, opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS' } = {}) {
+  const { panel = 'cerrado', plegada = false, nsys = 'OK' } = opciones
   await page.clock.setFixedTime(HORA_FIJA)
   await page.addInitScript(([panel, plegada]) => {
     localStorage.setItem('fsgr.sesion', JSON.stringify({ idUsu: 1, nombreUsuario: 'admin', rol: 'ADMIN', idTec: null, token: 'jwt-admin', passwordTemporal: false }))
@@ -45,6 +45,7 @@ export async function prepararApiFalsa(page: Page, opciones: { panel?: 'abierto'
   await page.route((u) => u.pathname.startsWith('/api/'), (route) => {
     const ruta = new URL(route.request().url()).pathname
     if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: CARGA })
+    if (ruta === '/api/stock-telefonos/estado' && nsys === 'SIN_DATOS') return route.fulfill({ json: { ultimaExportacion: null, nivel: 'SIN_DATOS', ultimoFallo: null, motivoFallo: null } })
     if (ruta in DEL_ARMAZON) return route.fulfill({ json: DEL_ARMAZON[ruta] })
     return route.fulfill({ status: 404, json: {} })
   })
