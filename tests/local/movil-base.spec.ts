@@ -53,3 +53,25 @@ test('una ventana ocupa la pantalla entera y se desplaza por dentro', async ({ p
   expect(await ventana.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto')
   await expect(ventana.getByRole('button', { name: 'Close' })).toBeInViewport()
 })
+
+test('con la ventana más alta que la pantalla, la ✕ sigue arriba a la derecha tras desplazarse', async ({ page }) => {
+  await prepararApiFalsa(page)
+  await page.goto('/clientes')
+  await esperarCarga(page)
+  await page.getByRole('button', { name: 'Nuevo cliente' }).click()
+  const ventana = page.getByRole('dialog')
+  await expect(ventana).toBeVisible()
+  await ventana.evaluate((el) => {
+    const relleno = document.createElement('div')
+    relleno.style.height = '2000px'
+    el.appendChild(relleno)
+    el.scrollTo(0, el.scrollHeight)
+  })
+  await expect.poll(() => ventana.evaluate((el) => el.scrollTop)).toBeGreaterThan(1000)
+  const cerrar = ventana.getByRole('button', { name: 'Close' })
+  await expect(cerrar).toBeInViewport()
+  const caja = await cerrar.boundingBox()
+  expect(caja).not.toBeNull()
+  expect(caja!.y).toBeLessThan(40)
+  expect(caja!.x + caja!.width).toBeGreaterThan(390 - 40)
+})
