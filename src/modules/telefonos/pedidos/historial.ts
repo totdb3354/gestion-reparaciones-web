@@ -63,6 +63,7 @@ function entradasDeReserva(c: CambioImei, i: number, cuando: string, simulador: 
         case 'MARCADA': return quitada(`${imei}: la fila se marcó`)
         case 'CON_ETIQUETA': return quitada(`${imei}: la etiqueta ya estaba impresa; no vuelve a stock solo`)
         case 'ENVIADA_SIN_IMEI': return quitada(`${imei}: se envió sin picar el IMEI`)
+        case 'SIN_PICAR': return quitada(`${imei}: salió sin picar el IMEI en 2 días laborables; vuelve a stock`)
         case 'PUESTO_EN_OTRA': return quitada(`${imei} se puso en otra fila`)
         case 'NO_ENCONTRADO': return quitada(`${imei} está en «Pendiente revisar…» en NSYS`)
         case 'EN_PEDIDOS_REALIZADOS': return quitada(`${imei} ya está en «Pedidos realizados» en NSYS (¿vendido por otro lado?)`)

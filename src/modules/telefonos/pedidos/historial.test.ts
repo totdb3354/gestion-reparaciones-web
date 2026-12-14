@@ -141,6 +141,7 @@ describe('construirHistorial: la reserva de IMEI', () => {
     expect(q('MARCADA')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A}: la fila se marcó` })
     expect(q('CON_ETIQUETA')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A}: la etiqueta ya estaba impresa; no vuelve a stock solo` })
     expect(q('ENVIADA_SIN_IMEI')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A}: se envió sin picar el IMEI` })
+    expect(q('SIN_PICAR')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A}: salió sin picar el IMEI en 2 días laborables; vuelve a stock` })
     expect(q('NO_ENCONTRADO')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A} está en «Pendiente revisar…» en NSYS` })
     expect(q('PUESTO_EN_OTRA')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A} se puso en otra fila` })
     expect(q('EN_PEDIDOS_REALIZADOS')).toMatchObject({ etiqueta: 'Reserva quitada', tono: 'aviso', texto: `${A} ya está en «Pedidos realizados» en NSYS (¿vendido por otro lado?)` })
