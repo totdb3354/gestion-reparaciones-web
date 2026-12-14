@@ -90,7 +90,9 @@ type PropsVista = {
 }
 
 /** Capa del panel y la pastilla (spec 0.9.20 §2, «Capas»): z-30 normalmente (bajo la campana, el rastro y los menús); con
- *  una ventana abierta (existe su fondo oscuro), por encima de ella (z-[55]) y por debajo de la capa de carga (z-[60]). */
+ *  una ventana abierta (existe su fondo oscuro), por encima de ella (z-[55]) y por debajo de la capa de carga (z-[60]).
+ *  1.6.0: en el móvil (< 768 px), la posición que pone `useColocarAnclado` se pisa con `max-md:!…`: el panel va abajo a todo el ancho
+ *  y la pastilla abajo a la derecha. Arrastrar no la mueve. */
 const CAPA = 'z-30 [body:has([data-slot=dialog-overlay])_&]:z-[55]'
 const ENCIMA = { [ATRIBUTO_ENCIMA_DE_VENTANAS]: '' }
 
@@ -113,7 +115,7 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
       onMouseDown={(e) => { if (hayVentanaAbierta()) e.preventDefault() }}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      className={cn(CAPA, 'fixed flex w-[440px] flex-col rounded-[10px] border border-pill-borde bg-superficie shadow-lg')}
+      className={cn(CAPA, 'fixed flex w-[440px] flex-col rounded-[10px] border border-pill-borde bg-superficie shadow-lg max-md:!top-auto max-md:!right-2 max-md:!bottom-2 max-md:!left-2 max-md:!w-auto max-md:max-h-[60dvh] max-md:overflow-y-auto')}
     >
       <div
         {...asa}
@@ -202,7 +204,7 @@ function Pastilla({ recordado, datos, onPointerEnter, onPointerLeave }: PropsVis
       title="Clic: abrir el panel · arrastra para moverla"
       className={cn(
         CAPA,
-        'fixed flex cursor-grab touch-none items-center gap-2 rounded-[20px] bg-azul-noche py-[7px] pr-2 pl-3.5 text-[12px] font-bold whitespace-nowrap text-superficie shadow-lg select-none hover:bg-azul-noche-hover',
+        'fixed flex cursor-grab touch-none items-center gap-2 rounded-[20px] bg-azul-noche py-[7px] pr-2 pl-3.5 text-[12px] font-bold whitespace-nowrap text-superficie shadow-lg select-none hover:bg-azul-noche-hover max-md:!top-auto max-md:!right-2 max-md:!bottom-2 max-md:!left-auto',
       )}
     >
       <button type="button" aria-label="Abrir el panel de carga" className="flex cursor-pointer items-center gap-2">

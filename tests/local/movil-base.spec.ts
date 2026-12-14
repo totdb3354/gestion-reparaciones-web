@@ -75,3 +75,44 @@ test('con la ventana más alta que la pantalla, la ✕ sigue arriba a la derecha
   expect(caja!.y).toBeLessThan(40)
   expect(caja!.x + caja!.width).toBeGreaterThan(390 - 40)
 })
+
+/** La caja cabe entera en la pantalla de 390 px (con su margen de 8 px). */
+async function cabe(caja: import('@playwright/test').Locator) {
+  const b = await caja.boundingBox()
+  expect(b).not.toBeNull()
+  expect(b!.x).toBeGreaterThanOrEqual(0)
+  expect(b!.x + b!.width).toBeLessThanOrEqual(390)
+}
+
+test('el panel de carga abierto va abajo a todo el ancho', async ({ page }) => {
+  await prepararApiFalsa(page, { panel: 'abierto' })
+  await page.goto('/stock')
+  await esperarCarga(page)
+  const panel = page.getByRole('region', { name: 'Carga de técnicos' })
+  await expect(panel).toBeVisible()
+  await expect.poll(async () => (await panel.boundingBox())?.x).toBe(8)
+  const b = (await panel.boundingBox())!
+  expect(b.width).toBe(390 - 16)
+  expect(b.y + b.height).toBe(844 - 8)
+})
+
+test('la pastilla de carga va abajo a la derecha', async ({ page }) => {
+  await prepararApiFalsa(page, { panel: 'minimizado' })
+  await page.goto('/stock')
+  await esperarCarga(page)
+  const pastilla = page.getByTestId('pastilla-carga')
+  await expect(pastilla).toBeVisible()
+  await expect.poll(async () => { const b = await pastilla.boundingBox(); return b && Math.round(b.x + b.width) }).toBe(390 - 8)
+  const b = (await pastilla.boundingBox())!
+  expect(Math.round(b.y + b.height)).toBe(844 - 8)
+})
+
+test('el panel de notificaciones cabe en la pantalla', async ({ page }) => {
+  await prepararApiFalsa(page)
+  await page.goto('/stock')
+  await esperarCarga(page)
+  await page.getByTestId('campana-imagen').click()
+  const panel = page.getByTestId('panel-notificaciones')
+  await expect(panel).toBeVisible()
+  await cabe(panel)
+})
