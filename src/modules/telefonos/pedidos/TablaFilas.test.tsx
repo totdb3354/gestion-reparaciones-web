@@ -100,7 +100,24 @@ describe('TablaFilas: la celda del IMEI enseña las piezas del aviso', () => {
     expect(c2.className).toContain('bg-form-agotado-bg')
   })
 
-  it('una fila validada: «validado» y la SIM, sin el motivo de SKU ni la caja; una pieza por línea del title', () => {
+  it('1.5.4: la caja sale siempre, también con aviso, detrás de él y la última del title (la reservada, la suya)', () => {
+    const filas = [
+      fila({ idFila: 1, imei: '350000000000001', nivel: 'MAL', motivo: 'COLOR', skuMovil: 'i16512BlancoA', caja: 'Caja · Listos',
+        detalle: { sim: null, na: false, ms: false, dato: 'Blanco', trabajos: [] } }),
+      fila({ idFila: 2, imei: null, imeiReservado: '350000000000002', nivel: 'AVISO', motivo: null, caja: 'Caja · Pulir',
+        detalle: { sim: 'ESIM', na: false, ms: false, dato: null, trabajos: [] } }),
+    ]
+    const { container } = renderConProviders(<TablaFilas filas={filas} />, { sesion: SESION_SUPER })
+    const [c1, c2] = Array.from(container.querySelectorAll('td[data-imei]'))
+    expect(c1).toHaveTextContent('350000000000001color: BlancoCaja · Listos')
+    // Con poco sitio cede la caja antes que el aviso (que es lo que evita mandar un móvil que no es).
+    expect(c1.querySelector('[data-caja]')).toHaveClass('flex-1', 'min-w-0', 'truncate')
+    expect(c1.querySelector('button')!.getAttribute('title')!.split('\n').at(-1)).toBe('Caja · Listos')
+    expect(c2).toHaveTextContent('350000000000002eSIMCaja · Pulir')
+    expect(c2.querySelector('button')!.getAttribute('title')!.split('\n').at(-1)).toBe('Caja · Pulir')
+  })
+
+  it('una fila validada: «validado», la SIM y la caja, sin el motivo de SKU; una pieza por línea del title', () => {
     const filas = [
       fila({ idFila: 1, imei: '350000000000001', nivel: 'OK', motivo: null, motivoValidado: 'COLOR', validadaPor: 'Supertécnico 1', caja: 'CAJA LISTOS', skuMovil: 'i13128RosaA',
         detalle: { sim: 'ESIM', na: false, ms: false, dato: null, trabajos: [] } }),
@@ -112,7 +129,8 @@ describe('TablaFilas: la celda del IMEI enseña las piezas del aviso', () => {
     expect(c1.querySelector('[data-validado]')).toHaveTextContent('validado')
     expect(c1).toHaveTextContent('eSIM')
     expect(c1).not.toHaveTextContent('color')
-    expect(c1).not.toHaveTextContent('CAJA LISTOS')
+    expect(c1).toHaveTextContent('CAJA LISTOS')
+    expect(c1.querySelector('button')!.getAttribute('title')!.split('\n').at(-1)).toBe('CAJA LISTOS')
     expect(within(c1 as HTMLElement).getByText('eSIM')).toHaveClass('text-[#B45309]')
     expect(within(c2 as HTMLElement).getByText('N/A')).toHaveClass('text-form-agotado-text')
     expect(within(c2 as HTMLElement).getByText('B por A')).toHaveClass('text-form-agotado-text')

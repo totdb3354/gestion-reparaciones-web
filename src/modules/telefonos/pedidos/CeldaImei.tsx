@@ -56,12 +56,15 @@ function ContenidoImei({ fila, rojo, reservado, partes, validada }: { fila: Fila
     {!rojo && validada && (
       <span data-validado className="shrink-0 rounded-lg bg-fila-reparado-bg px-1.5 py-px font-sans text-[10.5px] font-bold text-[#2f7d3b]">validado</span>
     )}
-    {!rojo && partes.length === 0 && !validada && fila.caja && <span className="min-w-0 truncate font-sans text-[11px] text-azul-gris">{fila.caja}</span>}
+    {/* 1.5.4: la caja sale siempre (antes, solo sin aviso), la última. Ocupa solo el sitio que sobra (flex-1 = base 0): si falta,
+        se recorta ella entera antes de que el aviso pierda una letra. El aviso es lo que evita mandar un móvil que no es; la caja
+        sigue en el title y en el panel. */}
+    {!rojo && fila.caja && <span data-caja className="min-w-0 flex-1 truncate font-sans text-[11px] text-azul-gris">{fila.caja}</span>}
     </>
   )
 }
 
-/** La única celda editable de la tabla (spec 2026-11-25 §1): en reposo, el IMEI con su aviso o su caja; al pulsarla (si la fila es
+/** La única celda editable de la tabla (spec 2026-11-25 §1): en reposo, el IMEI con su aviso y su caja; al pulsarla (si la fila es
  *  editable), la propia celda es el campo, con el contador y el ▾ de los recomendados. Nada flota salvo la lista de recomendados. */
 export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, onSaltar }: Props) {
   const clase = claseCelda(fila)
@@ -87,7 +90,7 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
   const cerrar = useCallback(() => onAbrir(fila.idFila, false), [onAbrir, fila.idFila])
 
   // El título en reposo (IMEI o «Reservado: …», «validado», líneas del aviso, caja): el mismo en el botón y en la celda del Simulador.
-  const titulo = (primera: string | null) => [primera, avisoValidado, ...lineas, partes.length === 0 && !avisoValidado ? fila.caja : null].filter(Boolean).join('\n')
+  const titulo = (primera: string | null) => [primera, avisoValidado, ...lineas, fila.caja].filter(Boolean).join('\n')
   const boton = (
     <button ref={botonRef} type="button" onClick={() => onAbrir(fila.idFila, true)}
       title={tituloRojo ?? titulo(reservado ? 'Reservado: pica este IMEI para confirmarlo o pon otro' : fila.imei ?? 'pulsa para poner el IMEI…')}
