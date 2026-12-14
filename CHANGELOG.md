@@ -9,7 +9,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - En pantallas de menos de 768 px (el móvil), la columna lateral se esconde y en la barra sale un botón **☰** que abre el mismo
   menú, con los mismos grupos. Se cierra al elegir una pantalla, al tocar fuera, con la ✕ o con Escape.
 - En el móvil, las ventanas ocupan la pantalla entera y se desplazan por dentro; la ✕ se queda fija arriba a la derecha al
-  desplazar. El panel de carga va abajo a todo el ancho (y su pastilla no se puede arrastrar), y las notificaciones, el rastro
+  desplazar. El panel de carga va abajo a todo el ancho; ni él ni su pastilla se pueden arrastrar (arrastrar no guarda posición) y se
+  quedan por debajo de las ventanas abiertas, para no tapar sus botones. Las notificaciones, el rastro
   del IMEI y los avisos caben en la pantalla.
 - Las pantallas todavía no adaptadas se desplazan de lado; se irán adaptando una a una.
 - En el ordenador **no cambia nada**: lo comprueba una prueba visual nueva (`tests/local/escritorio-intacto.spec.ts`, 45
