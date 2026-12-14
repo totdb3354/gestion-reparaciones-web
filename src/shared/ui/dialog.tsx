@@ -50,7 +50,9 @@ function DialogOverlay({
 }
 
 /** Sin el `sm:max-w-lg` (512 px) del shadcn original: como utilidad con variante ganaba en la cascada a cualquier
- *  `max-w-[…]` sin prefijo del `className`, así que cada diálogo declara su ancho y ese es el que manda. */
+ *  `max-w-[…]` sin prefijo del `className`, así que cada diálogo declara su ancho y ese es el que manda.
+ *  1.6.0: por debajo de 768 px, todas las ventanas ocupan la pantalla entera y se desplazan por dentro (`max-md:`); las de un
+ *  ancho fijo (`max-w-[420px]`, `w-[min(900px,94vw)]`…) también, porque las utilidades con variante van detrás en la cascada. */
 function DialogContent({
   className,
   children,
@@ -66,7 +68,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 max-md:inset-0 max-md:top-0 max-md:left-0 max-md:h-dvh max-md:max-h-none max-md:w-full max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:content-start max-md:overflow-y-auto max-md:rounded-none max-md:border-0",
           className
         )}
         onInteractOutside={(e) => {

@@ -41,3 +41,15 @@ for (const ruta of RUTAS) {
     expect(ancho).toBeLessThanOrEqual(visible)
   })
 }
+
+test('una ventana ocupa la pantalla entera y se desplaza por dentro', async ({ page }) => {
+  await prepararApiFalsa(page)
+  await page.goto('/clientes')
+  await esperarCarga(page)
+  await page.getByRole('button', { name: 'Nuevo cliente' }).click()
+  const ventana = page.getByRole('dialog')
+  await expect(ventana).toBeVisible()
+  await expect.poll(async () => ventana.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+  expect(await ventana.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto')
+  await expect(ventana.getByRole('button', { name: 'Close' })).toBeInViewport()
+})
