@@ -650,7 +650,7 @@ describe('PanelCarga: con una ventana abierta', () => {
 })
 
 describe('PanelCarga: arrastre en el móvil (< 768 px)', () => {
-  const movil = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 767px'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }))
+  const movil = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(width < 48rem)', media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }))
   afterEach(() => { vi.unstubAllGlobals() })
 
   it('arrastrar la pastilla no la mueve, no guarda ancla y un toque la abre', async () => {

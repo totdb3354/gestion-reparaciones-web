@@ -2,6 +2,7 @@ import { Menu, X } from 'lucide-react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
+import { CONSULTA_MOVIL } from '@/shared/lib/movil'
 import { useSession } from '@/shared/session/SessionProvider'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { gruposNav } from './navegacion'
@@ -9,8 +10,6 @@ import { GrupoLateral, useGruposPlegados } from './SubNav'
 
 /** Prefijo de los ids de las listas del menú: la columna sigue en la página (oculta por CSS) con los suyos. */
 const ID_MENU = 'menu-movil'
-/** Por encima de esta anchura manda la columna (la frontera `md` de Tailwind, 768 px). */
-const ESCRITORIO = '(min-width: 768px)'
 
 /**
  * Menú del móvil (1.6.0, spec «Móvil, fase 0»): por debajo de 768 px, el botón ☰ de la barra abre un panel lateral con los mismos
@@ -29,9 +28,9 @@ export function MenuMovil() {
   // Si la pantalla pasa a ser ancha con el menú abierto (girar una tableta), se cierra: allí manda la columna.
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
-    const consulta = window.matchMedia(ESCRITORIO)
+    const consulta = window.matchMedia(CONSULTA_MOVIL)
     const alCambiar = () => {
-      if (consulta.matches) setAbierto(false)
+      if (!consulta.matches) setAbierto(false)
     }
     consulta.addEventListener('change', alCambiar)
     return () => consulta.removeEventListener('change', alCambiar)

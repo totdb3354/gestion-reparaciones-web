@@ -1,4 +1,5 @@
 import { useRef, type MouseEvent as EventoRaton, type PointerEvent as EventoPuntero, type RefObject } from 'react'
+import { esMovil } from '@/shared/lib/movil'
 import { anclaAlSoltar, dentroDelHueco, huecoVentana, type Ancla } from '@/shared/lib/anclaPanel'
 
 /** Por debajo de este movimiento (px) no es un arrastre: es un clic. */
@@ -15,10 +16,8 @@ type EnCurso = { id: number; x0: number; y0: number; dx: number; dy: number; anc
  *   useColocarAnclado.
  * - Un elemento con `data-no-arrastre` (los botones de la cabecera, la × de la pastilla) no empieza arrastre.
  * - Si hubo arrastre, el clic que el navegador manda al soltar se anula (`onClickCapture`): soltar la pastilla no la abre.
+ * - 1.6.0: en el móvil (< 768 px) el panel y la pastilla van fijos abajo (CSS `max-md:`); no se arrastran ni guardan ancla.
  */
-/** 1.6.0: en el móvil (< 768 px) el panel y la pastilla van fijos abajo (CSS `max-md:`); no se arrastran ni guardan ancla. */
-const esMovil = () => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches
-
 export function useArrastre(cajaRef: RefObject<HTMLElement | null>, onSoltar: (ancla: Ancla) => void) {
   const enCurso = useRef<EnCurso | null>(null)
   const anularClic = useRef(false)
