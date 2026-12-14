@@ -31,8 +31,9 @@ export function AppLayout() {
         <ConnectionBanner />
         <div className="flex flex-1">
           <SubNav />
-          {/* min-w-0: sin él, el ancho mínimo del contenido (una tabla ancha) ensancha la página en vez de desplazarse en su contenedor. */}
-          <main className="min-w-0 flex-1">
+          {/* min-w-0: sin él, el ancho mínimo del contenido (una tabla ancha) ensancha la página en vez de desplazarse en su contenedor.
+              1.6.0: en el móvil, lo que aún no está adaptado se desplaza de lado dentro de `main`; la barra no se mueve. */}
+          <main className="min-w-0 flex-1 max-md:overflow-x-auto">
             <Outlet />
           </main>
         </div>

@@ -53,7 +53,7 @@ export function SubNav() {
       id={ID_COLUMNA}
       aria-label="Sub-navegación"
       className={cn(
-        'relative shrink-0 bg-superficie transition-[width] duration-[180ms] ease-in-out motion-reduce:transition-none',
+        'relative shrink-0 bg-superficie transition-[width] duration-[180ms] ease-in-out motion-reduce:transition-none max-md:hidden',
         plegada ? 'w-14' : 'w-[200px]',
       )}
     >
