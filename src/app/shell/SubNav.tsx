@@ -16,6 +16,20 @@ const ID_COLUMNA = 'columna-lateral'
 /** Con la vista de Asignaciones abierta, la suma de su grupo plegado no sondea por su cuenta (D4). */
 const RUTA_ASIGNACIONES = '/reparaciones/asignaciones'
 
+/** Grupos plegados, recordados en el navegador (0.9.14). Los usan la columna y el menú del móvil (1.6.0), con la misma preferencia. */
+// eslint-disable-next-line react-refresh/only-export-components -- hook colocado con la columna que lo usa, patrón del proyecto
+export function useGruposPlegados() {
+  const [gruposPlegados, setGruposPlegados] = useState(leerGruposPlegados)
+  const alternarGrupo = (id: IdGrupoNav) => {
+    const nuevos = new Set(gruposPlegados)
+    if (nuevos.has(id)) nuevos.delete(id)
+    else nuevos.add(id)
+    setGruposPlegados(nuevos)
+    guardarGruposPlegados(nuevos)
+  }
+  return { gruposPlegados, alternarGrupo }
+}
+
 /**
  * Columna lateral con toda la navegación de la web (0.9.14, spec «Navegación por grupos»; adaptación web, sin calco en el
  * JavaFX). Cada sección es un grupo con su cabecera plegable, y plegado enseña la suma de sus números. La columna se pliega
@@ -27,18 +41,11 @@ export function SubNav() {
   const { pathname } = useLocation()
   const { sesion } = useSession()
   const [plegada, setPlegada] = useState(leerPlegada)
-  const [gruposPlegados, setGruposPlegados] = useState(leerGruposPlegados)
+  const { gruposPlegados, alternarGrupo } = useGruposPlegados()
   const grupos = gruposNav(sesion)
   const alternar = () => {
     setPlegada(!plegada)
     guardarPlegada(!plegada)
-  }
-  const alternarGrupo = (id: IdGrupoNav) => {
-    const nuevos = new Set(gruposPlegados)
-    if (nuevos.has(id)) nuevos.delete(id)
-    else nuevos.add(id)
-    setGruposPlegados(nuevos)
-    guardarGruposPlegados(nuevos)
   }
   const accion = plegada ? 'Mostrar menú lateral' : 'Ocultar menú lateral'
   return (
@@ -84,7 +91,16 @@ export function SubNav() {
   )
 }
 
-type PropsGrupo = { grupo: GrupoNav; primero: boolean; plegada: boolean; grupoPlegado: boolean; onAlternar: () => void; pathname: string }
+type PropsGrupo = {
+  grupo: GrupoNav
+  primero: boolean
+  plegada: boolean
+  grupoPlegado: boolean
+  onAlternar: () => void
+  pathname: string
+  /** Prefijo de los ids de las listas (1.6.0): el menú del móvil usa el suyo para no repetir los de la columna, que sigue en la página. */
+  prefijoId?: string
+}
 
 /**
  * Un grupo de la columna.
@@ -94,8 +110,8 @@ type PropsGrupo = { grupo: GrupoNav; primero: boolean; plegada: boolean; grupoPl
  *   grupo esté plegado.
  * La lista de pestañas va siempre en el mismo sitio del árbol, así que plegar la columna no remonta los enlaces.
  */
-function GrupoLateral({ grupo: g, primero, plegada, grupoPlegado, onAlternar, pathname }: PropsGrupo) {
-  const idLista = `${ID_COLUMNA}-${g.id}`
+export function GrupoLateral({ grupo: g, primero, plegada, grupoPlegado, onAlternar, pathname, prefijoId = ID_COLUMNA }: PropsGrupo) {
+  const idLista = `${prefijoId}-${g.id}`
   const dentro = g.enlaces.some((e) => matchPath({ path: e.to, end: e.end ?? false }, pathname) !== null)
   return (
     <div>
