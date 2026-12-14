@@ -470,7 +470,7 @@ describe('Pedidos: reservas y sin stock', () => {
     server.use(http.get('*/api/pedidos/filas', () => HttpResponse.json({ filas: [
       fila({ idFila: 1, pedido: '402-0000000-0000021', imei: '350000000000555', imeiReservado: RES }),
       fila({ idFila: 2, pedido: '402-0000000-0000022', imeiReservado: RES, nivel: 'AVISO', motivo: 'EN_TALLER', caja: 'Caja 7',
-        detalle: { sim: 'ESIM', na: true, ms: false, dato: null, trabajos: [{ categoria: 'REPARACION', tecnico: 'Técnico 1', desde: '2026-11-24T09:00:00', entregado: null }] } }),
+        detalle: { sim: 'ESIM', na: true, ms: false, dato: null, trabajos: [{ categoria: 'REPARACION', tecnico: 'Técnico 1', desde: '2026-11-24T09:00:00', entregado: null }], color: null } }),
     ], hayMas: false })))
     abrir()
     const normal = await screen.findByText('350000000000555')

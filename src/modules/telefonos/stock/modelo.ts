@@ -49,7 +49,7 @@ export function avisoDeReserva(m: MovilStock): AvisoFila | null {
     nivel: a?.nivel ?? 'OK', // solo trabajos abiertos: partesAviso solo mira 'MAL', así que 'OK' no añade nada
     motivo: a?.motivo ?? null,
     skuMovil: m.sku ?? null,
-    detalle: { sim: a?.sim ?? null, na: a?.na ?? false, ms: a?.ms ?? false, dato: a?.dato ?? null, trabajos: m.trabajos },
+    detalle: { sim: a?.sim ?? null, na: a?.na ?? false, ms: a?.ms ?? false, dato: a?.dato ?? null, trabajos: m.trabajos, color: null },
   }
 }
 

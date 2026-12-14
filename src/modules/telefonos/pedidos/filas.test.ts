@@ -4,7 +4,7 @@ import type { FilaVista } from '@/shared/api/client'
 import { textoEstado, recuentoMarcas, saltaElLector, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, noCuadra, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, textoMotivoValidado, acumularVista, vistaVacia, yaNoEsta } from './filas'
 import { MODELOS_ORDENADOS } from '@/shared/lib/modelos'
 
-const d = (p: Partial<NonNullable<FilaVista['detalle']>>) => ({ sim: null, na: false, ms: false, dato: null, trabajos: [], ...p })
+const d = (p: Partial<NonNullable<FilaVista['detalle']>>) => ({ sim: null, na: false, ms: false, dato: null, trabajos: [], color: null, ...p })
 const IMEI = '350000000000001'
 const textos = (f: FilaVista) => partesAviso(f).map((p) => `${p.texto}|${p.tono}`)
 
@@ -80,6 +80,16 @@ describe('partesAviso', () => {
     expect(textos(fila({ imei: IMEI, nivel: 'MAL', motivo: 'COLOR' }))).toEqual(['otro color|naranja'])
     expect(textos(fila({ imei: IMEI, nivel: 'MAL', motivo: 'MOTIVO_NUEVO' }))).toEqual(['revisar|naranja'])
     expect(partesAviso(fila({ imei: IMEI, nivel: 'OK' }))).toEqual([])
+  })
+
+  it('1.5.5: un C sin reparar de otro color dice los dos, el color detrás del grado, en el mismo tono; y en el title', () => {
+    const c = fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO', skuMovil: 'i16eSIM512NegroC', detalle: d({ dato: 'C', color: 'Negro' }) })
+    expect(textos(c)).toEqual(['grado: C|naranja', 'color: Negro|naranja'])
+    expect(lineasAviso(c)).toEqual(['otro grado (C): es i16eSIM512NegroC', 'otro color (Negro)'])
+    const conTodo = fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO', detalle: d({ sim: 'ESIM', ms: true, dato: 'C', color: 'Negro',
+      trabajos: [{ categoria: 'GLASS', tecnico: 'Ana', desde: '2026-11-24T09:00:00', entregado: null }] }) })
+    expect(textos(conTodo)).toEqual(['eSIM|naranja', 'MS|ambar', 'grado: C|naranja', 'color: Negro|naranja', 'reparándose · Ana (glass)|ambar'])
+    expect(textos(fila({ imei: IMEI, nivel: 'MAL', motivo: 'GRADO', detalle: d({ dato: 'C', color: null }) }))).toEqual(['grado: C|naranja'])
   })
 
   it('validada: solo las señales', () =>
@@ -662,7 +672,7 @@ describe('textoEstado de una línea del Simulador', () => {
 describe('1.1.0: el aviso del IMEI reservado', () => {
   const reservada = (p: Parameters<typeof fila>[0] = {}) => fila({ imei: null, imeiReservado: '350000000000777', ...p })
   it('la celda reservada se pinta con el aviso del reservado', () => {
-    expect(claseCelda(reservada({ nivel: 'OK', detalle: { sim: null, na: true, ms: false, dato: null, trabajos: [] } }))).toBe('na')
+    expect(claseCelda(reservada({ nivel: 'OK', detalle: { sim: null, na: true, ms: false, dato: null, trabajos: [], color: null } }))).toBe('na')
     expect(claseCelda(reservada({ nivel: 'MAL', motivo: 'COLOR' }))).toBe('mal')
     expect(claseCelda(reservada({ nivel: 'MAL', motivo: 'EN_OTRA_FILA' }))).toBe('rojo')
     expect(claseCelda(fila({ imei: null }))).toBe('vacia')

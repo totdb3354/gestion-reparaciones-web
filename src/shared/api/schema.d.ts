@@ -2904,6 +2904,7 @@ export interface components {
             ms: boolean;
             dato: string | null;
             trabajos: components["schemas"]["TrabajoAbierto"][];
+            color: string | null;
         } | null;
         FilaVista: {
             /** Format: int32 */
