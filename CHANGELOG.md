@@ -4,6 +4,13 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.4] - 2026-12-14 — Pedidos y Simulador: la caja sale siempre en la celda del IMEI
+
+- La celda del IMEI enseña siempre la caja del móvil (picado o reservado), también cuando lleva un aviso («color: …», eSIM, N/A,
+  reparándose…) o está validada. Antes solo salía cuando no había ningún aviso, así que unas veces se veía y otras no. Va la
+  última, en gris. Si falta sitio, se recorta antes la caja que el aviso (el aviso nunca queda tapado por ella). Al pasar el
+  ratón, la caja es la última línea.
+
 ## [1.5.3] - 2026-12-14 — Pedidos: un pedido que sale sin IMEI espera al IMEI picado
 
 - Si un pedido con un móvil reservado sale **sin picar el IMEI**, la reserva ya no se quita al momento: espera hasta 2 días
