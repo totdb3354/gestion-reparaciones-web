@@ -4,6 +4,14 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.5.3] - 2026-12-14 — Pedidos: un pedido que sale sin IMEI espera al IMEI picado
+
+- Si un pedido con un móvil reservado sale **sin picar el IMEI**, la reserva ya no se quita al momento: espera hasta 2 días
+  laborables a que se pique (a mano o con el libro de ventas de Amazon). Si se pica el reservado, queda confirmado; si se pica otro,
+  el reservado vuelve a stock (el bot lo devuelve a su caja). Si en esos 2 días nadie pica nada, la reserva se quita («salió sin picar
+  el IMEI en 2 días laborables; vuelve a stock») y el bot también lo devuelve. Antes el reservado se quedaba en «Pedidos realizados»
+  aunque hubiera salido otro móvil.
+
 ## [1.5.1] - 2026-12-09 — Stock de teléfonos: el selector SIM sale siempre
 
 - El selector «SIM: Todas · Física · eSIM» sale en todos los modelos, también en los que solo tienen móviles de un tipo: la
