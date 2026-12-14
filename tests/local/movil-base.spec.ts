@@ -10,20 +10,8 @@ const RUTAS = [
   '/telefonos/stock', '/telefonos/pedidos', '/clientes', '/gestion/usuarios', '/gestion/logs',
 ] as const
 
-/** Con la API falsa, abrir el menú (el foco cambia) hace que react-query vuelva a pedir las asignaciones y el 404 abre el diálogo
- *  «Error» (modal: deja el menú oculto al lector de pantalla). Se aceptan hasta que pasan 1,5 s sin ninguno. */
-async function despejarAvisos(page: Page) {
-  const aceptar = page.locator('[role="dialog"]:has-text("Recurso no encontrado") button:has-text("Aceptar")')
-  for (let i = 0; i < 10; i++) {
-    try { await aceptar.first().waitFor({ state: 'visible', timeout: 1500 }) } catch { return }
-    await aceptar.first().click()
-  }
-}
-
 async function abrirMenu(page: Page) {
-  await despejarAvisos(page)
   await page.getByRole('button', { name: 'Abrir el menú' }).click()
-  await despejarAvisos(page)
 }
 
 test('no se ve la columna; el ☰ abre el menú, navegar lo cierra y Escape también', async ({ page }) => {
@@ -38,6 +26,7 @@ test('no se ve la columna; el ☰ abre el menú, navegar lo cierra y Escape tamb
   await menu.getByRole('link', { name: 'Listado' }).click()
   await expect(page).toHaveURL(/\/clientes$/)
   await expect(menu).toBeHidden()
+  await esperarCarga(page) // /clientes también da 404 en lo suyo: su primer aviso se acepta antes de volver a tocar
   await abrirMenu(page)
   await page.keyboard.press('Escape')
   await expect(menu).toBeHidden()
