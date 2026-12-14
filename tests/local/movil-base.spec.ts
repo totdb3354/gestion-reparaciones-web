@@ -107,6 +107,25 @@ test('la pastilla de carga va abajo a la derecha', async ({ page }) => {
   expect(Math.round(b.y + b.height)).toBe(844 - 8)
 })
 
+test('en el móvil la pastilla no se arrastra, no guarda ancla y un toque la abre', async ({ page }) => {
+  await prepararApiFalsa(page, { panel: 'minimizado' })
+  await page.goto('/stock')
+  await esperarCarga(page)
+  const pastilla = page.getByTestId('pastilla-carga')
+  await expect(pastilla).toBeVisible()
+  const antes = await pastilla.boundingBox()
+  const guardadoAntes = await page.evaluate(() => localStorage.getItem('panelCarga'))
+  const c = { x: antes!.x + antes!.width / 2, y: antes!.y + antes!.height / 2 }
+  await page.mouse.move(c.x, c.y)
+  await page.mouse.down()
+  await page.mouse.move(c.x - 100, c.y - 100, { steps: 5 })
+  await page.mouse.up()
+  expect(await pastilla.boundingBox()).toEqual(antes)
+  expect(await page.evaluate(() => localStorage.getItem('panelCarga'))).toBe(guardadoAntes)
+  await pastilla.click({ position: { x: 10, y: 5 } })
+  await expect(page.getByRole('region', { name: 'Carga de técnicos' })).toBeVisible()
+})
+
 test('el panel de notificaciones cabe en la pantalla', async ({ page }) => {
   await prepararApiFalsa(page)
   await page.goto('/stock')
