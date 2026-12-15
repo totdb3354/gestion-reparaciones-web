@@ -37,7 +37,7 @@ function pintar(filas: ReparacionResumen[], o: OpcionesColumnas) {
  *  0.9.21: Modelo 200 y Comentario 120 (se abre con un clic) para que quepa la descripción completa. */
 const DIEZ_PRIMERAS = [
   ['id', 'Id Asignación', 120],
-  ['tipo', 'Tipo', 90],
+  ['tipo', 'Tipo', 110],
   ['tecnico', 'Técnico', 110],
   ['imei', 'IMEI', 130],
   ['modelo', 'Modelo', 200],
@@ -92,6 +92,24 @@ describe('claseFilaAsignacion: la franja de 8 px de la fila', () => {
 })
 
 describe('crearColumnas: contenido de las celdas', () => {
+  it('1.7.0: con LOGISTICA, reparación y glass llevan el desplegable de tipo; el pulido sigue con su píldora', () => {
+    pintar([
+      resumen({ idRep: 'A20261214_1' }),
+      resumen({ idRep: 'AG20261214_1', imei: '000000000000002' }),
+      resumen({ idRep: 'AP20261214_1', imei: '000000000000003' }),
+    ], opciones())
+    expect(screen.getByRole('combobox', { name: 'Tipo de A20261214_1' })).toHaveTextContent('Reparación')
+    expect(screen.getByRole('combobox', { name: 'Tipo de AG20261214_1' })).toHaveTextContent('Glass')
+    expect(screen.queryByRole('combobox', { name: 'Tipo de AP20261214_1' })).not.toBeInTheDocument()
+    expect(screen.getByText('Pulido')).toBeInTheDocument()
+  })
+
+  it('1.7.0: en solo lectura, la píldora sin desplegable', () => {
+    pintar([resumen({ idRep: 'A20261214_1' })], opciones({ soloLectura: true }))
+    expect(screen.queryByRole('combobox', { name: 'Tipo de A20261214_1' })).not.toBeInTheDocument()
+    expect(screen.getByText('Reparación')).toBeInTheDocument()
+  })
+
   it('id, tipo con Chasis, IMEI con su píldora, modelo traducido, fecha, cliente y quien la asignó', () => {
     const fila = resumen({
       idRep: 'A20260916_1', imei: '000000000000001', esChasis: true, modelo: '14',

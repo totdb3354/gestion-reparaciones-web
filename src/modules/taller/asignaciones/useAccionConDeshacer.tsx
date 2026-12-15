@@ -4,8 +4,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 export const MS_DESHACER = 8_000
 
 export type AccionReversible = {
-  /** Lo que ya ha pasado, en pasado y nombrando la fila ("A… marcada como urgente"). */
-  texto: string
+  /** Lo que ya ha pasado, en pasado y nombrando la fila ("A… marcada como urgente"). Si es una función, se lee cuando
+   *  `hacer` ha terminado (1.7.0: el cambio de tipo nombra el ID nuevo, que solo se sabe con la respuesta). */
+  texto: string | (() => string)
   hacer: () => Promise<unknown>
   /** La misma escritura con el valor contrario. */
   deshacer: () => Promise<unknown>
@@ -70,7 +71,7 @@ export function useAccionConDeshacer(): { ejecutar: (accion: AccionReversible) =
         // Si mientras tanto se lanzó otra acción, esta ya no es la última: se descarta en vez de pisar su aviso.
         if (numero !== secuencia.current) return
         cerrar()
-        setPendiente({ texto, deshacer, clave: numero })
+        setPendiente({ texto: typeof texto === 'function' ? texto() : texto, deshacer, clave: numero })
         temporizador.current = setTimeout(() => {
           temporizador.current = null
           setPendiente(null)

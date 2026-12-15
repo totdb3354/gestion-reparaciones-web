@@ -6,7 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from './popover'
 /** `color`: tono del círculo de muestra (null = color desconocido, círculo gris discontinuo; sin el campo, no hay
  *  círculo). `grupo`: título del bloque, que se pinta antes de su primera opción. `resaltada`: anillo verde (p. ej. los
  *  chasis del color de la tapa). `titulo`: `title` de la opción. `etiquetaBoton`: lo que enseña el botón cerrado cuando
- *  esta opción es la elegida (por defecto `etiqueta`). Todos opcionales: sin ellos el combo se pinta como siempre. */
+ *  esta opción es la elegida (por defecto `etiqueta`). `apagada` (1.7.0): se ve en gris y no se puede elegir (el motivo va
+ *  en `pie`). Todos opcionales: sin ellos el combo se pinta como siempre. */
 export type OpcionCombo = {
   valor: string
   etiqueta: string
@@ -16,6 +17,8 @@ export type OpcionCombo = {
   resaltada?: boolean
   titulo?: string
   etiquetaBoton?: string
+  /** 1.7.0: se ve en gris y no se puede elegir (el motivo va en `pie`). */
+  apagada?: boolean
 }
 
 type Props = {
@@ -33,9 +36,13 @@ type Props = {
    *  refresco periódico de una tabla, que al recargar movería la fila bajo el cursor). Opcional: sin ella el combo
    *  se comporta igual que siempre. */
   onOpenChange?: (abierta: boolean) => void
-  /** Aspecto del disparador: «navy» (el de siempre) o «botón», que imita a BotonSecundario (borde y texto azul noche
-   *  sobre crema), para un combo que hace de botón de acción, como «+ Otro proveedor» del pie de «Nuevo pedido». */
-  aspecto?: 'navy' | 'boton'
+  /** Aspecto del disparador: «navy» (el de siempre), «botón», que imita a BotonSecundario (borde y texto azul noche
+   *  sobre crema), para un combo que hace de botón de acción, como «+ Otro proveedor» del pie de «Nuevo pedido», o «tipo»
+   *  (1.7.0: la píldora del tipo de trabajo, con el fondo y el texto de la `clase` de la opción elegida, como BadgeTipo,
+   *  y una flecha). */
+  aspecto?: 'navy' | 'boton' | 'tipo'
+  /** 1.7.0: nota en ámbar debajo de la lista (p. ej. por qué una opción está apagada). */
+  pie?: string
   'aria-label': string
 }
 
@@ -66,9 +73,10 @@ function MuestraColor({ color, sobreOscuro = false }: { color: string | null; so
 /** Combo navy de selección única (modelo y SKU del formulario): píldora navy con la etiqueta de la opción elegida y lista
  *  blanca con la opción activa en navy. `clase` colorea el texto de una opción (SKU por stock) en la lista y en el botón. El
  *  color no se mezcla con `cn`: se elige una clase u otra, para no depender de cómo resuelva tailwind-merge dos `text-*`. */
-export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamanoTexto = 12, visibles, disabled = false, onOpenChange, aspecto = 'navy', 'aria-label': etiquetaAccesible }: Props) {
+export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamanoTexto = 12, visibles, disabled = false, onOpenChange, aspecto = 'navy', pie, 'aria-label': etiquetaAccesible }: Props) {
   const [abierto, setAbierto] = useState(false)
   const boton = aspecto === 'boton'
+  const tipo = aspecto === 'tipo'
   const actual = opciones.find((o) => o.valor === valor) ?? null
   const tamano = CLASE_TEXTO[tamanoTexto]
   // Las filas de título de bloque también ocupan alto en la lista: sin contarlas se verían menos opciones de las pedidas.
@@ -117,7 +125,9 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
         className={cn(
           boton
             ? 'flex h-auto shrink-0 items-center justify-center gap-1 rounded-3xl border border-azul-noche bg-crema px-4 py-2 font-bold text-azul-noche hover:bg-badge-neutro-bg disabled:cursor-default disabled:opacity-50 disabled:hover:bg-crema'
-            : 'flex h-[27px] shrink-0 items-center justify-between gap-1 rounded-3xl bg-azul-noche px-3 font-bold hover:bg-azul-noche-hover disabled:cursor-default disabled:opacity-60 disabled:hover:bg-azul-noche',
+            : tipo
+              ? 'flex h-[22px] shrink-0 items-center justify-between gap-1 rounded-[10px] px-2.5 font-bold disabled:cursor-default'
+              : 'flex h-[27px] shrink-0 items-center justify-between gap-1 rounded-3xl bg-azul-noche px-3 font-bold hover:bg-azul-noche-hover disabled:cursor-default disabled:opacity-60 disabled:hover:bg-azul-noche',
           ancho === 'full' && 'w-full',
           tamano,
           // Con aspecto «botón» el texto va siempre en azul noche (arriba): la clase de la opción solo colorea la píldora navy.
@@ -128,7 +138,7 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
           {actual?.color !== undefined && <MuestraColor color={actual.color} sobreOscuro={!boton} />}
           <span className="truncate">{actual ? (actual.etiquetaBoton ?? actual.etiqueta) : textoVacio}</span>
         </span>
-        <ChevronDown aria-hidden="true" className={cn('size-3.5 shrink-0', boton ? 'text-azul-noche' : 'text-texto-nav-activo')} />
+        <ChevronDown aria-hidden="true" className={cn('size-3.5 shrink-0', boton ? 'text-azul-noche' : tipo ? 'text-current' : 'text-texto-nav-activo')} />
       </PopoverTrigger>
       <PopoverContent align="start" style={ancho === 'full' ? undefined : { minWidth: ancho }} className={cn(ancho === 'full' && 'min-w-(--radix-popover-trigger-width)', 'w-auto rounded-lg border border-fila-sep bg-superficie p-0 shadow-md')}>
         <ul
@@ -151,14 +161,21 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
                   <button
                     type="button"
                     title={o.titulo}
+                    disabled={o.apagada}
+                    aria-disabled={o.apagada ? 'true' : undefined}
                     onClick={() => {
+                      if (o.apagada) return
                       cambiarAbierto(false)
                       if (!activa) onChange(o.valor)
                     }}
                     className={cn(
                       'mx-1 flex h-7 w-[calc(100%-8px)] items-center gap-1.5 rounded-lg px-3 text-left font-bold',
                       tamano,
-                      activa ? 'bg-azul-noche text-superficie' : cn('hover:bg-seleccion-suave', o.clase || 'text-azul-noche', o.resaltada && 'ring-2 ring-verde-ok ring-inset'),
+                      activa
+                        ? 'bg-azul-noche text-superficie'
+                        : o.apagada
+                          ? 'cursor-not-allowed text-texto-sub'
+                          : cn('hover:bg-seleccion-suave', o.clase || 'text-azul-noche', o.resaltada && 'ring-2 ring-verde-ok ring-inset'),
                     )}
                   >
                     {o.color !== undefined && <MuestraColor color={o.color} sobreOscuro={activa} />}
@@ -169,6 +186,11 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
             )
           })}
         </ul>
+        {pie && (
+          <p className="mx-1 mb-1 max-w-60 rounded-md bg-pill-aviso-bg px-2 py-1 text-[10.5px] leading-snug font-semibold text-pill-aviso-text">
+            {pie}
+          </p>
+        )}
       </PopoverContent>
     </Popover>
   )

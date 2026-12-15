@@ -6,6 +6,7 @@ import { useRecargaPorAviso } from '@/shared/lib/useRecargaPorAviso'
 import { CLAVE_TECNICOS } from '../api'
 import { ordenarPendientes } from '../lib/filtros'
 import { tipoDe } from './filtros'
+import type { TipoCambiable } from './cambioTipo'
 import type { CambioGlass } from './tecnicosGlass'
 
 export const CLAVE_ASIGNACIONES_TODAS = ['asignaciones', 'todas'] as const
@@ -204,6 +205,23 @@ export function useChasis() {
   return useMutation({
     mutationFn: ({ idRep, esChasis }: { idRep: string; esChasis: boolean }) =>
       api.PATCH('/api/reparaciones/asignaciones/{idRep}/chasis', { params: { path: { idRep } }, body: { esChasis } }),
+    onSettled: recargar,
+  })
+}
+
+/** 1.7.0: pasa una asignación abierta de reparación a glass o al revés. Devuelve el ID nuevo (el tipo va en el prefijo,
+ *  así que cambia). Sin pintado optimista: con el ID cambiado, la fila "vieja" no tiene en qué convertirse; se espera la
+ *  respuesta y se recarga. Los errores (409 con su motivo, 404) los cuenta el manejador global de mutaciones. */
+export function useCambiarTipo() {
+  const recargar = useRecargar()
+  return useMutation({
+    mutationFn: async ({ fila, tipo }: { fila: ReparacionResumen; tipo: TipoCambiable }): Promise<string> => {
+      const { data } = await api.PATCH('/api/reparaciones/asignaciones/{idRep}/tipo', {
+        params: { path: { idRep: fila.idRep } },
+        body: { tipo, updatedAt: fila.updatedAt ?? '' },
+      })
+      return data?.idRep ?? ''
+    },
     onSettled: recargar,
   })
 }

@@ -92,4 +92,9 @@ describe('CSV de Asignaciones (calco de filaAsignacion del hotfix 0.16.3, con ca
     expect(espera({ esSolicitud: 1, estadoSolicitud: 'GESTIONADA', stockSolicitud: 0 })).toBe('Sí')
     expect(espera({ esSolicitud: 1, estadoSolicitud: 'GESTIONADA', stockSolicitud: 3 })).toBe('No')
   })
+
+  it('1.7.0: «Chasis» solo dice Sí en una reparación; una glass con la marca dormida dice No', () => {
+    expect(filaAsignacionCsv(resumen({ idRep: 'A20261214_1', esChasis: true }))[CHASIS]).toBe('Sí')
+    expect(filaAsignacionCsv(resumen({ idRep: 'AG20261214_1', esChasis: true }))[CHASIS]).toBe('No')
+  })
 })
