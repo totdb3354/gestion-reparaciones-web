@@ -6,8 +6,8 @@ import {
 } from './validacion'
 
 const lista: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['LOGISTICA'], activo: false, idTec: null, esGlass: null, esEstadistica: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, horarioDesde: null, horarioDias: null },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['LOGISTICA'], activo: false, idTec: null, esGlass: null, esEstadistica: null, horarioDesde: null, horarioDias: null },
 ]
 
 /** Calco de RegisterController.registrar (:255-285) y validarNombresEnVivo (:67-81), con roles (1.4.0). */

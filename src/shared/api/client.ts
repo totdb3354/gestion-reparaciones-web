@@ -43,6 +43,8 @@ export type CompraOtro = components['schemas']['CompraOtro']
 export type Usuario = components['schemas']['Usuario']
 /** Persona de Gestión › Usuarios (1.4.0): roles marcados, sin administradores. */
 export type UsuarioVista = components['schemas']['UsuarioVista']
+export type DiaHorario = components['schemas']['DiaHorario']
+export type PeriodoHorario = components['schemas']['PeriodoHorario']
 export type LogActividad = components['schemas']['LogActividad']
 
 /** Formulario de reparación y campana (sub-proyecto 2). `ComponentesAgrupados` es la respuesta de
