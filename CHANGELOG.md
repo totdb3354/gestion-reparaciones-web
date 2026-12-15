@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.9.0] - 2026-12-15 — Móvil: Pendientes de los técnicos
+
+- En el móvil (pantallas de menos de 768 px), las tres pestañas de Pendientes (Reparaciones, Glass y Pulidos) se ven en
+  **tarjetas**: tipo, Id y fecha, el IMEI grande, modelo, quién asignó, cliente, comentario y estados, con el borde de color
+  de siempre.
+- «Añadir reparación» / «Añadir glass» va en la tarjeta, a un toque. El resto de acciones (Copiar IMEI, por cerrar, entrega
+  del glass, llegada y, para el supertécnico, Borrar) en el botón «⋯», que abre una hoja desde abajo.
+- En Pulidos, tocar la tarjeta la marca; «Completar seleccionados (n)» queda fijo abajo (la pastilla «Carga» se pone encima).
+- Pestañas y filtros a todo el ancho; el filtro por IMEI con letra de 16 px para que el iPhone no haga zoom. En el ordenador
+  no cambia nada (la prueba visual de escritorio ahora incluye Pendientes con filas).
+
 ## [1.8.0] - 2026-12-15 — Pedidos: una reserva cambia sola a un móvil que encaja mejor
 
 - Si un pedido se reservó con un móvil que encaja peor (por ejemplo, un C de otro color) y después queda libre uno de un **puesto
