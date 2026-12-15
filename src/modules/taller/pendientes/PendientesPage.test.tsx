@@ -13,6 +13,7 @@ import { renderConProviders, renderConRouter, SESION_SUPER, SESION_TEC } from '@
 import * as csv from '@/shared/lib/csv'
 import { handlersNotificaciones } from '../notificaciones/test/handlers'
 import { glass, normal, resumen } from '../test/fabrica'
+import { copiarAlPortapapeles } from '@/shared/ui/copiar'
 import { PendientesPage } from './PendientesPage'
 
 vi.mock('@/shared/ui/copiar', () => ({ copiarAlPortapapeles: vi.fn(async () => {}) }))
@@ -364,6 +365,26 @@ describe('PendientesPage en el móvil (1.9.0)', () => {
     expect(within(hoja).queryByRole('button', { name: 'Borrar asignación' })).toBeNull()
     await userEvent.click(within(hoja).getByRole('button', { name: 'Marcar por cerrar' }))
     await waitFor(() => expect(pedidos).toEqual(['A20260915_29']))
+  })
+
+  it('«Copiar IMEI» de la hoja copia el IMEI y avisa', async () => {
+    simularMovil()
+    renderConProviders(<><PendientesPage tipo="REPARACION" /><AvisoBreveHost /></>, { sesion: SESION_TEC, ruta: '/reparaciones/pendientes' })
+    const tarjeta = await screen.findByRole('article', { name: 'Asignación A20260915_29' })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Más acciones' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar IMEI' }))
+    expect(copiarAlPortapapeles).toHaveBeenCalledWith('355400000000111')
+    expect(await screen.findByTestId('aviso-breve')).toHaveTextContent('IMEI 355400000000111 copiado')
+  })
+
+  it('al cerrar la hoja el foco vuelve al «⋯» que la abrió', async () => {
+    simularMovil()
+    abrir()
+    const tarjeta = await screen.findByRole('article', { name: 'Asignación A20260915_29' })
+    const mas = within(tarjeta).getByRole('button', { name: 'Más acciones' })
+    await userEvent.click(mas)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(mas).toHaveFocus())
   })
 
   it('el supertécnico tiene «Borrar asignación», que pide la confirmación de siempre', async () => {

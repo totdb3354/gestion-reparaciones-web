@@ -3,19 +3,20 @@ import { cn } from '@/shared/lib/utils'
 
 export type OpcionHoja = { clave: string; texto: string; peligro?: boolean }
 
-type Props = { abierta: boolean; titulo: string; subtitulo?: string; opciones: OpcionHoja[]; onElegir: (clave: string) => void; onCerrar: () => void }
+type Props = { abierta: boolean; titulo: string; subtitulo?: string; opciones: OpcionHoja[]; onElegir: (clave: string) => void; onCerrar: () => void; devolverFocoA?: HTMLElement | null }
 
 /** Hoja de acciones que sube desde abajo (1.9.0, móvil): el «⋯» de las tarjetas. Opciones grandes (≥ 48 px) para el dedo.
  *  Se cierra al elegir, al tocar fuera, con Escape o con «Cancelar». Es un `Dialog` de Radix: el resto de la página queda
  *  inerte mientras está abierta, y su fondo lleva `data-slot="dialog-overlay"` como las ventanas (el panel de carga se queda
- *  debajo). Común: la reutilizan las pantallas que se adapten después. */
-export function HojaAcciones({ abierta, titulo, subtitulo, opciones, onElegir, onCerrar }: Props) {
+ *  debajo). Sin `Trigger` de Radix, al cerrar el foco no sabe adónde volver: `devolverFocoA` es el botón que la abrió. Común: la reutilizan las pantallas que se adapten después. */
+export function HojaAcciones({ abierta, titulo, subtitulo, opciones, onElegir, onCerrar, devolverFocoA }: Props) {
   return (
     <DialogPrimitive.Root open={abierta} onOpenChange={(v) => { if (!v) onCerrar() }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-50 bg-black/45" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={(e) => { if (devolverFocoA) { e.preventDefault(); devolverFocoA.focus() } }}
           className="fixed inset-x-0 bottom-0 z-50 max-h-[75dvh] overflow-y-auto rounded-t-2xl bg-superficie pt-2 pb-4 shadow-lg"
         >
           <div aria-hidden className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-pill-borde" />

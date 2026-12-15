@@ -29,6 +29,11 @@ describe('TarjetaPendiente', () => {
     expect(screen.getByRole('article')).toHaveClass('border-l-fila-incidencia-brd')
     expect(screen.getByRole('article')).toHaveClass('border-l-[7px]')
   })
+  it('con la glass bloqueada (normal abierta) no hay «Añadir glass»: solo «Más acciones»', () => {
+    renderConProviders(<TarjetaPendiente rep={{ ...glass(null), normalAbierta: true, entregadoAt: null }} glass hoy={HOY} onMas={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Añadir glass' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Más acciones' })).toBeInTheDocument()
+  })
   it('en glass dice «Añadir glass»; «⋯» llama a onMas', async () => {
     const onMas = vi.fn()
     renderConProviders(<TarjetaPendiente rep={glass(null)} glass hoy={HOY} onMas={onMas} />)

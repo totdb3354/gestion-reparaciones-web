@@ -55,6 +55,7 @@ export function PulidosPendientesPage() {
   const { sesion } = useSession()
   const movil = useEsMovil()
   const [hojaDe, setHojaDe] = useState<ReparacionResumen | null>(null)
+  const [botonHoja, setBotonHoja] = useState<HTMLElement | null>(null)
   const esSuper = tiene(sesion, 'LOGISTICA')
   const { data = [], dataUpdatedAt, errorUpdatedAt, refetch } = useAsignaciones('PULIDO')
   const [filtroImei, setFiltroImei] = useStore(filtroImeiPendientes)
@@ -128,7 +129,7 @@ export function PulidosPendientesPage() {
       {movil ? (
         <ListaTarjetas vacio="No tienes pulidos pendientes">
           {visibles.map((r) => (
-            <TarjetaPulido key={r.idRep} rep={r} marcado={seleccionados.has(r.idRep)} onAlternar={() => marcar(r.idRep, !seleccionados.has(r.idRep))} onMas={() => setHojaDe(r)} />
+            <TarjetaPulido key={r.idRep} rep={r} marcado={seleccionados.has(r.idRep)} onAlternar={() => marcar(r.idRep, !seleccionados.has(r.idRep))} onMas={(boton) => { setBotonHoja(boton); setHojaDe(r) }} />
           ))}
         </ListaTarjetas>
       ) : (
@@ -144,7 +145,7 @@ export function PulidosPendientesPage() {
         />
       )}
       {movil && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-fila-sep bg-superficie px-3 pt-2.5 pb-3.5">
+        <div data-barra-inferior className="fixed inset-x-0 bottom-0 z-20 border-t border-fila-sep bg-superficie px-3 pt-2.5 pb-3.5">
           <BotonPrimario className="h-11 w-full" disabled={marcados.length === 0 || completar.isPending} onClick={completarSeleccionados}>
             {`Completar seleccionados${marcados.length > 0 ? ` (${marcados.length})` : ''}`}
           </BotonPrimario>
@@ -161,6 +162,7 @@ export function PulidosPendientesPage() {
           if (clave === 'borrar') setABorrar(hojaDe)
         }}
         onCerrar={() => setHojaDe(null)}
+        devolverFocoA={botonHoja}
       />
       <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
       <ConfirmDialog

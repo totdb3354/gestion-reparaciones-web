@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 import type { ReparacionResumen } from '@/shared/api/client'
 import { formatear } from '@/shared/lib/fechas'
 import { TIPO_TRABAJO } from '@/shared/lib/tipoTrabajo'
@@ -47,20 +47,21 @@ export function DatosTarjeta({ rep }: { rep: ReparacionResumen }) {
   )
 }
 
-export function BotonMas({ onClick }: { onClick: () => void }) {
+/** «⋯» de la tarjeta: avisa con el propio botón para que la hoja le devuelva el foco al cerrarse. 44 px de alto (dedo). */
+export function BotonMas({ onClick }: { onClick: (boton: HTMLElement) => void }) {
   return (
     <button
       type="button"
       aria-label="Más acciones"
-      onClick={(e) => { e.stopPropagation(); onClick() }}
-      className="flex h-10 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-pill-borde bg-superficie text-[20px] leading-none font-extrabold text-azul-medio"
+      onClick={(e) => { e.stopPropagation(); onClick(e.currentTarget) }}
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-pill-borde bg-superficie text-[20px] leading-none font-extrabold text-azul-medio"
     >
       ⋯
     </button>
   )
 }
 
-export function ListaTarjetas({ vacio, children }: { vacio: string; children: ReactNode[] }) {
-  if (children.length === 0) return <p className="py-8 text-center text-[13px] text-texto-vacio">{vacio}</p>
+export function ListaTarjetas({ vacio, children }: { vacio: string; children: ReactNode }) {
+  if (Children.count(children) === 0) return <p className="py-8 text-center text-[13px] text-texto-vacio">{vacio}</p>
   return <div className="flex flex-col gap-2.5">{children}</div>
 }

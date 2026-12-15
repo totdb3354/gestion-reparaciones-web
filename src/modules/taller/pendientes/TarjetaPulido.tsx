@@ -5,7 +5,7 @@ import { BotonMas, CabeceraTarjeta, DatosTarjeta, ImeiTarjeta } from './PartesTa
 
 /** Tarjeta de Pulidos en el móvil (1.9.0): tocarla marca o desmarca (como la casilla); «⋯» abre la hoja (Copiar IMEI y, para
  *  el supertécnico, Borrar). Marcada, en azul claro. */
-export function TarjetaPulido({ rep, marcado, onAlternar, onMas }: { rep: ReparacionResumen; marcado: boolean; onAlternar: () => void; onMas: () => void }) {
+export function TarjetaPulido({ rep, marcado, onAlternar, onMas }: { rep: ReparacionResumen; marcado: boolean; onAlternar: () => void; onMas: (boton: HTMLElement) => void }) {
   return (
     <article
       aria-label={`Pulido ${rep.idRep}`}

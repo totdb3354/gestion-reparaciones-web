@@ -65,6 +65,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const borrarIncidencia = useBorrarIncidenciaActiva()
   const movil = useEsMovil()
   const [hojaDe, setHojaDe] = useState<ReparacionResumen | null>(null)
+  const [botonHoja, setBotonHoja] = useState<HTMLElement | null>(null)
 
   const visibles = useMemo(() => {
     const imeis = imeisValidos(filtroImei)
@@ -159,7 +160,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
       </div>
       {movil ? (
         <ListaTarjetas vacio="No tienes asignaciones pendientes">
-          {visibles.map((r) => <TarjetaPendiente key={r.idRep} rep={r} glass={glass} hoy={hoy} onMas={() => setHojaDe(r)} />)}
+          {visibles.map((r) => <TarjetaPendiente key={r.idRep} rep={r} glass={glass} hoy={hoy} onMas={(boton) => { setBotonHoja(boton); setHojaDe(r) }} />)}
         </ListaTarjetas>
       ) : (
         <DataTable
@@ -190,6 +191,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
         opciones={hojaDe ? opcionesHoja(hojaDe) : []}
         onElegir={(clave) => { if (hojaDe) elegirEnHoja(hojaDe, clave) }}
         onCerrar={() => setHojaDe(null)}
+        devolverFocoA={botonHoja}
       />
       {/* El formulario de reparación es una ruta hija: se pinta aquí, como diálogo modal sobre la lista. */}
       <Outlet />
