@@ -15,8 +15,9 @@ function Banco({ accion }: { accion: AccionReversible }) {
   )
 }
 
-function accion(parcial: Partial<AccionReversible> = {}): AccionReversible {
-  return { texto: TEXTO, hacer: vi.fn().mockResolvedValue(undefined), deshacer: vi.fn().mockResolvedValue(undefined), ...parcial }
+function accion(parcial: Partial<AccionReversible> = {}) {
+  // `texto` queda como string en el tipo de salida: los tests de siempre lo leen (`a.texto`); el de la función lo pisa por parcial.
+  return { texto: TEXTO, hacer: vi.fn().mockResolvedValue(undefined), deshacer: vi.fn().mockResolvedValue(undefined), ...parcial } as AccionReversible & { texto: string }
 }
 
 afterEach(() => {
@@ -175,5 +176,16 @@ describe('useAccionConDeshacer', () => {
       terminar()
     })
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('1.7.0: el texto puede ser una función, que se lee DESPUÉS de hacer (para nombrar el ID que devuelve el servidor)', async () => {
+    let idNuevo = ''
+    const a = accion({
+      texto: () => `A1 pasada a glass: ahora es ${idNuevo}`,
+      hacer: vi.fn().mockImplementation(async () => { idNuevo = 'AG9' }),
+    })
+    render(<Banco accion={a} />)
+    fireEvent.click(screen.getByText('Actuar'))
+    expect(await screen.findByText('A1 pasada a glass: ahora es AG9')).toBeInTheDocument()
   })
 })

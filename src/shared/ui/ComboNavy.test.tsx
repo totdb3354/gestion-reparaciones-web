@@ -194,6 +194,32 @@ describe('ComboNavy (combo navy de selección única)', () => {
     expect(boton).not.toHaveClass('bg-azul-noche')
     expect(boton).toHaveTextContent('+ Otro proveedor')
   })
+
+  it('aspecto «tipo»: la píldora con el fondo y el texto de la opción elegida, sin el navy', () => {
+    const TIPOS: OpcionCombo[] = [
+      { valor: 'REPARACION', etiqueta: 'Reparación', clase: 'bg-tipo-reparacion-bg text-tipo-reparacion-text' },
+      { valor: 'GLASS', etiqueta: 'Glass', clase: 'bg-tipo-glass-bg text-tipo-glass-text' },
+    ]
+    render(<ComboNavy valor="GLASS" opciones={TIPOS} onChange={vi.fn()} textoVacio="" ancho={96} tamanoTexto={11} aspecto="tipo" aria-label="Tipo de AG1" />)
+    const combo = screen.getByRole('combobox', { name: 'Tipo de AG1' })
+    expect(combo).toHaveTextContent('Glass')
+    expect(combo.className).toContain('bg-tipo-glass-bg')
+    expect(combo.className).toContain('rounded-[10px]')
+    expect(combo.className).not.toContain('bg-azul-noche')
+  })
+
+  it('una opción apagada no se puede elegir y el pie sale debajo de la lista', async () => {
+    const alCambiar = vi.fn()
+    const opciones: OpcionCombo[] = [{ valor: 'REPARACION', etiqueta: 'Reparación' }, { valor: 'GLASS', etiqueta: 'Glass', apagada: true }]
+    render(<ComboNavy valor="REPARACION" opciones={opciones} onChange={alCambiar} textoVacio="" ancho={96} pie="Este móvil ya tiene una glass abierta." aria-label="Tipo de A1" />)
+    await userEvent.click(screen.getByRole('combobox', { name: 'Tipo de A1' }))
+    const glassBtn = within(screen.getByRole('listbox')).getByRole('button', { name: 'Glass' })
+    expect(glassBtn).toBeDisabled()
+    expect(glassBtn).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(glassBtn)
+    expect(alCambiar).not.toHaveBeenCalled()
+    expect(screen.getByText('Este móvil ya tiene una glass abierta.')).toBeInTheDocument()
+  })
 })
 
 describe('siguienteAbiertoOMismo (el guardia de cambiarAbierto)', () => {

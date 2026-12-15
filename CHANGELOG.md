@@ -15,6 +15,19 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   puesto («Puesto 1 · … (antes puesto 3)»).
 - Si logística coge el de antes y lo pica, manda el picado, como siempre.
 
+## [1.7.0] - 2026-12-15 — Asignaciones: cambiar el tipo de una asignación (reparación ↔ glass)
+
+- En **Asignaciones**, la columna **Tipo** es un desplegable con la píldora del tipo: una reparación pasa a glass, o al revés,
+  sin borrarla y crearla otra vez. Conserva la fecha de asignación (y su sitio en la cola y la carga), el técnico, el
+  comentario, el urgente y lo que el técnico tuviera a medias. Sale con un ID nuevo (`A…` ↔ `AG…`) y con el aviso con
+  «Deshacer» de 8 s.
+- La marca de **chasis** se guarda al pasar a glass, donde no cuenta ni se ve, y vuelve al pasarla otra vez a reparación.
+- No se deja si está «por cerrar», si tiene una solicitud de pieza, si es una glass ya entregada, si el móvil ya tiene abierta
+  una del otro tipo o si viene de una incidencia: la otra opción sale apagada con el motivo debajo.
+- El pulido y quien no tiene Logística siguen viendo la píldora de siempre. En el CSV, «Chasis» solo dice «Sí» en las
+  reparaciones. Va con el servidor 1.7.0.
+- Tras el cambio, la fila queda seleccionada y la tabla se desplaza hasta ella.
+
 ## [1.6.0] - 2026-12-15 — La web se puede usar en el móvil (base común)
 
 - En pantallas de menos de 768 px (el móvil), la columna lateral se esconde y en la barra sale un botón **☰** que abre el mismo

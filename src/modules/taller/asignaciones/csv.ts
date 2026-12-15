@@ -38,7 +38,8 @@ export function filaAsignacionCsv(r: ReparacionResumen): string[] {
     r.cliente ?? '',
     r.nombreTecnicoAsigna ?? '—',
     siNo(r.urgente),
-    siNo(r.esChasis),
+    // 1.7.0: una glass puede llevar la marca de chasis dormida (de cuando era reparación): no cuenta, no se exporta.
+    siNo(r.esChasis && tipoDe(r.idRep) === 'REPARACION'),
     siNo(r.porCerrar),
     textoCsvEntrega(r),
     siNo(enEsperaDePieza(r)),
