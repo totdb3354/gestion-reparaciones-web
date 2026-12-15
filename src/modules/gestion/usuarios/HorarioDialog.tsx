@@ -1,0 +1,209 @@
+import { useState } from 'react'
+import type { PeriodoHorario, UsuarioVista } from '@/shared/api/client'
+import { cn } from '@/shared/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
+import { useBorrarPeriodo, useGuardarPeriodo, usePeriodosHorario } from './api'
+import { mensajeInline } from './errores'
+import {
+  FRANJA_FIN_DE_SEMANA, HORARIO_TALLER, HORAS_SEMANA_TALLER, NOMBRES_DIA, diaAntes, diasDeApi, diasParaApi, errorHorario,
+  fmtFecha, fmtHoras, horasDia, horasSemana, hoyIso, periodoEn, resumenDias, type DiasEditor,
+} from './horario'
+
+const MSG_ERROR_HORARIO = 'No se pudo guardar el horario.'
+const NOTA_TALLER = 'Horario del taller: L–M 8:30–18:00 (9 h), X–J 8:30–17:00 (8 h), V 8:30–14:30 (6 h). 40 h a la semana. Si el taller cambia de horario, este técnico cambia con él.'
+const NOTA_COMIDA = 'Las horas del día son salida − entrada; si pasan de 6 h se resta media hora de comida.'
+const BOTON_SEC = 'h-auto rounded border-azul-gris bg-crema px-4 py-2 text-[12px] text-azul-gris shadow-none hover:bg-crema hover:text-azul-gris'
+const BOTON_PRI = 'h-auto rounded bg-azul-noche px-5 py-2 text-[12px] font-bold text-crema hover:bg-azul-noche-hover disabled:opacity-50'
+
+type Props = { usuario: UsuarioVista | null; onCerrar: () => void; hoy?: string }
+type Editor = { desde: string; propio: boolean; dias: DiasEditor }
+
+/** Horario de un técnico (1.10.0, prototipo aprobado el 15/12): arriba el editor de un periodo («desde» + como el taller o
+ *  horario propio), abajo los periodos con Editar y Borrar. Cada guardado o borrado se aplica al momento. */
+export function HorarioDialog({ usuario, onCerrar, hoy }: Props) {
+  return (
+    <Dialog open={usuario !== null} onOpenChange={(o) => { if (!o) onCerrar() }}>
+      {usuario !== null && <Contenido key={usuario.idUsu} usuario={usuario} onCerrar={onCerrar} hoy={hoy ?? hoyIso()} />}
+    </Dialog>
+  )
+}
+
+const copia = (d: DiasEditor): DiasEditor => d.map((f) => (f ? { ...f } : null))
+const diasDePeriodo = (p: PeriodoHorario | null): DiasEditor | null => (p && !p.taller ? diasDeApi(p.dias) : null)
+
+function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar: () => void; hoy: string }) {
+  const nuevo = (): Editor => {
+    const propios = usuario.horarioDias ? diasDeApi(usuario.horarioDias) : null
+    return { desde: hoy, propio: propios !== null, dias: copia(propios ?? HORARIO_TALLER) }
+  }
+  const [ed, setEd] = useState<Editor>(nuevo)
+  const [aBorrar, setABorrar] = useState<string | null>(null)
+  const [errorServidor, setErrorServidor] = useState<string | null>(null)
+  const consulta = usePeriodosHorario(usuario.idUsu)
+  const guardar = useGuardarPeriodo()
+  const borrar = useBorrarPeriodo()
+  const periodos = consulta.data ?? []
+
+  const existente = periodos.find((p) => p.desde === ed.desde) ?? null
+  const error = errorHorario(ed)
+  const comparar = existente ?? (ed.desde ? periodoEn(periodos, diaAntes(ed.desde)) : null)
+  const igual = error === null && JSON.stringify(ed.propio ? diasParaApi(ed.dias) : null)
+    === JSON.stringify(diasDePeriodo(comparar) ? diasParaApi(diasDePeriodo(comparar)!) : null)
+  const aviso = igual ? (existente ? 'No has cambiado nada.' : 'Es el mismo horario que ya tiene ese día.') : null
+
+  function cambiar(cambio: Partial<Editor>) {
+    setErrorServidor(null)
+    setEd((e) => ({ ...e, ...cambio }))
+  }
+  function cambiarDia(i: number, f: DiasEditor[number]) {
+    cambiar({ dias: ed.dias.map((d, k) => (k === i ? f : d)) })
+  }
+  function editar(p: PeriodoHorario) {
+    setABorrar(null)
+    cambiar({ desde: p.desde, propio: !p.taller, dias: copia(diasDePeriodo(p) ?? HORARIO_TALLER) })
+  }
+  function onGuardar() {
+    setErrorServidor(null)
+    guardar.mutate(
+      { idUsu: usuario.idUsu, desde: ed.desde, taller: !ed.propio, dias: ed.propio ? diasParaApi(ed.dias) : null },
+      {
+        onSuccess: () => { setABorrar(null); setEd(nuevo()) },
+        onError: (e) => setErrorServidor(mensajeInline(e, MSG_ERROR_HORARIO, [404, 409, 422])),
+      },
+    )
+  }
+  function onBorrar(p: PeriodoHorario) {
+    if (aBorrar !== p.desde) { setABorrar(p.desde); return }
+    setABorrar(null)
+    borrar.mutate({ idUsu: usuario.idUsu, desde: p.desde }, {
+      onSuccess: () => { if (ed.desde === p.desde) setEd(nuevo()) },
+      onError: (e) => setErrorServidor(mensajeInline(e, MSG_ERROR_HORARIO, [404])),
+    })
+  }
+
+  const vigente = periodoEn(periodos, hoy)
+  const ordenados = [...periodos].sort((a, b) => b.desde.localeCompare(a.desde))
+  const lineaRoja = error ?? errorServidor
+
+  return (
+    <DialogContent className="max-w-[min(560px,calc(100%-2rem))] gap-3.5 p-6">
+      <DialogHeader>
+        <DialogTitle className="text-[16px] font-bold text-azul-medio">{`Horario de ${usuario.nombre}`}</DialogTitle>
+        <DialogDescription className="text-[12px] text-azul-gris">
+          {`${usuario.nombreUsuario} · se usa para su carga de trabajo, el reparto automático de glass y las estadísticas`}
+        </DialogDescription>
+      </DialogHeader>
+
+      <section aria-label="Editor del periodo" className="flex flex-col gap-2.5 rounded-lg border border-borde-input p-3">
+        <h4 className="text-[12px] font-bold uppercase tracking-wide text-azul-gris">
+          {existente ? `Editando el periodo desde el ${fmtFecha(existente.desde)}` : 'Nuevo periodo'}
+        </h4>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label htmlFor="horario-desde" className="font-bold text-azul-medio">Desde</label>
+          <input id="horario-desde" type="date" value={ed.desde} onChange={(e) => cambiar({ desde: e.target.value })}
+            className="h-8 rounded border border-borde-input px-2 text-[13px]" />
+          <span className="text-[12px] text-azul-gris">
+            {!ed.desde ? '' : existente ? 'Guardar sustituye este periodo.' : `El horario de antes vale hasta el ${fmtFecha(diaAntes(ed.desde))}.`}
+          </span>
+        </div>
+        <div role="group" aria-label="Tipo de horario" className="inline-flex self-start overflow-hidden rounded border border-azul-gris">
+          {([['Como el taller', false], ['Horario propio', true]] as const).map(([texto, propio]) => (
+            <button key={texto} type="button" aria-pressed={ed.propio === propio} onClick={() => cambiar({ propio })}
+              className={cn('px-3.5 py-1.5 text-[13px] font-semibold', ed.propio === propio ? 'bg-azul-noche text-white' : 'bg-white text-azul-medio')}>
+              {texto}
+            </button>
+          ))}
+        </div>
+        {!ed.propio && <p className="rounded-lg bg-fondo-gestion p-2.5 text-[12px] text-azul-gris">{NOTA_TALLER}</p>}
+        {ed.propio && (
+          <>
+            <div role="group" aria-label="Días de la semana" className="flex flex-col overflow-hidden rounded-lg border border-borde-input">
+              {ed.dias.map((f, i) => {
+                const nombre = NOMBRES_DIA[i].toLowerCase()
+                const malo = f !== null && horasDia(f) === 0
+                return (
+                  <div key={i} role="group" aria-label={NOMBRES_DIA[i]} className={cn('grid grid-cols-[110px_1fr_56px] items-center gap-2.5 border-t border-borde-input px-3 py-1.5 first:border-t-0 max-md:grid-cols-[1fr_auto]', !f && 'bg-fondo-gestion')}>
+                    <label className="inline-flex items-center gap-2 font-semibold">
+                      <input type="checkbox" checked={f !== null} aria-label={`Trabaja el ${nombre}`}
+                        onChange={(e) => cambiarDia(i, e.target.checked ? { ...(HORARIO_TALLER[i] ?? FRANJA_FIN_DE_SEMANA) } : null)} />
+                      {NOMBRES_DIA[i]}
+                    </label>
+                    {f ? (
+                      <span className="flex flex-wrap items-center gap-1.5 max-md:col-span-2 max-md:row-start-2">
+                        <input type="time" step={900} value={f.entrada} aria-label={`Entrada del ${nombre}`}
+                          onChange={(e) => cambiarDia(i, { ...f, entrada: e.target.value || f.entrada })}
+                          className="h-[30px] rounded border border-borde-input px-1.5 text-[13px]" />
+                        a
+                        <input type="time" step={900} value={f.salida} aria-label={`Salida del ${nombre}`}
+                          onChange={(e) => cambiarDia(i, { ...f, salida: e.target.value || f.salida })}
+                          className={cn('h-[30px] rounded border px-1.5 text-[13px]', malo ? 'border-texto-error bg-red-50' : 'border-borde-input')} />
+                      </span>
+                    ) : (
+                      <span className="text-[12px] text-azul-gris max-md:col-span-2 max-md:row-start-2">No trabaja</span>
+                    )}
+                    <span className="text-right font-bold text-azul-medio max-md:col-start-2 max-md:row-start-1">
+                      {f ? (malo ? '—' : fmtHoras(horasDia(f))) : '0 h'}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <Button variant="outline" className={BOTON_SEC} disabled={ed.dias[0] === null}
+                onClick={() => cambiar({ dias: ed.dias.map((d, i) => (i === 0 || d === null ? d : { ...ed.dias[0]! })) })}>
+                Copiar el lunes a los demás días que trabaja
+              </Button>
+              <span className="text-[12px] text-azul-gris">
+                Semana: <b className="text-[13px] text-azul-medio">{fmtHoras(horasSemana(ed.dias))}</b>{` · taller ${HORAS_SEMANA_TALLER} h`}
+              </span>
+            </div>
+            <p className="rounded-lg bg-fondo-gestion p-2.5 text-[12px] text-azul-gris">{NOTA_COMIDA}</p>
+          </>
+        )}
+        <p role="alert" className="min-h-4 text-[12px] font-semibold text-texto-error">{lineaRoja ?? ''}</p>
+        <div className="flex flex-wrap items-center justify-end gap-2.5">
+          <span className="mr-auto text-[12px] text-azul-gris">{lineaRoja ? '' : (aviso ?? '')}</span>
+          {existente && <Button variant="outline" className={BOTON_SEC} onClick={() => { setABorrar(null); setEd(nuevo()) }}>Nuevo periodo</Button>}
+          <Button className={BOTON_PRI} disabled={error !== null || igual || guardar.isPending} onClick={onGuardar}>Guardar periodo</Button>
+        </div>
+      </section>
+
+      <h4 className="text-[12px] font-bold uppercase tracking-wide text-azul-gris">Periodos</h4>
+      {ordenados.length === 0 ? (
+        <p className="text-[12px] text-azul-gris">{consulta.isPending ? 'Cargando…' : 'Ninguno: usa el horario del taller desde siempre.'}</p>
+      ) : (
+        <ul className="flex flex-col overflow-hidden rounded-lg border border-borde-input">
+          {ordenados.map((p) => {
+            const esHoy = vigente?.desde === p.desde
+            const fecha = fmtFecha(p.desde)
+            const dias = diasDePeriodo(p)
+            return (
+              <li key={p.desde} className={cn('grid grid-cols-[1fr_auto] items-center gap-x-2.5 gap-y-1 border-t border-borde-input px-3 py-2 first:border-t-0', esHoy && 'bg-emerald-50', p.desde === ed.desde && 'outline-2 -outline-offset-2 outline-teal-700')}>
+                <span className="font-bold text-azul-medio">
+                  {`Desde el ${fecha} ${p.hasta ? `hasta el ${fmtFecha(p.hasta)}` : 'en adelante'}`}
+                  {esHoy && <span className="ml-1.5 rounded-full bg-teal-100 px-1.5 text-[10.5px] text-teal-700">hoy</span>}
+                  {p.desde > hoy && <span className="ml-1.5 rounded-full bg-pill-aviso-bg px-1.5 text-[10.5px] text-pill-aviso-text">futuro</span>}
+                </span>
+                <span className="col-start-1 text-[12px] text-azul-gris">
+                  {dias ? `${resumenDias(dias)} · ${fmtHoras(horasSemana(dias))}/semana` : `Como el taller · ${HORAS_SEMANA_TALLER} h/semana`}
+                </span>
+                <span className="col-start-2 row-span-2 row-start-1 flex gap-1.5 max-md:col-span-2 max-md:col-start-1 max-md:row-span-1 max-md:row-start-3">
+                  <Button variant="outline" className={cn(BOTON_SEC, 'px-2.5 py-1')} aria-label={`Editar el periodo desde el ${fecha}`} onClick={() => editar(p)}>Editar</Button>
+                  <Button variant="outline" aria-label={`Borrar el periodo desde el ${fecha}`} onClick={() => onBorrar(p)}
+                    className={cn('h-auto rounded px-2.5 py-1 text-[12px] shadow-none', aBorrar === p.desde ? 'bg-texto-error text-white hover:bg-texto-error' : 'border-red-200 bg-white text-texto-error hover:bg-white')}>
+                    {aBorrar === p.desde ? '¿Borrar?' : 'Borrar'}
+                  </Button>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      <DialogFooter className="gap-2.5">
+        <Button variant="outline" className={BOTON_SEC} onClick={onCerrar}>Cerrar</Button>
+      </DialogFooter>
+    </DialogContent>
+  )
+}
