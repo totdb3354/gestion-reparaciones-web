@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.6.0] - 2026-12-XX — La web se puede usar en el móvil (base común)
+## [1.6.0] - 2026-12-15 — La web se puede usar en el móvil (base común)
 
 - En pantallas de menos de 768 px (el móvil), la columna lateral se esconde y en la barra sale un botón **☰** que abre el mismo
   menú, con los mismos grupos. Se cierra al elegir una pantalla, al tocar fuera, con la ✕ o con Escape.
