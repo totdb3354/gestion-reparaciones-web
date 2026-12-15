@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Outlet, useNavigate } from 'react-router'
+import { Outlet } from 'react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 import { avisar } from '@/shared/ui/avisos'
 import type { ReparacionResumen } from '@/shared/api/client'
@@ -11,7 +11,7 @@ import { cn } from '@/shared/lib/utils'
 import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
 import { BadgeTipo } from '@/shared/ui/BadgeTipo'
-import { BotonPrimario, BotonSecundario } from '@/shared/ui/Botones'
+import { BotonSecundario } from '@/shared/ui/Botones'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { DataTable } from '@/shared/ui/DataTable'
 import { TextoExpandible } from '@/shared/ui/TextoExpandible'
@@ -26,9 +26,10 @@ import { BotonPapelera } from '../componentes/BotonPapelera'
 import { CeldaImeiPendiente } from '../componentes/CeldaImeiPendiente'
 import { TogglesPendientes } from '../componentes/TogglesPendientes'
 import { filtroImeiPendientes, tipoPendientes } from '../estado'
-import { avisoDeshacer, avisoEntrega, avisoLlegada, ocultarAnadirGlass } from '../lib/entregaGlass'
+import { avisoDeshacer, avisoEntrega, avisoLlegada } from '../lib/entregaGlass'
 import { etiquetaContador, ordenarPendientes, pasaImeis, pasaTipo, type TipoPendiente } from '../lib/filtros'
 import { descripcionTrabajo } from '../lib/modelos'
+import { BotonAnadir } from './BotonAnadir'
 import { MenuPendiente } from './MenuPendiente'
 import { FMT_PENDIENTES } from './textoCelda'
 
@@ -38,15 +39,6 @@ const OPCIONES_TIPO: { clave: TipoPendiente; etiqueta: string }[] = [
   { clave: 'incidencia', etiqueta: 'Incidencias' },
   { clave: 'asignacion', etiqueta: 'Asignaciones' },
 ]
-
-/** "Añadir reparación" / "Añadir glass": abre el formulario de esa asignación como ruta hija (diálogo sobre la lista),
- *  directamente y sin confirmación previa. En una glass bloqueada (ocultarAnadirGlass) no se pinta. */
-function BotonAnadir({ rep, glass }: { rep: ReparacionResumen; glass: boolean }) {
-  const navigate = useNavigate()
-  if (glass && ocultarAnadirGlass(rep)) return null
-  const lista = glass ? '/reparaciones/pendientes/glass' : '/reparaciones/pendientes'
-  return <BotonPrimario onClick={() => navigate(`${lista}/reparar/${rep.idRep}`)}>{glass ? 'Añadir glass' : 'Añadir reparación'}</BotonPrimario>
-}
 
 export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const glass = tipo === 'GLASS'
