@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.8.0] - 2026-12-15 — Pedidos: una reserva cambia sola a un móvil que encaja mejor
+
+- Si un pedido se reservó con un móvil que encaja peor (por ejemplo, un C de otro color) y después queda libre uno de un **puesto
+  mejor** (por ejemplo, el SKU exacto), la reserva cambia sola al nuevo en la pasada siguiente (cada 5 minutos). El de antes vuelve
+  a stock: si el bot lo había descontado, lo devuelve a su caja.
+- Solo cuenta el puesto, no la caja ni el grado dentro del mismo puesto. Las filas sin reserva van primero: una mejora solo coge lo
+  que sobra, y nunca el móvil reservado en otra fila.
+- El historial de la fila lo cuenta: «Reserva quitada: entró un móvil de un puesto mejor; vuelve a stock» y la reserva nueva con su
+  puesto («Puesto 1 · … (antes puesto 3)»).
+- Si logística coge el de antes y lo pica, manda el picado, como siempre.
+
 ## [1.6.0] - 2026-12-15 — La web se puede usar en el móvil (base común)
 
 - En pantallas de menos de 768 px (el móvil), la columna lateral se esconde y en la barra sale un botón **☰** que abre el mismo
