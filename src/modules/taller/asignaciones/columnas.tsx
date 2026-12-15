@@ -8,7 +8,9 @@ import { BadgesEstadoPendiente } from '../componentes/BadgesEstadoPendiente'
 import { BotonPapelera } from '../componentes/BotonPapelera'
 import { CeldaImeiPendiente } from '../componentes/CeldaImeiPendiente'
 import { descripcionTrabajo } from '../lib/modelos'
+import { puedeCambiarTipo } from './cambioTipo'
 import { CeldaTecnicoConectada } from './CeldaTecnicoConectada'
+import { CeldaTipoConectada } from './CeldaTipoConectada'
 import type { AccionReversible } from './useAccionConDeshacer'
 
 export type OpcionesColumnas = {
@@ -55,7 +57,17 @@ export function claseFilaAsignacion(fila: ReparacionResumen): string {
 export function crearColumnas({ soloLectura, tecnicos, ejecutar, onInteraccion, onBorrar, hoy, asignadosPorImei }: OpcionesColumnas): ColumnDef<ReparacionResumen>[] {
   const columnas: ColumnDef<ReparacionResumen>[] = [
     { id: 'id', header: 'Id Asignación', size: 120, accessorKey: 'idRep' },
-    { id: 'tipo', header: 'Tipo', size: 90, cell: ({ row }) => <BadgeTipo idRep={row.original.idRep} esChasis={row.original.esChasis} /> },
+    // 1.7.0: con LOGISTICA, reparación y glass cambian de tipo desde aquí (desplegable con la píldora del tipo). 110 como
+    // Técnico, para que quepa «Reparación ▾»; es el size de la columna, no un ancho de CSS (regla del móvil).
+    {
+      id: 'tipo', header: 'Tipo', size: 110,
+      cell: ({ row }) =>
+        !soloLectura && puedeCambiarTipo(row.original) ? (
+          <CeldaTipoConectada fila={row.original} ejecutar={ejecutar} onInteraccion={onInteraccion} />
+        ) : (
+          <BadgeTipo idRep={row.original.idRep} esChasis={row.original.esChasis} />
+        ),
+    },
     {
       id: 'tecnico', header: 'Técnico', size: 110,
       // En solo lectura, el nombre y nada más: el `setText(getNombreTecnico())` del cellFactory del JavaFX cuando

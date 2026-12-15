@@ -4,6 +4,18 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.7.0] - 2026-12-XX — Asignaciones: cambiar el tipo de una asignación (reparación ↔ glass)
+
+- En **Asignaciones**, la columna **Tipo** es un desplegable con la píldora del tipo: una reparación pasa a glass, o al revés,
+  sin borrarla y crearla otra vez. Conserva la fecha de asignación (y su sitio en la cola y la carga), el técnico, el
+  comentario, el urgente y lo que el técnico tuviera a medias. Sale con un ID nuevo (`A…` ↔ `AG…`) y con el aviso con
+  «Deshacer» de 8 s.
+- La marca de **chasis** se guarda al pasar a glass, donde no cuenta ni se ve, y vuelve al pasarla otra vez a reparación.
+- No se deja si está «por cerrar», si tiene una solicitud de pieza, si es una glass ya entregada, si el móvil ya tiene abierta
+  una del otro tipo o si viene de una incidencia: la otra opción sale apagada con el motivo debajo.
+- El pulido y quien no tiene Logística siguen viendo la píldora de siempre. En el CSV, «Chasis» solo dice «Sí» en las
+  reparaciones. Va con el servidor 1.7.0.
+
 ## [1.5.5] - 2026-12-14 — Pedidos y Simulador: un C sin reparar de otro color dice también el color
 
 - Si el móvil picado o reservado es un **C sin reparar** y además **no es del color del pedido**, la celda del IMEI dice los dos:
