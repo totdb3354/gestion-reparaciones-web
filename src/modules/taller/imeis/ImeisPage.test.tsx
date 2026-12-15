@@ -403,3 +403,37 @@ describe('ImeisPage: Modelo con la descripción completa (0.9.21)', () => {
     expect(escribir).toHaveBeenCalledWith('iPhone 14 128GB Azul')
   })
 })
+
+describe('ImeisPage: componentes en «Trabajos» (1.10.0)', () => {
+  const C = '350000000000099'
+  const conPiezas = [
+    resumen({ idRep: 'R20261210_9', imei: C, modelo: '15', nombreTecnico: 'tecnico_i', fechaAsig: '2026-12-10T09:00:00', fechaFin: '2026-12-10T12:00:00', tipoComponente: 'lcdi15', cliente: null }),
+    resumen({ idRep: 'R20261210_9', imei: C, modelo: '15', nombreTecnico: 'tecnico_i', fechaAsig: '2026-12-10T09:00:00', fechaFin: '2026-12-10T12:00:00', tipoComponente: 'bati15', cliente: null }),
+  ]
+
+  it('la fila enseña «1 Rep» (no 2) y debajo las piezas; al pulsar, el desglose', async () => {
+    server.use(http.get('*/api/reparaciones/historial', () => HttpResponse.json([...reps, ...conPiezas])))
+    abrir()
+    await screen.findByText(C)
+    const fila = screen.getAllByRole('row').find((r) => r.textContent?.includes(C))!
+    expect(within(fila).getByText('1 Rep')).toBeInTheDocument()
+    expect(within(fila).getByTestId('piezas-trabajos')).toHaveTextContent('lcdi15, bati15')
+    await userEvent.click(within(fila).getByRole('button', { name: /1 Rep/ }))
+    const dlg = await screen.findByRole('dialog', { name: `Trabajos de ${C}` })
+    expect(dlg.querySelector('textarea')).toHaveValue('Reparación · 10/12/2026 · tecnico_i\n   lcdi15, bati15')
+  })
+
+  it('«Copiar celda» en Trabajos copia el recuento y las piezas en una línea', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    onTestFinished(() => { if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor); else Reflect.deleteProperty(navigator, 'clipboard') })
+    const escribir = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: escribir }, configurable: true })
+    server.use(http.get('*/api/reparaciones/historial', () => HttpResponse.json([...reps, ...conPiezas])))
+    abrir()
+    await screen.findByText(C)
+    const fila = screen.getAllByRole('row').find((r) => r.textContent?.includes(C))!
+    await userEvent.pointer({ keys: '[MouseRight]', target: within(fila).getByText('1 Rep') })
+    await userEvent.click(await screen.findByRole('menuitem', { name: /Copiar celda/ }))
+    expect(escribir).toHaveBeenCalledWith('1 Rep — lcdi15, bati15')
+  })
+})
