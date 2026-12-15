@@ -4,6 +4,16 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.11.0] - 2026-12-XX — IMEIs: los componentes usados, en la celda «Trabajos»
+
+- En **Reparaciones › IMEIs**, la celda **Trabajos** del maestro tiene una segunda línea, en gris pequeño, con los componentes
+  que se usaron en sus reparaciones: `lcdi13, bati13`. Las piezas repetidas salen una vez con «×2», y las reutilizadas en
+  cursiva con «(reut.)». Si las reparaciones no llevaron piezas, «sin piezas». Si solo hay glass o pulidos, no hay segunda línea.
+- Al pasar el ratón sale el desglose: cada trabajo con su fecha, su técnico y sus piezas. Al pulsar la celda se abre en una
+  ventana con «Copiar» (en el móvil, al tocarla). «Copiar celda» copia el recuento y las piezas.
+- Arreglo: «N Rep» contaba filas de pieza, no reparaciones (una reparación con pantalla y batería salía como «2 Rep»). Ahora
+  cuenta reparaciones, también en la columna «Reparaciones» del CSV.
+
 ## [1.8.0] - 2026-12-15 — Pedidos: una reserva cambia sola a un móvil que encaja mejor
 
 - Si un pedido se reservó con un móvil que encaja peor (por ejemplo, un C de otro color) y después queda libre uno de un **puesto

@@ -51,7 +51,7 @@ describe('grupoImei (calco de GrupoImei)', () => {
     expect(grupos.map((g) => g.imei)).toEqual(['111111111111111', '222222222222222', '333333333333333'])
     expect(ordenarPorActividad(grupos).map((g) => g.imei)).toEqual(['222222222222222', '111111111111111', '333333333333333'])
   })
-  it('1.10.0: cuenta trabajos, no filas: una reparación con dos piezas es «1 Rep»', () => {
+  it('1.11.0: cuenta trabajos, no filas: una reparación con dos piezas es «1 Rep»', () => {
     const [g] = agruparPorImei([
       rr('R20261202_3', { tipoComponente: 'lcdi13' }),
       rr('R20261202_3', { tipoComponente: 'bati13' }),
@@ -84,7 +84,7 @@ describe('el móvil del grupo (0.9.21)', () => {
   })
 })
 
-describe('componentes del grupo (1.10.0)', () => {
+describe('componentes del grupo (1.11.0)', () => {
   // Fechas en UTC (como las manda el servidor); a las 09:00 UTC sigue siendo el mismo día en Madrid.
   const g14 = () => agruparPorImei([
     rr('G20261211_2', { fechaAsig: '2026-12-11T09:00:00', nombreTecnico: 'Técnico C' }),

@@ -404,7 +404,7 @@ describe('ImeisPage: Modelo con la descripción completa (0.9.21)', () => {
   })
 })
 
-describe('ImeisPage: componentes en «Trabajos» (1.10.0)', () => {
+describe('ImeisPage: componentes en «Trabajos» (1.11.0)', () => {
   const C = '350000000000099'
   const conPiezas = [
     resumen({ idRep: 'R20261210_9', imei: C, modelo: '15', nombreTecnico: 'tecnico_i', fechaAsig: '2026-12-10T09:00:00', fechaFin: '2026-12-10T12:00:00', tipoComponente: 'lcdi15', cliente: null }),

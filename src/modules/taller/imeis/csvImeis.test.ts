@@ -12,7 +12,7 @@ describe('CSV agrupado_resumen: «Modelo» (0.9.24)', () => {
   })
 })
 
-describe('CSV agrupado_resumen: «Reparaciones» (1.10.0)', () => {
+describe('CSV agrupado_resumen: «Reparaciones» (1.11.0)', () => {
   it('cuenta reparaciones, no filas de pieza', () => {
     const [g] = agruparPorImei([
       resumen({ idRep: 'R20261202_3', imei: '350000000000011', tipoComponente: 'lcdi13' }),
