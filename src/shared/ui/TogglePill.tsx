@@ -7,7 +7,7 @@ export type OpcionToggle = { to: string; etiqueta: string }
  *  blanco). Cada opción es un enlace porque los toggles del taller son rutas. */
 export function TogglePill({ opciones, className }: { opciones: OpcionToggle[]; className?: string }) {
   return (
-    <div role="group" className={cn('inline-flex', className)}>
+    <div role="group" className={cn('inline-flex max-md:flex max-md:w-full', className)}>
       {opciones.map((o, i) => (
         <NavLink
           key={o.to}
@@ -15,7 +15,7 @@ export function TogglePill({ opciones, className }: { opciones: OpcionToggle[]; 
           end
           className={({ isActive }) =>
             cn(
-              'border border-pill-borde px-3.5 py-[5px] text-[12px] font-bold',
+              'border border-pill-borde px-3.5 py-[5px] text-[12px] font-bold max-md:flex-1 max-md:py-2 max-md:text-center',
               i === 0 && 'rounded-l-3xl',
               i === opciones.length - 1 && 'rounded-r-3xl',
               i > 0 && '-ml-px',
