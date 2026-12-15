@@ -34,8 +34,9 @@ for (const ruta of ['/reparaciones/pendientes', '/reparaciones/pendientes/glass'
     await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES })
     await page.goto(ruta)
     await esperarCarga(page)
-    const { ancho, visible } = await page.evaluate(() => ({ ancho: document.documentElement.scrollWidth, visible: window.innerWidth }))
-    expect(ancho).toBeLessThanOrEqual(visible)
+    // Se mide `main`, no el documento: desde la 1.6.0 `main` lleva `max-md:overflow-x-auto`, así que el documento nunca se desborda.
+    const sobra = await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)
+    expect(sobra).toBeLessThanOrEqual(0)
   })
 }
 
@@ -47,4 +48,25 @@ test('Pulidos: marcar dos y «Completar seleccionados (2)» pide confirmación',
   await page.getByRole('article', { name: 'Pulido AP20261214_2' }).click()
   await page.getByRole('button', { name: 'Completar seleccionados (2)' }).click()
   await expect(page.getByText('Completar 2 pulidos').first()).toBeVisible()
+})
+
+test('Pulidos (supertécnico): la pastilla «Carga» minimizada no tapa el botón «Completar seleccionados»', async ({ page }) => {
+  await prepararApiFalsa(page, { sesion: 'super', pendientes: PENDIENTES, panel: 'minimizado' })
+  await page.goto('/reparaciones/pendientes/pulidos')
+  await esperarCarga(page)
+  const pastilla = await page.getByTestId('pastilla-carga').boundingBox()
+  const boton = await page.getByRole('button', { name: 'Completar seleccionados' }).boundingBox()
+  expect(pastilla).not.toBeNull()
+  expect(boton).not.toBeNull()
+  const seCruzan = pastilla!.x < boton!.x + boton!.width && boton!.x < pastilla!.x + pastilla!.width
+    && pastilla!.y < boton!.y + boton!.height && boton!.y < pastilla!.y + pastilla!.height
+  expect(seCruzan).toBe(false)
+})
+
+test('el filtro por IMEI va a 16 px (iOS hace zoom al enfocar un campo con menos)', async ({ page }) => {
+  await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES })
+  await page.goto('/reparaciones/pendientes/pulidos')
+  await esperarCarga(page)
+  const tamano = await page.getByLabel('Filtrar por IMEI').evaluate((e) => getComputedStyle(e).fontSize)
+  expect(tamano).toBe('16px')
 })

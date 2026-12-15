@@ -39,7 +39,7 @@ export function FiltroImei({ valor, onChange, className }: Props) {
         }
         onChange(canonico)
       }}
-      className={cn('h-10 w-[160px] rounded border px-2.5 text-[12px] text-azul-medio outline-none placeholder:text-texto-suave', BORDE[estadoFiltroImei(valor)], className)}
+      className={cn('h-10 w-[160px] rounded border px-2.5 text-[12px] max-md:text-[16px] text-azul-medio outline-none placeholder:text-texto-suave', BORDE[estadoFiltroImei(valor)], className)}
     />
   )
 }
