@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { resumen } from '../test/fabrica'
-import { agruparPorImei, movilDe, ordenarPorActividad, resumenTipos } from './grupoImei'
+import {
+  agruparPorImei, movilDe, ordenarPorActividad, piezasResumen, resumenTipos, textoCopiarTrabajos, textoDesglose, textoPiezas, trabajosDe,
+} from './grupoImei'
 
 const rr = (idRep: string, extra = {}) => resumen({ idRep, imei: '111111111111111', modelo: null, cliente: null, ...extra })
 
@@ -79,5 +81,81 @@ describe('el móvil del grupo (0.9.21)', () => {
     expect(movilDe(trabajos).esEsim).toBe(true)
     expect(agruparPorImei(trabajos)[0].esEsim).toBe(true)
     expect(movilDe([rr('R1', { modelo: '14' })]).esEsim).toBe(false)
+  })
+})
+
+describe('componentes del grupo (1.10.0)', () => {
+  // Fechas en UTC (como las manda el servidor); a las 09:00 UTC sigue siendo el mismo día en Madrid.
+  const g14 = () => agruparPorImei([
+    rr('G20261211_2', { fechaAsig: '2026-12-11T09:00:00', nombreTecnico: 'Técnico C' }),
+    rr('R20261209_1', { fechaAsig: '2026-12-09T09:00:00', nombreTecnico: 'Técnico A', tipoComponente: 'lcdi14pro', esReutilizado: true }),
+    rr('R20261128_7', { fechaAsig: '2026-11-28T09:00:00', nombreTecnico: 'Técnico B', tipoComponente: 'lcdi14pro' }),
+  ])[0]
+
+  it('trabajosDe junta las filas de una reparación y ordena por asignación (sin fecha al final)', () => {
+    const [g] = agruparPorImei([
+      rr('P1', { fechaAsig: null, nombreTecnico: 'Técnico D' }),
+      rr('R2', { fechaAsig: '2026-12-10T09:00:00', tipoComponente: 'lcdi15', nombreTecnico: 'Técnico A' }),
+      rr('R2', { fechaAsig: '2026-12-10T09:00:00', tipoComponente: 'bati15', nombreTecnico: 'Técnico A', esIncidencia: true, esResuelto: false }),
+      rr('G1', { fechaAsig: '2026-12-01T09:00:00', nombreTecnico: 'Técnico C' }),
+    ])
+    const ts = trabajosDe(g)
+    expect(ts.map((t) => t.idRep)).toEqual(['G1', 'R2', 'P1'])
+    expect(ts[1]).toEqual({
+      idRep: 'R2', tipo: 'REPARACION', fechaAsig: '2026-12-10T09:00:00', tecnico: 'Técnico A', incidenciaAbierta: true,
+      piezas: [{ tipo: 'lcdi15', reutilizada: false, nota: null }, { tipo: 'bati15', reutilizada: false, nota: null }],
+    })
+    expect(ts[0].piezas).toEqual([])
+  })
+
+  it('piezasResumen: repetidas con «×N», la reutilizada aparte, en orden de asignación', () => {
+    const [g] = agruparPorImei([
+      rr('R2', { fechaAsig: '2026-12-02T09:00:00', tipoComponente: 'bati13' }),
+      rr('R1', { fechaAsig: '2026-12-01T09:00:00', tipoComponente: 'bati13' }),
+      rr('R3', { fechaAsig: '2026-12-03T09:00:00', tipoComponente: 'bati13', esReutilizado: true }),
+    ])
+    expect(piezasResumen(g)).toEqual([
+      { tipo: 'bati13', reutilizada: false, veces: 2 },
+      { tipo: 'bati13', reutilizada: true, veces: 1 },
+    ])
+    expect(textoPiezas(g)).toBe('bati13 ×2, bati13 (reut.)')
+    expect(textoPiezas(g14())).toBe('lcdi14pro, lcdi14pro (reut.)')
+  })
+
+  it('textoPiezas: «sin piezas» si hay reparaciones sin ninguna; vacío si no hay reparaciones', () => {
+    expect(textoPiezas(agruparPorImei([rr('R1'), rr('P1')])[0])).toBe('sin piezas')
+    expect(textoPiezas(agruparPorImei([rr('G1'), rr('P1')])[0])).toBe('')
+  })
+
+  it('textoDesglose: un bloque por trabajo, con piezas solo en las reparaciones', () => {
+    expect(textoDesglose(g14())).toBe([
+      'Reparación · 28/11/2026 · Técnico B',
+      '   lcdi14pro',
+      'Reparación · 09/12/2026 · Técnico A',
+      '   lcdi14pro (reutilizada)',
+      'Glass · 11/12/2026 · Técnico C',
+    ].join('\n'))
+  })
+
+  it('textoDesglose: incidencia abierta, «otro» con su descripción y reparación sin piezas', () => {
+    const [g] = agruparPorImei([
+      rr('R1', { fechaAsig: '2026-12-04T09:00:00', nombreTecnico: 'Técnico A', tipoComponente: 'otroi13mini', observaciones: 'tornillos inferiores' }),
+      rr('R2', { fechaAsig: '2026-12-05T09:00:00', nombreTecnico: 'Técnico B', tipoComponente: 'bati13mini', observaciones: 'nota que no se enseña' }),
+      rr('R3', { fechaAsig: '2026-12-06T09:00:00', nombreTecnico: 'Técnico A', esIncidencia: true, esResuelto: false }),
+    ])
+    expect(textoDesglose(g)).toBe([
+      'Reparación · 04/12/2026 · Técnico A',
+      '   otroi13mini — «tornillos inferiores»',
+      'Reparación · 05/12/2026 · Técnico B',
+      '   bati13mini',
+      'Reparación · 06/12/2026 · Técnico A · incidencia abierta',
+      '   sin piezas',
+    ].join('\n'))
+  })
+
+  it('textoCopiarTrabajos: recuento y, si hay segunda línea, « — » y las piezas', () => {
+    expect(textoCopiarTrabajos(g14())).toBe('2 Rep · 1 Glass — lcdi14pro, lcdi14pro (reut.)')
+    expect(textoCopiarTrabajos(agruparPorImei([rr('R1')])[0])).toBe('1 Rep — sin piezas')
+    expect(textoCopiarTrabajos(agruparPorImei([rr('G1')])[0])).toBe('1 Glass')
   })
 })
