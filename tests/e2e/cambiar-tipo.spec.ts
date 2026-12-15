@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
 
 // cambiar-tipo.spec.ts (1.7.0): Asignaciones cambia el tipo de una asignación (reparación → glass → reparación) y «por cerrar» lo
@@ -56,6 +56,17 @@ async function limpiar(page: Page) {
 
 const MOTIVO = 'E2E 1.7.0: cambiar el tipo'
 
+/** El ID nuevo del aviso «<viejo> pasada a …: ahora es <nuevo>», leído mientras el aviso sigue a la vista (se cierra solo). */
+async function idDelAviso(aviso: Locator, patron: RegExp): Promise<string> {
+  let id = ''
+  await expect.poll(async () => {
+    const texto = await aviso.textContent({ timeout: 1_000 }).catch(() => null)
+    id = texto?.match(patron)?.[1] ?? ''
+    return id
+  }, { message: 'el ID nuevo en el aviso del cambio de tipo' }).not.toBe('')
+  return id
+}
+
 test.describe('1.7.0: cambiar el tipo de una asignación (reparación ↔ glass)', () => {
   test.describe.configure({ mode: 'serial' })
   let pagina: Page
@@ -93,9 +104,10 @@ test.describe('1.7.0: cambiar el tipo de una asignación (reparación ↔ glass)
     await expect(fila.getByText('Chasis')).toBeVisible()
     await fila.getByRole('combobox', { name: `Tipo de ${idAsig}` }).click()
     await pagina.getByRole('listbox').getByRole('button', { name: 'Glass' }).click()
-    const aviso = pagina.getByRole('status')
-    await expect(aviso).toContainText(new RegExp(`${escapar(idAsig)} pasada a glass: ahora es AG\\d{8}_\\d+`))
-    const idGlass = (await aviso.textContent())!.match(/AG\d{8}_\d+/)![0]
+    // getByRole('status') también encuentra el ConnectionBanner (siempre montado): el aviso, filtrado por su texto.
+    const avisoGlass = pagina.getByRole('status').filter({ hasText: `${idAsig} pasada a glass` })
+    await expect(avisoGlass).toContainText(new RegExp(`${escapar(idAsig)} pasada a glass: ahora es AG\\d{8}_\\d+`))
+    const idGlass = await idDelAviso(avisoGlass, /ahora es (AG\d{8}_\d+)/)
 
     // En la API de glass, con el comentario de siempre.
     const glass = await pedir(pagina, 'GET', '/api/glass/asignaciones')
@@ -106,8 +118,9 @@ test.describe('1.7.0: cambiar el tipo de una asignación (reparación ↔ glass)
     await expect(filaGlass.getByText('Chasis')).toHaveCount(0)
     await filaGlass.getByRole('combobox', { name: `Tipo de ${idGlass}` }).click()
     await pagina.getByRole('listbox').getByRole('button', { name: 'Reparación' }).click()
-    await expect(aviso).toContainText(new RegExp(`${escapar(idGlass)} pasada a reparación: ahora es A\\d{8}_\\d+`))
-    idAsig = (await aviso.textContent())!.match(/A\d{8}_\d+/)![0]
+    const avisoReparacion = pagina.getByRole('status').filter({ hasText: `${idGlass} pasada a reparación` })
+    await expect(avisoReparacion).toContainText(new RegExp(`${escapar(idGlass)} pasada a reparación: ahora es A\\d{8}_\\d+`))
+    idAsig = await idDelAviso(avisoReparacion, /ahora es (A\d{8}_\d+)/)
     await expect(pagina.getByRole('row').filter({ hasText: idAsig }).getByText('Chasis')).toBeVisible()
   })
 
@@ -120,8 +133,9 @@ test.describe('1.7.0: cambiar el tipo de una asignación (reparación ↔ glass)
     await expect(pagina.getByText('Está «por cerrar»: el técnico ya lo dio por terminado.')).toBeVisible()
     await pagina.keyboard.press('Escape')
     const fila = ((await pedir(pagina, 'GET', '/api/reparaciones/asignaciones')).cuerpo as { idRep: string; updatedAt: string }[])
-      .find((f) => f.idRep === idAsig)!
-    const r = await pedir(pagina, 'PATCH', `/api/reparaciones/asignaciones/${idAsig}/tipo`, { tipo: 'GLASS', updatedAt: fila.updatedAt })
+      .find((f) => f.idRep === idAsig)
+    expect(fila, 'fila de la asignación').toBeDefined()
+    const r = await pedir(pagina, 'PATCH', `/api/reparaciones/asignaciones/${idAsig}/tipo`, { tipo: 'GLASS', updatedAt: fila!.updatedAt })
     expect(r.estado).toBe(409)
   })
 })
