@@ -104,5 +104,12 @@ for (const ancho of ANCHOS) {
       await expect(page.getByRole('row').nth(1)).toBeVisible()
       await comparar(page, `pendientes-super-${ancho}.png`)
     })
+
+    test('/reparaciones/pendientes/pulidos con filas (supertécnico: columna de la papelera)', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', pendientes: PENDIENTES })
+      await page.goto('/reparaciones/pendientes/pulidos')
+      await expect(page.getByRole('row').nth(1)).toBeVisible()
+      await comparar(page, `pendientes-pulidos-super-${ancho}.png`)
+    })
   })
 }
