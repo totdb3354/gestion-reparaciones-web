@@ -106,7 +106,7 @@ export function AsignacionesPage() {
   // `ejecutar` es el mismo que recibe el menú contextual: un único aviso para toda la vista, venga la escritura de
   // la celda de técnico o del menú.
   const columnas = useMemo(
-    () => crearColumnas({ soloLectura, tecnicos, ejecutar, onInteraccion: marcar, onBorrar: setABorrar, hoy, asignadosPorImei }),
+    () => crearColumnas({ soloLectura, tecnicos, ejecutar, onInteraccion: marcar, onBorrar: setABorrar, hoy, asignadosPorImei, onTipoCambiado: setSeleccionada }),
     [soloLectura, tecnicos, ejecutar, marcar, hoy, asignadosPorImei],
   )
 

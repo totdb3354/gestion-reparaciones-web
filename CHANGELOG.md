@@ -15,6 +15,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   una del otro tipo o si viene de una incidencia: la otra opción sale apagada con el motivo debajo.
 - El pulido y quien no tiene Logística siguen viendo la píldora de siempre. En el CSV, «Chasis» solo dice «Sí» en las
   reparaciones. Va con el servidor 1.7.0.
+- Tras el cambio, la fila queda seleccionada y la tabla se desplaza hasta ella.
 
 ## [1.6.0] - 2026-12-15 — La web se puede usar en el móvil (base común)
 

@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { ReparacionResumen } from '@/shared/api/client'
 import { server } from '@/test/server'
 import { renderConProviders, SESION_SUPER } from '@/test/render'
@@ -37,13 +37,13 @@ function servidor(inicial: ReparacionResumen) {
 }
 
 /** Mini-página: la celda de la ÚNICA fila de la lista (la que haya, con el ID que tenga) y el aviso de la página. */
-function Pagina() {
+function Pagina({ onCambiado }: { onCambiado?: (idNuevo: string) => void } = {}) {
   const { ejecutar, aviso } = useAccionConDeshacer()
   const { data = [] } = useAsignacionesTodas()
   const fila = data[0]
   return (
     <>
-      {fila && <CeldaTipoConectada fila={fila} ejecutar={ejecutar} onInteraccion={() => {}} />}
+      {fila && <CeldaTipoConectada fila={fila} ejecutar={ejecutar} onInteraccion={() => {}} onCambiado={onCambiado} />}
       {aviso}
     </>
   )
@@ -71,6 +71,32 @@ describe('CeldaTipoConectada (1.7.0)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
     expect(await screen.findByRole('combobox', { name: 'Tipo de A20261214_5' })).toHaveTextContent('Reparación')
     expect(cuerpos[1]).toEqual({ idRep: 'AG20261214_4', cuerpo: { tipo: 'REPARACION', updatedAt: '2026-12-14T09:35:00' } })
+  })
+
+  it('avisa a la página del ID nuevo tras cambiar el tipo y del ID de la vuelta tras Deshacer (para seguir la fila)', async () => {
+    servidor(FILA)
+    const onCambiado = vi.fn()
+    renderConProviders(<Pagina onCambiado={onCambiado} />, { sesion: SESION_SUPER })
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Tipo de A20261214_1' }))
+    await userEvent.click(within(screen.getByRole('listbox')).getByRole('button', { name: 'Glass' }))
+    await screen.findByRole('combobox', { name: 'Tipo de AG20261214_4' })
+    expect(onCambiado).toHaveBeenCalledTimes(1)
+    expect(onCambiado).toHaveBeenLastCalledWith('AG20261214_4')
+    await userEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    await screen.findByRole('combobox', { name: 'Tipo de A20261214_5' })
+    expect(onCambiado).toHaveBeenCalledTimes(2)
+    expect(onCambiado).toHaveBeenLastCalledWith('A20261214_5')
+  })
+
+  it('si el cambio falla (409), no avisa a la página', async () => {
+    servidor(FILA)
+    server.use(http.patch('*/api/reparaciones/asignaciones/:idRep/tipo', () => HttpResponse.json({ message: 'Dato modificado por otro usuario' }, { status: 409 })))
+    const onCambiado = vi.fn()
+    renderConProviders(<Pagina onCambiado={onCambiado} />, { sesion: SESION_SUPER })
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Tipo de A20261214_1' }))
+    await userEvent.click(within(screen.getByRole('listbox')).getByRole('button', { name: 'Glass' }))
+    await new Promise((r) => setTimeout(r, 200))
+    expect(onCambiado).not.toHaveBeenCalled()
   })
 
   it('con motivo, la otra opción sale apagada con el motivo debajo y no se manda nada', async () => {

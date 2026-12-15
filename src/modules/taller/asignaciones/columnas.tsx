@@ -30,6 +30,8 @@ export type OpcionesColumnas = {
   /** IMEI → técnicos distintos con asignación pendiente (`contarTecnicosPorImei`), para la tercera línea "N
    *  asignados" de la celda IMEI. Se calcula en la página sobre la lista completa, no sobre la filtrada. */
   asignadosPorImei: Map<string, number>
+  /** 1.7.0: tras cambiar el tipo (y tras su Deshacer), el ID nuevo de la asignación; la página lo selecciona. */
+  onTipoCambiado?: (idNuevo: string) => void
 }
 
 /**
@@ -54,7 +56,7 @@ export function claseFilaAsignacion(fila: ReparacionResumen): string {
  * cliente → resto es funcional, y ordenar por otra columna entierra lo urgente sin avisar (el JavaFX apaga el
  * `sortable` de todas por lo mismo).
  */
-export function crearColumnas({ soloLectura, tecnicos, ejecutar, onInteraccion, onBorrar, hoy, asignadosPorImei }: OpcionesColumnas): ColumnDef<ReparacionResumen>[] {
+export function crearColumnas({ soloLectura, tecnicos, ejecutar, onInteraccion, onBorrar, hoy, asignadosPorImei, onTipoCambiado }: OpcionesColumnas): ColumnDef<ReparacionResumen>[] {
   const columnas: ColumnDef<ReparacionResumen>[] = [
     { id: 'id', header: 'Id Asignación', size: 120, accessorKey: 'idRep' },
     // 1.7.0: con LOGISTICA, reparación y glass cambian de tipo desde aquí (desplegable con la píldora del tipo). 110 como
@@ -63,7 +65,7 @@ export function crearColumnas({ soloLectura, tecnicos, ejecutar, onInteraccion, 
       id: 'tipo', header: 'Tipo', size: 110,
       cell: ({ row }) =>
         !soloLectura && puedeCambiarTipo(row.original) ? (
-          <CeldaTipoConectada fila={row.original} ejecutar={ejecutar} onInteraccion={onInteraccion} />
+          <CeldaTipoConectada fila={row.original} ejecutar={ejecutar} onInteraccion={onInteraccion} onCambiado={onTipoCambiado} />
         ) : (
           <BadgeTipo idRep={row.original.idRep} esChasis={row.original.esChasis} />
         ),

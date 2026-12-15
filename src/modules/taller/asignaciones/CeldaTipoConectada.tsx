@@ -17,10 +17,13 @@ const TIPOS: TipoCambiable[] = ['REPARACION', 'GLASS']
  * fila no puede cambiar, la otra opción sale apagada y el motivo debajo; el servidor lo vuelve a comprobar.
  * Solo para A… y AG…: el pulido y la solo lectura siguen con BadgeTipo (lo decide columnas.tsx).
  */
-export function CeldaTipoConectada({ fila, ejecutar, onInteraccion }: {
+export function CeldaTipoConectada({ fila, ejecutar, onInteraccion, onCambiado }: {
   fila: ReparacionResumen
   ejecutar: (accion: AccionReversible) => void
   onInteraccion: (abierto: boolean) => void
+  /** Tras un cambio que ha salido bien (y tras su Deshacer), con el ID que tiene ahora la asignación: la página la
+   *  deja seleccionada y a la vista, porque el ID cambia y la fila se pierde de vista. */
+  onCambiado?: (idNuevo: string) => void
 }) {
   const cambiar = useCambiarTipo()
   const qc = useQueryClient()
@@ -35,6 +38,7 @@ export function CeldaTipoConectada({ fila, ejecutar, onInteraccion }: {
       texto: () => `${fila.idRep} pasada a ${ETIQUETA_DESTINO[destino]}: ahora es ${idNuevo}`,
       hacer: async () => {
         idNuevo = await cambiar.mutateAsync({ fila, tipo: destino })
+        onCambiado?.(idNuevo)
       },
       deshacer: async () => {
         // La fila nueva, con el updatedAt que le puso el servidor: `fila` es la de antes y su ID ya no existe.
@@ -44,7 +48,8 @@ export function CeldaTipoConectada({ fila, ejecutar, onInteraccion }: {
           mostrarError(`No se ha podido deshacer: ${idNuevo} ya no está en la lista. Recarga la tabla y revísalo a mano.`)
           return
         }
-        await cambiar.mutateAsync({ fila: nueva, tipo: origen })
+        const idVuelta = await cambiar.mutateAsync({ fila: nueva, tipo: origen })
+        onCambiado?.(idVuelta)
       },
     })
   }
