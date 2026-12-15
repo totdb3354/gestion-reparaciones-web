@@ -16,6 +16,18 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - El pulido y quien no tiene Logística siguen viendo la píldora de siempre. En el CSV, «Chasis» solo dice «Sí» en las
   reparaciones. Va con el servidor 1.7.0.
 
+## [1.6.0] - 2026-12-15 — La web se puede usar en el móvil (base común)
+
+- En pantallas de menos de 768 px (el móvil), la columna lateral se esconde y en la barra sale un botón **☰** que abre el mismo
+  menú, con los mismos grupos. Se cierra al elegir una pantalla, al tocar fuera, con la ✕ o con Escape.
+- En el móvil, las ventanas ocupan la pantalla entera y se desplazan por dentro; la ✕ se queda fija arriba a la derecha al
+  desplazar. El panel de carga va abajo a todo el ancho; ni él ni su pastilla se pueden arrastrar (arrastrar no guarda posición) y se
+  quedan por debajo de las ventanas abiertas, para no tapar sus botones. Las notificaciones, el rastro
+  del IMEI y los avisos caben en la pantalla.
+- Las pantallas todavía no adaptadas se desplazan de lado; se irán adaptando una a una.
+- En el ordenador **no cambia nada**: lo comprueba una prueba visual nueva (`tests/local/escritorio-intacto.spec.ts`, 45
+  capturas: 15 por ancho).
+
 ## [1.5.5] - 2026-12-14 — Pedidos y Simulador: un C sin reparar de otro color dice también el color
 
 - Si el móvil picado o reservado es un **C sin reparar** y además **no es del color del pedido**, la celda del IMEI dice los dos:

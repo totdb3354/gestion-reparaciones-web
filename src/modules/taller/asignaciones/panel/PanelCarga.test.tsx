@@ -648,3 +648,38 @@ describe('PanelCarga: con una ventana abierta', () => {
     })
   })
 })
+
+describe('PanelCarga: arrastre en el móvil (< 768 px)', () => {
+  const movil = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(width < 48rem)', media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }))
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('arrastrar la pastilla no la mueve, no guarda ancla y un toque la abre', async () => {
+    movil()
+    servirCarga()
+    minimizarPanelCarga()
+    montar()
+    const caja = await screen.findByTestId('pastilla-carga')
+    const antes = localStorage.getItem(CLAVE_PANEL_CARGA)
+    fireEvent.pointerDown(caja, { pointerId: 1, button: 0, clientX: 500, clientY: 400 })
+    fireEvent.pointerMove(caja, { pointerId: 1, clientX: 200, clientY: 150 })
+    expect(caja.style.left).toBe('')
+    fireEvent.pointerUp(caja, { pointerId: 1, clientX: 200, clientY: 150 })
+    expect(localStorage.getItem(CLAVE_PANEL_CARGA)).toBe(antes)
+    fireEvent.click(caja) // el toque sigue abriendo: no se anula como si fuera un arrastre
+    expect(await esperarLista()).toBeInTheDocument()
+  })
+
+  it('arrastrar la cabecera del panel no guarda ancla', async () => {
+    movil()
+    servirCarga()
+    montar()
+    await esperarLista()
+    const antes = localStorage.getItem(CLAVE_PANEL_CARGA)
+    const asa = within(panel()).getByTitle('Arrastra para moverlo')
+    fireEvent.pointerDown(asa, { pointerId: 2, button: 0, clientX: 500, clientY: 400 })
+    fireEvent.pointerMove(asa, { pointerId: 2, clientX: 900, clientY: 700 })
+    fireEvent.pointerUp(asa, { pointerId: 2, clientX: 900, clientY: 700 })
+    expect(panel().style.left).toBe('')
+    expect(localStorage.getItem(CLAVE_PANEL_CARGA)).toBe(antes)
+  })
+})

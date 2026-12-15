@@ -33,7 +33,7 @@ export function AvisoBreveHost() {
       data-testid="aviso-breve"
       data-tipo={actual.tipo}
       onClick={() => setActual(null)}
-      className="fixed bottom-[26px] left-1/2 z-[90] flex max-w-[min(560px,92vw)] min-w-[320px] -translate-x-1/2 cursor-pointer items-center gap-2.5 overflow-hidden rounded-[10px] bg-azul-noche py-3 pr-[18px] pb-[15px] pl-3.5 text-[13px] font-semibold text-crema shadow-lg"
+      className="fixed bottom-[26px] left-1/2 z-[90] flex max-w-[min(560px,92vw)] min-w-[320px] -translate-x-1/2 cursor-pointer items-center gap-2.5 overflow-hidden rounded-[10px] bg-azul-noche py-3 pr-[18px] pb-[15px] pl-3.5 text-[13px] font-semibold text-crema shadow-lg max-md:w-[calc(100vw-1rem)] max-md:max-w-none max-md:min-w-0"
     >
       <span aria-hidden="true" className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold ${icono.clase}`}>
         {icono.simbolo}

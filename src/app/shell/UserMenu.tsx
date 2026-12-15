@@ -17,7 +17,7 @@ export function UserMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 hover:bg-white/8">
           <img src="/user.png" alt="" className="h-7 w-7" />
-          <span className="text-[12px] font-bold text-crema">Hola, {sesion.nombreUsuario}</span>
+          <span className="text-[12px] font-bold text-crema max-md:sr-only">Hola, {sesion.nombreUsuario}</span>
         </DropdownMenuTrigger>
         {/* Gestión (Técnicos y Logs) está en la columna desde la 0.9.14. */}
         <DropdownMenuContent align="end">
