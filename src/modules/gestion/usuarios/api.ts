@@ -1,6 +1,6 @@
-import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { api } from '@/shared/api/client'
+import { api, type DiaHorario, type PeriodoHorario } from '@/shared/api/client'
 import { CLAVE_TECNICOS_LITERAL, CLAVE_USUARIOS } from '../api'
 import { MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER } from './textos'
 import type { CuerpoAlta, RolPantalla } from './validacion'
@@ -88,4 +88,46 @@ export async function entregarPasswordTemporal(idUsu: number): Promise<string> {
   const password = data?.value
   if (typeof password !== 'string' || password === '') throw new Error(MSG_ERROR_RESTABLECER)
   return password
+}
+
+/** Periodos del horario de un técnico (1.10.0). Cuelga de CLAVE_USUARIOS: cualquier escritura de la página la recarga. */
+export const claveHorario = (idUsu: number) => [...CLAVE_USUARIOS, 'horario', idUsu] as const
+
+export function usePeriodosHorario(idUsu: number): UseQueryResult<PeriodoHorario[]> {
+  return useQuery({
+    queryKey: claveHorario(idUsu),
+    queryFn: async () => {
+      const { data } = await api.GET('/api/usuarios/{idUsu}/horario', { params: { path: { idUsu } } })
+      return data ?? []
+    },
+    meta: { silenciarError: true },
+  })
+}
+
+type GuardarPeriodo = { idUsu: number; desde: string; taller: boolean; dias: DiaHorario[] | null }
+
+/** Crea o sustituye el periodo de ese «desde». Sin Idempotency-Key: repetirlo deja lo mismo. */
+export function useGuardarPeriodo(): UseMutationResult<PeriodoHorario[], Error, GuardarPeriodo> {
+  const recargar = useRecargaUsuarios()
+  return useMutation({
+    mutationFn: async ({ idUsu, desde, taller, dias }: GuardarPeriodo) => {
+      const { data } = await api.PUT('/api/usuarios/{idUsu}/horario/{desde}', {
+        params: { path: { idUsu, desde } }, body: { taller, dias },
+      })
+      return data ?? []
+    },
+    meta: { silenciarError: true },
+    onSuccess: recargar,
+  })
+}
+
+export function useBorrarPeriodo(): UseMutationResult<void, Error, { idUsu: number; desde: string }> {
+  const recargar = useRecargaUsuarios()
+  return useMutation({
+    mutationFn: async ({ idUsu, desde }: { idUsu: number; desde: string }) => {
+      await api.DELETE('/api/usuarios/{idUsu}/horario/{desde}', { params: { path: { idUsu, desde } } })
+    },
+    meta: { silenciarError: true },
+    onSuccess: recargar,
+  })
 }
