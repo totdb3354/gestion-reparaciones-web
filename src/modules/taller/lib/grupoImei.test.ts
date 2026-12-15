@@ -49,6 +49,16 @@ describe('grupoImei (calco de GrupoImei)', () => {
     expect(grupos.map((g) => g.imei)).toEqual(['111111111111111', '222222222222222', '333333333333333'])
     expect(ordenarPorActividad(grupos).map((g) => g.imei)).toEqual(['222222222222222', '111111111111111', '333333333333333'])
   })
+  it('1.10.0: cuenta trabajos, no filas: una reparación con dos piezas es «1 Rep»', () => {
+    const [g] = agruparPorImei([
+      rr('R20261202_3', { tipoComponente: 'lcdi13' }),
+      rr('R20261202_3', { tipoComponente: 'bati13' }),
+      rr('G20261203_1'),
+    ])
+    expect(g.countRep).toBe(1)
+    expect(g.countGlass).toBe(1)
+    expect(resumenTipos(g)).toBe('1 Rep · 1 Glass')
+  })
 })
 
 describe('el móvil del grupo (0.9.21)', () => {

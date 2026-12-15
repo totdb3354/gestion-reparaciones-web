@@ -37,13 +37,10 @@ export function movilDe(trabajos: ReparacionResumen[]): Pick<GrupoImei, 'modelo'
 }
 
 function construir(imei: string, trabajos: ReparacionResumen[]): GrupoImei {
-  let countRep = 0, countGlass = 0, countPul = 0
-  for (const t of trabajos) {
-    const tipo = tipoDe(t.idRep)
-    if (tipo === 'GLASS') countGlass++
-    else if (tipo === 'PULIDO') countPul++
-    else countRep++
-  }
+  // 1.10.0: el historial de reparaciones trae una fila por pieza; se cuentan los trabajos (ID distintos), no las filas.
+  const ids = { REPARACION: new Set<string>(), GLASS: new Set<string>(), PULIDO: new Set<string>() }
+  for (const t of trabajos) ids[tipoDe(t.idRep)].add(t.idRep)
+  const countRep = ids.REPARACION.size, countGlass = ids.GLASS.size, countPul = ids.PULIDO.size
   const asignaciones = trabajos.map((t) => t.fechaAsig).filter((f): f is string => !!f)
   const fines = trabajos.map((t) => t.fechaFin).filter((f): f is string => !!f)
   return {
