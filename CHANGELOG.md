@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.7.0] - 2026-12-XX — Asignaciones: cambiar el tipo de una asignación (reparación ↔ glass)
+## [1.7.0] - 2026-12-15 — Asignaciones: cambiar el tipo de una asignación (reparación ↔ glass)
 
 - En **Asignaciones**, la columna **Tipo** es un desplegable con la píldora del tipo: una reparación pasa a glass, o al revés,
   sin borrarla y crearla otra vez. Conserva la fecha de asignación (y su sitio en la cola y la carga), el técnico, el
