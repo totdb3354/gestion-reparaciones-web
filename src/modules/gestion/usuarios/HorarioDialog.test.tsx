@@ -15,14 +15,18 @@ const base: UsuarioVista = {
   esEstadistica: true, horarioDesde: null, horarioDias: null,
 }
 
-function montar(usuario: UsuarioVista, periodos: PeriodoHorario[]) {
+function montar(usuario: UsuarioVista, periodos: PeriodoHorario[], respuestaPut?: () => Response) {
   const puts: { ruta: string; cuerpo: unknown }[] = []
   const deletes: string[] = []
+  let actual = periodos
   server.use(
-    http.get('*/api/usuarios/5/horario', () => HttpResponse.json(periodos)),
+    http.get('*/api/usuarios/5/horario', () => HttpResponse.json(actual)),
     http.put('*/api/usuarios/5/horario/:desde', async ({ request }) => {
       puts.push({ ruta: new URL(request.url).pathname, cuerpo: await request.json() })
-      return HttpResponse.json(periodos)
+      if (!respuestaPut) return HttpResponse.json(actual)
+      const resp = respuestaPut()
+      if (resp.ok) actual = (await resp.clone().json()) as PeriodoHorario[]
+      return resp
     }),
     http.delete('*/api/usuarios/5/horario/:desde', ({ request }) => {
       deletes.push(new URL(request.url).pathname)
@@ -96,5 +100,35 @@ describe('HorarioDialog (1.10.0)', () => {
     expect(deletes).toHaveLength(0)
     await userEvent.click(borrar)
     await waitFor(() => expect(deletes).toEqual(['/api/usuarios/5/horario/2026-09-01']))
+  })
+
+  it('tras guardar «Horario propio» desde un técnico del taller, el editor sale con lo guardado y sin cambios', async () => {
+    const guardado = MANANA.map((d) => ({ ...d, salida: '15:00' }))
+    const { puts } = montar(base, [], () => HttpResponse.json([{ desde: HOY, hasta: null, taller: false, dias: guardado }]))
+    await userEvent.click(screen.getByRole('button', { name: 'Horario propio' }))
+    fireEvent.change(screen.getByLabelText('Salida del lunes'), { target: { value: '15:00' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar periodo' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(await screen.findByText('Editando el periodo desde el 15/12/2026')).toBeInTheDocument()
+    expect(screen.getByText('No has cambiado nada.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Guardar periodo' })).toBeDisabled()
+    expect(screen.getByLabelText('Salida del lunes')).toHaveValue('15:00')
+  })
+
+  it('un 422 al guardar enseña el mensaje del servidor en la línea roja', async () => {
+    montar(base, [], () => HttpResponse.json({ message: 'La salida tiene que ser posterior a la entrada: Martes.' }, { status: 422 }))
+    await userEvent.click(screen.getByRole('button', { name: 'Horario propio' }))
+    fireEvent.change(screen.getByLabelText('Salida del lunes'), { target: { value: '15:00' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar periodo' }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('La salida tiene que ser posterior a la entrada: Martes.'))
+  })
+
+  it('guardar «Como el taller» manda { taller: true, dias: null }', async () => {
+    const propio = { ...base, horarioDesde: '2026-09-01', horarioDias: MANANA }
+    const { puts } = montar(propio, [{ desde: '2026-09-01', hasta: null, taller: false, dias: MANANA }])
+    await userEvent.click(screen.getByRole('button', { name: 'Como el taller' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar periodo' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0].cuerpo).toEqual({ taller: true, dias: null })
   })
 })

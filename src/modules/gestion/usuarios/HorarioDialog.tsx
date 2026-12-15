@@ -32,12 +32,17 @@ export function HorarioDialog({ usuario, onCerrar, hoy }: Props) {
 const copia = (d: DiasEditor): DiasEditor => d.map((f) => (f ? { ...f } : null))
 const diasDePeriodo = (p: PeriodoHorario | null): DiasEditor | null => (p && !p.taller ? diasDeApi(p.dias) : null)
 
+/** Editor «desde hoy» con lo que vale hoy en esos periodos (taller si no hay ninguno propio). */
+function editorDesde(periodos: PeriodoHorario[], hoy: string): Editor {
+  const propios = diasDePeriodo(periodoEn(periodos, hoy))
+  return { desde: hoy, propio: propios !== null, dias: copia(propios ?? HORARIO_TALLER) }
+}
+
 function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar: () => void; hoy: string }) {
-  const nuevo = (): Editor => {
+  const [ed, setEd] = useState<Editor>(() => {
     const propios = usuario.horarioDias ? diasDeApi(usuario.horarioDias) : null
     return { desde: hoy, propio: propios !== null, dias: copia(propios ?? HORARIO_TALLER) }
-  }
-  const [ed, setEd] = useState<Editor>(nuevo)
+  })
   const [aBorrar, setABorrar] = useState<string | null>(null)
   const [errorServidor, setErrorServidor] = useState<string | null>(null)
   const consulta = usePeriodosHorario(usuario.idUsu)
@@ -57,7 +62,12 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
     setEd((e) => ({ ...e, ...cambio }))
   }
   function cambiarDia(i: number, f: DiasEditor[number]) {
-    cambiar({ dias: ed.dias.map((d, k) => (k === i ? f : d)) })
+    setErrorServidor(null)
+    setEd((e) => ({ ...e, dias: e.dias.map((d, k) => (k === i ? f : d)) }))
+  }
+  function copiarLunes() {
+    setErrorServidor(null)
+    setEd((e) => ({ ...e, dias: e.dias.map((d, i) => (i === 0 || d === null || e.dias[0] === null ? d : { ...e.dias[0] })) }))
   }
   function editar(p: PeriodoHorario) {
     setABorrar(null)
@@ -68,7 +78,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
     guardar.mutate(
       { idUsu: usuario.idUsu, desde: ed.desde, taller: !ed.propio, dias: ed.propio ? diasParaApi(ed.dias) : null },
       {
-        onSuccess: () => { setABorrar(null); setEd(nuevo()) },
+        onSuccess: (nuevos) => { setABorrar(null); setEd(editorDesde(nuevos, hoy)) },
         onError: (e) => setErrorServidor(mensajeInline(e, MSG_ERROR_HORARIO, [404, 409, 422])),
       },
     )
@@ -77,14 +87,14 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
     if (aBorrar !== p.desde) { setABorrar(p.desde); return }
     setABorrar(null)
     borrar.mutate({ idUsu: usuario.idUsu, desde: p.desde }, {
-      onSuccess: () => { if (ed.desde === p.desde) setEd(nuevo()) },
+      onSuccess: () => { if (ed.desde === p.desde) setEd(editorDesde(periodos.filter((x) => x.desde !== p.desde), hoy)) },
       onError: (e) => setErrorServidor(mensajeInline(e, MSG_ERROR_HORARIO, [404])),
     })
   }
 
   const vigente = periodoEn(periodos, hoy)
   const ordenados = [...periodos].sort((a, b) => b.desde.localeCompare(a.desde))
-  const lineaRoja = error ?? errorServidor
+  const lineaRoja = errorServidor ?? error
 
   return (
     <DialogContent className="max-w-[min(560px,calc(100%-2rem))] gap-3.5 p-6">
@@ -151,7 +161,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <Button variant="outline" className={BOTON_SEC} disabled={ed.dias[0] === null}
-                onClick={() => cambiar({ dias: ed.dias.map((d, i) => (i === 0 || d === null ? d : { ...ed.dias[0]! })) })}>
+                onClick={copiarLunes}>
                 Copiar el lunes a los demás días que trabaja
               </Button>
               <span className="text-[12px] text-azul-gris">
@@ -164,7 +174,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
         <p role="alert" className="min-h-4 text-[12px] font-semibold text-texto-error">{lineaRoja ?? ''}</p>
         <div className="flex flex-wrap items-center justify-end gap-2.5">
           <span className="mr-auto text-[12px] text-azul-gris">{lineaRoja ? '' : (aviso ?? '')}</span>
-          {existente && <Button variant="outline" className={BOTON_SEC} onClick={() => { setABorrar(null); setEd(nuevo()) }}>Nuevo periodo</Button>}
+          {existente && <Button variant="outline" className={BOTON_SEC} onClick={() => { setABorrar(null); setEd(editorDesde(periodos, hoy)) }}>Nuevo periodo</Button>}
           <Button className={BOTON_PRI} disabled={error !== null || igual || guardar.isPending} onClick={onGuardar}>Guardar periodo</Button>
         </div>
       </section>
@@ -190,7 +200,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
                 </span>
                 <span className="col-start-2 row-span-2 row-start-1 flex gap-1.5 max-md:col-span-2 max-md:col-start-1 max-md:row-span-1 max-md:row-start-3">
                   <Button variant="outline" className={cn(BOTON_SEC, 'px-2.5 py-1')} aria-label={`Editar el periodo desde el ${fecha}`} onClick={() => editar(p)}>Editar</Button>
-                  <Button variant="outline" aria-label={`Borrar el periodo desde el ${fecha}`} onClick={() => onBorrar(p)}
+                  <Button variant="outline" aria-label={`Borrar el periodo desde el ${fecha}`} disabled={borrar.isPending} onClick={() => onBorrar(p)}
                     className={cn('h-auto rounded px-2.5 py-1 text-[12px] shadow-none', aBorrar === p.desde ? 'bg-texto-error text-white hover:bg-texto-error' : 'border-red-200 bg-white text-texto-error hover:bg-white')}>
                     {aBorrar === p.desde ? '¿Borrar?' : 'Borrar'}
                   </Button>
