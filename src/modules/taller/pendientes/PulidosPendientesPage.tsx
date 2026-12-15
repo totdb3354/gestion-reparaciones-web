@@ -4,9 +4,13 @@ import type { ReparacionResumen } from '@/shared/api/client'
 import { descargarCsv } from '@/shared/lib/csv'
 import { formatear } from '@/shared/lib/fechas'
 import { imeisValidos } from '@/shared/lib/filtroImei'
+import { useEsMovil } from '@/shared/lib/movil'
 import { useStore } from '@/shared/lib/store'
 import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
+import { avisar } from '@/shared/ui/avisos'
+import { copiarAlPortapapeles } from '@/shared/ui/copiar'
+import { HojaAcciones } from '@/shared/ui/HojaAcciones'
 import { BotonPrimario, BotonSecundario } from '@/shared/ui/Botones'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
@@ -23,6 +27,8 @@ import { TogglesPendientes } from '../componentes/TogglesPendientes'
 import { filtroImeiPendientes } from '../estado'
 import { etiquetaContador, pasaImeis } from '../lib/filtros'
 import { descripcionTrabajo } from '../lib/modelos'
+import { ListaTarjetas } from './PartesTarjeta'
+import { TarjetaPulido } from './TarjetaPulido'
 import { FMT_PENDIENTES, textoCeldaPendiente } from './textoCelda'
 import { CABECERAS_PULIDOS_PENDIENTES, filaPulidoPendiente, NOMBRE_CSV_PULIDOS_PENDIENTES } from './csvPulidos'
 
@@ -47,6 +53,8 @@ function textoConfirmarCompletar(reps: ReparacionResumen[]): string {
 
 export function PulidosPendientesPage() {
   const { sesion } = useSession()
+  const movil = useEsMovil()
+  const [hojaDe, setHojaDe] = useState<ReparacionResumen | null>(null)
   const esSuper = tiene(sesion, 'LOGISTICA')
   const { data = [], dataUpdatedAt, errorUpdatedAt, refetch } = useAsignaciones('PULIDO')
   const [filtroImei, setFiltroImei] = useStore(filtroImeiPendientes)
@@ -103,29 +111,56 @@ export function PulidosPendientesPage() {
   useRegistrarExportable(() => descargarCsv(NOMBRE_CSV_PULIDOS_PENDIENTES, CABECERAS_PULIDOS_PENDIENTES, visibles.map(filaPulidoPendiente)))
 
   return (
-    <div className="p-10">
+    <div className="p-10 max-md:p-3 max-md:pb-24">
       <TogglesPendientes />
       <div className="mb-3 flex items-center gap-3">
-        <h1 className="text-2xl font-bold text-azul-medio">Mis pulidos pendientes</h1>
+        <h1 className="text-2xl font-bold text-azul-medio max-md:text-[17px]">Mis pulidos pendientes</h1>
         <PildoraContador texto={etiquetaContador(visibles.length, 'pendiente', 'pendientes', 999)} />
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <FiltroImei valor={filtroImei} onChange={setFiltroImei} />
+      <div className="mb-3 flex flex-wrap items-center gap-3 max-md:gap-2">
+        <FiltroImei valor={filtroImei} onChange={setFiltroImei} className="max-md:w-full max-md:basis-full" />
         <BotonSecundario onClick={() => setFiltroImei('')}>Limpiar filtros</BotonSecundario>
-        <BotonSecundario className="ml-6" onClick={seleccionarTodo}>Seleccionar todo</BotonSecundario>
+        <BotonSecundario className="ml-6 max-md:ml-0" onClick={seleccionarTodo}>Seleccionar todo</BotonSecundario>
         {/* Deshabilitado también mientras se guarda: la selección ya no se vacía al pulsar y un segundo clic repetiría el
             lote (en el JavaFX la llamada bloquea la ventana). */}
-        <BotonPrimario disabled={marcados.length === 0 || completar.isPending} onClick={completarSeleccionados}>Completar seleccionados</BotonPrimario>
+        {!movil && <BotonPrimario disabled={marcados.length === 0 || completar.isPending} onClick={completarSeleccionados}>Completar seleccionados</BotonPrimario>}
       </div>
-      <DataTable
-        columns={columnas}
-        data={visibles}
-        vacio="No tienes pulidos pendientes"
-        ajuste="fluido"
-        getRowId={(r) => r.idRep}
-        seleccionada={seleccionada}
-        onSeleccionar={setSeleccionada}
-        menuFila={(r, celda) => <MenuCopiarCelda texto={textoCelda(r, celda.columnaId)} celda={celda} />}
+      {movil ? (
+        <ListaTarjetas vacio="No tienes pulidos pendientes">
+          {visibles.map((r) => (
+            <TarjetaPulido key={r.idRep} rep={r} marcado={seleccionados.has(r.idRep)} onAlternar={() => marcar(r.idRep, !seleccionados.has(r.idRep))} onMas={() => setHojaDe(r)} />
+          ))}
+        </ListaTarjetas>
+      ) : (
+        <DataTable
+          columns={columnas}
+          data={visibles}
+          vacio="No tienes pulidos pendientes"
+          ajuste="fluido"
+          getRowId={(r) => r.idRep}
+          seleccionada={seleccionada}
+          onSeleccionar={setSeleccionada}
+          menuFila={(r, celda) => <MenuCopiarCelda texto={textoCelda(r, celda.columnaId)} celda={celda} />}
+        />
+      )}
+      {movil && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-fila-sep bg-superficie px-3 pt-2.5 pb-3.5">
+          <BotonPrimario className="h-11 w-full" disabled={marcados.length === 0 || completar.isPending} onClick={completarSeleccionados}>
+            {`Completar seleccionados${marcados.length > 0 ? ` (${marcados.length})` : ''}`}
+          </BotonPrimario>
+        </div>
+      )}
+      <HojaAcciones
+        abierta={hojaDe !== null}
+        titulo={hojaDe?.imei ?? ''}
+        subtitulo={hojaDe ? `${hojaDe.idRep} · ${descripcionTrabajo(hojaDe)}` : undefined}
+        opciones={[{ clave: 'copiar', texto: 'Copiar IMEI' }, ...(esSuper ? [{ clave: 'borrar', texto: 'Borrar asignación', peligro: true }] : [])]}
+        onElegir={(clave) => {
+          if (!hojaDe) return
+          if (clave === 'copiar') { void copiarAlPortapapeles(hojaDe.imei); avisar({ texto: `IMEI ${hojaDe.imei} copiado`, tipo: 'ok' }) }
+          if (clave === 'borrar') setABorrar(hojaDe)
+        }}
+        onCerrar={() => setHojaDe(null)}
       />
       <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
       <ConfirmDialog

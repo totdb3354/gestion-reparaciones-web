@@ -38,3 +38,13 @@ for (const ruta of ['/reparaciones/pendientes', '/reparaciones/pendientes/glass'
     expect(ancho).toBeLessThanOrEqual(visible)
   })
 }
+
+test('Pulidos: marcar dos y «Completar seleccionados (2)» pide confirmación', async ({ page }) => {
+  await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES })
+  await page.goto('/reparaciones/pendientes/pulidos')
+  await esperarCarga(page)
+  await page.getByRole('article', { name: 'Pulido AP20261214_3' }).click()
+  await page.getByRole('article', { name: 'Pulido AP20261214_2' }).click()
+  await page.getByRole('button', { name: 'Completar seleccionados (2)' }).click()
+  await expect(page.getByText('Completar 2 pulidos').first()).toBeVisible()
+})

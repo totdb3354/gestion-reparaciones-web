@@ -15,7 +15,7 @@ export function TogglePill({ opciones, className }: { opciones: OpcionToggle[]; 
           end
           className={({ isActive }) =>
             cn(
-              'border border-pill-borde px-3.5 py-[5px] text-[12px] font-bold max-md:flex-1 max-md:py-2 max-md:text-center',
+              'border border-pill-borde px-3.5 py-[5px] text-[12px] font-bold max-md:flex-1 max-md:py-2 max-md:px-2 max-md:text-center max-md:whitespace-nowrap',
               i === 0 && 'rounded-l-3xl',
               i === opciones.length - 1 && 'rounded-r-3xl',
               i > 0 && '-ml-px',
