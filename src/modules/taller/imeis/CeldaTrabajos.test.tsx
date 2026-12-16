@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { AlertaProvider } from '@/shared/ui/AlertaProvider'
@@ -55,5 +55,15 @@ describe('CeldaTrabajos (1.11.0)', () => {
     await userEvent.click(screen.getByRole('button', { name: /1 Rep/ }))
     const dlg = await screen.findByRole('dialog', { name: `Trabajos de ${IMEI}` })
     expect(dlg.querySelector('textarea')).toHaveValue('Reparación · 10/12/2026 · Técnico A\n   lcdi15')
+  })
+
+  it('al cerrar «Trabajos de …» el tooltip no se abre solo por el foco que devuelve la ventana', async () => {
+    pintar([t('R1', { fechaAsig: '2026-12-10T09:00:00', nombreTecnico: 'Técnico A', tipoComponente: 'lcdi15' })])
+    await userEvent.click(screen.getByRole('button', { name: /1 Rep/ }))
+    await screen.findByRole('dialog', { name: `Trabajos de ${IMEI}` })
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await new Promise((r) => setTimeout(r, 600))
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 })

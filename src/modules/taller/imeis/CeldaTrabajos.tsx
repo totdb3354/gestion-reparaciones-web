@@ -19,6 +19,17 @@ export function CeldaTrabajos({ grupo }: { grupo: GrupoImei }) {
         <TooltipTrigger asChild>
           <button
             type="button"
+            // Radix abre el tooltip en cualquier foco sin puntero pulsado; al cerrar la ventana «Trabajos de …», AlertaProvider
+            // devuelve el foco por código y el tooltip salía solo. Solo se abre con el foco de teclado (:focus-visible).
+            onFocus={(e) => {
+              let teclado = false
+              try {
+                teclado = e.currentTarget.matches(':focus-visible')
+              } catch {
+                teclado = false
+              }
+              if (!teclado) e.preventDefault()
+            }}
             onClick={() => mostrarTexto(`Trabajos de ${grupo.imei}`, textoDesglose(grupo))}
             className="flex w-full min-w-0 cursor-pointer flex-col text-left"
           >
