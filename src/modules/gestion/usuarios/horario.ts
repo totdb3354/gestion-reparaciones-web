@@ -1,7 +1,7 @@
 import type { DiaHorario, PeriodoHorario } from '@/shared/api/client'
 
 /**
- * Horario por técnico (1.9.0, spec 2026-12-15-horario-por-tecnico): lo puro del diálogo de Usuarios. Las horas de un día
+ * Horario por técnico (1.11.0, spec 2026-12-15-horario-por-tecnico): lo puro del diálogo de Usuarios. Las horas de un día
  * son salida − entrada, menos media hora de comida si pasa de 6 h (la misma regla que el servidor, que es quien manda).
  */
 export type Franja = { entrada: string; salida: string }

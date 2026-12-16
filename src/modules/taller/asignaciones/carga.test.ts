@@ -85,7 +85,7 @@ describe('pastilla del panel (0.9.20)', () => {
   })
 })
 
-describe('jornada propia en el panel (1.10.0)', () => {
+describe('jornada propia en el panel (1.11.0)', () => {
   it('la línea de jornada solo sale con horario propio y jornada hoy', () => {
     expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 6 }))).toBe('Jornada de hoy: 6 h (horario propio)')
     expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 6.5 }))).toBe('Jornada de hoy: 6,5 h (horario propio)')

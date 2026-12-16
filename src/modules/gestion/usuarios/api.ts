@@ -90,7 +90,7 @@ export async function entregarPasswordTemporal(idUsu: number): Promise<string> {
   return password
 }
 
-/** Periodos del horario de un técnico (1.10.0). Cuelga de CLAVE_USUARIOS: cualquier escritura de la página la recarga. */
+/** Periodos del horario de un técnico (1.11.0). Cuelga de CLAVE_USUARIOS: cualquier escritura de la página la recarga. */
 export const claveHorario = (idUsu: number) => [...CLAVE_USUARIOS, 'horario', idUsu] as const
 
 export function usePeriodosHorario(idUsu: number): UseQueryResult<PeriodoHorario[]> {

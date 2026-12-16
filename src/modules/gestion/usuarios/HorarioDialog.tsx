@@ -19,7 +19,7 @@ const BOTON_PRI = 'h-auto rounded bg-azul-noche px-5 py-2 text-[12px] font-bold 
 type Props = { usuario: UsuarioVista | null; onCerrar: () => void; hoy?: string }
 type Editor = { desde: string; propio: boolean; dias: DiasEditor }
 
-/** Horario de un técnico (1.10.0, prototipo aprobado el 15/12): arriba el editor de un periodo («desde» + como el taller o
+/** Horario de un técnico (1.11.0, prototipo aprobado el 15/12): arriba el editor de un periodo («desde» + como el taller o
  *  horario propio), abajo los periodos con Editar y Borrar. Cada guardado o borrado se aplica al momento. */
 export function HorarioDialog({ usuario, onCerrar, hoy }: Props) {
   return (

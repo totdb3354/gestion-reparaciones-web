@@ -39,7 +39,7 @@ function montar(usuario: UsuarioVista, periodos: PeriodoHorario[], respuestaPut?
   return { puts, deletes }
 }
 
-describe('HorarioDialog (1.10.0)', () => {
+describe('HorarioDialog (1.11.0)', () => {
   it('un técnico con el del taller: editor nuevo desde hoy, sin cambios no deja guardar', async () => {
     montar(base, [])
     expect(screen.getByRole('heading', { name: 'Horario de Técnico 3' })).toBeInTheDocument()

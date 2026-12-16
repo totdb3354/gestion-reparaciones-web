@@ -8,7 +8,7 @@ import {
 const M = { entrada: '08:30', salida: '14:30' }
 const MANANA: DiasEditor = [M, M, M, M, M, null, null]
 
-describe('horario (1.9.0)', () => {
+describe('horario (1.11.0)', () => {
   it('horas del día: salida − entrada, y media hora menos si pasa de 6 h', () => {
     expect(horasDia({ entrada: '08:30', salida: '18:00' })).toBe(9)
     expect(horasDia({ entrada: '08:30', salida: '17:00' })).toBe(8)

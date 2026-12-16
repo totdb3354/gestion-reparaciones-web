@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
 
 /**
- * Horario por técnico (1.10.0, spec 2026-12-15-horario-por-tecnico). Solo contra PREPRODUCCIÓN (letrero). ESCRIBE: con
+ * Horario por técnico (1.11.0, spec 2026-12-15-horario-por-tecnico). Solo contra PREPRODUCCIÓN (letrero). ESCRIBE: con
  * E2E_USER crea por la API una asignación de Reparación de un IMEI sintético para E2E_TEC_PRUEBA; con ADMIN_USER le pone a
  * ese técnico un periodo de 8:30 a 14:30 TODOS los días desde hoy (así no depende del día en que se corre) y comprueba que
  * su % en la carga pasa a ir sobre 6 h, y que el diálogo de Usuarios lo enseña. afterAll borra el periodo, la asignación y
