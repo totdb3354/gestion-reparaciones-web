@@ -13,7 +13,7 @@ export const HORA_FIJA = new Date('2026-12-14T10:00:00')
 
 const desglose = (normales: number) => ({ normales, chasis: 0, porCerrar: 0, glass: 1, enEsperaPieza: 0 })
 const fila = (idTec: number, nombre: string, pctHecho: number, pctPendiente: number) => ({
-  idTec, nombre, pctHecho, pctPendiente, hecho: desglose(3), pendiente: desglose(2), sinJornada: false,
+  idTec, nombre, pctHecho, pctPendiente, hecho: desglose(3), pendiente: desglose(2), sinJornada: false, horasHoy: 9, horarioPropio: false,
 })
 const CARGA = {
   pedidos: [fila(1, 'Técnico A', 60, 32), fila(2, 'Técnico B', 40, 24), fila(3, 'Técnico C', 20, 20), fila(4, 'Técnico D', 10, 8)],
