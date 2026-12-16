@@ -97,11 +97,13 @@ test('un horario de 6 h cambia el % de la carga y sale en el diálogo de Usuario
   const activos = (await (await tec!.ctx.get('/api/tecnicos/activos', { headers: tec!.headers })).json()) as { idTec: number; nombre: string }[]
   const idTec = activos.find((t) => t.nombre === nombreTec)?.idTec
   if (!idTec) throw new Error(`No hay un técnico activo llamado «${nombreTec}»`)
-  const usuarios = (await (await adm!.ctx.get('/api/usuarios', { headers: adm!.headers })).json()) as { idUsu: number; idTec: number | null }[]
-  const idUsu = usuarios.find((u) => u.idTec === idTec)?.idUsu
+  const usuarios = (await (await adm!.ctx.get('/api/usuarios', { headers: adm!.headers })).json()) as { idUsu: number; idTec: number | null; horarioDias: unknown[] | null }[]
+  const usuario = usuarios.find((u) => u.idTec === idTec)
+  const idUsu = usuario?.idUsu
   if (!idUsu) throw new Error(`El técnico ${idTec} no tiene usuario`)
   const antes = (await (await adm!.ctx.get(`/api/usuarios/${idUsu}/horario`, { headers: adm!.headers })).json()) as { desde: string }[]
   test.skip(antes.some((p) => p.desde === hoy), 'El técnico ya tiene un periodo con fecha de hoy: no se toca')
+  test.skip(!!usuario?.horarioDias, 'El técnico de prueba ya tiene un horario propio vigente (un periodo anterior): este test necesita uno sin horario propio y no toca lo que no es suyo')
 
   // Una asignación para que tenga carga.
   const imei = `000000${String(Date.now()).slice(-9)}`
@@ -117,7 +119,6 @@ test('un horario de 6 h cambia el % de la carga y sale en el diálogo de Usuario
   creada.idRep = rep.idRep
 
   const sinHorario = await filaDe(idTec)
-  expect(sinHorario.horarioPropio).toBe(false)
 
   // 8:30–14:30 todos los días, desde hoy.
   const dias = [1, 2, 3, 4, 5, 6, 7].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' }))

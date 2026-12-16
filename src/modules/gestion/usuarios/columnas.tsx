@@ -8,7 +8,7 @@ import { diasDeApi, etiquetaHorario, fmtFecha, fmtHoras, horasSemana } from './h
 
 /** prefWidth de RegisterView.fxml :105-109, con la columna Roles (1.4.0) en el hueco de la de Rol. La de acciones es la
  *  última: absorbe el sobrante (CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN), con `ajuste="ultima"` desde la 0.8.0. */
-export const ANCHOS_USUARIOS = { nombre: 160, usuario: 130, roles: 170, estado: 90, acciones: 140 } as const
+export const ANCHOS_USUARIOS = { nombre: 160, usuario: 130, roles: 170, estado: 90, acciones: 160 } as const
 
 type Acciones = {
   onCambiarRoles: (u: UsuarioVista) => void
@@ -54,20 +54,20 @@ export function columnasUsuarios({ onCambiarRoles, onHorario, onToggle, onElimin
         const tooltip = u.activo ? TOOLTIP_DESACTIVAR : TOOLTIP_ACTIVAR
         return (
           <div className="flex items-center justify-center gap-1">
-            <button type="button" aria-label={TOOLTIP_ROLES} title={TOOLTIP_ROLES} onClick={() => onCambiarRoles(u)} className="cursor-pointer px-1.5 py-1">
+            <button type="button" aria-label={TOOLTIP_ROLES} title={TOOLTIP_ROLES} onClick={() => onCambiarRoles(u)} className="shrink-0 cursor-pointer px-1.5 py-1">
               <UserCog aria-hidden className="size-[18px] text-azul-gris" />
             </button>
             {u.roles.includes('TECNICO') ? (
-              <button type="button" aria-label={TOOLTIP_HORARIO} title={TOOLTIP_HORARIO} onClick={() => onHorario(u)} className="cursor-pointer px-1.5 py-1">
+              <button type="button" aria-label={TOOLTIP_HORARIO} title={TOOLTIP_HORARIO} onClick={() => onHorario(u)} className="shrink-0 cursor-pointer px-1.5 py-1">
                 <Clock aria-hidden className="size-[18px] text-azul-gris" />
               </button>
             ) : (
-              <span aria-hidden className="inline-block w-[30px]" />
+              <span aria-hidden className="inline-block w-[30px] shrink-0" />
             )}
-            <button type="button" aria-label={tooltip} title={tooltip} onClick={() => onToggle(u)} className="cursor-pointer px-1.5 py-1">
+            <button type="button" aria-label={tooltip} title={tooltip} onClick={() => onToggle(u)} className="shrink-0 cursor-pointer px-1.5 py-1">
               <img src={u.activo ? '/Unlock.png' : '/Lock.png'} alt="" className="h-[18px] w-[18px]" />
             </button>
-            <button type="button" aria-label="Eliminar" onClick={() => onEliminar(u)} className="cursor-pointer">
+            <button type="button" aria-label="Eliminar" onClick={() => onEliminar(u)} className="shrink-0 cursor-pointer">
               <img src="/borrar.png" alt="" className="h-[22px] w-[22px]" />
             </button>
             {onRestablecer !== null && (
@@ -76,7 +76,7 @@ export function columnasUsuarios({ onCambiarRoles, onHorario, onToggle, onElimin
                 aria-label={TOOLTIP_RESTABLECER}
                 title={TOOLTIP_RESTABLECER}
                 onClick={() => onRestablecer(u)}
-                className="cursor-pointer px-1.5 py-1"
+                className="shrink-0 cursor-pointer px-1.5 py-1"
               >
                 <KeyRound aria-hidden className="size-[18px] text-azul-gris" />
               </button>
