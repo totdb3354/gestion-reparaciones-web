@@ -4,6 +4,8 @@ import { useIntervaloRefresco } from './refresco'
 
 /** Claves de consulta del stock de teléfonos que también recarga la ficha del IMEI al corregir lo del taller (0.9.21): viven
  *  aquí porque un módulo no importa de otro. */
+/** Pedidos como la hoja (Teléfonos › Pedidos): todas las filas viven bajo esta clave; Ventas la invalida al escribir. */
+export const CLAVE_FILAS = ['telefonos', 'pedidos', 'filas'] as const
 export const CLAVE_STOCK_TELEFONOS = ['telefonos', 'stock'] as const
 export const CLAVE_POR_PASAR_NSYS = ['telefonos', 'por-pasar'] as const
 /** 0.9.22: las tarjetas de «Por pasar a NSYS». Cuelga de CLAVE_POR_PASAR_NSYS, así que corregir en la ficha del IMEI (que

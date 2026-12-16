@@ -17,6 +17,10 @@ export const server = setupServer(
   // 0.9.50: el shell abre el canal de avisos del taller en cualquier vista con sesión. Por defecto, apagado (204): el canal
   // no reintenta y el taller sigue con el sondeo de siempre, así que no altera lo que comprueban los demás tests.
   http.get('*/api/eventos', () => new HttpResponse(null, { status: 204 })),
+  // Simulador fase 2: Pedidos pregunta si la fase 2 del Simulador está encendida. Por defecto, apagada y sin pedidos: la vista de siempre.
+  http.get('*/api/ventas/simulador/pedidos', () => HttpResponse.json({
+    estado: { escribir: false, ultimaLectura: null, ultimaPasadaBuena: null, ultimoError: null, pendientes: 0, pendientesViejas: 0 }, pedidos: [],
+  })),
   // La píldora «Asociación Amazon» de Pedidos: sin pasadas (no se pinta).
   http.get('*/api/pedidos/asociaciones', () => HttpResponse.json({ canales: [] })),
   http.get('*/api/reparaciones/asignaciones', () => HttpResponse.json([])),

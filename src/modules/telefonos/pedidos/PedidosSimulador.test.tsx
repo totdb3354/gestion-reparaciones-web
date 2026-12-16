@@ -1,7 +1,10 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { act } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CLAVE_FILAS } from '@/shared/api/nsys'
+import { onError } from '@/shared/ui/alertas'
 import { server } from '@/test/server'
 import { renderConProviders, SESION_SUPER } from '@/test/render'
 import { estadoNsys, fila, fuente } from '../test/fabrica'
@@ -9,6 +12,7 @@ import { estadoPedidos } from './estado'
 import { PedidosPage } from './PedidosPage'
 import { maquetarJsdom } from '@/test/layoutJsdom'
 import { congelarHoy } from '../test/hoy'
+import { listaVenta, P6602, P6605 } from '../test/datosSimulador'
 
 congelarHoy()
 
@@ -207,5 +211,132 @@ describe('Pedidos: la vista del Simulador no habla de ShippyPro', () => {
     expect(screen.queryByRole('checkbox', { name: /ShippyPro/ })).not.toBeInTheDocument()
     // La etiqueta del filtro puesto (encima de la tabla) usa el mismo texto.
     expect((await screen.findAllByText(/Cerradas en el Simulador/)).length).toBeGreaterThan(1)
+  })
+})
+
+describe('Pedidos: la vista del Simulador con la fase 2 (bloques)', () => {
+  it('con escribir=false (por defecto) la vista Simulador sigue siendo la tabla de siempre', async () => {
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: /Simulador \(1\)/ }))
+    expect(await screen.findByRole('region', { name: 'Tabla de pedidos' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /pedido 6605$/ })).not.toBeInTheDocument()
+  })
+
+  it('con escribir=true la vista Simulador son los bloques y el número cuenta los pendientes de los pedidos de venta', async () => {
+    server.use(http.get('*/api/ventas/simulador/pedidos', () => HttpResponse.json(listaVenta([P6605, P6602]))))
+    abrir()
+    await screen.findByText('402-8812231-1102')
+    const selector = await screen.findByRole('button', { name: /Simulador \(3\)/ })
+    await userEvent.click(selector)
+    expect(await screen.findByRole('button', { name: 'Plegar pedido 6605' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Tabla de pedidos' })).not.toBeInTheDocument()
+    // Los filtros de Pedidos no salen en esta vista (sí la barra propia de los bloques).
+    expect(screen.queryByRole('textbox', { name: 'Buscar en todo el historial' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Contadores' })).not.toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Buscar' })).toBeInTheDocument()
+    // Volver a Pedidos: la tabla de siempre.
+    await userEvent.click(screen.getByRole('button', { name: 'Pedidos' }))
+    expect(await screen.findByText('402-8812231-1102')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Plegar pedido 6605' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Pedidos con el interruptor de la fase 2 apagado: como en la 1.5.5', () => {
+  let pedidosVenta = 0
+  let avisos: string[] = []
+  let quitar: () => void = () => {}
+  const apagado = (status = 200) => http.get('*/api/ventas/simulador/pedidos', () => {
+    pedidosVenta++
+    return status === 200 ? HttpResponse.json(listaVenta([], { escribir: false })) : HttpResponse.json({ mensaje: 'no' }, { status })
+  })
+  beforeEach(() => {
+    pedidosVenta = 0
+    avisos = []
+    quitar = onError((m) => avisos.push(m))
+  })
+  afterEach(() => { quitar(); vi.useRealTimers() })
+
+  it('pregunta una sola vez: ni sondeo a los 20 s ni recarga al invalidar las filas', async () => {
+    server.use(apagado())
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { queryClient } = abrir()
+    await screen.findByText('402-8812231-1102')
+    await waitFor(() => expect(pedidosVenta).toBe(1))
+    await act(async () => { await vi.advanceTimersByTimeAsync(41_000) })
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: CLAVE_FILAS }) })
+    expect(pedidosVenta).toBe(1)
+  })
+
+  it('un 4xx en la consulta no abre el diálogo de error (reintenta en silencio y avisa en la página)', async () => {
+    server.use(apagado(404))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { queryClient } = abrir()
+    await screen.findByText('402-8812231-1102')
+    await waitFor(() => expect(pedidosVenta).toBe(1))
+    await act(async () => { await vi.advanceTimersByTimeAsync(21_000) })
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: CLAVE_FILAS }) })
+    expect(await screen.findByText('No se pudo cargar la vista del Simulador; se reintenta sola.')).toBeInTheDocument()
+    expect(avisos).toEqual([])
+  })
+
+  it('encendido sigue sondeando cada 20 s', async () => {
+    server.use(http.get('*/api/ventas/simulador/pedidos', () => { pedidosVenta++; return HttpResponse.json(listaVenta([], { escribir: true })) }))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    abrir()
+    await waitFor(() => expect(pedidosVenta).toBe(1))
+    await act(async () => { await vi.advanceTimersByTimeAsync(21_000) })
+    await waitFor(() => expect(pedidosVenta).toBeGreaterThan(1))
+  })
+})
+
+describe('Pedidos con el interruptor encendido: un fallo de la consulta se recupera solo', () => {
+  let pedidosVenta = 0
+  let avisos: string[] = []
+  let quitar: () => void = () => {}
+  beforeEach(() => {
+    pedidosVenta = 0
+    avisos = []
+    quitar = onError((m) => avisos.push(m))
+  })
+  afterEach(() => { quitar(); vi.useRealTimers() })
+  const AVISO = 'No se pudo cargar la vista del Simulador; se reintenta sola.'
+
+  it('el primer GET falla con un 5xx: avisa, reintenta a los 20 s y enseña los bloques sin recargar', async () => {
+    server.use(http.get('*/api/ventas/simulador/pedidos', () => {
+      pedidosVenta++
+      return pedidosVenta === 1 ? HttpResponse.json({ mensaje: 'caído' }, { status: 503 }) : HttpResponse.json(listaVenta([P6605, P6602]))
+    }))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    abrir()
+    await screen.findByText('402-8812231-1102')
+    expect(await screen.findByText(AVISO)).toBeInTheDocument()
+    expect(pedidosVenta).toBe(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(21_000) })
+    await waitFor(() => expect(pedidosVenta).toBe(2))
+    await userEvent.click(await screen.findByRole('button', { name: /Simulador \(3\)/ }))
+    expect(await screen.findByRole('button', { name: 'Plegar pedido 6605' })).toBeInTheDocument()
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
+    expect(avisos).toEqual([])
+  })
+
+  it('encendido con datos y un sondeo que falla: sigue sondeando y los bloques se quedan', async () => {
+    let fallar = false
+    server.use(http.get('*/api/ventas/simulador/pedidos', () => {
+      pedidosVenta++
+      return fallar ? HttpResponse.json({ mensaje: 'caído' }, { status: 503 }) : HttpResponse.json(listaVenta([P6605, P6602]))
+    }))
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: /Simulador \(3\)/ }))
+    expect(await screen.findByRole('button', { name: 'Plegar pedido 6605' })).toBeInTheDocument()
+    fallar = true
+    const antes = pedidosVenta
+    await act(async () => { await vi.advanceTimersByTimeAsync(21_000) })
+    await waitFor(() => expect(pedidosVenta).toBeGreaterThan(antes))
+    const trasFallo = pedidosVenta
+    await act(async () => { await vi.advanceTimersByTimeAsync(21_000) })
+    await waitFor(() => expect(pedidosVenta).toBeGreaterThan(trasFallo))
+    expect(screen.getByRole('button', { name: 'Plegar pedido 6605' })).toBeInTheDocument()
+    expect(screen.queryByText(AVISO)).not.toBeInTheDocument()
   })
 })

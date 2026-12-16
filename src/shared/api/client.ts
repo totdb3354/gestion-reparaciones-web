@@ -22,6 +22,11 @@ export type ContadoresPendientes = components['schemas']['ContadoresPendientes']
 export type FilaVista = components['schemas']['FilaVista']
 export type ListaFilas = components['schemas']['ListaFilas']
 export type FuenteVista = components['schemas']['FuenteVista']
+/** Ventas · Simulador (fase 2): pedidos de venta con sus líneas y estado del volcado a la hoja. */
+export type PedidoVentaVista = components['schemas']['PedidoVentaVista']
+export type LineaVentaVista = components['schemas']['LineaVentaVista']
+export type ListaPedidosVenta = components['schemas']['ListaPedidosVenta']
+export type EstadoVolcadoVista = components['schemas']['EstadoVolcadoVista']
 /** La última pasada de asociación IMEI-pedido de cada plataforma de Amazon, con la lista «para revisar». */
 export type PasadaAsociacion = components['schemas']['EstadoAsociacionesPasada']
 export type ParaRevisar = components['schemas']['EstadoAsociacionesRevisar']

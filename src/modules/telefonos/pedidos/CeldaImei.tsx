@@ -31,15 +31,19 @@ type Props = {
   onAbrir: (idFila: number, abrir: boolean) => void
   /** Tras guardar un IMEI leído (o una lectura no válida): abre la celda vacía siguiente y dice si la hay. */
   onSaltar?: (idFila: number) => boolean
+  /** Simulador fase 2: la nota de la línea de venta. Sin IMEI, sale en azul en lugar del reservado o la invitación. */
+  nota?: string | null
 }
 
 /** Lo de dentro de la celda en reposo (IMEI o IMEI reservado tenue, aviso, «validado» y caja): lo comparten el botón de las filas
  *  editables y el texto de las del Simulador (solo lectura). */
-function ContenidoImei({ fila, rojo, reservado, partes, validada }: { fila: FilaVista; rojo: string | null; reservado: boolean; partes: ParteAviso[]; validada: boolean }) {
+function ContenidoImei({ fila, rojo, reservado, partes, validada, nota }: { fila: FilaVista; rojo: string | null; reservado: boolean; partes: ParteAviso[]; validada: boolean; nota?: string | null }) {
   return (
     <>
     {rojo
       ? <span className="min-w-0 truncate font-sans text-[12px] font-bold text-texto-error">{rojo}</span>
+      : !fila.imei && nota
+        ? <span data-nota className="min-w-0 truncate font-sans text-[12px] not-italic text-[#1D4ED8]">{nota}</span>
       : reservado
         ? <><span className="sr-only">Reservado: </span><span data-reservado className="shrink-0 opacity-45">{fila.imeiReservado}</span></>
         : (fila.imei || fila.editable) && <span className="shrink-0">{fila.imei ?? 'pulsa para poner el IMEI…'}</span>}
@@ -66,7 +70,7 @@ function ContenidoImei({ fila, rojo, reservado, partes, validada }: { fila: Fila
 
 /** La única celda editable de la tabla (spec 2026-11-25 §1): en reposo, el IMEI con su aviso y su caja; al pulsarla (si la fila es
  *  editable), la propia celda es el campo, con el contador y el ▾ de los recomendados. Nada flota salvo la lista de recomendados. */
-export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, onSaltar }: Props) {
+export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, onSaltar, nota }: Props) {
   const clase = claseCelda(fila)
   const validada = estaValidada(fila)
   const partes = partesAviso(fila)
@@ -96,7 +100,7 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
       title={tituloRojo ?? titulo(reservado ? 'Reservado: pica este IMEI para confirmarlo o pon otro' : fila.imei ?? 'pulsa para poner el IMEI…')}
       className={cn('flex min-h-8 w-full cursor-pointer items-center gap-2 px-2.5 py-1 text-left font-mono text-[12.5px] hover:outline-2 hover:-outline-offset-2 hover:outline-[#9db8e8]',
         clase === 'vacia' && !rojo && !reservado && 'font-sans italic text-texto-sub')}>
-      <ContenidoImei fila={fila} rojo={rojo} reservado={reservado} partes={partes} validada={validada} />
+      <ContenidoImei fila={fila} rojo={rojo} reservado={reservado} partes={partes} validada={validada} nota={nota} />
     </button>
   )
   const tono = tonoFila(fila)
@@ -112,7 +116,7 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
         // El Simulador se ve igual que Pedidos (aviso, «validado», caja, título) pero sin poder tocarlo: el IMEI se teclea en su hoja.
         <span className="flex min-h-8 w-full items-center gap-2 px-2.5 py-1 font-mono text-[12.5px]"
           title={titulo(reservado ? 'Reservado: este es el IMEI que hay que poner en el Simulador' : fila.imei) || undefined}>
-          <ContenidoImei fila={fila} rojo={null} reservado={reservado} partes={partes} validada={validada} />
+          <ContenidoImei fila={fila} rojo={null} reservado={reservado} partes={partes} validada={validada} nota={nota} />
         </span>
       ) : !fila.editable ? (
         // Sin edición (el histórico): solo el texto; sin IMEI, la celda queda vacía, sin invitar a ponerlo. Con un IMEI reservado se ve

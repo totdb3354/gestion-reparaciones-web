@@ -17,6 +17,9 @@ import { PildoraAsociacion } from './PildoraAsociacion'
 import { PildoraFuentes } from './PildoraFuentes'
 import { TablaFilas, UMBRAL_VENTANA } from './TablaFilas'
 import { cargarNoValidos, limpiarNoValidos } from './noValidos'
+import { useListaPedidosVenta } from './simulador/api'
+import { pendientesSimulador } from './simulador/bloques'
+import { VistaSimulador } from './simulador/VistaSimulador'
 import { opcionesEnviado, SIN_FILTROS, acumularVista, contadorAplicado, filtrosDeContador, filtrarColumnas, hayFiltros, rangoDe, rangoValido, numerosDePedido, recuento, recuentoEstados, recuentoMarcas, recuentoSalida, recuentoSinAsociar, yaNoEsta, separarPorPeriodo, avisoFuera, ordenarPorSku, siguienteOrdenSku, textoAvisoFuera, textoMarca, textoTienda, tiendasPresentes, valores, vistaVacia, type Contador, type FiltrosColumna } from './filas'
 
 /** Lo que se espera tras la última tecla antes de pedir la búsqueda, y los caracteres mínimos para que cuente como búsqueda. */
@@ -46,9 +49,14 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   const todo = useMemo(() => rangoDe('todo', new Date()), [hoy]) // eslint-disable-line react-hooks/exhaustive-deps
   const lista = useFilas(buscando ? { ...todo, buscar: aplicado.trim(), vista: e.vista } : { desde, hasta, vista: e.vista })
   const simulador = useLineasSimulador({ desde, hasta })
-  const nSimulador = simulador?.n
+  // Simulador fase 2: con `ventas.simulador.escribir` encendido, la vista Simulador son los bloques por pedido de venta
+  // (`VistaSimulador`) y su número, los móviles sin IMEI de los pedidos sin facturar. Apagado, todo como en la 1.5.5.
+  const ventas = useListaPedidosVenta({ cerrados: false })
+  const fase2 = ventas.data?.estado.escribir === true
+  const bloques = fase2 && e.vista === 'simulador'
+  const nSimulador = fase2 ? pendientesSimulador(ventas.data) : simulador?.n
   // Sin líneas del Simulador en el periodo no hay selector (salvo que ya se esté en esa vista, para poder volver).
-  const verSelector = !!simulador?.hay || e.vista === 'simulador'
+  const verSelector = !!simulador?.hay || e.vista === 'simulador' || (fase2 && (ventas.data?.pedidos.length ?? 0) > 0)
   const recibidas = useMemo(() => lista.data?.filas ?? [], [lista.data])
   // Lecturas no válidas (spec 2026-11-25 §2): las de este navegador al entrar; y se quitan las de filas que ya tienen otro IMEI.
   useEffect(() => { cargarNoValidos() }, [])
@@ -96,7 +104,8 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   if (!mismaClave || (acumulado && acumulado.vista !== fija.vista)) setFija({ clave, vista: acumulado ? acumulado.vista : base })
   const ventana = vistas.length > umbralVentana
   // «Descargar CSV» del menú de usuario: lo que se ve (periodo o búsqueda, filtros de columna y orden). Sin filas, la opción sale deshabilitada.
-  useRegistrarExportable(vistas.length > 0 ? () => descargarCsv(NOMBRE_CSV_PEDIDOS, CABECERAS_PEDIDOS, vistas.map((f) => filaPedidoCsv(f, hoy))) : null)
+  // En la vista de bloques (fase 2) no hay CSV de esta tabla: la opción sale deshabilitada.
+  useRegistrarExportable(!bloques && vistas.length > 0 ? () => descargarCsv(NOMBRE_CSV_PEDIDOS, CABECERAS_PEDIDOS, vistas.map((f) => filaPedidoCsv(f, hoy))) : null)
   // Con la tabla a trozos el buscador del navegador solo vería lo pintado: Control+F lleva al buscador de la pantalla. Sin ventana, no se toca.
   useEffect(() => {
     if (!ventana) return
@@ -154,7 +163,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
     <div className="flex h-[calc(100vh-var(--spacing-navbar))] flex-col p-10 max-[1500px]:p-5">
       <div className="mb-2.5 flex shrink-0 flex-wrap items-center gap-3">
         <h1 className="text-2xl font-bold text-azul-medio">Pedidos</h1>
-        {lista.data && (
+        {lista.data && !bloques && (
           <div role="group" aria-label="Contadores" className="flex flex-wrap items-center gap-1.5">
             {CONTADORES.map((c) => (
               <button key={c.id} type="button" title={c.ayuda} aria-pressed={contadorPuesto === c.id} onClick={() => { setE((s) => ({ ...s, ...filtrosDeContador(c.id) })); setPulsoVista((n) => n + 1) }}
@@ -164,7 +173,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
           </div>
         )}
         <AyudaPedidos />
-        {ventana && <span className="text-[11.5px] text-azul-gris">Tabla grande: se pinta solo lo que se ve. Para buscar usa el buscador (Control+F).</span>}
+        {ventana && !bloques && <span className="text-[11.5px] text-azul-gris">Tabla grande: se pinta solo lo que se ve. Para buscar usa el buscador (Control+F).</span>}
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {verSelector && (
             <div role="group" aria-label="Vista" className="flex overflow-hidden rounded-lg border border-borde-input">
@@ -181,6 +190,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
           )}
           <DescargarBuscar /><PildoraAsociacion /><PildoraFuentes /></div>
       </div>
+      {bloques ? <VistaSimulador /> : <>
       <div className="mb-2.5 flex min-h-8 shrink-0 flex-wrap items-center gap-x-6 gap-y-2">
         <FiltroFechas periodo={e.periodo} rango={e.rango} atenuado={buscando}
           // Al elegir «Rango…» salen las fechas guardadas, o, si no hay, las del periodo que se aplicaba.
@@ -242,6 +252,12 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
             className="h-6 cursor-pointer rounded-md border border-[#d9b44a] bg-superficie px-3 text-[12px] font-bold text-[#6b4e00]">Ver</button>
         </div>
       )}
+      {ventas.isError && !ventas.data && (
+        // La consulta de la vista del Simulador falló y aún no hay respuesta: sin esto la página parece la de siempre. Reintenta cada 20 s.
+        <p role="status" className="mb-2 shrink-0 text-[12px] font-bold text-form-agotado-text">
+          No se pudo cargar la vista del Simulador; se reintenta sola.
+        </p>
+      )}
       {lista.isPlaceholderData && <p role="status" className="mb-2 shrink-0 text-[12px] text-azul-gris">Buscando…</p>}
       {lista.isPending && <p className="p-4 text-[12px] text-azul-gris">Cargando…</p>}
       {sinCargar && <p className="p-4 text-[12px] text-azul-gris">No se pudieron cargar los pedidos.</p>}
@@ -262,6 +278,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
         {presente.valor && <PanelDeslizante saliendo={presente.saliendo}><PanelFila fila={presente.valor} onCerrar={cerrarPanel} /></PanelDeslizante>}
         </div>
       )}
+      </>}
     </div>
   )
 }

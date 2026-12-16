@@ -1,9 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryResult } from '@tanstack/react-query'
 import {
-  api, type CambioImei, type Candidato, type FilaVista, type FuenteVista, type PasadaAsociacion, type ListaFilas, type ListaImportaciones, type MovilComprobado, type MovilStock, type PeticionDeshacerHecho,
+  api, type CambioImei, type ListaPedidosVenta, type Candidato, type FilaVista, type FuenteVista, type PasadaAsociacion, type ListaFilas, type ListaImportaciones, type MovilComprobado, type MovilStock, type PeticionDeshacerHecho,
   type PeticionDescarte, type PeticionDeshacerDescarte, type PeticionExcel, type PeticionHecho, type PeticionIgnorado, type TarjetasPorPasar,
 } from '@/shared/api/client'
-import { CLAVE_RASTRO_MOVIL, CLAVE_STOCK_TELEFONOS, CLAVE_TARJETAS_NSYS, MAX_IMEIS } from '@/shared/api/nsys'
+import { CLAVE_FILAS, CLAVE_RASTRO_MOVIL, CLAVE_STOCK_TELEFONOS, CLAVE_TARJETAS_NSYS, MAX_IMEIS } from '@/shared/api/nsys'
+import { CLAVE_VENTAS } from './pedidos/simulador/api'
 import { ApiError, StaleDataError } from '@/shared/api/errors'
 import { useIntervaloRefresco } from '@/shared/api/refresco'
 import { guardarEn, nombreDeDescarga, type TipoFichero } from '@/shared/lib/descargas'
@@ -192,8 +193,8 @@ export function useDescargarExcel() {
   })
 }
 
-/** Pedidos como la hoja (Teléfonos › Pedidos): todas las filas viven bajo esta clave. */
-export const CLAVE_FILAS = ['telefonos', 'pedidos', 'filas'] as const
+/** Pedidos como la hoja (Teléfonos › Pedidos): todas las filas viven bajo esta clave (definida en shared; la usa también Ventas). */
+export { CLAVE_FILAS }
 export const CLAVE_FUENTES_PEDIDOS = ['telefonos', 'pedidos', 'fuentes'] as const
 export const CLAVE_ASOCIACIONES_PEDIDOS = ['telefonos', 'pedidos', 'asociaciones'] as const
 
@@ -318,6 +319,10 @@ async function escribirFila(qc: QueryClient, fila: FilaVista, apunte: (previa: F
   if (nuevo) qc.setQueryData<CambioImei[]>([...CLAVE_FILAS, 'cambios', fila.idFila], (c) => (c ? [nuevo, ...c] : c))
   qc.setQueriesData<ListaFilas>({ queryKey: [...CLAVE_FILAS, 'lista'] },
     (l) => (l ? { ...l, filas: l.filas.map((f) => (f.idFila === fila.idFila ? fila : f)) } : l))
+  // Simulador fase 2: los bloques por pedido de venta enseñan también la fila (el IMEI picado) al momento. Sin IMEI no hay OK: el
+  // servidor quita los dos a la vez (la hoja nunca queda con OK y la L vacía).
+  qc.setQueriesData<ListaPedidosVenta | null>({ queryKey: [...CLAVE_VENTAS, 'pedidos'] },
+    (l) => (l ? { ...l, pedidos: l.pedidos.map((p) => ({ ...p, lineas: p.lineas.map((x) => (x.fila.idFila === fila.idFila ? { ...x, fila, ok: fila.imei ? x.ok : false } : x)) })) } : l))
 }
 
 /** PUT /api/pedidos/filas/{id}/imei: pone (o quita, con null) el IMEI de una fila. `clave` va en la cabecera Idempotency-Key (la da
