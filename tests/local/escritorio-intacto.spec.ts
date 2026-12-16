@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { esperarCarga, prepararApiFalsa } from './apiFalsa'
+import { PENDIENTES } from './pendientesFalsos'
 
 // Prueba visual de ESCRITORIO (spec 2026-12-14 «Móvil, fase 0»): lo del móvil va con `max-md:`, así que por encima de 768 px no puede
 // cambiar ni un píxel. Compara con capturas de referencia sacadas de la versión anterior, con 0 píxeles de diferencia.
@@ -82,6 +83,33 @@ for (const ancho of ANCHOS) {
       await page.getByTestId('campana-imagen').click()
       await expect(page.getByTestId('panel-notificaciones')).toBeVisible()
       await comparar(page, `notificaciones-${ancho}.png`)
+    })
+
+    for (const [ruta, captura] of [
+      ['/reparaciones/pendientes', 'pendientes-reparaciones'],
+      ['/reparaciones/pendientes/glass', 'pendientes-glass'],
+      ['/reparaciones/pendientes/pulidos', 'pendientes-pulidos'],
+    ] as const) {
+      test(`${ruta} con filas (técnico)`, async ({ page }) => {
+        await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES })
+        await page.goto(ruta)
+        await expect(page.getByRole('row').nth(1)).toBeVisible()
+        await comparar(page, `${captura}-${ancho}.png`)
+      })
+    }
+
+    test('/reparaciones/pendientes con filas (supertécnico: papelera)', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', pendientes: PENDIENTES })
+      await page.goto('/reparaciones/pendientes')
+      await expect(page.getByRole('row').nth(1)).toBeVisible()
+      await comparar(page, `pendientes-super-${ancho}.png`)
+    })
+
+    test('/reparaciones/pendientes/pulidos con filas (supertécnico: columna de la papelera)', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', pendientes: PENDIENTES })
+      await page.goto('/reparaciones/pendientes/pulidos')
+      await expect(page.getByRole('row').nth(1)).toBeVisible()
+      await comparar(page, `pendientes-pulidos-super-${ancho}.png`)
     })
   })
 }

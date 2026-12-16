@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.11.0] - 2026-12-XX — IMEIs: los componentes usados, en la celda «Trabajos»
+## [1.11.0] - 2026-12-16 — IMEIs: los componentes usados, en la celda «Trabajos»
 
 - En **Reparaciones › IMEIs**, la celda **Trabajos** del maestro tiene una segunda línea, en gris pequeño, con los componentes
   que se usaron en sus reparaciones: `lcdi13, bati13`. Las piezas repetidas salen una vez con «×2», y las reutilizadas en
@@ -13,6 +13,17 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   ventana con «Copiar» (en el móvil, al tocarla). «Copiar celda» copia el recuento y las piezas.
 - Arreglo: «N Rep» contaba filas de pieza, no reparaciones (una reparación con pantalla y batería salía como «2 Rep»). Ahora
   cuenta reparaciones, también en la columna «Reparaciones» del CSV.
+
+## [1.9.0] - 2026-12-15 — Móvil: Pendientes de los técnicos
+
+- En el móvil (pantallas de menos de 768 px), las tres pestañas de Pendientes (Reparaciones, Glass y Pulidos) se ven en
+  **tarjetas**: tipo, Id y fecha, el IMEI grande, modelo, quién asignó, cliente, comentario y estados, con el borde de color
+  de siempre.
+- «Añadir reparación» / «Añadir glass» va en la tarjeta, a un toque. El resto de acciones (Copiar IMEI, por cerrar, entrega
+  del glass, llegada y, para el supertécnico, Borrar) en el botón «⋯», que abre una hoja desde abajo.
+- En Pulidos, tocar la tarjeta la marca; «Completar seleccionados (n)» queda fijo abajo (la pastilla «Carga» se pone encima).
+- Pestañas y filtros a todo el ancho; el filtro por IMEI con letra de 16 px para que el iPhone no haga zoom. En el ordenador
+  no cambia nada (la prueba visual de escritorio ahora incluye Pendientes con filas).
 
 ## [1.8.0] - 2026-12-15 — Pedidos: una reserva cambia sola a un móvil que encaja mejor
 
