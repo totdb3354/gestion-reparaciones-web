@@ -49,6 +49,8 @@ type Props = {
 }
 
 const ALTO_OPCION_PX = 28
+/** Móvil (`grande`): filas de 44 px, el mínimo táctil. */
+const ALTO_OPCION_GRANDE_PX = 44
 const ALTO_TITULO_PX = 22
 const RELLENO_LISTA_PX = 8
 const CLASE_TEXTO: Record<11 | 12, string> = { 11: 'text-[11px]', 12: 'text-[12px]' }
@@ -147,7 +149,7 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
         <ul
           role="listbox"
           aria-label={etiquetaAccesible}
-          style={visibles !== undefined ? { maxHeight: visibles * ALTO_OPCION_PX + titulos * ALTO_TITULO_PX + RELLENO_LISTA_PX } : undefined}
+          style={visibles !== undefined ? { maxHeight: visibles * (grande ? ALTO_OPCION_GRANDE_PX : ALTO_OPCION_PX) + titulos * ALTO_TITULO_PX + RELLENO_LISTA_PX } : undefined}
           className={cn('overflow-auto py-1', visibles === undefined && 'max-h-72')}
         >
           {opciones.map((o, i) => {
@@ -174,6 +176,7 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
                     className={cn(
                       'mx-1 flex h-7 w-[calc(100%-8px)] items-center gap-1.5 rounded-lg px-3 text-left font-bold',
                       tamano,
+                      grande && 'h-11 text-[14px]',
                       activa
                         ? 'bg-azul-noche text-superficie'
                         : o.apagada

@@ -16,17 +16,18 @@ type Props = {
   onPulsarGuardar: () => void
 }
 
-type Abiertas = { modelo: string | null; prefijos: Set<string> }
+type Abiertas = { modelo: string | null; recuperado: boolean; prefijos: Set<string> }
 
 /** El formulario en el móvil (spec 2026-12-15): cabecera arriba, lista de componentes que se abren, «Otras acciones» y la zona
  *  de guardar abajo, fija. Mismo estado y mismas funciones que la tabla. Lo único suyo es qué líneas están abiertas; al cambiar
- *  de modelo se vuelve a calcular (las de antes se olvidan). */
+ *  de modelo, o al recuperarse el borrador (llega tras el primer pintado y suele conservar el modelo), se vuelve a calcular (las de
+ *  antes se olvidan). */
 export function VistaMovilFormulario({ estado, dispatch, conflicto, onCerrar, onGuardarFila, onGuardarAccion, onPulsarGuardar }: Props) {
-  const [abiertas, setAbiertas] = useState<Abiertas>(() => ({ modelo: estado.modelo, prefijos: lineasAbiertasIniciales(estado) }))
+  const [abiertas, setAbiertas] = useState<Abiertas>(() => ({ modelo: estado.modelo, recuperado: estado.borradorRecuperado, prefijos: lineasAbiertasIniciales(estado) }))
   let actuales = abiertas
-  if (abiertas.modelo !== estado.modelo) {
+  if (abiertas.modelo !== estado.modelo || abiertas.recuperado !== estado.borradorRecuperado) {
     // Patrón «ajustar el estado al cambiar una prop» de React: se recalcula durante el render, sin efecto.
-    actuales = { modelo: estado.modelo, prefijos: lineasAbiertasIniciales(estado) }
+    actuales = { modelo: estado.modelo, recuperado: estado.borradorRecuperado, prefijos: lineasAbiertasIniciales(estado) }
     setAbiertas(actuales)
   }
   const alternar = (prefijo: string) =>
