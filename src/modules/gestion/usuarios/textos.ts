@@ -23,6 +23,7 @@ export const TEXTO_VACIO_TABLA = 'Tabla sin contenido'
 export const TOOLTIP_DESACTIVAR = 'Desactivar acceso'
 export const TOOLTIP_ACTIVAR = 'Activar acceso'
 export const TOOLTIP_ROLES = 'Cambiar roles'
+export const TOOLTIP_HORARIO = 'Horario'
 
 /** Contraseña temporal (spec sp7b §5.4): confirmación, entrega y aviso de que se enseña una sola vez. */
 export const MSG_ERROR_RESTABLECER = 'Error al restablecer la contraseña del usuario.'

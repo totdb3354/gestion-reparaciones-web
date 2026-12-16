@@ -14,6 +14,7 @@ import { consultarTieneHistorial, entregarPasswordTemporal, useCambiarActivo, us
 import { CambiarRolesDialog } from './CambiarRolesDialog'
 import { CasillasRoles } from './CasillasRoles'
 import { columnasUsuarios } from './columnas'
+import { HorarioDialog } from './HorarioDialog'
 import { DialogoPasswordTemporal } from './DialogoPasswordTemporal'
 import { mensajeInline } from './errores'
 import {
@@ -58,6 +59,7 @@ export function UsuariosPage() {
   const [seleccionada, setSeleccionada] = useState<string | null>(null)
   const [aEliminar, setAEliminar] = useState<UsuarioVista | null>(null)
   const [aCambiarRoles, setACambiarRoles] = useState<UsuarioVista | null>(null)
+  const [aHorario, setAHorario] = useState<UsuarioVista | null>(null)
   // Contraseña temporal: el usuario que se va a restablecer y, después, la contraseña entregada. Las dos viven solo aquí y
   // se olvidan al cerrar el diálogo (nada de almacenamiento ni de caché: no debe poder recuperarse).
   const [aRestablecer, setARestablecer] = useState<UsuarioVista | null>(null)
@@ -104,6 +106,7 @@ export function UsuariosPage() {
   const columnas = useMemo(
     () => columnasUsuarios({
       onCambiarRoles: (u) => { setError(null); setACambiarRoles(u) },
+      onHorario: (u) => { setError(null); setAHorario(u) },
       onToggle: alternarActivo,
       onEliminar: (u) => { void pedirEliminar(u) },
       // Solo el administrador entrega contraseñas temporales (spec sp7b §5.4). La ruta ya es suya, pero la condición va
@@ -225,6 +228,7 @@ export function UsuariosPage() {
       </div>
 
       <CambiarRolesDialog usuario={aCambiarRoles} onCerrar={() => setACambiarRoles(null)} />
+      <HorarioDialog usuario={aHorario} onCerrar={() => setAHorario(null)} />
 
       <ConfirmDialog
         abierto={aEliminar !== null}

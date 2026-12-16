@@ -49,6 +49,12 @@ function SondaCsv() {
 /** Gestión › Usuarios (1.4.0): la página de Técnicos (calco de RegisterView.fxml y RegisterController, spec 6 §6.1) con
  *  roles que se suman. Prototipo aprobado el 04/12: dos casillas, sin atajo y sin administradores en la lista. */
 describe('UsuariosPage', () => {
+  it('el reloj abre el diálogo de horario de esa persona', async () => {
+    server.use(http.get('*/api/usuarios/11/horario', () => HttpResponse.json([])))
+    montar()
+    await userEvent.click(within(await screen.findByRole('row', { name: /^Persona A/ })).getByRole('button', { name: 'Horario' }))
+    expect(await screen.findByRole('heading', { name: 'Horario de Persona A' })).toBeInTheDocument()
+  })
   it('cabecera con logo, dos campos con sus etiquetas y placeholders, casillas de rol y tabla', async () => {
     const { container } = montar()
     expect(screen.getByRole('heading', { name: 'Gestión de usuarios' })).toHaveClass('text-[18px]', 'font-bold', 'text-azul-medio')
