@@ -3,8 +3,8 @@ import { credenciales } from './credenciales.ts'
 
 // imeis-componentes.spec.ts (1.10.0, spec 2026-12-15-imeis-componentes-design.md): en Reparaciones › IMEIs, la celda «Trabajos»
 // cuenta trabajos (no filas de pieza) y enseña debajo las piezas usadas; al pasar el ratón sale el desglose y al pulsar, la
-// ventana «Trabajos de <IMEI>»; al cerrarla, el tooltip no se abre solo. Solo LEE: toma de la API tres IMEIs reales (una
-// reparación con dos o más piezas, una pieza reutilizada y un IMEI solo de glass) y mira la pantalla; no guarda nada ni limpia.
+// ventana «Trabajos de <IMEI>»; al cerrarla, el tooltip no se abre solo. Solo LEE: toma de la API tres IMEIs reales (uno
+// con dos o más piezas, uno con una pieza reutilizada y un IMEI solo de glass) y mira la pantalla; no guarda nada ni limpia.
 // Como todas las E2E, solo contra PREPRODUCCIÓN: se niega a seguir sin el letrero.
 const LETRERO_PRE = 'PREPRODUCCIÓN · datos de prueba'
 
@@ -33,14 +33,21 @@ function recuento(rep: Fila[], glass: Fila[], pul: Fila[], imei: string): string
 }
 
 async function filaDe(page: Page, imei: string) {
+  // Con los datos de preprod, los tres historiales tardan segundos en llegar: se espera a los tres antes de tocar la fila
+  // (con la lista a medias, la fila se vuelve a pintar y el ratón puede llegar antes que el tooltip).
+  const historiales = ['/api/reparaciones/historial', '/api/glass/historial', '/api/pulidos/historial'].map((r) =>
+    page.waitForResponse((res) => new URL(res.url()).pathname === r && res.ok(), { timeout: 60_000 }))
   await page.goto('/reparaciones/imeis')
+  await Promise.all(historiales)
   await page.getByPlaceholder('Filtrar por IMEI').fill(imei)
   const fila = page.getByRole('row').filter({ hasText: imei })
-  await expect(fila).toHaveCount(1)
+  await expect(fila).toHaveCount(1, { timeout: 30_000 })
   return fila
 }
 
 test('IMEIs: recuento por trabajos, piezas en la segunda línea, tooltip, ventana y sin tooltip al cerrarla', async ({ page }) => {
+  // Carga la pantalla tres veces con los historiales reales de preprod (varios segundos cada una).
+  test.setTimeout(180_000)
   const { usuario, clave } = credenciales('E2E_USER', 'E2E_PASS')
   await page.goto('/login')
   await page.getByPlaceholder('Usuario').fill(usuario)
@@ -53,10 +60,11 @@ test('IMEIs: recuento por trabajos, piezas en la segunda línea, tooltip, ventan
   const glass = await leer<Fila[]>(page, '/api/glass/historial')
   const pul = await leer<Fila[]>(page, '/api/pulidos/historial')
 
-  // 1. Una reparación con dos o más piezas distintas (dos filas con el mismo ID): hoy salía como «2 Rep».
-  const piezasPorId = new Map<string, Fila[]>()
-  for (const f of rep) if (imei15(f.imei) && f.tipoComponente) piezasPorId.set(f.idRep, [...(piezasPorId.get(f.idRep) ?? []), f])
-  const [idVarias, filasVarias] = [...piezasPorId].find(([, fs]) => new Set(fs.map((f) => f.tipoComponente)).size >= 2) ?? []
+  // 1. Un IMEI con dos o más piezas distintas. El formulario guarda una reparación (un ID) por pieza, así que son varias
+  //    reparaciones del mismo IMEI; el recuento es el de IDs distintos.
+  const piezasPorImei = new Map<string, Fila[]>()
+  for (const f of rep) if (imei15(f.imei) && f.tipoComponente) piezasPorImei.set(f.imei, [...(piezasPorImei.get(f.imei) ?? []), f])
+  const [idVarias, filasVarias] = [...piezasPorImei].find(([, fs]) => fs.length <= 6 && new Set(fs.map((f) => f.tipoComponente)).size >= 2) ?? []
   // 2. Una pieza reutilizada.
   const reutilizada = rep.find((f) => imei15(f.imei) && f.tipoComponente && f.esReutilizado)
   // 3. Un IMEI solo de glass (sin reparaciones ni pulidos).
@@ -64,7 +72,7 @@ test('IMEIs: recuento por trabajos, piezas en la segunda línea, tooltip, ventan
   test.skip(!idVarias || !reutilizada || !soloGlass, 'El historial de preprod no tiene los tres casos (varias piezas, reutilizada, solo glass)')
   console.log(`CASOS varias piezas: ${filasVarias![0].imei} (${idVarias}) · reutilizada: ${reutilizada!.imei} (${reutilizada!.idRep}) · solo glass: ${soloGlass!.imei}`)
 
-  // 1. Recuento por IDs distintos y las piezas de esa reparación en la segunda línea; tooltip y ventana con el desglose.
+  // 1. Recuento por IDs distintos y las piezas de ese IMEI en la segunda línea; tooltip y ventana con el desglose.
   const imei1 = filasVarias![0].imei
   const fila1 = await filaDe(page, imei1)
   const celda1 = fila1.getByTestId('piezas-trabajos')
