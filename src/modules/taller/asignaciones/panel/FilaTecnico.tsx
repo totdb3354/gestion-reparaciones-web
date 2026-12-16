@@ -1,6 +1,6 @@
 import type { FilaCarga } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
-import { anchoBarra, CLASE_BARRA_NIVEL, CLASE_TEXTO_NIVEL, formatearPct, nivelCarga, pctTotal, textoDesglose, type Alcance } from '../carga'
+import { anchoBarra, CLASE_BARRA_NIVEL, CLASE_TEXTO_NIVEL, formatearPct, lineaJornada, nivelCarga, pctTotal, textoDesglose, textoSinJornada, type Alcance } from '../carga'
 
 /** Segunda línea del tooltip: la fila es pulsable y no hay otra pista visual que lo diga. */
 const PISTA_CLICK = 'Click: ver sus asignaciones'
@@ -18,7 +18,7 @@ export function FilaTecnico({ fila, alcance, onElegir }: { fila: FilaCarga; alca
     <button
       type="button"
       onClick={onElegir}
-      title={`${textoDesglose(fila, alcance)}\n${PISTA_CLICK}`}
+      title={[textoDesglose(fila, alcance), lineaJornada(fila), PISTA_CLICK].filter(Boolean).join('\n')}
       className="flex w-full cursor-pointer items-center gap-2 rounded px-1 py-1 text-left hover:bg-seleccion-suave"
     >
       <span className="w-[100px] shrink-0 truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
@@ -37,7 +37,7 @@ export function FilaTecnico({ fila, alcance, onElegir }: { fila: FilaCarga; alca
           {fila.sinJornada ? '—' : <span>{formatearPct(total)}</span>}
         </span>
         {fila.sinJornada ? (
-          <span className="text-[9px] text-texto-sub">sin jornada hoy</span>
+          <span className="text-[9px] text-texto-sub">{textoSinJornada(fila)}</span>
         ) : (
           <span className="text-[10px] font-bold text-recibido-text">✓ {formatearPct(fila.pctHecho)}</span>
         )}
