@@ -24,7 +24,7 @@ export function DialogoDescripcionSolicitud({ abierto, inicial, onGuardar, onCan
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Describe la pieza que necesitas (opcional)..."
           rows={4}
-          className="w-full resize-none rounded border border-gris-borde bg-superficie p-2 text-[13px]"
+          className="w-full resize-none rounded border border-gris-borde bg-superficie p-2 text-[13px] max-md:text-[16px]"
         />
         <Button onClick={() => onGuardar(texto.trim())} className={`${claseBoton} bg-ambar hover:bg-ambar/90`}>Guardar descripción</Button>
         <Button onClick={onCancelarSolicitud} className={`${claseBoton} bg-rojo-cancelar hover:bg-rojo-cancelar/90`}>Cancelar solicitud</Button>

@@ -33,7 +33,7 @@ export function DialogoSolicitarPieza({ abierto, tipo, variante, stock, inicial,
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Describe la pieza que necesitas (opcional)..."
           rows={4}
-          className="w-full resize-none rounded border border-gris-borde bg-superficie p-2 text-[13px]"
+          className="w-full resize-none rounded border border-gris-borde bg-superficie p-2 text-[13px] max-md:text-[16px]"
         />
         <Button onClick={() => onConfirmar(texto.trim())} className="h-auto w-full rounded bg-ambar py-2 text-[12px] text-superficie hover:bg-ambar/90">
           {textoBoton}
