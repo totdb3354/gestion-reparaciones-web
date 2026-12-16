@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { PeriodoHorario, UsuarioVista } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -49,6 +49,8 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
   const guardar = useGuardarPeriodo()
   const borrar = useBorrarPeriodo()
   const periodos = consulta.data ?? []
+  const periodosRef = useRef(periodos)
+  useEffect(() => { periodosRef.current = periodos })
 
   const existente = periodos.find((p) => p.desde === ed.desde) ?? null
   const error = errorHorario(ed)
@@ -87,7 +89,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
     if (aBorrar !== p.desde) { setABorrar(p.desde); return }
     setABorrar(null)
     borrar.mutate({ idUsu: usuario.idUsu, desde: p.desde }, {
-      onSuccess: () => { if (ed.desde === p.desde) setEd(editorDesde(periodos.filter((x) => x.desde !== p.desde), hoy)) },
+      onSuccess: () => { setABorrar(null); setErrorServidor(null); setEd(editorDesde(periodosRef.current.filter((x) => x.desde !== p.desde), hoy)) },
       onError: (e) => setErrorServidor(mensajeInline(e, MSG_ERROR_HORARIO, [404])),
     })
   }
@@ -175,7 +177,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
         <div className="flex flex-wrap items-center justify-end gap-2.5">
           <span className="mr-auto text-[12px] text-azul-gris">{lineaRoja ? '' : (aviso ?? '')}</span>
           {existente && <Button variant="outline" className={BOTON_SEC} onClick={() => { setABorrar(null); setEd(editorDesde(periodos, hoy)) }}>Nuevo periodo</Button>}
-          <Button className={BOTON_PRI} disabled={error !== null || igual || guardar.isPending} onClick={onGuardar}>Guardar periodo</Button>
+          <Button className={BOTON_PRI} disabled={error !== null || igual || guardar.isPending || consulta.isPending} onClick={onGuardar}>Guardar periodo</Button>
         </div>
       </section>
 

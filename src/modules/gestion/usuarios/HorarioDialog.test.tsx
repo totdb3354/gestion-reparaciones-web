@@ -28,8 +28,9 @@ function montar(usuario: UsuarioVista, periodos: PeriodoHorario[], respuestaPut?
       if (resp.ok) actual = (await resp.clone().json()) as PeriodoHorario[]
       return resp
     }),
-    http.delete('*/api/usuarios/5/horario/:desde', ({ request }) => {
+    http.delete('*/api/usuarios/5/horario/:desde', ({ request, params }) => {
       deletes.push(new URL(request.url).pathname)
+      actual = actual.filter((p) => p.desde !== params.desde)
       return new HttpResponse(null, { status: 204 })
     }),
   )
@@ -126,9 +127,23 @@ describe('HorarioDialog (1.10.0)', () => {
   it('guardar «Como el taller» manda { taller: true, dias: null }', async () => {
     const propio = { ...base, horarioDesde: '2026-09-01', horarioDias: MANANA }
     const { puts } = montar(propio, [{ desde: '2026-09-01', hasta: null, taller: false, dias: MANANA }])
+    await screen.findByText('Desde el 01/09/2026 en adelante')
     await userEvent.click(screen.getByRole('button', { name: 'Como el taller' }))
     await userEvent.click(screen.getByRole('button', { name: 'Guardar periodo' }))
     await waitFor(() => expect(puts).toHaveLength(1))
     expect(puts[0].cuerpo).toEqual({ taller: true, dias: null })
+  })
+
+  it('borrar el periodo vigente con el editor en otra fecha: el editor vuelve al horario del taller y no deja guardar', async () => {
+    const propio = { ...base, horarioDesde: '2026-09-01', horarioDias: MANANA }
+    const { deletes } = montar(propio, [{ desde: '2026-09-01', hasta: null, taller: false, dias: MANANA }])
+    const borrar = await screen.findByRole('button', { name: 'Borrar el periodo desde el 01/09/2026' })
+    await userEvent.click(borrar)
+    await userEvent.click(borrar)
+    await waitFor(() => expect(deletes).toHaveLength(1))
+    expect(await screen.findByText('Ninguno: usa el horario del taller desde siempre.')).toBeInTheDocument()
+    expect(screen.getByText('Nuevo periodo')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Como el taller' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Guardar periodo' })).toBeDisabled()
   })
 })
