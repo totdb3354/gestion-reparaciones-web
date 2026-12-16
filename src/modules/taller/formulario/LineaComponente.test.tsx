@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { agrupados } from '../test/fabrica'
-import { estadoInicial, reducir, type AccionFormulario, type DatosNuevo, type EstadoFormulario } from './estado'
+import { agrupados, componente, detalleEdicion, solicitudAsignacion } from '../test/fabrica'
+import { estadoInicial, reducir, type AccionFormulario, type DatosEditar, type DatosNuevo, type EstadoFormulario } from './estado'
 import { LineaComponente } from './LineaComponente'
 
 const datosNuevo = (parcial: Partial<DatosNuevo> = {}): DatosNuevo => ({
@@ -60,6 +60,21 @@ describe('LineaComponente · cerrada', () => {
     expect(screen.getByTestId(`linea-${sinSku.prefijo}`)).toHaveAttribute('data-estado', 'sinSku')
     expect(screen.getByTestId(`alternar-${sinSku.prefijo}`)).toBeDisabled()
     expect(screen.getByTestId(`alternar-${sinSku.prefijo}`)).toHaveAttribute('aria-expanded', 'false')
+    // Abierta pedida: no se pinta ningún control.
+    expect(screen.queryByRole('button', { name: `Nueva ${sinSku.nombre}` })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: `Reutilizada ${sinSku.nombre}` })).not.toBeInTheDocument()
+    expect(screen.queryByTestId(`stock-${sinSku.prefijo}`)).not.toBeInTheDocument()
+  })
+  it('«⚠ En camino» a la derecha cuando la solicitud va en camino', () => {
+    const e = reducir(estadoInicial(datosNuevo({ solicitudes: [solicitudAsignacion({ estadoSolicitud: 'GESTIONADA', enCamino: true })] })), { tipo: 'CAMBIAR_MODELO', modelo: '14' })
+    montar(e, 'bat', false)
+    expect(screen.getByTestId('estado-bat')).toHaveTextContent('⚠ En camino')
+  })
+  it('edición, ya reparado: «✓  Ya reparado» (con sus dos espacios) a la derecha', () => {
+    const datos: DatosEditar = { modo: 'editar', idRep: 'R20260916_5', detalle: detalleEdicion(), agrupados: agrupados(), yaReparados: [112, 104], accionesYaReparadas: [] }
+    const e = estadoInicial(datos)
+    montar(e, 'lcd', false)
+    expect(screen.getByTestId('estado-lcd').textContent).toBe('✓  Ya reparado')
   })
 })
 
@@ -102,5 +117,57 @@ describe('LineaComponente · abierta', () => {
     render(<LineaComponente estado={e} fila={fila} dispatch={vi.fn()} onGuardarFila={vi.fn()} abierta onAlternar={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Solicitar pieza Batería' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Nueva Batería' })).not.toBeInTheDocument()
+  })
+
+  it('«Reutilizada» y «Restar» despachan lo mismo que la fila de la tabla', async () => {
+    const a = montar(con13(), 'bat', true)
+    await userEvent.click(screen.getByRole('button', { name: 'Reutilizada Batería' }))
+    expect(a.dispatch).toHaveBeenCalledWith({ tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'reutilizada' })
+    cleanup()
+    const dos = aplicar(con13(), { tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'nueva' }, { tipo: 'SUMAR', prefijo: 'bat' })
+    const b = montar(dos, 'bat', true)
+    const restar = screen.getByRole('button', { name: 'Restar Batería' })
+    expect(restar).toBeEnabled()
+    await userEvent.click(restar)
+    expect(b.dispatch).toHaveBeenCalledWith({ tipo: 'RESTAR', prefijo: 'bat' })
+  })
+  it('«↺ Reutilizada» junto a una solicitud guardada despacha ELEGIR reutilizada', async () => {
+    const e = reducir(estadoInicial(datosNuevo({ solicitudes: [solicitudAsignacion()] })), { tipo: 'CAMBIAR_MODELO', modelo: '14' })
+    const { dispatch } = montar(e, 'bat', true)
+    expect(screen.queryByRole('button', { name: 'Solicitar pieza Batería' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Reutilizada Batería' }))
+    expect(dispatch).toHaveBeenCalledWith({ tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'reutilizada' })
+  })
+  it('guardada, abierta: sin «Volver atrás», combo y observación deshabilitados, sin «Guardar fila»', () => {
+    const e = aplicar(con13(), { tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'nueva' })
+    const g = { ...e, filas: e.filas.map((f) => (f.prefijo === 'bat' ? { ...f, guardada: { idRep: 'R1', fecha: '15/12 17:40' } } : f)) }
+    montar(g, 'bat', true)
+    expect(screen.queryByRole('button', { name: 'Volver atrás Batería' })).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'SKU de Batería' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Añadir observación/ })).toBeDisabled()
+    expect(screen.queryByTestId('boton-derecho-bat')).not.toBeInTheDocument()
+    expect(screen.queryByText('✓ Guardar fila')).not.toBeInTheDocument()
+  })
+  describe('«Solicitar pieza»', () => {
+    it('con SKU puesto: abre el diálogo y confirmar despacha CONFIRMAR_AGOTADO', async () => {
+      const e = reducir(estadoInicial(datosNuevo()), { tipo: 'CAMBIAR_MODELO', modelo: '14' })
+      expect(e.filas.find((f) => f.prefijo === 'bat')!.idCom).not.toBeNull()
+      const { dispatch } = montar(e, 'bat', true)
+      await userEvent.click(screen.getByRole('button', { name: 'Solicitar pieza Batería' }))
+      await userEvent.type(screen.getByRole('textbox', { name: 'Descripción de la pieza' }), ' Batería 14 ')
+      await userEvent.click(screen.getByRole('button', { name: /Confirmar: solicitar pieza/ }))
+      expect(dispatch).toHaveBeenCalledWith({ tipo: 'CONFIRMAR_AGOTADO', prefijo: 'bat', descripcion: 'Batería 14' })
+    })
+    it('sin SKU (chasis sin color, todo sin stock): despacha ELEGIR nueva y no abre el diálogo', async () => {
+      const a = agrupados()
+      a.cha = [componente({ idCom: 131, tipo: 'chai13negro', stock: 0, stockMinimo: 1 }), componente({ idCom: 132, tipo: 'chai13blanco', stock: 0, stockMinimo: 1 })]
+      const e = reducir(estadoInicial(datosNuevo({ agrupados: a })), { tipo: 'CAMBIAR_MODELO', modelo: '13' })
+      const fila = e.filas.find((f) => f.prefijo === 'cha')!
+      expect(fila.idCom).toBeNull()
+      const { dispatch } = montar(e, 'cha', true)
+      await userEvent.click(screen.getByRole('button', { name: 'Solicitar pieza Chasis' }))
+      expect(dispatch).toHaveBeenCalledWith({ tipo: 'ELEGIR', prefijo: 'cha', eleccion: 'nueva' })
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
   })
 })
