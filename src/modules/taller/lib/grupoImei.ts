@@ -120,7 +120,7 @@ export function trabajosDe(g: GrupoImei): TrabajoDesglose[] {
       porId.set(t.idRep, trabajo)
     }
     if (t.esIncidencia && !t.esResuelto) trabajo.incidenciaAbierta = true
-    if (t.tipoComponente) {
+    if (t.tipoComponente && trabajo.tipo === 'REPARACION') {
       const esOtro = t.tipoComponente.toLowerCase().startsWith('otro')
       trabajo.piezas.push({ tipo: t.tipoComponente, reutilizada: t.esReutilizado, nota: esOtro && t.observaciones ? t.observaciones : null })
     }
@@ -161,7 +161,8 @@ export function textoPiezas(g: GrupoImei): string {
 /** «Reparación · 10/12/2026 · Técnico A» (+ « · incidencia abierta»). */
 export function cabeceraTrabajo(t: TrabajoDesglose): string {
   const fecha = formatear(t.fechaAsig, 'dd/MM/yyyy') || '—'
-  return `${TIPO_TRABAJO[t.tipo].etiqueta} · ${fecha} · ${t.tecnico}${t.incidenciaAbierta ? ' · incidencia abierta' : ''}`
+  const base = [TIPO_TRABAJO[t.tipo].etiqueta, fecha, t.tecnico].filter(Boolean).join(' · ')
+  return `${base}${t.incidenciaAbierta ? ' · incidencia abierta' : ''}`
 }
 
 /** Las piezas de una reparación: «lcdi13, bati13 (reutilizada)», «otroi13mini — «tornillos»»; sin piezas, «sin piezas». */

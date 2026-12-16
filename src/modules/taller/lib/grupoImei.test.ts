@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { resumen } from '../test/fabrica'
 import {
-  agruparPorImei, movilDe, ordenarPorActividad, piezasResumen, resumenTipos, textoCopiarTrabajos, textoDesglose, textoPiezas, trabajosDe,
+  agruparPorImei, cabeceraTrabajo, movilDe, ordenarPorActividad, piezasResumen, resumenTipos, textoCopiarTrabajos, textoDesglose, textoPiezas, trabajosDe,
 } from './grupoImei'
 
 const rr = (idRep: string, extra = {}) => resumen({ idRep, imei: '111111111111111', modelo: null, cliente: null, ...extra })
@@ -157,5 +157,20 @@ describe('componentes del grupo (1.11.0)', () => {
     expect(textoCopiarTrabajos(g14())).toBe('2 Rep · 1 Glass — lcdi14pro, lcdi14pro (reut.)')
     expect(textoCopiarTrabajos(agruparPorImei([rr('R1')])[0])).toBe('1 Rep — sin piezas')
     expect(textoCopiarTrabajos(agruparPorImei([rr('G1')])[0])).toBe('1 Glass')
+  })
+
+  it('las piezas solo se cuentan en reparaciones: una fila de Glass con tipoComponente se ignora', () => {
+    const [g] = agruparPorImei([
+      rr('R1', { fechaAsig: '2026-12-01T09:00:00', tipoComponente: 'lcdi15' }),
+      rr('G1', { fechaAsig: '2026-12-02T09:00:00', tipoComponente: 'lcdi15' }),
+    ])
+    expect(piezasResumen(g)).toEqual([{ tipo: 'lcdi15', reutilizada: false, veces: 1 }])
+    expect(textoPiezas(g)).toBe('lcdi15')
+    expect(trabajosDe(g).find((t) => t.idRep === 'G1')?.piezas).toEqual([])
+  })
+
+  it('cabeceraTrabajo sin técnico no deja « · » colgando', () => {
+    const [g] = agruparPorImei([rr('G1', { fechaAsig: '2026-12-05T09:00:00', nombreTecnico: '' })])
+    expect(cabeceraTrabajo(trabajosDe(g)[0])).toBe('Glass · 05/12/2026')
   })
 })
