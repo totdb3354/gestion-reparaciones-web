@@ -17,7 +17,7 @@ type Fila = { idTec: number; nombre: string; pctPendiente: number; pctHecho: num
 
 let tec: Sesion | null = null
 let adm: Sesion | null = null
-let creada: { imei: string; idRep: string } | null = null
+let creada: { imei: string; idRep: string | null } | null = null
 let periodo: { idUsu: number; desde: string } | null = null
 
 const hoyIso = () => {
@@ -34,8 +34,23 @@ async function sesion(playwright: { request: { newContext: (o: { baseURL: string
   return { ctx, headers: { Authorization: `Bearer ${token}` } }
 }
 
-test.beforeAll(async ({ playwright }, testInfo) => {
+test.beforeAll(async ({ playwright, browser }, testInfo) => {
   const baseURL = testInfo.project.use.baseURL as string
+  // Antes de escribir NADA: el letrero de PREPRODUCCIÓN (como panel-carga.spec.ts), con el login del administrador.
+  if (process.env.E2E_USER && process.env.E2E_PASS && process.env.ADMIN_USER && process.env.ADMIN_PASS) {
+    const ctxNav = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
+    try {
+      const pag = await ctxNav.newPage()
+      await pag.goto('/login')
+      await pag.getByPlaceholder('Usuario').fill(process.env.ADMIN_USER)
+      await pag.getByPlaceholder('Contraseña').fill(process.env.ADMIN_PASS)
+      await pag.getByRole('button', { name: 'Iniciar Sesión' }).click()
+      await expect(pag.getByText('FSGR:')).toBeVisible()
+      expect(await pag.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
+    } finally {
+      await ctxNav.close()
+    }
+  }
   if (process.env.E2E_USER && process.env.E2E_PASS) tec = await sesion(playwright, baseURL, process.env.E2E_USER, process.env.E2E_PASS)
   if (process.env.ADMIN_USER && process.env.ADMIN_PASS) adm = await sesion(playwright, baseURL, process.env.ADMIN_USER, process.env.ADMIN_PASS)
 })
@@ -47,10 +62,12 @@ test.afterAll(async () => {
       expect.soft([204, 404], 'limpieza DELETE del periodo').toContain(r.status())
     }
     if (tec && creada) {
-      const ruta = `/api/reparaciones/asignaciones/${creada.idRep}`
-      if ((await tec.ctx.get(ruta, { headers: tec.headers })).ok()) {
-        const r = await tec.ctx.delete(ruta, { headers: tec.headers, data: { motivo: 'Limpieza del smoke e2e' } })
-        expect.soft(r.status(), `limpieza DELETE ${ruta}`).toBe(204)
+      if (creada.idRep) {
+        const ruta = `/api/reparaciones/asignaciones/${creada.idRep}`
+        if ((await tec.ctx.get(ruta, { headers: tec.headers })).ok()) {
+          const r = await tec.ctx.delete(ruta, { headers: tec.headers, data: { motivo: 'Limpieza del smoke e2e' } })
+          expect.soft(r.status(), `limpieza DELETE ${ruta}`).toBe(204)
+        }
       }
       const t = await tec.ctx.delete(`/api/telefonos/${creada.imei}`, { headers: tec.headers })
       expect.soft([204, 404], 'limpieza DELETE del teléfono').toContain(t.status())
@@ -88,6 +105,7 @@ test('un horario de 6 h cambia el % de la carga y sale en el diálogo de Usuario
 
   // Una asignación para que tenga carga.
   const imei = `000000${String(Date.now()).slice(-9)}`
+  creada = { imei, idRep: null } // desde ya: si el lote responde pero la fila no aparece, afterAll borra por IMEI
   const lote = await tec!.ctx.post('/api/asignaciones/lote', {
     headers: { ...tec!.headers, 'Idempotency-Key': `e2e-horario-${imei}` },
     data: { telefonos: [{ imei, modelo: '13', idCli: null, clienteExplicito: false }],
@@ -96,16 +114,16 @@ test('un horario de 6 h cambia el % de la carga y sale en el diálogo de Usuario
   expect(lote.status(), 'POST /api/asignaciones/lote').toBe(200)
   const rep = ((await lote.json()) as { creadas: { idRep: string; imei: string; categoria: string }[] }).creadas.find((c) => c.imei === imei)
   if (!rep) throw new Error('El lote no creó la asignación')
-  creada = { imei, idRep: rep.idRep }
+  creada.idRep = rep.idRep
 
   const sinHorario = await filaDe(idTec)
   expect(sinHorario.horarioPropio).toBe(false)
 
   // 8:30–14:30 todos los días, desde hoy.
   const dias = [1, 2, 3, 4, 5, 6, 7].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' }))
+  periodo = { idUsu, desde: hoy } // antes del PUT: el DELETE de afterAll tolera 404
   const put = await adm!.ctx.put(`/api/usuarios/${idUsu}/horario/${hoy}`, { headers: adm!.headers, data: { taller: false, dias } })
   expect(put.status(), 'PUT del periodo').toBe(200)
-  periodo = { idUsu, desde: hoy }
 
   const conHorario = await filaDe(idTec)
   expect(conHorario.horasHoy).toBe(6)
@@ -121,9 +139,9 @@ test('un horario de 6 h cambia el % de la carga y sale en el diálogo de Usuario
   await page.getByPlaceholder('Contraseña').fill(admin.clave)
   await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
   await expect(page.getByText('FSGR:')).toBeVisible()
-  expect(await page.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN («${LETRERO_PRE}»)`).toBe(true)
   await page.goto('/gestion/usuarios')
-  const filaUsuario = page.getByRole('row', { name: new RegExp(`^${nombreTec}`) })
+  const nombreEscapado = (nombreTec ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const filaUsuario = page.getByRole('row', { name: new RegExp(`^${nombreEscapado}`) })
   await expect(filaUsuario.getByText('L–D 8:30–14:30')).toBeVisible()
   await filaUsuario.getByRole('button', { name: 'Horario' }).click()
   await expect(page.getByRole('heading', { name: `Horario de ${nombreTec}` })).toBeVisible()

@@ -99,7 +99,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
   const lineaRoja = errorServidor ?? error
 
   return (
-    <DialogContent className="max-w-[min(560px,calc(100%-2rem))] gap-3.5 p-6">
+    <DialogContent className="max-h-[calc(100vh-24px)] max-w-[min(560px,calc(100%-2rem))] gap-3.5 overflow-y-auto p-6">
       <DialogHeader>
         <DialogTitle className="text-[16px] font-bold text-azul-medio">{`Horario de ${usuario.nombre}`}</DialogTitle>
         <DialogDescription className="text-[12px] text-azul-gris">
