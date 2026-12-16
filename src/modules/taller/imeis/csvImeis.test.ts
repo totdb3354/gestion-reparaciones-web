@@ -11,3 +11,14 @@ describe('CSV agrupado_resumen: «Modelo» (0.9.24)', () => {
     expect(filaResumen(sim)[1]).toBe('iPhone 14')
   })
 })
+
+describe('CSV agrupado_resumen: «Reparaciones» (1.11.0)', () => {
+  it('cuenta reparaciones, no filas de pieza', () => {
+    const [g] = agruparPorImei([
+      resumen({ idRep: 'R20261202_3', imei: '350000000000011', tipoComponente: 'lcdi13' }),
+      resumen({ idRep: 'R20261202_3', imei: '350000000000011', tipoComponente: 'bati13' }),
+    ])
+    // Columnas: IMEI, Modelo, Capacidad, Color, Primera, Última, Reparaciones (índice 6)
+    expect(filaResumen(g)[6]).toBe('1')
+  })
+})
