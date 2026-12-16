@@ -13,7 +13,7 @@ export function DialogoDescripcionSolicitud({ abierto, inicial, onGuardar, onCan
     // eslint-disable-next-line react-hooks/set-state-in-effect -- precarga la descripción actual cada vez que se abre
     if (abierto) setTexto(inicial)
   }, [abierto, inicial])
-  const claseBoton = 'h-auto w-full rounded py-2 text-[12px] text-superficie'
+  const claseBoton = 'h-auto w-full rounded py-2 text-[12px] text-superficie max-md:min-h-11'
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCancelar()}>
       <DialogContent aria-describedby={undefined} showCloseButton={false} className="max-w-[min(440px,calc(100%-2rem))] gap-2 bg-fondo-input p-4">
@@ -29,7 +29,7 @@ export function DialogoDescripcionSolicitud({ abierto, inicial, onGuardar, onCan
         <Button onClick={() => onGuardar(texto.trim())} className={`${claseBoton} bg-ambar hover:bg-ambar/90`}>Guardar descripción</Button>
         <Button onClick={onCancelarSolicitud} className={`${claseBoton} bg-rojo-cancelar hover:bg-rojo-cancelar/90`}>Cancelar solicitud</Button>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancelar}>Cancelar</Button>
+          <Button variant="outline" className="max-md:min-h-11" onClick={onCancelar}>Cancelar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -35,11 +35,11 @@ export function DialogoSolicitarPieza({ abierto, tipo, variante, stock, inicial,
           rows={4}
           className="w-full resize-none rounded border border-gris-borde bg-superficie p-2 text-[13px] max-md:text-[16px]"
         />
-        <Button onClick={() => onConfirmar(texto.trim())} className="h-auto w-full rounded bg-ambar py-2 text-[12px] text-superficie hover:bg-ambar/90">
+        <Button onClick={() => onConfirmar(texto.trim())} className="h-auto w-full rounded bg-ambar py-2 text-[12px] text-superficie hover:bg-ambar/90 max-md:min-h-11">
           {textoBoton}
         </Button>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancelar}>Cancelar</Button>
+          <Button variant="outline" className="max-md:min-h-11" onClick={onCancelar}>Cancelar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

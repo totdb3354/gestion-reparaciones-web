@@ -80,4 +80,15 @@ describe('FormularioReparacion en el móvil', () => {
     expect(await screen.findByTestId('formulario-marco')).toBeInTheDocument()
     expect(screen.getByTestId('contador-bat')).toHaveTextContent('1')
   })
+
+  it('al cambiar de modelo las líneas abiertas se recalculan: la que se abrió a mano vuelve a cerrarse', async () => {
+    abrir({})
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Filtrar por modelo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'iPhone 13' }))
+    await userEvent.click(await screen.findByTestId('alternar-bat'))
+    expect(screen.getByTestId('alternar-bat')).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filtrar por modelo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'iPhone 14' }))
+    expect(await screen.findByTestId('alternar-bat')).toHaveAttribute('aria-expanded', 'false')
+  })
 })
