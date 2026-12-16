@@ -26,6 +26,11 @@ describe('lineasAbiertasIniciales (móvil)', () => {
     )
     expect([...lineasAbiertasIniciales(e)].sort()).toEqual(['bat', 'cam'])
   })
+  it('con una solicitud de agotado local sin guardar (agotado puesto): esa abierta', () => {
+    const e = con13()
+    const conAgotado = { ...e, filas: e.filas.map((f) => (f.prefijo === 'lcd' ? { ...f, agotado: { descripcion: 'Falta stock', registrado: false } } : f)) }
+    expect([...lineasAbiertasIniciales(conAgotado)]).toEqual(['lcd'])
+  })
   it('una fila guardada sale cerrada', () => {
     const e = aplicar(con13(), { tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'nueva' })
     const guardada = { ...e, filas: e.filas.map((f) => (f.prefijo === 'bat' ? { ...f, guardada: { idRep: 'R1', fecha: '15/12 17:40' } } : f)) }

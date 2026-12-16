@@ -1,12 +1,19 @@
-import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderConRouter, SESION_TEC } from '@/test/render'
+import { renderConRouter, SESION_SUPER, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
 import { simularMovil } from '@/test/movil'
 import { FormularioReparacion } from './FormularioReparacion'
 import { conRegistro, type EscenarioFormulario } from './test/handlers'
 import { borradorEnReposo } from './useBorrador'
+import { detalleEdicion } from '../test/fabrica'
+
+const BORRADOR_BAT_2 = JSON.stringify({
+  modelo: '13',
+  filas: [{ prefijo: 'bat', idCom: 101, cantidad: 2, reutilizado: false, solicitudNueva: false, agotadoConfirmado: false, guardada: false }],
+  otros: [],
+})
 
 beforeEach(() => { simularMovil() })
 afterEach(async () => {
@@ -14,6 +21,14 @@ afterEach(async () => {
   await borradorEnReposo()
   vi.unstubAllGlobals()
 })
+
+function abrirEditar() {
+  const onCerrar = vi.fn()
+  const { handlers, llamadas } = conRegistro({ detalle: detalleEdicion(), yaReparados: [111], acciones: ['Limpieza de conector'] })
+  server.use(...handlers)
+  renderConRouter([{ path: '/editar', element: <FormularioReparacion modo="editar" idRep="R20260916_5" onCerrar={onCerrar} /> }], { sesion: SESION_SUPER, ruta: '/editar' })
+  return { onCerrar, llamadas }
+}
 
 function abrir(escenario: EscenarioFormulario = { modeloTelefono: '13' }) {
   const onCerrar = vi.fn()
@@ -90,5 +105,35 @@ describe('FormularioReparacion en el móvil', () => {
     await userEvent.click(screen.getByRole('combobox', { name: 'Filtrar por modelo' }))
     await userEvent.click(await screen.findByRole('button', { name: 'iPhone 14' }))
     expect(await screen.findByTestId('alternar-bat')).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('con un borrador del mismo modelo, la línea con la elección recuperada sale abierta', async () => {
+    abrir({ modeloTelefono: '13', borrador: BORRADOR_BAT_2 })
+    await screen.findByTestId('banda-borrador')
+    expect(screen.getByTestId('contador-bat')).toHaveTextContent('2')
+    expect(screen.getByTestId('alternar-bat')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('«Editar»: la fila editada sale abierta; un cambio inválido pone el contador en rojo', async () => {
+    abrirEditar()
+    const alternar = await screen.findByTestId('alternar-bat')
+    expect(alternar).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.queryByTestId('zona-guardar')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Restar Batería' }))
+    expect(screen.getByTestId('contador-bat')).toHaveClass('text-rojo-cancelar', 'font-bold')
+    expect(screen.queryByTestId('zona-guardar')).not.toBeInTheDocument()
+  })
+
+  it('«Terminar asignación» hace lo mismo que en el escritorio: completa y cierra', async () => {
+    const { llamadas, onCerrar } = abrir()
+    await userEvent.click(await screen.findByTestId('alternar-bat'))
+    await userEvent.click(screen.getByRole('button', { name: 'Nueva Batería' }))
+    const boton = () => within(screen.getByTestId('zona-guardar')).getByRole('button')
+    expect(boton().textContent).toBe('Terminar asignación')
+    await userEvent.click(boton())
+    await userEvent.click(boton())
+    await waitFor(() => expect(onCerrar).toHaveBeenCalledTimes(1))
+    const completa = llamadas.find((l) => l.metodo === 'POST' && l.ruta === '/api/reparaciones/completa')
+    expect(completa?.cuerpo).toMatchObject({ imei: '355400000000111', idAsignacion: 'A20260916_1', idRepAnterior: null, categoria: null })
   })
 })
