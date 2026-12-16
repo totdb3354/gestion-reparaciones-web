@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.11.0] - 2026-12-16 — IMEIs: los componentes usados, en la celda «Trabajos»
+## [1.10.0] - 2026-12-16 — IMEIs: los componentes usados, en la celda «Trabajos»
 
 - En **Reparaciones › IMEIs**, la celda **Trabajos** del maestro tiene una segunda línea, en gris pequeño, con los componentes
   que se usaron en sus reparaciones: `lcdi13, bati13`. Las piezas repetidas salen una vez con «×2», y las reutilizadas en

@@ -11,7 +11,7 @@ const t = (idRep: string, extra = {}) => resumen({ idRep, imei: IMEI, ...extra }
 const pintar = (filas: ReturnType<typeof resumen>[]) =>
   render(<CeldaTrabajos grupo={agruparPorImei(filas)[0]} />, { wrapper: AlertaProvider })
 
-describe('CeldaTrabajos (1.11.0)', () => {
+describe('CeldaTrabajos (1.10.0)', () => {
   it('dos líneas: el recuento y, debajo, las piezas (la reutilizada en cursiva)', () => {
     pintar([
       t('R1', { fechaAsig: '2026-11-28T09:00:00', tipoComponente: 'lcdi14pro' }),
