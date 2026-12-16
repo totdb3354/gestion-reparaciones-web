@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test'
+import { esperarCarga, prepararApiFalsa } from './apiFalsa'
+import { PENDIENTES } from './pendientesFalsos'
+
+// Prueba visual de ESCRITORIO (spec 2026-12-14 «Móvil, fase 0»): lo del móvil va con `max-md:`, así que por encima de 768 px no puede
+// cambiar ni un píxel. Compara con capturas de referencia sacadas de la versión anterior, con 0 píxeles de diferencia.
+//
+// Las capturas NO van al repo (es público): van a la carpeta de ESCRITORIO_REF. Sin ella, la prueba se salta.
+// Referencia, desde la versión anterior (un tag con esta prueba ya dentro; para la 1.6.0, el primer commit de la rama, que no toca la web):
+//   git worktree add ../ref-escritorio vX.Y.Z && cd ../ref-escritorio && npm ci
+//   ESCRITORIO_REF=C:/Users/dev/Documents/capturas-escritorio/vX.Y.Z npx playwright test -c playwright.local.config.ts escritorio-intacto --update-snapshots
+// Comparar (en la rama nueva, sin otro `vite preview` en el 5199, que serviría la compilación vieja):
+//   ESCRITORIO_REF=C:/Users/dev/Documents/capturas-escritorio/vX.Y.Z npx playwright test -c playwright.local.config.ts escritorio-intacto
+
+test.skip(!process.env.ESCRITORIO_REF, 'Sin ESCRITORIO_REF (carpeta de las capturas de referencia, fuera del repo) no se compara nada')
+
+const ANCHOS = [1280, 1366, 1920] as const
+const RUTAS = [
+  '/reparaciones/historial', '/reparaciones/asignaciones', '/reparaciones/imeis', '/stock', '/stock/pedidos',
+  '/telefonos/stock', '/telefonos/pedidos', '/clientes', '/gestion/usuarios', '/gestion/logs',
+] as const
+
+const nombre = (ruta: string) => ruta.slice(1).replace(/\//g, '-')
+
+async function comparar(page: Page, captura: string) {
+  await esperarCarga(page)
+  await expect(page).toHaveScreenshot(captura, {
+    maxDiffPixels: 0,
+    animations: 'disabled',
+    timeout: 20_000,
+    // La versión cambia en cada entrega; lo demás de la barra, no.
+    mask: [page.getByText(/Gestión de Stock y Reparaciones V\./)],
+  })
+}
+
+for (const ancho of ANCHOS) {
+  test.describe(`escritorio a ${ancho} px`, () => {
+    test.use({ viewport: { width: ancho, height: 900 } })
+
+    for (const ruta of RUTAS) {
+      test(`${ruta} con la columna abierta`, async ({ page }) => {
+        await prepararApiFalsa(page)
+        await page.goto(ruta)
+        await comparar(page, `${nombre(ruta)}-${ancho}.png`)
+      })
+    }
+
+    test('columna plegada', async ({ page }) => {
+      await prepararApiFalsa(page, { plegada: true })
+      await page.goto('/reparaciones/historial')
+      await comparar(page, `columna-plegada-${ancho}.png`)
+    })
+
+    test('ventana abierta (Nuevo cliente)', async ({ page }) => {
+      await prepararApiFalsa(page)
+      await page.goto('/clientes')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: 'Nuevo cliente' }).click()
+      await expect(page.getByRole('dialog')).toBeVisible()
+      await comparar(page, `ventana-${ancho}.png`)
+    })
+
+    test('panel de carga abierto', async ({ page }) => {
+      await prepararApiFalsa(page, { panel: 'abierto' })
+      await page.goto('/stock')
+      await esperarCarga(page)
+      await expect(page.getByRole('region', { name: 'Carga de técnicos' })).toBeVisible()
+      await comparar(page, `carga-abierta-${ancho}.png`)
+    })
+
+    test('panel de carga minimizado', async ({ page }) => {
+      await prepararApiFalsa(page, { panel: 'minimizado' })
+      await page.goto('/stock')
+      await esperarCarga(page)
+      await expect(page.getByTestId('pastilla-carga')).toBeVisible()
+      await comparar(page, `carga-minimizada-${ancho}.png`)
+    })
+
+    test('panel de notificaciones', async ({ page }) => {
+      await prepararApiFalsa(page)
+      await page.goto('/stock')
+      await esperarCarga(page)
+      await page.getByTestId('campana-imagen').click()
+      await expect(page.getByTestId('panel-notificaciones')).toBeVisible()
+      await comparar(page, `notificaciones-${ancho}.png`)
+    })
+
+    for (const [ruta, captura] of [
+      ['/reparaciones/pendientes', 'pendientes-reparaciones'],
+      ['/reparaciones/pendientes/glass', 'pendientes-glass'],
+      ['/reparaciones/pendientes/pulidos', 'pendientes-pulidos'],
+    ] as const) {
+      test(`${ruta} con filas (técnico)`, async ({ page }) => {
+        await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES })
+        await page.goto(ruta)
+        await expect(page.getByRole('row').nth(1)).toBeVisible()
+        await comparar(page, `${captura}-${ancho}.png`)
+      })
+    }
+
+    test('/reparaciones/pendientes con filas (supertécnico: papelera)', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', pendientes: PENDIENTES })
+      await page.goto('/reparaciones/pendientes')
+      await expect(page.getByRole('row').nth(1)).toBeVisible()
+      await comparar(page, `pendientes-super-${ancho}.png`)
+    })
+
+    test('/reparaciones/pendientes/pulidos con filas (supertécnico: columna de la papelera)', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', pendientes: PENDIENTES })
+      await page.goto('/reparaciones/pendientes/pulidos')
+      await expect(page.getByRole('row').nth(1)).toBeVisible()
+      await comparar(page, `pendientes-pulidos-super-${ancho}.png`)
+    })
+  })
+}

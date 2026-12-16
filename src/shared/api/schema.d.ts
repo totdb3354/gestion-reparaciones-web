@@ -1412,6 +1412,22 @@ export interface paths {
         patch: operations["actualizarUrgente"];
         trace?: never;
     };
+    "/api/reparaciones/asignaciones/{idRep}/tipo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["cambiarTipo"];
+        trace?: never;
+    };
     "/api/reparaciones/asignaciones/{idRep}/por-cerrar": {
         parameters: {
             query?: never;
@@ -3787,6 +3803,15 @@ export interface components {
         };
         ReparacionUrgenteRequest: {
             urgente: boolean;
+        };
+        ReparacionCambiarTipoRequest: {
+            /** @enum {string} */
+            tipo: "REPARACION" | "GLASS" | "PULIDO";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ReparacionCambiarTipoRespuesta: {
+            idRep: string;
         };
         ReparacionPorCerrarRequest: {
             porCerrar: boolean;
@@ -7960,6 +7985,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    cambiarTipo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idRep: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReparacionCambiarTipoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReparacionCambiarTipoRespuesta"];
+                };
             };
         };
     };

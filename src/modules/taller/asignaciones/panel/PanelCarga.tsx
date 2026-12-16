@@ -90,8 +90,14 @@ type PropsVista = {
 }
 
 /** Capa del panel y la pastilla (spec 0.9.20 §2, «Capas»): z-30 normalmente (bajo la campana, el rastro y los menús); con
- *  una ventana abierta (existe su fondo oscuro), por encima de ella (z-[55]) y por debajo de la capa de carga (z-[60]). */
-const CAPA = 'z-30 [body:has([data-slot=dialog-overlay])_&]:z-[55]'
+ *  una ventana abierta (existe su fondo oscuro), por encima de ella (z-[55]) y por debajo de la capa de carga (z-[60]).
+ *  1.6.0: en el móvil (< 768 px), la posición que pone `useColocarAnclado` se pisa con `max-md:!…`: el panel va abajo a todo el ancho
+ *  y la pastilla abajo a la derecha. Arrastrar no la mueve.
+ *  También en el móvil las ventanas van a pantalla entera y su pie (los botones) quedaría tapado: allí el panel se queda en z-30,
+ *  por debajo de ellas (`max-md:` va después en el CSS y gana a la variante de ventana abierta). */
+const CAPA = 'z-30 [body:has([data-slot=dialog-overlay])_&]:z-[55] max-md:[body:has([data-slot=dialog-overlay])_&]:z-30'
+/** Móvil: si la pantalla tiene una barra fija abajo (`data-barra-inferior`, p. ej. «Completar seleccionados» de Pulidos, 68 px), el
+ *  panel y la pastilla se suben por encima de ella (76 px = 68 + 8 de hueco). Sin barra, no cambia nada; en el escritorio tampoco. */
 const ENCIMA = { [ATRIBUTO_ENCIMA_DE_VENTANAS]: '' }
 
 function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: PropsVista & { error: boolean }) {
@@ -113,12 +119,12 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
       onMouseDown={(e) => { if (hayVentanaAbierta()) e.preventDefault() }}
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
-      className={cn(CAPA, 'fixed flex w-[440px] flex-col rounded-[10px] border border-pill-borde bg-superficie shadow-lg')}
+      className={cn(CAPA, 'fixed flex w-[440px] flex-col rounded-[10px] border border-pill-borde bg-superficie shadow-lg max-md:!top-auto max-md:!right-2 max-md:!bottom-2 max-md:!left-2 max-md:!w-auto max-md:[body:has([data-barra-inferior])_&]:!bottom-[76px] max-md:max-h-[60dvh] max-md:overflow-hidden')}
     >
       <div
         {...asa}
         title="Arrastra para moverlo"
-        className="flex cursor-grab touch-none items-center gap-2 border-b border-carga-pista py-2 pr-2.5 pl-3 select-none"
+        className="flex cursor-grab touch-none items-center gap-2 max-md:cursor-auto max-md:touch-auto border-b border-carga-pista py-2 pr-2.5 pl-3 select-none"
       >
         <span aria-hidden className="text-[12px] tracking-[-2px] text-texto-sub">⋮⋮</span>
         <h2 className="text-[13px] font-bold whitespace-nowrap text-azul-medio">Carga de técnicos</h2>
@@ -133,7 +139,7 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
         // (suave, con inercia, táctil), con o sin ventana. Mismo patrón que `noCancelarDesplazamiento` en shared/ui/popover.tsx.
         onWheel={(e) => e.stopPropagation()}
         onTouchMove={(e) => e.stopPropagation()}
-        className="max-h-[min(460px,calc(100vh-140px))] min-h-[60px] overflow-y-auto px-2 py-1.5"
+        className="max-h-[min(460px,calc(100vh-140px))] min-h-[60px] max-md:max-h-[calc(60dvh-50px)] overflow-y-auto px-2 py-1.5"
       >
         {filas === null ? (
           error ? (
@@ -202,7 +208,7 @@ function Pastilla({ recordado, datos, onPointerEnter, onPointerLeave }: PropsVis
       title="Clic: abrir el panel · arrastra para moverla"
       className={cn(
         CAPA,
-        'fixed flex cursor-grab touch-none items-center gap-2 rounded-[20px] bg-azul-noche py-[7px] pr-2 pl-3.5 text-[12px] font-bold whitespace-nowrap text-superficie shadow-lg select-none hover:bg-azul-noche-hover',
+        'fixed flex cursor-grab touch-none max-md:cursor-pointer max-md:touch-auto items-center gap-2 rounded-[20px] bg-azul-noche py-[7px] pr-2 pl-3.5 text-[12px] font-bold whitespace-nowrap text-superficie shadow-lg select-none hover:bg-azul-noche-hover max-md:!top-auto max-md:!right-2 max-md:!bottom-2 max-md:!left-auto max-md:[body:has([data-barra-inferior])_&]:!bottom-[76px]',
       )}
     >
       <button type="button" aria-label="Abrir el panel de carga" className="flex cursor-pointer items-center gap-2">

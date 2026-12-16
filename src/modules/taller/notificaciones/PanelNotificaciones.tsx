@@ -134,7 +134,7 @@ export function PanelNotificaciones({ pestanaInicial, anclaRef, onCerrar, alerta
   )
 
   return (
-    <div ref={panelRef} data-testid="panel-notificaciones" className="fixed z-40 flex w-[480px] flex-col gap-3 border border-notif-panel-brd bg-fondo-vista p-5">
+    <div ref={panelRef} data-testid="panel-notificaciones" className="fixed z-40 flex w-[480px] flex-col gap-3 border border-notif-panel-brd bg-fondo-vista p-5 max-md:!right-2 max-md:!left-2 max-md:!w-auto max-md:p-3">
       <div className="flex items-center">
         <div role="tablist" className="flex rounded-[20px] border border-notif-segmento-brd bg-superficie p-[3px]">
           {PESTANAS.map((p) => (

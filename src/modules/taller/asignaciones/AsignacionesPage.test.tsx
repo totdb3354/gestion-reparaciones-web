@@ -112,6 +112,55 @@ describe('AsignacionesPage', () => {
     expect(screen.queryByText('AG20260916_2')).not.toBeInTheDocument()
   })
 
+  describe('seguir la fila tras cambiar el tipo (1.7.0)', () => {
+    /** La reparación pasa a AG20260916_4 al cambiar el tipo; sin layout en jsdom, cada fila mide 44 px bajo una cabecera de 40. */
+    function servidorConCambio() {
+      let cambiada = false
+      server.use(
+        http.get('*/api/reparaciones/asignaciones', () => HttpResponse.json(cambiada ? [] : [reparacion])),
+        http.get('*/api/glass/asignaciones', () =>
+          HttpResponse.json(cambiada ? [glass, resumen({ ...reparacion, idRep: 'AG20260916_4' })] : [glass])),
+        http.patch('*/api/reparaciones/asignaciones/:idRep/tipo', () => {
+          cambiada = true
+          return HttpResponse.json({ idRep: 'AG20260916_4' })
+        }),
+      )
+      const esFila = (el: HTMLElement) => el.tagName === 'TR' && el.dataset.index !== undefined
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+        return esFila(this) ? 40 + Number(this.dataset.index) * 44 : 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.tagName === 'THEAD' ? 40 : esFila(this) ? 44 : 0
+      })
+    }
+    afterEach(() => { vi.restoreAllMocks() })
+
+    it('tras pasar una reparación a glass, la fila con el ID nuevo queda seleccionada y la tabla se desplaza hasta ella', async () => {
+      servidorConCambio()
+      abrir()
+      await userEvent.click(await screen.findByRole('combobox', { name: 'Tipo de A20260916_1' }))
+      await userEvent.click(within(screen.getByRole('listbox')).getByRole('button', { name: 'Glass' }))
+      const fila = await screen.findByRole('row', { name: /AG20260916_4/ })
+      await waitFor(() => expect(fila).toHaveAttribute('aria-selected', 'true'))
+      // Orden de la tabla sin tocar: urgente (AG_2), con cliente (AP_3), resto; AG_4 es la tercera (índice 2): 40 + 2·44 − 40 de cabecera.
+      const contenedor = screen.getByRole('table').parentElement!
+      await waitFor(() => expect(contenedor.scrollTop).toBe(2 * 44))
+    })
+
+    it('un clic en otra fila no desplaza, y el sondeo tras el cambio tampoco vuelve a desplazar', async () => {
+      servidorConCambio()
+      abrir()
+      await userEvent.click(await screen.findByRole('combobox', { name: 'Tipo de A20260916_1' }))
+      await userEvent.click(within(screen.getByRole('listbox')).getByRole('button', { name: 'Glass' }))
+      await screen.findByRole('row', { name: /AG20260916_4/ })
+      const contenedor = screen.getByRole('table').parentElement!
+      await waitFor(() => expect(contenedor.scrollTop).toBe(2 * 44))
+      contenedor.scrollTop = 7
+      await userEvent.click(screen.getByText('AG20260916_2'))
+      expect(contenedor.scrollTop).toBe(7)
+    })
+  })
+
   it('el clic derecho selecciona la fila y abre su menú contextual', async () => {
     abrir()
     await screen.findByText('A20260916_1')

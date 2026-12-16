@@ -1,0 +1,91 @@
+import { expect, type Page } from '@playwright/test'
+
+// API falsa para las pruebas visuales y del móvil (datos inventados). Dos grupos:
+//  - Lo que pide el armazón en segundo plano, en TODAS las pantallas (avisos de la campana, badges del menú, indicador NSYS,
+//    asignaciones, carga de técnicos): responde con datos válidos y vacíos o neutros (listas vacías, contadores a 0, NSYS «OK»).
+//    Si dieran 404, cada refetch (abrir el ☰, volver el foco) abriría el diálogo global «Error» y taparía la pantalla.
+//  - Lo propio de cada pantalla: 404, así pinta su barra, su columna, sus filtros y sus cabeceras con su estado vacío o de error,
+//    siempre igual. Con `retry: false` en el queryClient, el 404 llega al momento.
+// `/api/eventos` (canal de avisos en directo, `fetch` directo) queda en 404: el canal lo trata como «servidor anterior» y no avisa.
+// Reloj fijo para que las fechas por defecto de los filtros no cambien de un día a otro.
+
+export const HORA_FIJA = new Date('2026-12-14T10:00:00')
+
+const desglose = (normales: number) => ({ normales, chasis: 0, porCerrar: 0, glass: 1, enEsperaPieza: 0 })
+const fila = (idTec: number, nombre: string, pctHecho: number, pctPendiente: number) => ({
+  idTec, nombre, pctHecho, pctPendiente, hecho: desglose(3), pendiente: desglose(2), sinJornada: false,
+})
+const CARGA = {
+  pedidos: [fila(1, 'Técnico A', 60, 32), fila(2, 'Técnico B', 40, 24), fila(3, 'Técnico C', 20, 20), fila(4, 'Técnico D', 10, 8)],
+  total: [fila(1, 'Técnico A', 70, 22), fila(2, 'Técnico B', 45, 19), fila(3, 'Técnico C', 25, 15), fila(4, 'Técnico D', 12, 6)],
+}
+
+const DEL_ARMAZON: Record<string, unknown> = {
+  '/api/stock-telefonos/estado': { ultimaExportacion: '2026-12-14T09:50:00', nivel: 'OK', ultimoFallo: null, motivoFallo: null },
+  '/api/solicitudes/count': { value: 0 },
+  '/api/solicitudes-stock/count': { value: 0 },
+  '/api/solicitudes': [],
+  '/api/solicitudes-stock': [],
+  '/api/componentes/gestionados': [],
+  '/api/reparaciones/asignaciones': [],
+  '/api/glass/asignaciones': [],
+  '/api/pulidos/asignaciones': [],
+  '/api/reparaciones/pendientes/contadores': { reparaciones: 0, glass: 0, pulidos: 0 },
+}
+
+export type PendientesFalsos = { reparaciones?: unknown[]; glass?: unknown[]; pulidos?: unknown[] }
+
+const SESIONES = {
+  admin: { idUsu: 1, nombreUsuario: 'admin', rol: 'ADMIN', idTec: null, token: 'jwt-admin', passwordTemporal: false },
+  tecnico: { idUsu: 8, nombreUsuario: 'tecnico_demo', rol: 'TECNICO', idTec: 4, token: 'jwt-tec', passwordTemporal: false },
+  super: { idUsu: 7, nombreUsuario: 'super_demo', rol: 'SUPERTECNICO', idTec: 3, token: 'jwt-super', passwordTemporal: false },
+} as const
+
+const LISTA_PENDIENTES: Record<string, keyof PendientesFalsos> = {
+  '/api/reparaciones/asignaciones': 'reparaciones',
+  '/api/glass/asignaciones': 'glass',
+  '/api/pulidos/asignaciones': 'pulidos',
+}
+
+export async function prepararApiFalsa(
+  page: Page,
+  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos } = {},
+) {
+  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes } = opciones
+  await page.clock.setFixedTime(HORA_FIJA)
+  await page.addInitScript(([panel, plegada, datosSesion]) => {
+    localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
+    localStorage.setItem('fsgr.latido', String(Date.now()))
+    localStorage.setItem('panelCarga', JSON.stringify({ estado: panel }))
+    localStorage.setItem('columnaLateral.plegada', plegada ? 'si' : 'no')
+  }, [panel, plegada, SESIONES[sesion]] as const)
+  await page.route((u) => u.pathname.startsWith('/api/'), (route) => {
+    const url = new URL(route.request().url())
+    const ruta = url.pathname
+    // Las listas de Pendientes: el técnico las pide sin `?tecnico=`; el supertécnico, con su `?tecnico=`. Sin `?tecnico=`, para el
+    // supertécnico son las del armazón (badges del menú), que siguen vacías.
+    const lista = LISTA_PENDIENTES[ruta]
+    if (pendientes && lista && (sesion === 'tecnico' || url.searchParams.has('tecnico'))) return route.fulfill({ json: pendientes[lista] ?? [] })
+    if (pendientes && ruta === '/api/reparaciones/pendientes/contadores')
+      return route.fulfill({ json: { reparaciones: pendientes.reparaciones?.length ?? 0, glass: pendientes.glass?.length ?? 0, pulidos: pendientes.pulidos?.length ?? 0 } })
+    if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: CARGA })
+    if (ruta === '/api/stock-telefonos/estado' && nsys === 'SIN_DATOS') return route.fulfill({ json: { ultimaExportacion: null, nivel: 'SIN_DATOS', ultimoFallo: null, motivoFallo: null } })
+    if (Object.hasOwn(DEL_ARMAZON, ruta)) return route.fulfill({ json: DEL_ARMAZON[ruta] })
+    return route.fulfill({ status: 404, json: {} })
+  })
+}
+
+/** Espera a que acabe la carga inicial: el layout lleva `aria-busy="true"` mientras hay consultas en su primera carga.
+ *  Los endpoints propios de cada pantalla dan 404 y su primer fallo abre el diálogo global «Error»: se acepta aquí, hasta que no
+ *  salga ninguno, para que las capturas y las pruebas vean la pantalla limpia. Termina exigiendo que no quede ninguno.
+ *  Las pruebas que esperan un diálogo «Error» no deben usar esta función. */
+export async function esperarCarga(page: Page) {
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 20_000 })
+  const aviso = page.getByRole('dialog', { name: 'Error', exact: true })
+  for (let i = 0; i < 6; i++) {
+    try { await aviso.waitFor({ state: 'visible', timeout: 700 }) } catch { break }
+    await aviso.getByRole('button', { name: 'Aceptar' }).click()
+    await aviso.waitFor({ state: 'hidden' })
+  }
+  await expect(aviso).toBeHidden()
+}

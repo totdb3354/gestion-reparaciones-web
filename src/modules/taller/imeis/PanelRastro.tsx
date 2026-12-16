@@ -43,7 +43,7 @@ export function PanelRastro({ imei, eventos, onCerrar, onIrATrabajo, saliendo = 
   }, [])
   return (
     <aside ref={raiz} role="dialog" aria-label="Rastro" data-saliendo={saliendo || undefined}
-      className={cn('fixed inset-y-0 right-0 z-40 flex w-[min(500px,42vw)] min-w-[380px] flex-col bg-superficie shadow-[-6px_0_24px_rgba(0,18,50,0.25)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none',
+      className={cn('fixed inset-y-0 right-0 z-40 flex w-[min(500px,42vw)] min-w-[380px] flex-col bg-superficie shadow-[-6px_0_24px_rgba(0,18,50,0.25)] transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none max-md:w-full max-md:min-w-0',
         abierto ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0')}>
       <header className="flex items-center gap-2.5 border-b border-fila-sep px-[18px] py-3.5">
         <h2 className="text-[15px] font-bold text-azul-noche">Rastro</h2>

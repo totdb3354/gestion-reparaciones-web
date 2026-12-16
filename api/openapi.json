@@ -3412,6 +3412,42 @@
         }
       }
     },
+    "/api/reparaciones/asignaciones/{idRep}/tipo" : {
+      "patch" : {
+        "tags" : [ "reparacion-controller" ],
+        "operationId" : "cambiarTipo",
+        "parameters" : [ {
+          "name" : "idRep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReparacionCambiarTipoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReparacionCambiarTipoRespuesta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reparaciones/asignaciones/{idRep}/por-cerrar" : {
       "patch" : {
         "tags" : [ "reparacion-controller" ],
@@ -8634,6 +8670,29 @@
         "properties" : {
           "urgente" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "ReparacionCambiarTipoRequest" : {
+        "required" : [ "tipo", "updatedAt" ],
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string",
+            "enum" : [ "REPARACION", "GLASS", "PULIDO" ]
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "ReparacionCambiarTipoRespuesta" : {
+        "required" : [ "idRep" ],
+        "type" : "object",
+        "properties" : {
+          "idRep" : {
+            "type" : "string"
           }
         }
       },

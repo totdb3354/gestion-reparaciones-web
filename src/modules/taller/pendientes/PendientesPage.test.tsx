@@ -2,17 +2,21 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import type { RouteObject } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // eslint-disable-next-line no-restricted-imports -- solo "Descargar CSV" necesita el AppLayout real (TopBar/UserMenu); ver su uso más abajo.
 import { AppLayout } from '@/app/shell/AppLayout'
 import { server } from '@/test/server'
+import { simularMovil } from '@/test/movil'
 import { AvisoBreveHost } from '@/shared/ui/AvisoBreve'
 import { anchosDeColumnas, simularAnchoDeTabla } from '@/test/columnas'
 import { renderConProviders, renderConRouter, SESION_SUPER, SESION_TEC } from '@/test/render'
 import * as csv from '@/shared/lib/csv'
 import { handlersNotificaciones } from '../notificaciones/test/handlers'
 import { glass, normal, resumen } from '../test/fabrica'
+import { copiarAlPortapapeles } from '@/shared/ui/copiar'
 import { PendientesPage } from './PendientesPage'
+
+vi.mock('@/shared/ui/copiar', () => ({ copiarAlPortapapeles: vi.fn(async () => {}) }))
 
 const filas = [
   resumen({ idRep: 'A20260915_29', imei: '355400000000111', modelo: '14plus', cliente: 'CLIENTE F', nombreTecnicoAsigna: 'Técnico E', urgente: true, fechaAsig: '2026-09-15T08:53:00' }),
@@ -336,5 +340,59 @@ describe('PendientesPage: Modelo con la descripción completa (0.9.21)', () => {
     ])))
     abrir()
     expect(await screen.findByText('iPhone 13 128GB Azul')).toBeInTheDocument()
+  })
+})
+
+describe('PendientesPage en el móvil (1.9.0)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('pinta tarjetas y no la tabla', async () => {
+    simularMovil()
+    abrir()
+    expect(await screen.findByRole('article', { name: 'Asignación A20260915_29' })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('«⋯» abre la hoja con Copiar IMEI y las opciones del menú; «Marcar por cerrar» manda el PATCH', async () => {
+    simularMovil()
+    const pedidos: string[] = []
+    server.use(http.patch('*/api/reparaciones/asignaciones/:id/por-cerrar', ({ params }) => { pedidos.push(String(params.id)); return new HttpResponse(null, { status: 204 }) }))
+    abrir()
+    const tarjeta = await screen.findByRole('article', { name: 'Asignación A20260915_29' })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Más acciones' }))
+    const hoja = screen.getByRole('dialog', { name: '355400000000111' })
+    expect(within(hoja).getByRole('button', { name: 'Copiar IMEI' })).toBeInTheDocument()
+    expect(within(hoja).queryByRole('button', { name: 'Borrar asignación' })).toBeNull()
+    await userEvent.click(within(hoja).getByRole('button', { name: 'Marcar por cerrar' }))
+    await waitFor(() => expect(pedidos).toEqual(['A20260915_29']))
+  })
+
+  it('«Copiar IMEI» de la hoja copia el IMEI y avisa', async () => {
+    simularMovil()
+    renderConProviders(<><PendientesPage tipo="REPARACION" /><AvisoBreveHost /></>, { sesion: SESION_TEC, ruta: '/reparaciones/pendientes' })
+    const tarjeta = await screen.findByRole('article', { name: 'Asignación A20260915_29' })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Más acciones' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar IMEI' }))
+    expect(copiarAlPortapapeles).toHaveBeenCalledWith('355400000000111')
+    expect(await screen.findByTestId('aviso-breve')).toHaveTextContent('IMEI 355400000000111 copiado')
+  })
+
+  it('al cerrar la hoja el foco vuelve al «⋯» que la abrió', async () => {
+    simularMovil()
+    abrir()
+    const tarjeta = await screen.findByRole('article', { name: 'Asignación A20260915_29' })
+    const mas = within(tarjeta).getByRole('button', { name: 'Más acciones' })
+    await userEvent.click(mas)
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(mas).toHaveFocus())
+  })
+
+  it('el supertécnico tiene «Borrar asignación», que pide la confirmación de siempre', async () => {
+    simularMovil()
+    abrir(SESION_SUPER)
+    const tarjeta = await screen.findByRole('article', { name: 'Asignación A20260915_29' })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Más acciones' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar asignación' }))
+    expect(await screen.findByText('Borrar asignación A20260915_29')).toBeInTheDocument()
   })
 })

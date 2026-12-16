@@ -4,6 +4,63 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.10.0] - 2026-12-16 — IMEIs: los componentes usados, en la celda «Trabajos»
+
+- En **Reparaciones › IMEIs**, la celda **Trabajos** del maestro tiene una segunda línea, en gris pequeño, con los componentes
+  que se usaron en sus reparaciones: `lcdi13, bati13`. Las piezas repetidas salen una vez con «×2», y las reutilizadas en
+  cursiva con «(reut.)». Si las reparaciones no llevaron piezas, «sin piezas». Si solo hay glass o pulidos, no hay segunda línea.
+- Al pasar el ratón sale el desglose: cada trabajo con su fecha, su técnico y sus piezas. Al pulsar la celda se abre en una
+  ventana con «Copiar» (en el móvil, al tocarla). «Copiar celda» copia el recuento y las piezas.
+- «N Rep» cuenta reparaciones distintas (por su ID). Como el formulario guarda una reparación por pieza, el número es el de
+  siempre: «3 Rep» con tres piezas cambiadas.
+
+## [1.9.0] - 2026-12-15 — Móvil: Pendientes de los técnicos
+
+- En el móvil (pantallas de menos de 768 px), las tres pestañas de Pendientes (Reparaciones, Glass y Pulidos) se ven en
+  **tarjetas**: tipo, Id y fecha, el IMEI grande, modelo, quién asignó, cliente, comentario y estados, con el borde de color
+  de siempre.
+- «Añadir reparación» / «Añadir glass» va en la tarjeta, a un toque. El resto de acciones (Copiar IMEI, por cerrar, entrega
+  del glass, llegada y, para el supertécnico, Borrar) en el botón «⋯», que abre una hoja desde abajo.
+- En Pulidos, tocar la tarjeta la marca; «Completar seleccionados (n)» queda fijo abajo (la pastilla «Carga» se pone encima).
+- Pestañas y filtros a todo el ancho; el filtro por IMEI con letra de 16 px para que el iPhone no haga zoom. En el ordenador
+  no cambia nada (la prueba visual de escritorio ahora incluye Pendientes con filas).
+
+## [1.8.0] - 2026-12-15 — Pedidos: una reserva cambia sola a un móvil que encaja mejor
+
+- Si un pedido se reservó con un móvil que encaja peor (por ejemplo, un C de otro color) y después queda libre uno de un **puesto
+  mejor** (por ejemplo, el SKU exacto), la reserva cambia sola al nuevo en la pasada siguiente (cada 5 minutos). El de antes vuelve
+  a stock: si el bot lo había descontado, lo devuelve a su caja.
+- Solo cuenta el puesto, no la caja ni el grado dentro del mismo puesto. Las filas sin reserva van primero: una mejora solo coge lo
+  que sobra, y nunca el móvil reservado en otra fila.
+- El historial de la fila lo cuenta: «Reserva quitada: entró un móvil de un puesto mejor; vuelve a stock» y la reserva nueva con su
+  puesto («Puesto 1 · … (antes puesto 3)»).
+- Si logística coge el de antes y lo pica, manda el picado, como siempre.
+
+## [1.7.0] - 2026-12-15 — Asignaciones: cambiar el tipo de una asignación (reparación ↔ glass)
+
+- En **Asignaciones**, la columna **Tipo** es un desplegable con la píldora del tipo: una reparación pasa a glass, o al revés,
+  sin borrarla y crearla otra vez. Conserva la fecha de asignación (y su sitio en la cola y la carga), el técnico, el
+  comentario, el urgente y lo que el técnico tuviera a medias. Sale con un ID nuevo (`A…` ↔ `AG…`) y con el aviso con
+  «Deshacer» de 8 s.
+- La marca de **chasis** se guarda al pasar a glass, donde no cuenta ni se ve, y vuelve al pasarla otra vez a reparación.
+- No se deja si está «por cerrar», si tiene una solicitud de pieza, si es una glass ya entregada, si el móvil ya tiene abierta
+  una del otro tipo o si viene de una incidencia: la otra opción sale apagada con el motivo debajo.
+- El pulido y quien no tiene Logística siguen viendo la píldora de siempre. En el CSV, «Chasis» solo dice «Sí» en las
+  reparaciones. Va con el servidor 1.7.0.
+- Tras el cambio, la fila queda seleccionada y la tabla se desplaza hasta ella.
+
+## [1.6.0] - 2026-12-15 — La web se puede usar en el móvil (base común)
+
+- En pantallas de menos de 768 px (el móvil), la columna lateral se esconde y en la barra sale un botón **☰** que abre el mismo
+  menú, con los mismos grupos. Se cierra al elegir una pantalla, al tocar fuera, con la ✕ o con Escape.
+- En el móvil, las ventanas ocupan la pantalla entera y se desplazan por dentro; la ✕ se queda fija arriba a la derecha al
+  desplazar. El panel de carga va abajo a todo el ancho; ni él ni su pastilla se pueden arrastrar (arrastrar no guarda posición) y se
+  quedan por debajo de las ventanas abiertas, para no tapar sus botones. Las notificaciones, el rastro
+  del IMEI y los avisos caben en la pantalla.
+- Las pantallas todavía no adaptadas se desplazan de lado; se irán adaptando una a una.
+- En el ordenador **no cambia nada**: lo comprueba una prueba visual nueva (`tests/local/escritorio-intacto.spec.ts`, 45
+  capturas: 15 por ancho).
+
 ## [1.5.5] - 2026-12-14 — Pedidos y Simulador: un C sin reparar de otro color dice también el color
 
 - Si el móvil picado o reservado es un **C sin reparar** y además **no es del color del pedido**, la celda del IMEI dice los dos:
