@@ -4,6 +4,12 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.11.1] - 2026-12-16 — Horario por técnico: sin «Copiar el lunes»
+
+- En el diálogo del horario se quita **«Copiar el lunes a los demás días»**: ponía la salida del lunes (18:00) a todos los
+  días y no sirve en el taller. «Horario propio» sale, como antes, con el horario del taller día a día (L–M 8:30–18:00,
+  X–J 8:30–17:00, V 8:30–14:30), y cada día se cambia en su fila.
+
 ## [1.11.0] - 2026-12-16 — Horario por técnico (jornada reducida)
 
 - En **Gestión › Usuarios**, cada técnico tiene un botón **Horario** (el reloj). Abre su horario por días de la semana
