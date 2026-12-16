@@ -240,3 +240,20 @@ describe('siguienteAbiertoOMismo (el guardia de cambiarAbierto)', () => {
     expect(siguienteAbiertoOMismo(true, true, true)).toBe(false)
   })
 })
+
+describe('ComboNavy · grande (móvil, 1.x)', () => {
+  const opciones = [{ valor: '13', etiqueta: 'iPhone 13' }]
+  it('sin `grande`, el disparador sigue a 27 px y con su letra', () => {
+    render(<ComboNavy aria-label="Modelo" valor="13" opciones={opciones} onChange={() => {}} textoVacio="—" ancho="full" />)
+    const boton = screen.getByRole('combobox', { name: 'Modelo' })
+    expect(boton).toHaveClass('h-[27px]', 'text-[12px]')
+    expect(boton).not.toHaveClass('h-11')
+  })
+  it('con `grande`, 44 px de alto y 14 px de letra', () => {
+    render(<ComboNavy aria-label="Modelo" valor="13" opciones={opciones} onChange={() => {}} textoVacio="—" ancho="full" grande />)
+    const boton = screen.getByRole('combobox', { name: 'Modelo' })
+    expect(boton).toHaveClass('h-11', 'text-[14px]')
+    expect(boton).not.toHaveClass('h-[27px]')
+    expect(boton).not.toHaveClass('text-[12px]')
+  })
+})

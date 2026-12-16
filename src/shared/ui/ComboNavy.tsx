@@ -29,6 +29,8 @@ type Props = {
   /** Ancho en px, o `'full'` para llenar el ancho del contenedor (`w-full`; JavaFX: `setMaxWidth(Double.MAX_VALUE)`). */
   ancho: number | 'full'
   tamanoTexto?: 11 | 12
+  /** Móvil: disparador de 44 px de alto y 14 px de letra (solo aspecto «navy»). */
+  grande?: boolean
   /** Filas visibles de la lista antes de desplazar (8 en el combo de SKU). */
   visibles?: number
   disabled?: boolean
@@ -73,7 +75,7 @@ function MuestraColor({ color, sobreOscuro = false }: { color: string | null; so
 /** Combo navy de selección única (modelo y SKU del formulario): píldora navy con la etiqueta de la opción elegida y lista
  *  blanca con la opción activa en navy. `clase` colorea el texto de una opción (SKU por stock) en la lista y en el botón. El
  *  color no se mezcla con `cn`: se elige una clase u otra, para no depender de cómo resuelva tailwind-merge dos `text-*`. */
-export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamanoTexto = 12, visibles, disabled = false, onOpenChange, aspecto = 'navy', pie, 'aria-label': etiquetaAccesible }: Props) {
+export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamanoTexto = 12, grande = false, visibles, disabled = false, onOpenChange, aspecto = 'navy', pie, 'aria-label': etiquetaAccesible }: Props) {
   const [abierto, setAbierto] = useState(false)
   const boton = aspecto === 'boton'
   const tipo = aspecto === 'tipo'
@@ -130,6 +132,7 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
               : 'flex h-[27px] shrink-0 items-center justify-between gap-1 rounded-3xl bg-azul-noche px-3 font-bold hover:bg-azul-noche-hover disabled:cursor-default disabled:opacity-60 disabled:hover:bg-azul-noche',
           ancho === 'full' && 'w-full',
           tamano,
+          grande && !boton && !tipo && 'h-11 text-[14px]',
           // Con aspecto «botón» el texto va siempre en azul noche (arriba): la clase de la opción solo colorea la píldora navy.
           !boton && (actual?.clase || 'text-texto-nav-activo'),
         )}
