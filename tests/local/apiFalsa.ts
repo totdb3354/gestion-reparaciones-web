@@ -47,11 +47,32 @@ const LISTA_PENDIENTES: Record<string, keyof PendientesFalsos> = {
   '/api/pulidos/asignaciones': 'pulidos',
 }
 
+export type FormularioFalso = { asignacion: unknown; agrupados: unknown; modelo: string }
+
+/** Respuestas de la carga y del guardado del formulario de reparación (flujo nuevo). `null` = no es del formulario. */
+function respuestaFormulario(metodo: string, ruta: string, f: FormularioFalso): { status?: number; json: unknown } | null {
+  if (metodo === 'GET') {
+    if (ruta === '/api/componentes/agrupados') return { json: f.agrupados }
+    if (/^\/api\/reparaciones\/asignaciones\/[^/]+\/solicitudes$/.test(ruta)) return { json: [] }
+    if (/^\/api\/reparaciones\/asignaciones\/[^/]+$/.test(ruta)) return { json: f.asignacion }
+    if (/^\/api\/reparaciones\/imei\/[^/]+\/incidencia-activa$/.test(ruta)) return { json: { value: null } }
+    if (/^\/api\/reparaciones\/imei\/[^/]+\/asignaciones-activas$/.test(ruta)) return { json: [] }
+    if (/^\/api\/reparaciones\/imei\/[^/]+\/acciones$/.test(ruta)) return { json: [] }
+    if (/^\/api\/telefonos\/[^/]+\/modelo$/.test(ruta)) return { json: { value: f.modelo } }
+    if (/^\/api\/reparaciones\/[^/]+\/borrador$/.test(ruta)) return { json: { contenido: null } }
+  }
+  if ((metodo === 'PUT' || metodo === 'DELETE') && /^\/api\/reparaciones\/[^/]+\/borrador$/.test(ruta)) return { json: {} }
+  if (metodo === 'POST' && /^\/api\/reparaciones\/[^/]+\/filas$/.test(ruta)) return { status: 201, json: { value: 'R20261215_9' } }
+  if (metodo === 'POST' && /^\/api\/reparaciones\/[^/]+\/agotar-componente$/.test(ruta)) return { status: 201, json: {} }
+  if (metodo === 'POST' && ruta === '/api/reparaciones/completa') return { status: 201, json: {} }
+  return null
+}
+
 export async function prepararApiFalsa(
   page: Page,
-  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos } = {},
+  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso } = {},
 ) {
-  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes } = opciones
+  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario } = opciones
   await page.clock.setFixedTime(HORA_FIJA)
   await page.addInitScript(([panel, plegada, datosSesion]) => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
@@ -62,6 +83,10 @@ export async function prepararApiFalsa(
   await page.route((u) => u.pathname.startsWith('/api/'), (route) => {
     const url = new URL(route.request().url())
     const ruta = url.pathname
+    if (formulario) {
+      const r = respuestaFormulario(route.request().method(), ruta, formulario)
+      if (r) return route.fulfill({ status: r.status ?? 200, json: r.json })
+    }
     // Las listas de Pendientes: el técnico las pide sin `?tecnico=`; el supertécnico, con su `?tecnico=`. Sin `?tecnico=`, para el
     // supertécnico son las del armazón (badges del menú), que siguen vacías.
     const lista = LISTA_PENDIENTES[ruta]
