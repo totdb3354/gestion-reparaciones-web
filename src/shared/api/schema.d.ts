@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{idUsu}/horario/{desde}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["guardar"];
+        post?: never;
+        delete: operations["borrar_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/telefonos/{imei}/revision-logistica": {
         parameters: {
             query?: never;
@@ -158,7 +174,7 @@ export interface paths {
         get?: never;
         put: operations["editar"];
         post?: never;
-        delete: operations["borrar_2"];
+        delete: operations["borrar_3"];
         options?: never;
         head?: never;
         patch?: never;
@@ -171,7 +187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["leer"];
+        get: operations["leer_1"];
         put: operations["reemplazar"];
         post?: never;
         delete?: never;
@@ -268,7 +284,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getAll_2"];
-        put: operations["guardar"];
+        put: operations["guardar_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -286,7 +302,7 @@ export interface paths {
         get?: never;
         put: operations["editar_1"];
         post?: never;
-        delete: operations["borrar_3"];
+        delete: operations["borrar_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -302,7 +318,7 @@ export interface paths {
         get?: never;
         put: operations["editar_2"];
         post?: never;
-        delete: operations["borrar_4"];
+        delete: operations["borrar_5"];
         options?: never;
         head?: never;
         patch?: never;
@@ -332,7 +348,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getAll_7"];
-        put: operations["guardar_1"];
+        put: operations["guardar_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -350,7 +366,7 @@ export interface paths {
         get?: never;
         put: operations["editar_3"];
         post?: never;
-        delete: operations["borrar_5"];
+        delete: operations["borrar_6"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1812,6 +1828,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{idUsu}/horario": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios/tecnicos/{idTec}/tiene-reparaciones": {
         parameters: {
             query?: never;
@@ -2798,7 +2830,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["borrar_1"];
+        delete: operations["borrar_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2863,6 +2895,24 @@ export interface components {
         };
         UsuariosCambiarRolesRequest: {
             roles: string[];
+        };
+        DiaHorario: {
+            /** Format: int32 */
+            dia: number;
+            entrada: string;
+            salida: string;
+        } | null;
+        HorarioGuardarPeriodoRequest: {
+            taller: boolean;
+            dias: components["schemas"]["DiaHorario"][] | null;
+        };
+        PeriodoHorario: {
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string | null;
+            taller: boolean;
+            dias: components["schemas"]["DiaHorario"][];
         };
         TelefonoRevisionLogisticaRequest: {
             revisado: boolean;
@@ -3767,6 +3817,9 @@ export interface components {
             idTec: number | null;
             esGlass: boolean | null;
             esEstadistica: boolean | null;
+            /** Format: date */
+            horarioDesde: string | null;
+            horarioDias: components["schemas"]["DiaHorario"][] | null;
         };
         UsuariosValorBooleano: {
             value: boolean;
@@ -4451,6 +4504,9 @@ export interface components {
             hecho: components["schemas"]["CargaTecnicosRespuestaDesgloseDto"];
             pendiente: components["schemas"]["CargaTecnicosRespuestaDesgloseDto"];
             sinJornada: boolean;
+            /** Format: double */
+            horasHoy: number;
+            horarioPropio: boolean;
         };
         Proveedor: {
             /** Format: int32 */
@@ -4787,6 +4843,89 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    guardar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+                desde: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HorarioGuardarPeriodoRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PeriodoHorario"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    borrar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+                desde: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5145,7 +5284,7 @@ export interface operations {
             };
         };
     };
-    borrar_2: {
+    borrar_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5165,7 +5304,7 @@ export interface operations {
             };
         };
     };
-    leer: {
+    leer_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5471,7 +5610,7 @@ export interface operations {
             };
         };
     };
-    guardar: {
+    guardar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5517,7 +5656,7 @@ export interface operations {
             };
         };
     };
-    borrar_3: {
+    borrar_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -5561,7 +5700,7 @@ export interface operations {
             };
         };
     };
-    borrar_4: {
+    borrar_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5627,7 +5766,7 @@ export interface operations {
             };
         };
     };
-    guardar_1: {
+    guardar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -5673,7 +5812,7 @@ export interface operations {
             };
         };
     };
-    borrar_5: {
+    borrar_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -8359,6 +8498,35 @@ export interface operations {
             };
         };
     };
+    leer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PeriodoHorario"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     tieneReparaciones: {
         parameters: {
             query?: never;
@@ -9749,7 +9917,7 @@ export interface operations {
             };
         };
     };
-    borrar_1: {
+    borrar_2: {
         parameters: {
             query?: never;
             header?: never;

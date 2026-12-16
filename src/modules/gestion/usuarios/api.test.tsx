@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { renderHook } from '@testing-library/react'
+import { renderHook, waitFor } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -7,7 +7,7 @@ import { NoEncontradoError, StaleDataError } from '@/shared/api/errors'
 import { crearQueryClient } from '@/shared/api/queryClient'
 import { onError } from '@/shared/ui/alertas'
 import { server } from '@/test/server'
-import { consultarTieneHistorial, useCambiarActivo, useCambiarRoles, useEliminar, useRegistrar } from './api'
+import { consultarTieneHistorial, useBorrarPeriodo, useCambiarActivo, useCambiarRoles, useEliminar, useGuardarPeriodo, usePeriodosHorario, useRegistrar } from './api'
 import { MSG_ERROR_REGISTRO } from './textos'
 
 function envoltorio() {
@@ -109,6 +109,33 @@ describe('api de usuarios (1.4.0)', () => {
     const { result } = renderHook(() => useEliminar(), { wrapper })
     await result.current.mutateAsync({ idUsu: 11 })
     expect(peticiones).toEqual([{ metodo: 'DELETE', ruta: '/api/usuarios/11', query: '', cuerpo: null }])
+    expect(caducadas(qc)).toEqual(RECARGADAS)
+  })
+  it('usePeriodosHorario: GET /api/usuarios/{idUsu}/horario', async () => {
+    const peticiones = registrar('*/api/usuarios/5/horario', () => HttpResponse.json([{ desde: '2026-09-01', hasta: null, taller: false, dias: [] }]))
+    const { wrapper } = envoltorio()
+    const { result } = renderHook(() => usePeriodosHorario(5), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.[0].desde).toBe('2026-09-01')
+    expect(peticiones.map((p) => `${p.metodo} ${p.ruta}`)).toEqual(['GET /api/usuarios/5/horario'])
+  })
+  it('useGuardarPeriodo: PUT …/horario/{desde} con { taller, dias } y recarga usuarios y técnicos', async () => {
+    const peticiones = registrar('*/api/usuarios/5/horario/2026-09-01', () => HttpResponse.json([]))
+    const { qc, wrapper } = envoltorio()
+    const { result } = renderHook(() => useGuardarPeriodo(), { wrapper })
+    await result.current.mutateAsync({ idUsu: 5, desde: '2026-09-01', taller: false, dias: [{ dia: 1, entrada: '08:30', salida: '14:30' }] })
+    expect(peticiones).toEqual([{
+      metodo: 'PUT', ruta: '/api/usuarios/5/horario/2026-09-01', query: '', clave: undefined,
+      cuerpo: { taller: false, dias: [{ dia: 1, entrada: '08:30', salida: '14:30' }] },
+    }])
+    expect(caducadas(qc)).toEqual(RECARGADAS)
+  })
+  it('useBorrarPeriodo: DELETE …/horario/{desde} y recarga', async () => {
+    const peticiones = registrar('*/api/usuarios/5/horario/2026-09-01')
+    const { qc, wrapper } = envoltorio()
+    const { result } = renderHook(() => useBorrarPeriodo(), { wrapper })
+    await result.current.mutateAsync({ idUsu: 5, desde: '2026-09-01' })
+    expect(peticiones.map((p) => `${p.metodo} ${p.ruta}`)).toEqual(['DELETE /api/usuarios/5/horario/2026-09-01'])
     expect(caducadas(qc)).toEqual(RECARGADAS)
   })
   it('consultarTieneHistorial lee value de GET …/{idUsu}/tiene-historial', async () => {
