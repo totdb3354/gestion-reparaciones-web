@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react'
-import { Outlet, useNavigate } from 'react-router'
+import { Outlet } from 'react-router'
 import type { ColumnDef } from '@tanstack/react-table'
 import { avisar } from '@/shared/ui/avisos'
+import { useEsMovil } from '@/shared/lib/movil'
+import { HojaAcciones, type OpcionHoja } from '@/shared/ui/HojaAcciones'
+import { copiarAlPortapapeles } from '@/shared/ui/copiar'
 import type { ReparacionResumen } from '@/shared/api/client'
 import { descargarCsv, textoForzado } from '@/shared/lib/csv'
 import { formatear, hoyMadrid } from '@/shared/lib/fechas'
@@ -11,7 +14,7 @@ import { cn } from '@/shared/lib/utils'
 import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
 import { BadgeTipo } from '@/shared/ui/BadgeTipo'
-import { BotonPrimario, BotonSecundario } from '@/shared/ui/Botones'
+import { BotonSecundario } from '@/shared/ui/Botones'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { DataTable } from '@/shared/ui/DataTable'
 import { TextoExpandible } from '@/shared/ui/TextoExpandible'
@@ -26,10 +29,14 @@ import { BotonPapelera } from '../componentes/BotonPapelera'
 import { CeldaImeiPendiente } from '../componentes/CeldaImeiPendiente'
 import { TogglesPendientes } from '../componentes/TogglesPendientes'
 import { filtroImeiPendientes, tipoPendientes } from '../estado'
-import { avisoDeshacer, avisoEntrega, avisoLlegada, ocultarAnadirGlass } from '../lib/entregaGlass'
+import { avisoDeshacer, avisoEntrega, avisoLlegada } from '../lib/entregaGlass'
 import { etiquetaContador, ordenarPendientes, pasaImeis, pasaTipo, type TipoPendiente } from '../lib/filtros'
 import { descripcionTrabajo } from '../lib/modelos'
+import { opcionesPendiente, type ClaveOpcionPendiente } from '../lib/opcionesPendiente'
+import { BotonAnadir } from './BotonAnadir'
 import { MenuPendiente } from './MenuPendiente'
+import { ListaTarjetas } from './PartesTarjeta'
+import { TarjetaPendiente } from './TarjetaPendiente'
 import { FMT_PENDIENTES } from './textoCelda'
 
 const FMT_CSV = 'dd/MM/yyyy HH:mm'
@@ -38,15 +45,6 @@ const OPCIONES_TIPO: { clave: TipoPendiente; etiqueta: string }[] = [
   { clave: 'incidencia', etiqueta: 'Incidencias' },
   { clave: 'asignacion', etiqueta: 'Asignaciones' },
 ]
-
-/** "Añadir reparación" / "Añadir glass": abre el formulario de esa asignación como ruta hija (diálogo sobre la lista),
- *  directamente y sin confirmación previa. En una glass bloqueada (ocultarAnadirGlass) no se pinta. */
-function BotonAnadir({ rep, glass }: { rep: ReparacionResumen; glass: boolean }) {
-  const navigate = useNavigate()
-  if (glass && ocultarAnadirGlass(rep)) return null
-  const lista = glass ? '/reparaciones/pendientes/glass' : '/reparaciones/pendientes'
-  return <BotonPrimario onClick={() => navigate(`${lista}/reparar/${rep.idRep}`)}>{glass ? 'Añadir glass' : 'Añadir reparación'}</BotonPrimario>
-}
 
 export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const glass = tipo === 'GLASS'
@@ -65,6 +63,9 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const deshacerLlegada = useDeshacerLlegada()
   const borrarAsignacion = useBorrarAsignacion()
   const borrarIncidencia = useBorrarIncidenciaActiva()
+  const movil = useEsMovil()
+  const [hojaDe, setHojaDe] = useState<ReparacionResumen | null>(null)
+  const [botonHoja, setBotonHoja] = useState<HTMLElement | null>(null)
 
   const visibles = useMemo(() => {
     const imeis = imeisValidos(filtroImei)
@@ -113,6 +114,20 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
       deshacerLlegada.mutate(r.idRep, { onSuccess: (res) => { if (res) avisar(avisoDeshacer(res, true)) } }),
   }
 
+  /** Opciones de la hoja «⋯» (móvil): Copiar IMEI, las del clic derecho y, para el supertécnico, Borrar (en el escritorio, la papelera). */
+  function opcionesHoja(r: ReparacionResumen): OpcionHoja[] {
+    return [
+      { clave: 'copiar', texto: 'Copiar IMEI' },
+      ...opcionesPendiente(r, glass, idTec),
+      ...(esSuper ? [{ clave: 'borrar', texto: 'Borrar asignación', peligro: true }] : []),
+    ]
+  }
+  function elegirEnHoja(r: ReparacionResumen, clave: string) {
+    if (clave === 'copiar') { void copiarAlPortapapeles(r.imei); avisar({ texto: `IMEI ${r.imei} copiado`, tipo: 'ok' }); return }
+    if (clave === 'borrar') { setABorrar(r); return }
+    acciones[clave as ClaveOpcionPendiente](r)
+  }
+
   function confirmarBorrado() {
     if (!aBorrar) return
     const rep = aBorrar
@@ -122,14 +137,14 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   }
 
   return (
-    <div className="p-10">
+    <div className="p-10 max-md:p-3">
       <TogglesPendientes />
       <div className="mb-3 flex items-center gap-3">
-        <h1 className="text-2xl font-bold text-azul-medio">Mis asignaciones pendientes</h1>
+        <h1 className="text-2xl font-bold text-azul-medio max-md:text-[17px]">Mis asignaciones pendientes</h1>
         <PildoraContador texto={etiquetaContador(visibles.length, 'pendiente', 'pendientes', 999)} />
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <FiltroImei valor={filtroImei} onChange={setFiltroImei} />
+      <div className="mb-3 flex flex-wrap items-center gap-3 max-md:gap-2">
+        <FiltroImei valor={filtroImei} onChange={setFiltroImei} className="max-md:w-full max-md:basis-full" />
         <MultiSelect
           opciones={OPCIONES_TIPO}
           clave={(o) => o.clave}
@@ -139,21 +154,27 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
           textoVacio="Tipo"
           textoPlural={(n) => `${n} filtros`}
           textoTodas="Todas"
-          className="min-w-[130px]"
+          className="min-w-[130px] max-md:flex-1"
         />
         <BotonSecundario onClick={() => { setFiltroImei(''); setTipos(new Set()) }}>Limpiar filtros</BotonSecundario>
       </div>
-      <DataTable
-        columns={columnas}
-        data={visibles}
-        vacio="No tienes asignaciones pendientes"
-        ajuste="fluido"
-        getRowId={(r) => r.idRep}
-        seleccionada={seleccionada}
-        onSeleccionar={setSeleccionada}
-        filaClase={(r) => cn('border-l-8', r.esSolicitud > 0 ? 'border-l-fila-solicitud-brd' : r.esIncidencia ? 'border-l-fila-incidencia-brd' : 'border-l-transparent')}
-        menuFila={(r, celda) => <MenuPendiente rep={r} celda={celda} glass={glass} idTec={idTec} acciones={acciones} />}
-      />
+      {movil ? (
+        <ListaTarjetas vacio="No tienes asignaciones pendientes">
+          {visibles.map((r) => <TarjetaPendiente key={r.idRep} rep={r} glass={glass} hoy={hoy} onMas={(boton) => { setBotonHoja(boton); setHojaDe(r) }} />)}
+        </ListaTarjetas>
+      ) : (
+        <DataTable
+          columns={columnas}
+          data={visibles}
+          vacio="No tienes asignaciones pendientes"
+          ajuste="fluido"
+          getRowId={(r) => r.idRep}
+          seleccionada={seleccionada}
+          onSeleccionar={setSeleccionada}
+          filaClase={(r) => cn('border-l-8', r.esSolicitud > 0 ? 'border-l-fila-solicitud-brd' : r.esIncidencia ? 'border-l-fila-incidencia-brd' : 'border-l-transparent')}
+          menuFila={(r, celda) => <MenuPendiente rep={r} celda={celda} glass={glass} idTec={idTec} acciones={acciones} />}
+        />
+      )}
       <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
       <ConfirmDialog
         abierto={aBorrar !== null}
@@ -162,6 +183,15 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
         textoAccion="Borrar asignación"
         onCancelar={() => setABorrar(null)}
         onConfirmar={confirmarBorrado}
+      />
+      <HojaAcciones
+        abierta={hojaDe !== null}
+        titulo={hojaDe?.imei ?? ''}
+        subtitulo={hojaDe ? `${hojaDe.idRep} · ${descripcionTrabajo(hojaDe)}` : undefined}
+        opciones={hojaDe ? opcionesHoja(hojaDe) : []}
+        onElegir={(clave) => { if (hojaDe) elegirEnHoja(hojaDe, clave) }}
+        onCerrar={() => setHojaDe(null)}
+        devolverFocoA={botonHoja}
       />
       {/* El formulario de reparación es una ruta hija: se pinta aquí, como diálogo modal sobre la lista. */}
       <Outlet />

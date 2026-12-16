@@ -33,20 +33,44 @@ const DEL_ARMAZON: Record<string, unknown> = {
   '/api/reparaciones/pendientes/contadores': { reparaciones: 0, glass: 0, pulidos: 0 },
 }
 
-export async function prepararApiFalsa(page: Page, opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS' } = {}) {
-  const { panel = 'cerrado', plegada = false, nsys = 'OK' } = opciones
+export type PendientesFalsos = { reparaciones?: unknown[]; glass?: unknown[]; pulidos?: unknown[] }
+
+const SESIONES = {
+  admin: { idUsu: 1, nombreUsuario: 'admin', rol: 'ADMIN', idTec: null, token: 'jwt-admin', passwordTemporal: false },
+  tecnico: { idUsu: 8, nombreUsuario: 'tecnico_demo', rol: 'TECNICO', idTec: 4, token: 'jwt-tec', passwordTemporal: false },
+  super: { idUsu: 7, nombreUsuario: 'super_demo', rol: 'SUPERTECNICO', idTec: 3, token: 'jwt-super', passwordTemporal: false },
+} as const
+
+const LISTA_PENDIENTES: Record<string, keyof PendientesFalsos> = {
+  '/api/reparaciones/asignaciones': 'reparaciones',
+  '/api/glass/asignaciones': 'glass',
+  '/api/pulidos/asignaciones': 'pulidos',
+}
+
+export async function prepararApiFalsa(
+  page: Page,
+  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos } = {},
+) {
+  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes } = opciones
   await page.clock.setFixedTime(HORA_FIJA)
-  await page.addInitScript(([panel, plegada]) => {
-    localStorage.setItem('fsgr.sesion', JSON.stringify({ idUsu: 1, nombreUsuario: 'admin', rol: 'ADMIN', idTec: null, token: 'jwt-admin', passwordTemporal: false }))
+  await page.addInitScript(([panel, plegada, datosSesion]) => {
+    localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
     localStorage.setItem('fsgr.latido', String(Date.now()))
     localStorage.setItem('panelCarga', JSON.stringify({ estado: panel }))
     localStorage.setItem('columnaLateral.plegada', plegada ? 'si' : 'no')
-  }, [panel, plegada] as const)
+  }, [panel, plegada, SESIONES[sesion]] as const)
   await page.route((u) => u.pathname.startsWith('/api/'), (route) => {
-    const ruta = new URL(route.request().url()).pathname
+    const url = new URL(route.request().url())
+    const ruta = url.pathname
+    // Las listas de Pendientes: el técnico las pide sin `?tecnico=`; el supertécnico, con su `?tecnico=`. Sin `?tecnico=`, para el
+    // supertécnico son las del armazón (badges del menú), que siguen vacías.
+    const lista = LISTA_PENDIENTES[ruta]
+    if (pendientes && lista && (sesion === 'tecnico' || url.searchParams.has('tecnico'))) return route.fulfill({ json: pendientes[lista] ?? [] })
+    if (pendientes && ruta === '/api/reparaciones/pendientes/contadores')
+      return route.fulfill({ json: { reparaciones: pendientes.reparaciones?.length ?? 0, glass: pendientes.glass?.length ?? 0, pulidos: pendientes.pulidos?.length ?? 0 } })
     if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: CARGA })
     if (ruta === '/api/stock-telefonos/estado' && nsys === 'SIN_DATOS') return route.fulfill({ json: { ultimaExportacion: null, nivel: 'SIN_DATOS', ultimoFallo: null, motivoFallo: null } })
-    if (ruta in DEL_ARMAZON) return route.fulfill({ json: DEL_ARMAZON[ruta] })
+    if (Object.hasOwn(DEL_ARMAZON, ruta)) return route.fulfill({ json: DEL_ARMAZON[ruta] })
     return route.fulfill({ status: 404, json: {} })
   })
 }

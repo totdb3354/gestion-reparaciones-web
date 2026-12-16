@@ -121,6 +121,7 @@ describe('Pedidos: la ayuda de la reserva', () => {
     expect(within(ayuda).getByText(/IMEI tenue: reservado/)).toBeInTheDocument()
     expect(within(ayuda).getByText(/las mismas ayudas que un IMEI picado/)).toBeInTheDocument()
     expect(within(ayuda).getByText(/pica ese IMEI/)).toBeInTheDocument()
+    expect(within(ayuda).getByText(/encaja mejor \(un puesto mejor\), la reserva cambia sola/)).toBeInTheDocument()
     expect(within(ayuda).getByText(/«N reservadas» cuenta/)).toBeInTheDocument()
   })
 })

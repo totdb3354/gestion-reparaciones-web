@@ -25,10 +25,11 @@ import { CeldaEstadoTrabajo } from '../componentes/CeldaEstadoTrabajo'
 import { DialogoObservacion } from '../componentes/DialogoObservacion'
 import { filtrosImeis, ultimoImeiVisto } from '../estado'
 import { etiquetaContador } from '../lib/filtros'
-import { resumenTipos, type GrupoImei } from '../lib/grupoImei'
+import { resumenTipos, textoCopiarTrabajos, type GrupoImei } from '../lib/grupoImei'
 import { descripcionTrabajo } from '../lib/modelos'
 import { agruparVisibles, opcionesCliente } from './agrupacion'
 import { BarraFiltrosImeis } from './BarraFiltrosImeis'
+import { CeldaTrabajos } from './CeldaTrabajos'
 import { FMT } from './constantes'
 import { CABECERAS_RESUMEN, filaResumen } from './csvImeis'
 import { useTrabajos, useTrabajosCargados } from './useTrabajos'
@@ -40,7 +41,7 @@ function textoCeldaGrupo(g: GrupoImei, columna: string): string | null {
     case 'imei': return g.imei
     case 'modelo': return descripcionTrabajo(g)
     case 'fechas': return `${formatear(g.fechaMasAntigua, FMT) || '—'} → ${formatear(g.fechaMasReciente, FMT) || '—'}`
-    case 'trabajos': return resumenTipos(g)
+    case 'trabajos': return textoCopiarTrabajos(g)
     case 'observacion': return g.observacion ?? ''
     case 'cliente': return g.cliente ?? ''
     default: return null
@@ -103,7 +104,8 @@ export function ImeisPage() {
     },
     { id: 'modelo', header: 'Modelo', size: 200, accessorFn: (g) => descripcionTrabajo(g) },
     { id: 'fechas', header: 'Fechas', size: 130, maxSize: 130, cell: ({ row }) => <CeldaFechas inicio={row.original.fechaMasAntigua} fin={row.original.fechaMasReciente} patron={FMT} /> },
-    { id: 'trabajos', header: 'Trabajos', size: 160, accessorFn: resumenTipos },
+    // 1.10.0: dos líneas (recuento y piezas), tooltip del desglose y ventana al pulsar. accessorFn se queda para el orden.
+    { id: 'trabajos', header: 'Trabajos', size: 160, accessorFn: resumenTipos, cell: ({ row }) => <CeldaTrabajos grupo={row.original} /> },
     { id: 'estado', header: 'Estado', size: 130, maxSize: 130, cell: ({ row }) => <CeldaEstadoTrabajo esIncidencia={row.original.incAbiertas > 0} esResuelto={false} /> },
     { id: 'observacion', header: 'Observación', size: 100, cell: ({ row }) => <TextoExpandible titulo="Observación" texto={row.original.observacion} /> },
     { id: 'cliente', header: 'Cliente', size: 150, cell: ({ row }) => <TextoExpandible titulo="Cliente" texto={row.original.cliente} /> },

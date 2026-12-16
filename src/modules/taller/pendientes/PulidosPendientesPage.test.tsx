@@ -7,7 +7,9 @@ import { server } from '@/test/server'
 import { anchosDeColumnas, simularAnchoDeTabla } from '@/test/columnas'
 import { renderConProviders, SESION_SUPER, SESION_TEC } from '@/test/render'
 import { claveAsignaciones } from '../api'
+import { simularMovil } from '@/test/movil'
 import { resumen } from '../test/fabrica'
+import { AvisoBreveHost } from '@/shared/ui/AvisoBreve'
 import { PulidosPendientesPage } from './PulidosPendientesPage'
 
 // navigator.clipboard no existe en jsdom por defecto: se define con Object.defineProperty (configurable) para
@@ -249,5 +251,33 @@ describe('PulidosPendientesPage: Modelo con la descripción completa (0.9.21)', 
     const dlg = screen.getByRole('dialog', { name: 'Completar 2 pulidos' })
     expect(within(dlg).getByText(/Has seleccionado/).textContent)
       .toBe('Has seleccionado 2 pulidos:\n351200000000021 · iPhone 13 128GB Azul\n358300000000121')
+  })
+})
+
+describe('Pulidos en el móvil (1.9.0)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('tarjetas con casilla; la barra «Completar seleccionados» cuenta y pide confirmación', async () => {
+    simularMovil()
+    abrir()
+    await userEvent.click(await screen.findByRole('article', { name: 'Pulido AP20260916_1' }))
+    await userEvent.click(screen.getByRole('article', { name: 'Pulido AP20260916_2' }))
+    const completar = screen.getByRole('button', { name: 'Completar seleccionados (2)' })
+    expect(completar).toBeEnabled()
+    await userEvent.click(completar)
+    expect(await screen.findByRole('dialog', { name: 'Completar 2 pulidos' })).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('«⋯» → «Copiar IMEI» copia el IMEI y avisa', async () => {
+    simularMovil()
+    const escribir = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: escribir }, configurable: true })
+    renderConProviders(<><PulidosPendientesPage /><AvisoBreveHost /></>, { sesion: SESION_TEC, ruta: '/reparaciones/pendientes/pulidos' })
+    const tarjeta = await screen.findByRole('article', { name: 'Pulido AP20260916_1' })
+    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Más acciones' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar IMEI' }))
+    expect(escribir).toHaveBeenCalledWith('351200000000021')
+    expect(await screen.findByTestId('aviso-breve')).toHaveTextContent('IMEI 351200000000021 copiado')
   })
 })
