@@ -1,0 +1,106 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { agrupados } from '../test/fabrica'
+import { estadoInicial, reducir, type AccionFormulario, type DatosNuevo, type EstadoFormulario } from './estado'
+import { LineaComponente } from './LineaComponente'
+
+const datosNuevo = (parcial: Partial<DatosNuevo> = {}): DatosNuevo => ({
+  modo: 'nuevo', idAsignacion: 'A20260916_1', imei: '355400000000111', agrupados: agrupados(), solicitudes: [], incidencia: null,
+  modeloTelefono: null, ...parcial,
+})
+const aplicar = (e: EstadoFormulario, ...acciones: AccionFormulario[]) => acciones.reduce(reducir, e)
+const con13 = () => reducir(estadoInicial(datosNuevo()), { tipo: 'CAMBIAR_MODELO', modelo: '13' })
+
+function montar(e: EstadoFormulario, prefijo: string, abierta: boolean) {
+  const dispatch = vi.fn()
+  const onGuardarFila = vi.fn()
+  const onAlternar = vi.fn()
+  const fila = e.filas.find((f) => f.prefijo === prefijo)!
+  render(<LineaComponente estado={e} fila={fila} dispatch={dispatch} onGuardarFila={onGuardarFila} abierta={abierta} onAlternar={onAlternar} />)
+  return { dispatch, onGuardarFila, onAlternar }
+}
+
+describe('LineaComponente · cerrada', () => {
+  it('nombre y cantidad 0, sin marca ni estado; tocarla avisa (onAlternar) y no se ven controles', async () => {
+    const { onAlternar } = montar(con13(), 'bat', false)
+    const linea = screen.getByTestId('linea-bat')
+    expect(linea).toHaveAttribute('data-estado', 'normal')
+    expect(within(linea).getByText('Batería')).toBeInTheDocument()
+    expect(screen.getByTestId('contador-bat')).toHaveTextContent('0')
+    expect(screen.queryByTestId('marca-bat')).not.toBeInTheDocument()
+    expect(screen.getByTestId('alternar-bat')).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Nueva Batería' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByTestId('alternar-bat'))
+    expect(onAlternar).toHaveBeenCalledTimes(1)
+  })
+  it('con «Nueva» elegida: marca «+ Nueva» y cantidad 1', () => {
+    montar(aplicar(con13(), { tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'nueva' }), 'bat', false)
+    expect(screen.getByTestId('marca-bat')).toHaveTextContent('+ Nueva')
+    expect(screen.getByTestId('contador-bat')).toHaveTextContent('1')
+  })
+  it('reutilizada: cantidad «—»', () => {
+    montar(aplicar(con13(), { tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'reutilizada' }), 'bat', false)
+    expect(screen.getByTestId('contador-bat')).toHaveTextContent('—')
+    expect(screen.getByTestId('marca-bat')).toHaveTextContent('↺ Reutilizada')
+  })
+  it('guardada: «✓ Guardada …» a la derecha y fondo de guardada', () => {
+    const e = aplicar(con13(), { tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'nueva' })
+    const g = { ...e, filas: e.filas.map((f) => (f.prefijo === 'bat' ? { ...f, guardada: { idRep: 'R1', fecha: '15/12 17:40' } } : f)) }
+    montar(g, 'bat', false)
+    expect(screen.getByTestId('linea-bat')).toHaveAttribute('data-estado', 'guardada')
+    expect(screen.getByTestId('estado-bat')).toHaveTextContent('✓ Guardada 15/12 17:40')
+  })
+  it('sin SKU para el modelo: atenuada y no se abre aunque la pidan abierta', () => {
+    // En el 13 todas las filas tienen SKU; en el 14 no hay cam, cha ni mc (ver agrupados() de la fábrica).
+    const e = reducir(estadoInicial(datosNuevo()), { tipo: 'CAMBIAR_MODELO', modelo: '14' })
+    const sinSku = e.filas.find((f) => f.opciones.length === 0)!
+    const dispatch = vi.fn()
+    render(<LineaComponente estado={e} fila={sinSku} dispatch={dispatch} onGuardarFila={vi.fn()} abierta onAlternar={vi.fn()} />)
+    expect(screen.getByTestId(`linea-${sinSku.prefijo}`)).toHaveAttribute('data-estado', 'sinSku')
+    expect(screen.getByTestId(`alternar-${sinSku.prefijo}`)).toBeDisabled()
+    expect(screen.getByTestId(`alternar-${sinSku.prefijo}`)).toHaveAttribute('aria-expanded', 'false')
+  })
+})
+
+describe('LineaComponente · abierta', () => {
+  it('sin elegir: «+ Nueva» y «↺ Reutilizada»; cada uno despacha lo mismo que la fila de la tabla', async () => {
+    const { dispatch } = montar(con13(), 'bat', true)
+    await userEvent.click(screen.getByRole('button', { name: 'Nueva Batería' }))
+    expect(dispatch).toHaveBeenCalledWith({ tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'nueva' })
+    expect(screen.getByRole('button', { name: 'Reutilizada Batería' })).toBeInTheDocument()
+    expect(screen.getByTestId('stock-bat')).toHaveTextContent('Stock 5')
+  })
+  it('con «Nueva»: SKU grande, previsión, «−» y «+», «× Volver atrás» y «✓ Guardar fila»', async () => {
+    const { dispatch, onGuardarFila } = montar(aplicar(con13(), { tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'nueva' }), 'bat', true)
+    expect(screen.getByRole('combobox', { name: 'SKU de Batería' })).toHaveClass('h-11')
+    expect(screen.getByTestId('stock-bat')).toHaveTextContent('5 → 4')
+    await userEvent.click(screen.getByRole('button', { name: 'Sumar Batería' }))
+    expect(dispatch).toHaveBeenCalledWith({ tipo: 'SUMAR', prefijo: 'bat' })
+    await userEvent.click(screen.getByRole('button', { name: 'Volver atrás Batería' }))
+    expect(dispatch).toHaveBeenCalledWith({ tipo: 'VOLVER', prefijo: 'bat' })
+    await userEvent.click(screen.getByTestId('boton-derecho-bat'))
+    expect(screen.getByTestId('boton-derecho-bat')).toHaveTextContent('✓ Guardar fila')
+    expect(onGuardarFila).toHaveBeenCalledWith('bat')
+  })
+  it('«Añadir observación» abre la ventana de siempre y guarda con PONER_OBSERVACION', async () => {
+    const { dispatch } = montar(con13(), 'bat', true)
+    await userEvent.click(screen.getByRole('button', { name: /Añadir observación/ }))
+    await userEvent.type(screen.getByRole('textbox'), 'Hinchada')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(dispatch).toHaveBeenCalledWith({ tipo: 'PONER_OBSERVACION', prefijo: 'bat', texto: 'Hinchada' })
+  })
+  it('con observación: el texto entero y la papelera', async () => {
+    const { dispatch } = montar(aplicar(con13(), { tipo: 'ELEGIR', prefijo: 'bat', eleccion: 'nueva' }, { tipo: 'PONER_OBSERVACION', prefijo: 'bat', texto: 'Hinchada y con golpe' }), 'bat', true)
+    expect(screen.getByText('Hinchada y con golpe')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar observación de Batería' }))
+    expect(dispatch).toHaveBeenCalledWith({ tipo: 'BORRAR_OBSERVACION', prefijo: 'bat' })
+  })
+  it('sin stock (bati14 en el 14): «Solicitar pieza» en vez de «+ Nueva»', () => {
+    const e = reducir(estadoInicial(datosNuevo()), { tipo: 'CAMBIAR_MODELO', modelo: '14' })
+    const fila = e.filas.find((f) => f.prefijo === 'bat')!
+    render(<LineaComponente estado={e} fila={fila} dispatch={vi.fn()} onGuardarFila={vi.fn()} abierta onAlternar={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Solicitar pieza Batería' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Nueva Batería' })).not.toBeInTheDocument()
+  })
+})
