@@ -38,7 +38,7 @@ export function movilDe(trabajos: ReparacionResumen[]): Pick<GrupoImei, 'modelo'
 }
 
 function construir(imei: string, trabajos: ReparacionResumen[]): GrupoImei {
-  // 1.11.0: el historial de reparaciones trae una fila por pieza; se cuentan los trabajos (ID distintos), no las filas.
+  // 1.10.0: el historial de reparaciones trae una fila por pieza; se cuentan los trabajos (ID distintos), no las filas.
   const ids = { REPARACION: new Set<string>(), GLASS: new Set<string>(), PULIDO: new Set<string>() }
   for (const t of trabajos) ids[tipoDe(t.idRep)].add(t.idRep)
   const countRep = ids.REPARACION.size, countGlass = ids.GLASS.size, countPul = ids.PULIDO.size
@@ -91,7 +91,7 @@ export function ordenarPorActividad(grupos: GrupoImei[]): GrupoImei[] {
   })
 }
 
-// ── 1.11.0: componentes usados (spec 2026-12-15-imeis-componentes) ────────────────────────────────────────────────
+// ── 1.10.0: componentes usados (spec 2026-12-15-imeis-componentes) ────────────────────────────────────────────────
 
 /** Una pieza de una reparación: su tipo de componente, si fue reutilizada y, en las «otro…», la descripción que guarda el
  *  formulario en las observaciones de la pieza (en las demás, null). */

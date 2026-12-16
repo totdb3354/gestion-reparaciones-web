@@ -6,7 +6,7 @@ import {
   cabeceraTrabajo, piezasResumen, piezasTrabajo, resumenTipos, textoDesglose, textoPieza, trabajosDe, type GrupoImei,
 } from '../lib/grupoImei'
 
-/** 1.11.0 (spec 2026-12-15-imeis-componentes): la celda «Trabajos» del maestro. Arriba el recuento; debajo, en gris pequeño,
+/** 1.10.0 (spec 2026-12-15-imeis-componentes): la celda «Trabajos» del maestro. Arriba el recuento; debajo, en gris pequeño,
  *  las piezas de las reparaciones (la reutilizada y «sin piezas» en cursiva; sin reparaciones, sin segunda línea). Al pasar
  *  el ratón, el desglose por trabajo; al pulsar (también en el móvil, donde no hay tooltip), la ventana de texto con
  *  «Copiar», como Observación. El provider va en la celda: la tabla no tiene uno y así la celda vale sola. */

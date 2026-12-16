@@ -104,7 +104,7 @@ export function ImeisPage() {
     },
     { id: 'modelo', header: 'Modelo', size: 200, accessorFn: (g) => descripcionTrabajo(g) },
     { id: 'fechas', header: 'Fechas', size: 130, maxSize: 130, cell: ({ row }) => <CeldaFechas inicio={row.original.fechaMasAntigua} fin={row.original.fechaMasReciente} patron={FMT} /> },
-    // 1.11.0: dos líneas (recuento y piezas), tooltip del desglose y ventana al pulsar. accessorFn se queda para el orden.
+    // 1.10.0: dos líneas (recuento y piezas), tooltip del desglose y ventana al pulsar. accessorFn se queda para el orden.
     { id: 'trabajos', header: 'Trabajos', size: 160, accessorFn: resumenTipos, cell: ({ row }) => <CeldaTrabajos grupo={row.original} /> },
     { id: 'estado', header: 'Estado', size: 130, maxSize: 130, cell: ({ row }) => <CeldaEstadoTrabajo esIncidencia={row.original.incAbiertas > 0} esResuelto={false} /> },
     { id: 'observacion', header: 'Observación', size: 100, cell: ({ row }) => <TextoExpandible titulo="Observación" texto={row.original.observacion} /> },
