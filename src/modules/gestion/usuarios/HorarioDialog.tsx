@@ -67,10 +67,6 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
     setErrorServidor(null)
     setEd((e) => ({ ...e, dias: e.dias.map((d, k) => (k === i ? f : d)) }))
   }
-  function copiarLunes() {
-    setErrorServidor(null)
-    setEd((e) => ({ ...e, dias: e.dias.map((d, i) => (i === 0 || d === null || e.dias[0] === null ? d : { ...e.dias[0] })) }))
-  }
   function editar(p: PeriodoHorario) {
     setABorrar(null)
     cambiar({ desde: p.desde, propio: !p.taller, dias: copia(diasDePeriodo(p) ?? HORARIO_TALLER) })
@@ -161,11 +157,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
                 )
               })}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <Button variant="outline" className={BOTON_SEC} disabled={ed.dias[0] === null}
-                onClick={copiarLunes}>
-                Copiar el lunes a los demás días que trabaja
-              </Button>
+            <div className="flex flex-wrap items-center justify-end gap-2.5">
               <span className="text-[12px] text-azul-gris">
                 Semana: <b className="text-[13px] text-azul-medio">{fmtHoras(horasSemana(ed.dias))}</b>{` · taller ${HORAS_SEMANA_TALLER} h`}
               </span>

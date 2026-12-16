@@ -51,12 +51,17 @@ describe('HorarioDialog (1.11.0)', () => {
     expect(await screen.findByText('Ninguno: usa el horario del taller desde siempre.')).toBeInTheDocument()
   })
 
-  it('horario propio: copia el lunes, quita el viernes y guarda con PUT …/{desde}', async () => {
+  it('horario propio: sale con el del taller día a día, se cambia, se quita el viernes y guarda con PUT …/{desde}', async () => {
     const { puts } = montar(base, [])
     await userEvent.click(screen.getByRole('button', { name: 'Horario propio' }))
-    expect(screen.getByLabelText('Salida del lunes')).toHaveValue('18:00')   // sale con el del taller
-    fireEvent.change(screen.getByLabelText('Salida del lunes'), { target: { value: '14:30' } })
-    await userEvent.click(screen.getByRole('button', { name: 'Copiar el lunes a los demás días que trabaja' }))
+    // Por defecto, el del taller (1.11.1: ya no hay «Copiar el lunes», que ponía las 18:00 a todos).
+    const salidas: [string, string][] = [['lunes', '18:00'], ['martes', '18:00'], ['miércoles', '17:00'], ['jueves', '17:00'], ['viernes', '14:30']]
+    for (const [dia, salida] of salidas) {
+      expect(screen.getByLabelText(`Entrada del ${dia}`)).toHaveValue('08:30')
+      expect(screen.getByLabelText(`Salida del ${dia}`)).toHaveValue(salida)
+    }
+    expect(screen.queryByRole('button', { name: /Copiar el lunes/ })).not.toBeInTheDocument()
+    for (const [dia] of salidas.slice(0, 4)) fireEvent.change(screen.getByLabelText(`Salida del ${dia}`), { target: { value: '14:30' } })
     await userEvent.click(screen.getByLabelText('Trabaja el viernes'))
     expect(screen.getByText(/Semana:/)).toHaveTextContent('Semana: 24 h · taller 40 h')
     await userEvent.click(screen.getByRole('button', { name: 'Guardar periodo' }))
