@@ -1,5 +1,6 @@
 import type { BarraPuntos } from '@/shared/api/client'
 import { useProductividad, type Agrupacion } from './api'
+import { filtrarCurva } from './curva'
 import { avisoPeriodo, fmt, fmtPct, ritmo } from './formato'
 import { Lineas, SelectorAgrupacion } from './graficos'
 import { Aviso, CLASE_COLOR, Celda, CeldaNum, ErrorCarga, FilaGrupo, Nota, Pill, Revisar, Tabla, Tarjeta, Tarjetas, Titulo, Vacio } from './piezas'
@@ -21,8 +22,7 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
   const ant = (campo: 'puntosPorJornada' | 'telPorJornada'): [string, string][] => (ta ? [['periodo anterior', ritmo(ta, min, campo)]] : [])
   const aviso = avisoPeriodo(p)
   const r = d.ritmo
-  const maxPres = Math.max(0, ...r.curva.map((c) => c.horasPresencia))
-  const curva = r.curva.filter((c) => c.horasPresencia >= 0.6 * maxPres)
+  const curva = filtrarCurva(r.curva)
   // Cada barra con su cifra de la tabla: por debajo del volumen mínimo no hay barra (la tabla da un guion), y la media del grupo, un guion.
   const kpiDe = (id: string) => (id.startsWith('tec:') ? d.grupos.flatMap((g) => g.tecnicos).find((f) => `tec:${f.idTec}` === id)?.kpi : d.grupos.find((g) => g.id === id)?.total)
   const barras = d.composicion.map((b) => ({ b, ok: (kpiDe(b.ambitoId)?.jornadas ?? 0) >= min && b.total > 0 })).filter((x) => x.ok || x.b.media)

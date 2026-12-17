@@ -201,6 +201,13 @@ describe('Productividad: barras, escala, última hora, dificultad y curva', () =
     expect(fila).not.toHaveTextContent('0,0')
   })
 
+  it('la media de un grupo con puntos pero sin jornadas suficientes: guion y sin barra', async () => {
+    montar({ ...prod, grupos: [{ ...prod.grupos[0], total: kpi({ jornadas: 1 }) }] })
+    await screen.findByRole('table', { name: 'Por técnico' })
+    expect(screen.queryByRole('img', { name: /Reparación \(batería/ })).toBeNull()
+    expect(screen.getByText('Media · reparación').parentElement).toHaveTextContent('–')
+  })
+
   it('con todos los totales por debajo de 1, la barra más larga es el 100 %', async () => {
     montar({ ...prod, composicion: [{ ...prod.composicion[0], total: 0.5, porCategoria: cat({ Chasis: 0.5 }) }, { ...prod.composicion[1], total: 0.25, porCategoria: cat({ Chasis: 0.25 }) }] })
     expect(await screen.findByRole('img', { name: /Técnico A: 0,5/ })).toHaveStyle({ width: '100%' })
@@ -229,7 +236,7 @@ describe('Productividad: barras, escala, última hora, dificultad y curva', () =
     expect(await screen.findByText(/Dificultad en el último punto del gráfico \(9-nov\): 2,00 puntos por teléfono/)).toBeInTheDocument()
   })
 
-  it('la curva solo deja las medias horas con presencia de al menos el 60 % del máximo, y mes a mes se pinta', async () => {
+  it('mes a mes se pinta, con los nulos en guion', async () => {
     montar({ ...prod, ritmo: { ...prod.ritmo,
       curva: [{ hora: '08:30', puntosPorHora: 1, horasPresencia: 10 }, { hora: '09:00', puntosPorHora: 2, horasPresencia: 30 }, { hora: '09:30', puntosPorHora: 2, horasPresencia: 18 }],
       meses: [{ mes: 'nov-2026', manana: 2.1, tarde: null, tardeFrenteManana: null, dias: 7 }] } })
