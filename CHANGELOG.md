@@ -8,8 +8,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
 - Cuando el último refresco de una lista falla, la etiqueta del pie deja de decir «Actualizado 10:42» y pasa a ámbar:
   **«⚠ Sin actualizar desde 10:42 · pulsa para reintentar»**. La hora es la del último refresco bueno y se queda parada
-  mientras siga fallando; si es de otro día, lleva la fecha («desde 16/12 18:05»). Al pulsarla recarga como siempre, y en
-  cuanto un refresco sale bien vuelve sola a «Actualizado». El aviso es de esa lista: no depende del banner de conexión.
+  mientras siga fallando; si es de otro día, lleva la fecha («desde 16/12 18:05»), también si la pestaña se queda abierta
+  con el aviso toda la noche. Al pulsarla recarga como siempre, y en cuanto un refresco sale bien vuelve sola a
+  «Actualizado». El aviso es de esa lista: no depende del banner de conexión.
+- Si el PC se queda **sin red del todo** (cable fuera, Wi-Fi caído), la etiqueta no pasa a ámbar: lo avisa el banner
+  «Sin conexión con el servidor», y la lista se vuelve a pedir sola al volver la red.
+- Marcar «Auto» en Stock o cambiar de técnico en Asignaciones con el aviso puesto lo quita hasta la siguiente recarga, pero
+  la hora sigue siendo la del último refresco bueno.
 - Va en las 8 pantallas con etiqueta: Pendientes (Reparaciones, Glass y Pulidos), Asignaciones, Historial (y el de pulidos),
   Stock actual, Proveedores y Pedidos (en Pedidos, si falla cualquiera de sus dos listas).
 - El lector de pantalla lo anuncia una vez («Lista sin actualizar desde las 10:42.»); los refrescos normales no se leen.
