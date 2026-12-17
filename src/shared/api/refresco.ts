@@ -13,6 +13,10 @@ export const INTERVALO_CARGA_MS = 30_000
  * `conectadoMs`: otro ritmo con conexión (el panel de carga, `INTERVALO_CARGA_MS`); sin conexión siempre es 5 s.
  *
  * CONTRATO DE ERRORES de las consultas (crearQueryClient, QueryCache.onError):
+ * - Un fallo de conexión de una consulta solo cuenta tras UN reintento (`reintentarConsulta`, 1 s después; los 4xx no se
+ *   reintentan). El reintento va dentro del mismo fetch: el estado de error, `errorUpdateCount`, el diálogo y la etiqueta
+ *   en ámbar llegan una sola vez, al agotarlo. Cada intento tiene sus 15 s (`TIMEOUT_MS`): con dos timeouts, ≈31 s.
+ *   El banner sí se enciende en el primer intento fallido (lo enciende el cliente HTTP) y se apaga si el reintento acierta.
  * - Un fallo de conexión (red, timeout, 5xx) abre el diálogo "Sin conexión con el servidor: <detalle>" SOLO en el
  *   primer fallo de una consulta que nunca tuvo datos (`query.state.data === undefined && errorUpdateCount === 1`):
  *   es la carga inicial que pidió el usuario al navegar. Los refetch por intervalo, por foco o por invalidación
@@ -21,6 +25,8 @@ export const INTERVALO_CARGA_MS = 30_000
  * - Cualquier otro error (403, 404, 409, 422...) abre el diálogo con su mensaje; las mutaciones avisan siempre.
  * - Una recarga MANUAL (EtiquetaActualizado) con datos en pantalla solo enciende el banner por esta vía; por eso
  *   la etiqueta muestra ella misma el diálogo cuando su `refetch({ throwOnError: true })` falla por conexión.
+ * - Además, la etiqueta de la lista (EtiquetaActualizado, `sinActualizar={isRefetchError}`) pasa a ámbar mientras su
+ *   último refresco haya fallado, sea cual sea el error, y vuelve sola con el primer refresco bueno.
  */
 export function useIntervaloRefresco(activo = true, conectadoMs = INTERVALO_CONECTADO_MS): number | false {
   const conectado = useConexion()

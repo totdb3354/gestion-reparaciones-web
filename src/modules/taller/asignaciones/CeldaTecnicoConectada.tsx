@@ -42,8 +42,8 @@ export function CeldaTecnicoConectada({ fila, tecnicos, ejecutar, onInteraccion 
    * confirmada— se espera UNA recarga (`refetchQueries` trae `cancelRefetch: true` por defecto: sin eso se
    * engancharía a un GET lanzado ANTES del PATCH y devolvería datos rancios igual). Si tras esperar la caché
    * sigue sin confirmar mi escritura —la fila no está (lista sin montar, o ha salido del listado), el refetch ha
-   * fallado (servidor caído: `retry: false` en queryClient.ts, así que `refetchQueries` resuelve igual sin
-   * lanzar) o OTRO supertécnico ha movido la fila dentro de los 8 s del aviso— no se manda una escritura
+   * fallado (servidor caído: `refetchQueries` resuelve igual sin lanzar, tras el único reintento de las consultas de
+   * queryClient.ts, ≈1 s más tarde) o OTRO supertécnico ha movido la fila dentro de los 8 s del aviso— no se manda una escritura
    * condenada al 409, ni se pisa el cambio ajeno: se devuelve `undefined` y quien llama avisa en vez de
    * deshacer.
    */
