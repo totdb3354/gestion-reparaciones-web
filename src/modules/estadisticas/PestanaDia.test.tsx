@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { HttpResponse, http } from 'msw'
+import { HttpResponse, delay, http } from 'msw'
+import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 import type { EstDia } from '@/shared/api/client'
 import { renderConProviders, SESION_ADMIN } from '@/test/render'
@@ -35,6 +36,7 @@ describe('Hoy / Ayer (1.12.0)', () => {
     expect(within(tabla).getByText('19,1')).toBeInTheDocument()
     expect(within(within(tabla).getByText('Técnico P').closest('tr') as HTMLElement).getAllByText('–').length).toBeGreaterThan(0) // posventa: sin ritmo
     expect(within(tabla).getByText('Apoyo Y')).toBeInTheDocument()
+    expect(within(tabla).getByRole('columnheader', { name: 'Horas extra' })).toBeInTheDocument() // sin horas extra, la columna sigue con «–»
     expect(screen.getByText(/Sin trabajo cerrado ese día:/).closest('p')).toHaveTextContent('Cristal C')
   })
 
@@ -46,7 +48,7 @@ describe('Hoy / Ayer (1.12.0)', () => {
     expect(await screen.findByText('ayer')).toBeInTheDocument()
     const fila1 = within(screen.getByRole('table', { name: 'Quién hizo qué ese día' })).getByText('Técnico A').closest('tr') as HTMLElement
     expect(within(fila1).getByText('10,0')).toBeInTheDocument()
-    expect(within(fila1).getAllByText('–').length).toBe(1)
+    expect(within(fila1).getAllByText('–').length).toBe(2) // sus días y horas extra
     expect(within(screen.getByRole('region', { name: 'Teléfonos reparados' })).getAllByText('–').length).toBeGreaterThan(0)
   })
 
@@ -58,5 +60,25 @@ describe('Hoy / Ayer (1.12.0)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByText('Martes 15 de diciembre')).toBeInTheDocument()
     expect(n).toBe(2)
+  })
+
+  it('al cambiar de día se ve «Cargando…», no el título del anterior', async () => {
+    server.use(http.get('*/api/estadisticas/dia', async ({ request }) => {
+      if (new URL(request.url).searchParams.get('fecha') === '2026-12-14') {
+        await delay(150)
+        return HttpResponse.json({ ...dia, dia: periodo({ id: 'dia:2026-12-14', tipo: 'dia', desde: '2026-12-14', hasta: '2026-12-14' }), hoy: false, hasta: null })
+      }
+      return HttpResponse.json(dia)
+    }))
+    function Mando() {
+      const [f, setF] = useState('2026-12-15')
+      return <><button onClick={() => setF('2026-12-14')}>ir a ayer</button><PestanaDia fecha={f} hoyIso="2026-12-15" /></>
+    }
+    renderConProviders(<Mando />, { sesion: SESION_ADMIN })
+    await screen.findByText('Martes 15 de diciembre')
+    await userEvent.click(screen.getByText('ir a ayer'))
+    expect(screen.getByText('Cargando…')).toBeInTheDocument()
+    expect(screen.queryByText('Martes 15 de diciembre')).toBeNull()
+    expect(await screen.findByText('Lunes 14 de diciembre')).toBeInTheDocument()
   })
 })

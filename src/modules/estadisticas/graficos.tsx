@@ -1,5 +1,6 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Agrupacion } from './api'
+import { datosLineas } from './datosLineas'
 import { fmt } from './formato'
 
 const COLORES = ['#1d4ed8', '#0f766e', '#a15c07', '#7c3aed', '#be185d', '#475569', '#65a30d', '#0891b2']
@@ -27,7 +28,7 @@ export function Chispa({ valores }: { valores: (number | null)[] }) {
   const y = (v: number) => 20 - ((v - mn) / r) * 16
   const etiqueta = valores.map((v) => (v == null ? 'sin dato' : fmt(v))).join(', ')
   return (
-    <svg viewBox="0 0 80 22" className="inline-block h-[22px] w-20 align-middle" role="img" aria-label={`Tendencia: ${etiqueta}`}>
+    <svg viewBox="0 0 80 22" className="inline-block h-[22px] w-20 align-middle max-md:w-16" role="img" aria-label={`Tendencia: ${etiqueta}`}>
       {tramos(valores).map((t, k) => t.length === 1
         ? <circle key={k} cx={x(t[0].i).toFixed(1)} cy={y(t[0].v).toFixed(1)} r={1.4} fill="#0f766e" />
         : <polyline key={k} points={t.map((p) => `${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke="#0f766e" strokeWidth={1.6} />)}
@@ -37,7 +38,8 @@ export function Chispa({ valores }: { valores: (number | null)[] }) {
 
 /** Líneas por técnico. Sin `connectNulls`: un hueco (null) deja la línea cortada, no se une ni vale 0. */
 export function Lineas({ etiquetas, series, alto = 220 }: { etiquetas: string[]; series: { nombre: string; valores: (number | null)[] }[]; alto?: number }) {
-  const datos = etiquetas.map((e, i) => Object.fromEntries([['etiqueta', e], ...series.map((s) => [s.nombre, s.valores[i] ?? null])]))
+  if (!etiquetas.length || !series.length) return <p className="rounded-xl border border-borde-input bg-white p-4 text-xs text-azul-gris">Sin datos</p>
+  const datos = datosLineas(etiquetas, series)
   return (
     <div className="rounded-xl border border-borde-input bg-white p-2.5" style={{ height: alto }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -48,7 +50,7 @@ export function Lineas({ etiquetas, series, alto = 220 }: { etiquetas: string[];
           <Tooltip formatter={(v) => (typeof v === 'number' ? fmt(v, 2) : 'sin dato')} />
           <Legend wrapperStyle={{ fontSize: 11 }} />
           {series.map((s, i) => (
-            <Line key={s.nombre} type="monotone" dataKey={s.nombre} stroke={COLORES[i % COLORES.length]} strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
+            <Line key={i} type="monotone" dataKey={`s${i}`} name={s.nombre} stroke={COLORES[i % COLORES.length]} strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
           ))}
         </LineChart>
       </ResponsiveContainer>

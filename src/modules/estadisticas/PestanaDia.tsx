@@ -15,7 +15,6 @@ export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string 
   const soloExtra = d.taller.jornadas === 0 && d.taller.telefonosExtra > 0
   const telDiaRef = d.referencia.diasConTrabajo ? d.referencia.telefonosTotal / d.referencia.diasConTrabajo : null
   const pill = d.hoy ? `hoy, hasta las ${d.hasta ?? d.calculadoA}` : haceCuanto(iso, hoyIso ?? iso)
-  const hayExtra = d.grupos.some((g) => g.tecnicos.some((t) => t.kpi.horasExtra > 0)) || d.apoyo.some((t) => t.kpi.horasExtra > 0)
 
   return (
     <>
@@ -54,9 +53,9 @@ export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string 
         )}
       </Tarjetas>
       <Titulo>Quién hizo qué ese día</Titulo>
-      <Tabla etiqueta="Quién hizo qué ese día" cabeceras={['Técnico', 'Teléfonos', 'Puntos', 'Puntos/jornada', `Sus ${diasPlural(iso)}`, ...(hayExtra ? ['Horas extra'] : [])]}>
+      <Tabla etiqueta="Quién hizo qué ese día" cabeceras={['Técnico', 'Teléfonos', 'Puntos', 'Puntos/jornada', `Sus ${diasPlural(iso)}`, 'Horas extra']}>
         {d.grupos.map((g) => (
-          <FilasGrupo key={g.id} nombre={g.nombre} columnas={hayExtra ? 6 : 5}>
+          <FilasGrupo key={g.id} nombre={g.nombre} columnas={6}>
             {g.tecnicos.map((t) => {
               const sinRitmo = t.papel === 'POSVENTA'
               return (
@@ -66,20 +65,20 @@ export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string 
                   <CeldaNum>{puntosConExtra(t.kpi)}</CeldaNum>
                   <CeldaNum>{sinRitmo ? '–' : ritmo(t.kpi, min)}</CeldaNum>
                   <CeldaNum className="text-azul-gris">{sinRitmo ? '–' : fmt(t.referencia?.puntosPorJornada)}</CeldaNum>
-                  {hayExtra && <CeldaNum>{t.kpi.horasExtra ? `${fmt(t.kpi.horasExtra)} h` : '–'}</CeldaNum>}
+                  <CeldaNum>{t.kpi.horasExtra ? `${fmt(t.kpi.horasExtra)} h` : '–'}</CeldaNum>
                 </tr>
               )
             })}
           </FilasGrupo>
         ))}
         {d.apoyo.length > 0 && (
-          <FilasGrupo nombre="Apoyo: cuenta en los teléfonos del taller, no en sus medias" columnas={hayExtra ? 6 : 5}>
+          <FilasGrupo nombre="Apoyo: cuenta en los teléfonos del taller, no en sus medias" columnas={6}>
             {d.apoyo.map((t) => (
               <tr key={t.idTec}>
                 <Celda>{t.nombre}<Pill>apoyo</Pill></Celda>
                 <CeldaNum>{telefonosConExtra(t.kpi)}</CeldaNum><CeldaNum>{puntosConExtra(t.kpi)}</CeldaNum>
                 <CeldaNum>–</CeldaNum><CeldaNum className="text-azul-gris">–</CeldaNum>
-                {hayExtra && <CeldaNum>{t.kpi.horasExtra ? `${fmt(t.kpi.horasExtra)} h` : '–'}</CeldaNum>}
+                <CeldaNum>{t.kpi.horasExtra ? `${fmt(t.kpi.horasExtra)} h` : '–'}</CeldaNum>
               </tr>
             ))}
           </FilasGrupo>
@@ -87,7 +86,7 @@ export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string 
         <tr className="bg-[#f8fafc] font-bold">
           <Celda>Todo el taller</Celda><CeldaNum>{telefonosConExtra(d.taller)}</CeldaNum><CeldaNum>{puntosConExtra(d.taller)}</CeldaNum>
           <CeldaNum>{ritmo(d.taller, min)}</CeldaNum><CeldaNum>{fmt(d.referencia.puntosPorJornada)}</CeldaNum>
-          {hayExtra && <CeldaNum>{d.taller.horasExtra ? `${fmt(d.taller.horasExtra)} h` : '–'}</CeldaNum>}
+          <CeldaNum>{d.taller.horasExtra ? `${fmt(d.taller.horasExtra)} h` : '–'}</CeldaNum>
         </tr>
       </Tabla>
       <Nota>

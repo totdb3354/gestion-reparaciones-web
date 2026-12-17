@@ -6,12 +6,14 @@ import { Aviso, CLASE_COLOR, Celda, CeldaNum, ErrorCarga, FilaGrupo, Nota, Pill,
 /** Equipo (spec §4.3; plantilla vistaEquipo): cada técnico frente a su objetivo. */
 export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: string; agrupacion: Agrupacion; onAgrupacion: (a: Agrupacion) => void }) {
   const { data: e, isPlaceholderData, isError, refetch } = useEquipo(periodo, agrupacion)
-  // Con keepPreviousData, mientras llega otro periodo `e` es el anterior: no se pinta bajo el nuevo.
-  const sinDatos = !e || isPlaceholderData
+  // Con keepPreviousData, mientras llega otro periodo `e` es el anterior: no se pinta bajo el nuevo. Si solo cambia la
+  // agrupación, el periodo es el mismo y se deja lo que hay (la evolución avisa de que se está recargando).
+  const sinDatos = !e || e.periodo.id !== periodo
   if (isError && sinDatos) return <ErrorCarga onReintentar={() => void refetch()}>No se pudo cargar este periodo. Vuelve a intentarlo en un momento.</ErrorCarga>
   if (sinDatos) return <Vacio>Cargando…</Vacio>
   const p = e.periodo, min = p.minJornadas, t = e.taller, ta = e.tallerAnterior
-  const dT = t.diasTrabajados, dA = ta?.diasTrabajados ?? 0
+  // Días laborables de cada periodo (spec §5.6), no los días con trabajo: un festivo es lo que los distingue.
+  const dT = p.laborables, dA = e.anterior?.laborables ?? 0
   const porDia = ta != null && dT > 0 && dA > 0 && dT !== dA
   const aviso = avisoPeriodo(p)
 
@@ -52,7 +54,7 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
             {g.tecnicos.map((f) => {
               const sinRitmo = f.papel === 'POSVENTA'
               const poco = f.kpi.jornadas < min
-              const textoObj = sinRitmo ? 'sin objetivo de ritmo' : !f.objetivo ? 'sin datos suficientes' : poco ? 'pocas jornadas' : f.cumple ? 'cumple' : 'no cumple'
+              const textoObj = sinRitmo ? 'sin objetivo de ritmo' : !f.objetivo ? 'sin datos suficientes' : poco ? 'pocas jornadas' : f.cumple == null ? 'sin datos suficientes' : f.cumple ? 'cumple' : 'no cumple'
               // Sin objetivo, sin color; por debajo del volumen mínimo hay guion y tampoco color.
               const colorCelda = !sinRitmo && !poco && f.objetivo && (f.color === 'bueno' || f.color === 'malo') ? CLASE_COLOR[f.color] : undefined
               return (
@@ -93,6 +95,7 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
         <summary className="cursor-pointer font-bold text-azul-medio">Evolución por técnico</summary>
         <div className="mt-2.5 flex flex-col gap-2">
           <SelectorAgrupacion valor={agrupacion} onCambio={onAgrupacion} />
+          {isPlaceholderData && <p role="status" className="text-xs text-azul-gris">Cargando la evolución…</p>}
           <Lineas etiquetas={e.evolucion.etiquetas} series={e.evolucion.series} alto={260} />
           <Nota>Puntos por jornada (horario normal).</Nota>
         </div>
