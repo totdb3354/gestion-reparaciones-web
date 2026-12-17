@@ -241,7 +241,7 @@ describe('siguienteAbiertoOMismo (el guardia de cambiarAbierto)', () => {
   })
 })
 
-describe('ComboNavy · grande (móvil, 1.x)', () => {
+describe('ComboNavy · grande (móvil, 1.12.0)', () => {
   const opciones = [{ valor: '13', etiqueta: 'iPhone 13' }]
   it('sin `grande`, el disparador sigue a 27 px y con su letra', () => {
     render(<ComboNavy aria-label="Modelo" valor="13" opciones={opciones} onChange={() => {}} textoVacio="—" ancho="full" />)
