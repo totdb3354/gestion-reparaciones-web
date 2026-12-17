@@ -61,7 +61,7 @@ export function MatrizColorGrado({ moviles, filtros, onCambiar }: Props) {
           </tr>
         ))}
         <tr>
-          <th scope="row" className={cn('px-1 text-left max-md:sticky max-md:left-0', TOTAL)}>Total</th>
+          <th scope="row" className={cn('px-1 text-left max-md:sticky max-md:left-0 max-md:z-[1]', TOTAL)}>Total</th>
           {m.grados.map((g) => <td key={g} className={TOTAL}>{m.porGrado.get(g) ?? 0}</td>)}
           <td className={TOTAL}>{m.total}</td>
         </tr>

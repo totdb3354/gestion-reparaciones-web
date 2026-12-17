@@ -50,7 +50,7 @@ export function ListaModelos({ modelos, elegido, capacidad, buscador, onAbrir }:
                   const on = activo && capacidad === c.capacidad
                   return (
                     <button key={c.capacidad} type="button" aria-label={`${g.clave} ${c.capacidad}: ${c.stock}`} aria-pressed={on} onClick={() => onAbrir(g.clave, c.capacidad)}
-                      className={cn('group cursor-pointer rounded-md border px-1.5 py-px text-[11.5px] font-semibold whitespace-nowrap max-md:min-h-9 max-md:min-w-11 max-md:px-2.5 max-md:text-[13px]',
+                      className={cn('group cursor-pointer rounded-md border px-1.5 py-px text-[11.5px] font-semibold whitespace-nowrap max-md:min-h-11 max-md:min-w-11 max-md:px-2.5 max-md:text-[13px]',
                         on ? 'border-azul-noche bg-azul-noche text-superficie' : 'border-pill-borde bg-pill-bg text-azul-medio hover:border-azul-noche hover:bg-azul-noche hover:text-superficie')}>
                       {capacidadCorta(c.capacidad)}
                       <span className={cn('ml-1', on ? 'text-[#c9d3e6]' : 'text-azul-gris group-hover:text-[#c9d3e6]')}>{c.stock}</span>
