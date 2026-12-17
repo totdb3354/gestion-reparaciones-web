@@ -10,7 +10,7 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Input } from '@/shared/ui/input'
 import { useUsuarios } from '../api'
-import { consultarTieneHistorial, entregarPasswordTemporal, useCambiarActivo, useEliminar, useRegistrar } from './api'
+import { consultarTieneHistorial, entregarPasswordTemporal, useCambiarActivo, useCambiarPapel, useEliminar, useRegistrar } from './api'
 import { CambiarRolesDialog } from './CambiarRolesDialog'
 import { CasillasRoles } from './CasillasRoles'
 import { columnasUsuarios } from './columnas'
@@ -18,7 +18,7 @@ import { HorarioDialog } from './HorarioDialog'
 import { DialogoPasswordTemporal } from './DialogoPasswordTemporal'
 import { mensajeInline } from './errores'
 import {
-  MSG_ERROR_CARGA, MSG_ERROR_COMPROBAR, MSG_ERROR_ELIMINAR, MSG_ERROR_ESTADO, MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER,
+  MSG_ERROR_CARGA, MSG_ERROR_COMPROBAR, MSG_ERROR_ELIMINAR, MSG_ERROR_ESTADO, MSG_ERROR_PAPEL, MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER,
   TEXTO_VACIO_TABLA, TITULO_ELIMINAR, TITULO_NO_ELIMINAR, TITULO_RESTABLECER, textoEliminar, textoNoEliminar, textoRestablecer,
 } from './textos'
 import { cuerpoAlta, duplicadosEnVivo, validarAlta, type DatosAlta } from './validacion'
@@ -53,6 +53,7 @@ export function UsuariosPage() {
   const [claves] = useState(() => crearClavesIdempotencia())
   const { mutate: mutarActivo } = useCambiarActivo()
   const { mutate: mutarEliminar } = useEliminar()
+  const { mutate: mutarPapel } = useCambiarPapel()
   const [form, setForm] = useState<DatosAlta>(FORMULARIO_VACIO)
   const [error, setError] = useState<string | null>(null)
   const [errorCargaVisto, setErrorCargaVisto] = useState(0)
@@ -107,13 +108,17 @@ export function UsuariosPage() {
     () => columnasUsuarios({
       onCambiarRoles: (u) => { setError(null); setACambiarRoles(u) },
       onHorario: (u) => { setError(null); setAHorario(u) },
+      onCambiarPapel: (u, papel) => {
+        setError(null)
+        mutarPapel({ idUsu: u.idUsu, papel }, { onError: () => setError(MSG_ERROR_PAPEL) })
+      },
       onToggle: alternarActivo,
       onEliminar: (u) => { void pedirEliminar(u) },
       // Solo el administrador entrega contraseñas temporales (spec sp7b §5.4). La ruta ya es suya, pero la condición va
       // aquí para que la acción no aparezca si algún día la página se monta en otro sitio.
       onRestablecer: tiene(sesion, 'ADMIN') ? setARestablecer : null,
     }),
-    [alternarActivo, pedirEliminar, sesion],
+    [alternarActivo, mutarPapel, pedirEliminar, sesion],
   )
 
   function cambiar(clave: CampoTexto, valor: string) {

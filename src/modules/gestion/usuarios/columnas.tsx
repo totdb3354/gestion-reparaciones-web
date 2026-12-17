@@ -3,16 +3,17 @@ import { Clock, KeyRound, UserCog } from 'lucide-react'
 import type { UsuarioVista } from '@/shared/api/client'
 import { BadgeEstadoUsuario } from './BadgeEstadoUsuario'
 import { EtiquetasRoles } from './EtiquetasRoles'
-import { TOOLTIP_ACTIVAR, TOOLTIP_DESACTIVAR, TOOLTIP_HORARIO, TOOLTIP_RESTABLECER, TOOLTIP_ROLES } from './textos'
+import { PAPELES, TOOLTIP_ACTIVAR, TOOLTIP_DESACTIVAR, TOOLTIP_HORARIO, TOOLTIP_RESTABLECER, TOOLTIP_ROLES } from './textos'
 import { diasDeApi, etiquetaHorario, fmtFecha, fmtHoras, horasSemana } from './horario'
 
 /** prefWidth de RegisterView.fxml :105-109, con la columna Roles (1.4.0) en el hueco de la de Rol. La de acciones es la
  *  última: absorbe el sobrante (CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN), con `ajuste="ultima"` desde la 0.8.0. */
-export const ANCHOS_USUARIOS = { nombre: 160, usuario: 130, roles: 170, estado: 90, acciones: 160 } as const
+export const ANCHOS_USUARIOS = { nombre: 160, usuario: 130, roles: 170, papel: 150, estado: 90, acciones: 160 } as const
 
 type Acciones = {
   onCambiarRoles: (u: UsuarioVista) => void
   onHorario: (u: UsuarioVista) => void
+  onCambiarPapel: (u: UsuarioVista, papel: string) => void
   onToggle: (u: UsuarioVista) => void
   onEliminar: (u: UsuarioVista) => void
   /** Contraseña temporal: solo el administrador la entrega (spec sp7b §5.4); null deja la fila sin ese botón. */
@@ -23,7 +24,7 @@ type Acciones = {
  *  una etiqueta por rol. Acciones: «Cambiar roles» (1.4.0), el candado transparente de 18 px (abierto = tiene acceso) con
  *  tooltip, la papelera de 22 px sin tooltip (el historial se comprueba al pulsar) y la llave de la contraseña temporal,
  *  que solo ve el administrador. El clic también selecciona la fila, como en el JavaFX. */
-export function columnasUsuarios({ onCambiarRoles, onHorario, onToggle, onEliminar, onRestablecer }: Acciones): ColumnDef<UsuarioVista>[] {
+export function columnasUsuarios({ onCambiarRoles, onHorario, onCambiarPapel, onToggle, onEliminar, onRestablecer }: Acciones): ColumnDef<UsuarioVista>[] {
   return [
     {
       id: 'nombre', header: 'Nombre', size: ANCHOS_USUARIOS.nombre, accessorFn: (u) => u.nombre,
@@ -44,6 +45,22 @@ export function columnasUsuarios({ onCambiarRoles, onHorario, onToggle, onElimin
     },
     { id: 'usuario', header: 'Usuario', size: ANCHOS_USUARIOS.usuario, accessorFn: (u) => u.nombreUsuario },
     { id: 'roles', header: 'Roles', size: ANCHOS_USUARIOS.roles, cell: ({ row }) => <EtiquetasRoles roles={row.original.roles} /> },
+    {
+      id: 'papel',
+      header: 'Papel en estadísticas',
+      size: ANCHOS_USUARIOS.papel,
+      cell: ({ row }) => {
+        const u = row.original
+        if (u.idTec == null || u.papelEstadistica == null) return <span className="text-texto-sub">sin rol Técnico</span>
+        return (
+          <select aria-label={`Papel en estadísticas de ${u.nombre}`} value={u.papelEstadistica}
+            className="h-7 max-w-full rounded-md border border-borde-input bg-white px-1.5 text-[12.5px]"
+            onChange={(e) => onCambiarPapel(u, e.target.value)}>
+            {PAPELES.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+          </select>
+        )
+      },
+    },
     { id: 'estado', header: 'Estado', size: ANCHOS_USUARIOS.estado, cell: ({ row }) => <BadgeEstadoUsuario activo={row.original.activo} /> },
     {
       id: 'acciones',
