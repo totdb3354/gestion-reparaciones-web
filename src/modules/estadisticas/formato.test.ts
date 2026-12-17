@@ -11,6 +11,12 @@ describe('formato de Estadísticas (1.12.0)', () => {
     expect(fmtPct(33.3)).toBe('+33 %')
     expect(fmtPct(-27)).toBe('−27 %')
   })
+  it('lo que redondea a cero no lleva signo y el menos es uno solo', () => {
+    expect(fmt(-0.04)).toBe('0,0')
+    expect(fmt(-1.5)).toBe('−1,5')
+    expect(fmtPct(-0.3)).toBe('0 %')
+    expect(fmtPct(0.3)).toBe('0 %')
+  })
   it('el ritmo lleva guion por debajo del volumen mínimo', () => {
     expect(ritmo(kpi({ jornadas: 1.5, puntosPorJornada: 15 }), 2)).toBe('–')
     expect(ritmo(kpi({ jornadas: 2, puntosPorJornada: 15 }), 2)).toBe('15,0')
@@ -31,6 +37,7 @@ describe('formato de Estadísticas (1.12.0)', () => {
       .toBe('Este periodo incluye un festivo (martes 8 de diciembre, Inmaculada Concepcion): 4 días laborables.')
     expect(avisoPeriodo(periodo({ enCurso: true, tipo: 'semana' }))).toBe('Este periodo está en curso.')
     expect(avisoPeriodo(periodo({ enCurso: true, tipo: 'ult6m' }))).toBeNull()
+    expect(avisoPeriodo(periodo({ enCurso: true, tipo: 'ult7' }))).toBeNull()
     expect(avisoPeriodo(periodo({}))).toBeNull()
   })
 })

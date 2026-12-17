@@ -4,13 +4,17 @@ import type { EstPeriodo, KpiEst } from '@/shared/api/client'
 
 export function fmt(v: number | null | undefined, d = 1): string {
   if (v == null || Number.isNaN(v)) return '–'
-  return v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d })
+  const abs = Math.abs(v).toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d })
+  // Se redondea primero: un -0,04 con un decimal es 0,0, sin signo.
+  const esCero = Number(Math.abs(v).toFixed(d)) === 0
+  return `${v < 0 && !esCero ? '−' : ''}${abs}`
 }
 
 export function fmtPct(v: number | null | undefined, d = 0): string {
   if (v == null || Number.isNaN(v)) return '–'
   const s = fmt(Math.abs(v), d)
-  return `${v > 0 ? '+' : v < 0 ? '−' : ''}${s} %`
+  const esCero = Number(Math.abs(v).toFixed(d)) === 0
+  return `${esCero ? '' : v > 0 ? '+' : '−'}${s} %`
 }
 
 /** Puntos (o teléfonos) por jornada, con guion por debajo del volumen mínimo del periodo (spec §5.6). */
@@ -61,7 +65,7 @@ export function avisoPeriodo(p: EstPeriodo): string | null {
     const lista = p.festivos.map((f) => `${fechaLarga(f.fecha)}, ${f.nombre}`).join('; ')
     partes.push(`incluye ${p.festivos.length === 1 ? 'un festivo' : `${p.festivos.length} festivos`} (${lista}): ${p.laborables} días laborables`)
   }
-  if (p.enCurso && p.tipo !== 'ult6m' && p.tipo !== 'dia') partes.push('está en curso')
+  if (p.enCurso && p.tipo !== 'ult6m' && p.tipo !== 'ult7' && p.tipo !== 'dia') partes.push('está en curso')
   if (p.incompleto) partes.push('empieza antes del 11/06/2026, cuando arranca el ERP')
   return partes.length ? `Este periodo ${partes.join(' y ')}.` : null
 }

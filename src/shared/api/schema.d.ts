@@ -4747,7 +4747,7 @@ export interface components {
         };
         EstSerie: {
             nombre: string;
-            valores: number[];
+            valores: (number | null)[];
         };
         FilaRitmo: {
             /** Format: int32 */
