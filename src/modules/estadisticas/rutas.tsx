@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import { MSG_SIN_PERMISOS } from '@/shared/api/errors'
 import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
@@ -16,4 +16,10 @@ export function RequiereAdminEstadisticas() {
   }, [permitido, mostrarError])
   if (!permitido) return <Navigate to="/reparaciones" replace />
   return <Outlet />
+}
+
+/** /estadisticas (o una pestaña desconocida) -> /estadisticas/dia, conservando el periodo y el día de la dirección. */
+export function RedirigirADia() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: '/estadisticas/dia', search }} replace />
 }

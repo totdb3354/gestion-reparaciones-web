@@ -4,7 +4,7 @@ import { ProveedoresPage } from '@/modules/almacen/proveedores/ProveedoresPage'
 import { RequiereAccesoPedidos } from '@/modules/almacen/rutas'
 import { StockPage } from '@/modules/almacen/stock/StockPage'
 import { EstadisticasPage } from '@/modules/estadisticas/EstadisticasPage'
-import { RequiereAdminEstadisticas } from '@/modules/estadisticas/rutas'
+import { RedirigirADia, RequiereAdminEstadisticas } from '@/modules/estadisticas/rutas'
 import { ClientesPage } from '@/modules/gestion/clientes/ClientesPage'
 import { LogsPage } from '@/modules/gestion/logs/LogsPage'
 import { RequiereAdmin } from '@/modules/gestion/rutas'
@@ -101,7 +101,7 @@ export const router = createBrowserRouter([
             // 1.12.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
             element: <RequiereAdminEstadisticas />,
             children: [
-              { path: '/estadisticas', element: <Navigate to="/estadisticas/dia" replace /> },
+              { path: '/estadisticas', element: <RedirigirADia /> },
               { path: '/estadisticas/:pestana', element: <EstadisticasPage /> },
             ],
           },

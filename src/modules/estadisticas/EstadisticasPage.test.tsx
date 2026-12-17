@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { useLocation } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { renderConProviders, SESION_ADMIN, SESION_TEC } from '@/test/render'
+import { MSG_SIN_PERMISOS } from '@/shared/api/errors'
+import { renderConProviders, renderConRouter, SESION_ADMIN } from '@/test/render'
 import { server } from '@/test/server'
 import { EstadisticasPage } from './EstadisticasPage'
-import { RequiereAdminEstadisticas } from './rutas'
+import { RedirigirADia, RequiereAdminEstadisticas } from './rutas'
 import { periodo } from './test/datos'
 
 const periodos = {
@@ -55,8 +56,71 @@ describe('Estadísticas › Rendimiento (1.12.0)', () => {
     expect(screen.getByTestId('direccion').textContent).toContain('periodo=semana%3A2026-12-07')
   })
 
-  it('sin ADMIN no se entra', () => {
-    renderConProviders(<RequiereAdminEstadisticas />, { sesion: SESION_TEC, ruta: '/estadisticas/dia' })
+  it('la pestaña de «Pestaña» (móvil) cambia de pestaña y conserva la dirección', async () => {
+    montar('/estadisticas/equipo?periodo=semana%3A2026-12-07')
+    await userEvent.selectOptions(await screen.findByLabelText('Pestaña'), 'productividad')
+    expect(screen.getByTestId('direccion').textContent).toContain('periodo=semana%3A2026-12-07')
+    expect(screen.getByLabelText('Periodo')).toHaveDisplayValue('Semana del 7-dic al 13-dic · con festivo')
+  })
+
+  it('un periodo o un día que no están en las listas vuelven a los de siempre', async () => {
+    montar('/estadisticas/equipo?periodo=inventado')
+    expect(await screen.findByLabelText('Periodo')).toHaveDisplayValue('Últimos 7 días (9-dic a 15-dic)')
+  })
+
+  it('un día desconocido enseña hoy', async () => {
+    montar('/estadisticas/dia?fecha=1999-01-01')
+    expect(await screen.findByLabelText('Día')).toHaveDisplayValue('Hoy, martes 15 de diciembre (en vivo)')
+  })
+
+  it('una pestaña desconocida va a Hoy / Ayer conservando la dirección', async () => {
+    renderConRouter([
+      { path: '/estadisticas/:pestana', element: <><EstadisticasPage /><Direccion /></> },
+    ], { sesion: SESION_ADMIN, ruta: '/estadisticas/nada?periodo=ult7' })
+    expect(await screen.findByLabelText('Día')).toBeInTheDocument()
+    expect(screen.getByTestId('direccion').textContent).toBe('?periodo=ult7')
+  })
+
+  it('mientras llegan los periodos dice que está cargando', () => {
+    server.use(http.get('*/api/estadisticas/periodos', () => new Promise(() => {})))
+    montar('/estadisticas/dia')
+    expect(screen.getByText('Cargando estadísticas…')).toBeInTheDocument()
+  })
+
+  it('si falla, avisa y «Reintentar» vuelve a pedirlos', async () => {
+    let n = 0
+    server.use(http.get('*/api/estadisticas/periodos', () => (++n === 1 ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(periodos))))
+    montar('/estadisticas/dia')
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('No se pudieron cargar las estadísticas')
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByLabelText('Día')).toBeInTheDocument()
+  })
+})
+
+describe('Estadísticas › acceso solo ADMIN', () => {
+  const base = { idUsu: 9, nombreUsuario: 'persona', rol: 'TECNICO', token: 'jwt', passwordTemporal: false }
+  const con = (roles: string[], rol = roles[0]) => ({ ...base, rol, roles, idTec: 3 })
+  const arbol = [
+    { path: '/reparaciones', element: <p>Contenido de reparaciones</p> },
+    { element: <RequiereAdminEstadisticas />, children: [
+      { path: '/estadisticas', element: <RedirigirADia /> },
+      { path: '/estadisticas/:pestana', element: <EstadisticasPage /> },
+    ] },
+  ]
+
+  it.each([['TECNICO'], ['SUPERTECNICO'], ['LOGISTICA'], ['TECNICO', 'LOGISTICA']])('%s sin ADMIN sale a /reparaciones con el aviso', async (...roles) => {
+    renderConRouter(arbol, { sesion: con(roles), ruta: '/estadisticas/dia' })
+    expect(await screen.findByText('Contenido de reparaciones')).toBeInTheDocument()
+    expect(screen.getByText(MSG_SIN_PERMISOS)).toBeInTheDocument()
     expect(screen.queryByText('Rendimiento del taller')).not.toBeInTheDocument()
+  })
+
+  it('ADMIN junto a otros roles llega a la página, y /estadisticas conserva la dirección al redirigir', async () => {
+    const { router } = renderConRouter(arbol, { sesion: con(['TECNICO', 'LOGISTICA', 'ADMIN'], 'ADMIN'), ruta: '/estadisticas?periodo=ult7' })
+    expect(await screen.findByText('Rendimiento del taller')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/estadisticas/dia')
+    expect(router.state.location.search).toBe('?periodo=ult7')
+    expect(screen.queryByText(MSG_SIN_PERMISOS)).not.toBeInTheDocument()
   })
 })

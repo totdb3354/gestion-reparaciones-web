@@ -15,7 +15,8 @@ function exigir<T>(data: T | undefined): T {
 }
 
 export function usePeriodos() {
-  return useQuery<EstPeriodos>({ queryKey: [...CLAVE_ESTADISTICAS, 'periodos'], ...comun,
+  // La página pone su propio aviso con «Reintentar» (spec §9.3): sin el diálogo general.
+  return useQuery<EstPeriodos>({ queryKey: [...CLAVE_ESTADISTICAS, 'periodos'], ...comun, meta: { silenciarError: true },
     queryFn: async () => exigir((await api.GET('/api/estadisticas/periodos')).data) })
 }
 

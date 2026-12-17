@@ -1,6 +1,8 @@
-import { Navigate, NavLink, useNavigate, useParams, useSearchParams } from 'react-router'
+import { NavLink, useNavigate, useParams, useSearchParams } from 'react-router'
 import { cn } from '@/shared/lib/utils'
 import { usePeriodos, type Agrupacion } from './api'
+import { BotonSecundario } from '@/shared/ui/Botones'
+import { RedirigirADia } from './rutas'
 import { PestanaDia } from './PestanaDia'
 import { PestanaEquipo } from './PestanaEquipo'
 import { PestanaMetodo } from './PestanaMetodo'
@@ -20,13 +22,16 @@ export function EstadisticasPage() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const periodos = usePeriodos()
-  if (!PESTANAS.some((p) => p.id === pestana)) return <Navigate to="/estadisticas/dia" replace />
+  if (!PESTANAS.some((p) => p.id === pestana)) return <RedirigirADia />
   const id = pestana as IdPestana
-  const fecha = params.get('fecha') ?? undefined
-  const periodo = params.get('periodo') ?? 'ult7'
   const agrupacion = (['semana', 'bloque', 'mes'].includes(params.get('agrupacion') ?? '') ? params.get('agrupacion') : 'semana') as Agrupacion
   const poner = (clave: string, valor: string) => setParams((prev) => { const p = new URLSearchParams(prev); p.set(clave, valor); return p })
   const datos = periodos.data
+  // Lo que viene en la dirección solo vale si está en las listas; si no, el de siempre (hoy / últimos 7 días).
+  const fechaPedida = params.get('fecha')
+  const fecha = datos?.dias.find((d) => d.desde === fechaPedida)?.desde ?? datos?.dias[0]?.desde
+  const periodoPedido = params.get('periodo')
+  const periodo = datos?.otros.find((p) => p.id === periodoPedido)?.id ?? 'ult7'
 
   return (
     <section className="min-h-full bg-fondo-gestion">
@@ -54,7 +59,7 @@ export function EstadisticasPage() {
             <label className="ml-auto inline-flex items-center gap-2 font-semibold text-azul-gris max-md:ml-0 max-md:flex-col max-md:items-stretch max-md:gap-1">
               <span>{id === 'dia' ? 'Día' : 'Periodo'}</span>
               {id === 'dia' ? (
-                <select className="h-8 max-w-full rounded-lg border border-borde-input bg-white px-2" value={fecha ?? datos.dias[0]?.desde}
+                <select className="h-8 max-w-full rounded-lg border border-borde-input bg-white px-2" value={fecha ?? ''}
                   onChange={(e) => poner('fecha', e.target.value)}>
                   {datos.dias.map((d) => <option key={d.id} value={d.desde}>{d.etiqueta}{d.enCurso ? ' (en vivo)' : ''}</option>)}
                 </select>
@@ -74,12 +79,18 @@ export function EstadisticasPage() {
           )}
         </div>
         {datos && <p className="text-[11.5px] text-azul-gris">Calculado a las {datos.calculadoA} · se actualiza cada 5 minutos o al cambiar valores, papeles u horarios</p>}
-        {periodos.isError && <p role="alert" className="text-sm text-texto-error">No se pudieron cargar las estadísticas. Vuelve a intentarlo en un momento.</p>}
+        {periodos.isPending && <p role="status" className="text-sm text-azul-gris">Cargando estadísticas…</p>}
+        {periodos.isError && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-texto-error">
+            <span>No se pudieron cargar las estadísticas. Vuelve a intentarlo en un momento.</span>
+            <BotonSecundario onClick={() => void periodos.refetch()}>Reintentar</BotonSecundario>
+          </div>
+        )}
       </div>
       <div className="flex max-w-[1180px] flex-col gap-3 px-10 pt-1.5 pb-12 max-md:px-3.5">
-        {id === 'dia' && <PestanaDia fecha={fecha} hoyIso={datos?.dias[0]?.desde} />}
-        {id === 'equipo' && <PestanaEquipo periodo={periodo} agrupacion={agrupacion} onAgrupacion={(a) => poner('agrupacion', a)} />}
-        {id === 'productividad' && <PestanaProductividad periodo={periodo} agrupacion={agrupacion} onAgrupacion={(a) => poner('agrupacion', a)} />}
+        {id === 'dia' && datos && <PestanaDia fecha={fecha} hoyIso={datos.dias[0]?.desde} />}
+        {id === 'equipo' && datos && <PestanaEquipo periodo={periodo} agrupacion={agrupacion} onAgrupacion={(a) => poner('agrupacion', a)} />}
+        {id === 'productividad' && datos && <PestanaProductividad periodo={periodo} agrupacion={agrupacion} onAgrupacion={(a) => poner('agrupacion', a)} />}
         {id === 'metodo' && <PestanaMetodo />}
       </div>
     </section>
