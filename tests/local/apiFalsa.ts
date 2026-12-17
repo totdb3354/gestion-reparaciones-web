@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import type { StockFalso } from './stockFalso'
 
 // API falsa para las pruebas visuales y del móvil (datos inventados). Dos grupos:
 //  - Lo que pide el armazón en segundo plano, en TODAS las pantallas (avisos de la campana, badges del menú, indicador NSYS,
@@ -68,11 +69,27 @@ function respuestaFormulario(metodo: string, ruta: string, f: FormularioFalso): 
   return null
 }
 
+/** Respuestas de Stock de teléfonos y del detalle de un IMEI. `null` = no es de aquí. La ficha es la misma para cualquier IMEI. */
+function respuestaStock(metodo: string, ruta: string, s: StockFalso): { json: unknown } | null {
+  if (metodo === 'GET') {
+    if (ruta === '/api/stock-telefonos') return { json: s.moviles }
+    if (ruta === '/api/stock-telefonos/por-pasar/tarjetas') return { json: s.tarjetas }
+    if (/^\/api\/stock-telefonos\/\d{6,}\/rastro$/.test(ruta)) return { json: [] }
+    if (/^\/api\/stock-telefonos\/\d{6,}$/.test(ruta)) return { json: s.ficha }
+    if (ruta === '/api/reparaciones/historial') return { json: s.trabajos.reparaciones }
+    if (ruta === '/api/glass/historial') return { json: s.trabajos.glass }
+    if (ruta === '/api/pulidos/historial') return { json: s.trabajos.pulidos }
+    if (ruta === '/api/tecnicos' || ruta === '/api/tecnicos/activos') return { json: [] }
+  }
+  if ((metodo === 'PUT' || metodo === 'DELETE' || metodo === 'POST') && ruta.startsWith('/api/stock-telefonos/por-pasar/')) return { json: {} }
+  return null
+}
+
 export async function prepararApiFalsa(
   page: Page,
-  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso } = {},
+  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; stock?: StockFalso } = {},
 ) {
-  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario } = opciones
+  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario, stock } = opciones
   await page.clock.setFixedTime(HORA_FIJA)
   await page.addInitScript(([panel, plegada, datosSesion]) => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
@@ -86,6 +103,10 @@ export async function prepararApiFalsa(
     if (formulario) {
       const r = respuestaFormulario(route.request().method(), ruta, formulario)
       if (r) return route.fulfill({ status: r.status ?? 200, json: r.json })
+    }
+    if (stock) {
+      const r = respuestaStock(route.request().method(), ruta, stock)
+      if (r) return route.fulfill({ json: r.json })
     }
     // Las listas de Pendientes: el técnico las pide sin `?tecnico=`; el supertécnico, con su `?tecnico=`. Sin `?tecnico=`, para el
     // supertécnico son las del armazón (badges del menú), que siguen vacías.
