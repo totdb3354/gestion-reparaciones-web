@@ -26,6 +26,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - En el ordenador, el estado normal de la etiqueta no cambia. En el móvil, el aviso cabe a 390 px y, si no cabe, baja de
   línea sin desbordar.
 
+## [1.11.2] - 2026-12-17 — Stock de teléfonos: el grado «N/A» de NSYS es n/a
+
+- NSYS tiene desde el 17/12 un grado **«N/A»** creado a mano, además del «n/a» de siempre. En **Stock de teléfonos** los dos
+  son el mismo: una sola opción «n/a» en el filtro de grado, una sola columna en la tabla color × grado, el mismo orden y la
+  misma pastilla ámbar con borde discontinuo. El servidor (SKU acabado en NA, reserva de pedidos) ya los trataba igual.
+
 ## [1.11.1] - 2026-12-16 — Horario por técnico: sin «Copiar el lunes»
 
 - En el diálogo del horario se quita **«Copiar el lunes a los demás días»**: ponía la salida del lunes (18:00) a todos los

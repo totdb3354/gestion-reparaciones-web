@@ -19,3 +19,10 @@ describe('grado con color por familias (spec 0.9.18 §4.8)', () => {
     expect(clasesGrado(null)).toContain('border-pill-borde')
   })
 })
+
+describe('1.11.2: «N/A» (grado nuevo de NSYS) es n/a', () => {
+  it('sin distinguir mayúsculas ni espacios a los lados', () => {
+    expect(['N/A', 'n/A', ' n/a '].map(familiaGrado)).toEqual(['NA', 'NA', 'NA'])
+    expect(clasesGrado('N/A')).toContain('border-dashed')
+  })
+})
