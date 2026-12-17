@@ -37,7 +37,7 @@ export function Chispa({ valores }: { valores: (number | null)[] }) {
 }
 
 /** Líneas por técnico. Sin `connectNulls`: un hueco (null) deja la línea cortada, no se une ni vale 0. */
-export function Lineas({ etiquetas, series, alto = 220 }: { etiquetas: string[]; series: { nombre: string; valores: (number | null)[] }[]; alto?: number }) {
+export function Lineas({ etiquetas, series, alto = 220, formatoEje }: { etiquetas: string[]; series: { nombre: string; valores: (number | null)[] }[]; alto?: number; formatoEje?: (etiqueta: string) => string }) {
   if (!etiquetas.length || !series.length) return <p className="rounded-xl border border-borde-input bg-white p-4 text-xs text-azul-gris">Sin datos</p>
   const datos = datosLineas(etiquetas, series)
   return (
@@ -45,7 +45,7 @@ export function Lineas({ etiquetas, series, alto = 220 }: { etiquetas: string[];
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={datos} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
           <CartesianGrid stroke="#eef1f6" vertical={false} />
-          <XAxis dataKey="etiqueta" tick={{ fontSize: 10, fill: '#6b7a90' }} />
+          <XAxis dataKey="etiqueta" tick={{ fontSize: 10, fill: '#6b7a90' }} {...(formatoEje ? { tickFormatter: formatoEje, interval: 0 } : {})} />
           <YAxis tick={{ fontSize: 10, fill: '#6b7a90' }} width={36} tickFormatter={(v: number) => fmt(v, 1)} />
           <Tooltip formatter={(v) => (typeof v === 'number' ? fmt(v, 2) : 'sin dato')} />
           <Legend wrapperStyle={{ fontSize: 11 }} />

@@ -23,10 +23,22 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
   const r = d.ritmo
   const maxPres = Math.max(0, ...r.curva.map((c) => c.horasPresencia))
   const curva = r.curva.filter((c) => c.horasPresencia >= 0.6 * maxPres)
-  const maxTotal = Math.max(1, ...d.composicion.map((b) => b.total))
+  // Cada barra con su cifra de la tabla: por debajo del volumen mínimo no hay barra (la tabla da un guion), y la media del grupo, un guion.
+  const kpiDe = (id: string) => (id.startsWith('tec:') ? d.grupos.flatMap((g) => g.tecnicos).find((f) => `tec:${f.idTec}` === id)?.kpi : d.grupos.find((g) => g.id === id)?.total)
+  const barras = d.composicion.map((b) => ({ b, ok: (kpiDe(b.ambitoId)?.jornadas ?? 0) >= min && b.total > 0 })).filter((x) => x.ok || x.b.media)
+  const maxTotal = Math.max(0, ...barras.filter((x) => x.ok).map((x) => x.b.total))
   const ev = d.evolucionRitmo
+  // Dificultad del último punto de la serie con puntos y teléfonos por jornada (sigue la agrupación del gráfico).
+  const sPuntos = ev.series.find((s) => s.nombre.startsWith('Puntos'))?.valores ?? []
+  const sTel = ev.series.find((s) => s.nombre.startsWith('Teléfonos'))?.valores ?? []
+  let dificultad: { etiqueta: string; v: number } | null = null
+  for (let i = Math.min(sPuntos.length, sTel.length) - 1; i >= 0; i--) {
+    const pp = sPuntos[i], tt = sTel[i]
+    if (pp != null && tt != null && tt > 0) { dificultad = { etiqueta: ev.etiquetas[i] ?? '', v: pp / tt }; break }
+  }
   const ult = r.ultimaTaller
   const ultTecnicos = r.ultimaTecnicos.filter((u) => u.dias >= 4 && u.ultimaMediana)
+  const fiableDe = (id: number | null) => r.tecnicos.find((x) => x.idTec === id)?.fiable ?? true
 
   return (
     <>
@@ -72,7 +84,7 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
       <Titulo>De dónde salen los puntos de cada técnico</Titulo>
       <Nota>Puntos por jornada separados por tipo de trabajo, en el periodo elegido. Explica por qué alguien hace más puntos con menos teléfonos: más chasis, más tareas anotadas o menos trabajos ligeros (abrir y cerrar, pulido).</Nota>
       <div className="flex flex-col gap-1.5 rounded-xl border border-borde-input bg-white px-3.5 py-3">
-        {d.composicion.map((b) => <Barra key={b.ambitoId} b={b} maxTotal={maxTotal} />)}
+        {barras.map(({ b, ok }) => <Barra key={b.ambitoId} b={b} maxTotal={maxTotal} ok={ok} />)}
         <div className="mt-1.5 flex flex-wrap gap-3 text-[11.5px] text-azul-gris">
           {CATEGORIAS.map(([n, c]) => <span key={n}><i className="mr-1.5 inline-block h-2.5 w-2.5 align-middle" style={{ background: c }} />{n}</span>)}
         </div>
@@ -107,7 +119,7 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
           ? 'Todavía no hay datos suficientes para comparar la tarde con la mañana.'
           : <>Por la tarde (desde las 15:00) el taller rinde <b>{fmtPct(r.taller.tardeFrenteManana)}</b> frente a la mañana: {fmt(r.taller.tarde, 2)} puntos por hora, frente a {fmt(r.taller.manana, 2)}.</>}
       </Nota>
-      {curva.length > 1 && <Lineas etiquetas={curva.map((c) => (c.hora.endsWith(':00') ? `${Number(c.hora.slice(0, 2))} h` : ''))} series={[{ nombre: 'Taller', valores: curva.map((c) => c.puntosPorHora) }]} />}
+      {curva.length > 1 && <Lineas etiquetas={curva.map((c) => c.hora)} formatoEje={(h) => (h.endsWith(':00') ? `${Number(h.slice(0, 2))} h` : '')} series={[{ nombre: 'Taller', valores: curva.map((c) => c.puntosPorHora) }]} />}
       <Tabla etiqueta="Rendimiento a lo largo del día" cabeceras={['Técnico', 'Mañana', '14-15 h', 'Tarde', 'Tarde frente a mañana', 'Jornadas usadas']}>
         {r.tecnicos.map((f) => (
           <tr key={f.idTec ?? f.nombre} className={f.fiable ? undefined : 'text-texto-suave'}>
@@ -141,15 +153,19 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
           </Nota>
           {ultTecnicos.length > 0 && (
             <Tabla etiqueta="La última hora por técnico" cabeceras={['Técnico', 'Último cierre (mediana)', 'Días sin cierre desde las 17:00', 'Desde las 17:30', 'Puntos por hora 17-18 h', '17:30-18 h', 'Frente a su mañana', 'Días']}>
-              {ultTecnicos.map((u) => (
-                <tr key={u.idTec ?? u.nombre}>
-                  <Celda>{u.nombre}</Celda><CeldaNum>{u.ultimaMediana}</CeldaNum>
-                  <CeldaNum className={u.pctSinCierreDesde1700 != null && u.pctSinCierreDesde1700 >= 40 ? CLASE_COLOR.malo : undefined}>{fmtPctSimple(u.pctSinCierreDesde1700)}</CeldaNum>
-                  <CeldaNum className={u.pctSinCierreDesde1730 == null ? undefined : u.pctSinCierreDesde1730 >= 75 ? CLASE_COLOR.malo : u.pctSinCierreDesde1730 <= 35 ? CLASE_COLOR.bueno : undefined}>{fmtPctSimple(u.pctSinCierreDesde1730)}</CeldaNum>
-                  <CeldaNum>{fmt(u.puntosHora1718, 2)}</CeldaNum><CeldaNum>{fmt(u.puntosHora173018, 2)}</CeldaNum>
-                  <CeldaNum className={u.frenteManana != null && u.frenteManana <= -50 ? CLASE_COLOR.malo : undefined}>{fmtPct(u.frenteManana)}</CeldaNum><CeldaNum>{u.dias}</CeldaNum>
-                </tr>
-              ))}
+              {ultTecnicos.map((u) => {
+                const fi = fiableDe(u.idTec)
+                const x = (s: string) => (fi ? s : '–')
+                return (
+                  <tr key={u.idTec ?? u.nombre} className={fi ? undefined : 'text-texto-suave'}>
+                    <Celda>{u.nombre}{!fi && <Pill>no fiable</Pill>}</Celda><CeldaNum>{x(u.ultimaMediana ?? '–')}</CeldaNum>
+                    <CeldaNum className={fi && u.pctSinCierreDesde1700 != null && u.pctSinCierreDesde1700 >= 40 ? CLASE_COLOR.malo : undefined}>{x(fmtPctSimple(u.pctSinCierreDesde1700))}</CeldaNum>
+                    <CeldaNum className={!fi || u.pctSinCierreDesde1730 == null ? undefined : u.pctSinCierreDesde1730 >= 75 ? CLASE_COLOR.malo : u.pctSinCierreDesde1730 <= 35 ? CLASE_COLOR.bueno : undefined}>{x(fmtPctSimple(u.pctSinCierreDesde1730))}</CeldaNum>
+                    <CeldaNum>{x(fmt(u.puntosHora1718, 2))}</CeldaNum><CeldaNum>{x(fmt(u.puntosHora173018, 2))}</CeldaNum>
+                    <CeldaNum className={fi && u.frenteManana != null && u.frenteManana <= -50 ? CLASE_COLOR.malo : undefined}>{x(fmtPct(u.frenteManana))}</CeldaNum><CeldaNum>{u.dias}</CeldaNum>
+                  </tr>
+                )
+              })}
             </Tabla>
           )}
         </>
@@ -161,7 +177,7 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
         <SelectorAgrupacion valor={agrupacion} onCambio={onAgrupacion} />
         {isPlaceholderData && <p role="status" className="text-xs text-azul-gris">Cargando la evolución…</p>}
         <Lineas etiquetas={ev.etiquetas} series={ev.series} />
-        <Nota>Si los puntos suben más que los teléfonos, el trabajo es más difícil (más chasis, más baterías). Dificultad del periodo: {fmt(t.puntosPorTelefono, 2)} puntos por teléfono.</Nota>
+        <Nota>Si los puntos suben más que los teléfonos, el trabajo es más difícil (más chasis, más baterías). {dificultad ? <>Dificultad en el último punto del gráfico ({dificultad.etiqueta}): {fmt(dificultad.v, 2)} puntos por teléfono.</> : 'Sin dificultad en ningún punto del gráfico.'}</Nota>
       </div>
     </>
   )
@@ -181,16 +197,19 @@ function GrupoFilas({ nombre, columnas, children }: { nombre: string; columnas: 
   )
 }
 
-function Barra({ b, maxTotal }: { b: BarraPuntos; maxTotal: number }) {
+function Barra({ b, maxTotal, ok }: { b: BarraPuntos; maxTotal: number; ok: boolean }) {
   const partes = CATEGORIAS.map(([c, color]) => ({ c, color, v: b.porCategoria[c] ?? 0 })).filter((x) => x.v > 0)
-  const resumen = `${b.nombre}: ${fmt(b.total)} puntos por jornada (${partes.map((x) => `${x.c} ${fmt(x.v, 2)}`).join(', ')})`
+  const resumen = ok ? `${b.nombre}: ${fmt(b.total)} puntos por jornada (${partes.map((x) => `${x.c} ${fmt(x.v, 2)}`).join(', ')})` : `${b.nombre}: sin datos suficientes`
+  const etiqueta = b.media ? `Media · ${b.ambitoId === 'grupo:cristal' ? 'cristal' : 'reparación'}` : b.nombre
   return (
     <div className={`grid grid-cols-[150px_1fr_48px] items-center gap-2.5 max-md:grid-cols-[90px_1fr_40px] ${b.media ? 'mb-2' : ''}`}>
-      <span className={`truncate ${b.media ? 'font-bold text-azul-medio' : 'font-semibold'}`}>{b.media ? `Media · ${b.nombre.startsWith('Línea') ? 'cristal' : 'reparación'}` : b.nombre}</span>
-      <span role="img" aria-label={resumen} className="flex h-3.5 overflow-hidden rounded bg-[#eef1f6]" style={{ width: `${(Math.max(b.total, 0) / maxTotal) * 100}%` }}>
-        {b.total > 0 && partes.map((x) => <span key={x.c} style={{ width: `${(x.v / b.total) * 100}%`, background: x.color }} />)}
-      </span>
-      <span className="text-right font-bold tabular-nums">{fmt(b.total)}</span>
+      <span className={`truncate ${b.media ? 'font-bold text-azul-medio' : 'font-semibold'}`}>{etiqueta}</span>
+      {ok ? (
+        <span role="img" aria-label={resumen} className="flex h-3.5 overflow-hidden rounded bg-[#eef1f6]" style={{ width: `${(b.total / maxTotal) * 100}%` }}>
+          {partes.map((x) => <span key={x.c} style={{ width: `${(x.v / b.total) * 100}%`, background: x.color }} />)}
+        </span>
+      ) : <span aria-label={resumen} />}
+      <span className="text-right font-bold tabular-nums">{ok ? fmt(b.total) : '–'}</span>
     </div>
   )
 }

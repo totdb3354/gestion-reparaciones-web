@@ -17,7 +17,7 @@ const prod: EstProductividad = {
   periodo: periodo(), anterior: null, calculadoA: '12:40',
   taller: kpi({ jornadas: 29.4, telefonos: 288, telPorJornada: 9.8, puntos: 447, puntosPorJornada: 15.2, puntosPorTelefono: 1.55, horasExtra: 36, puntosExtra: 75, puntosPorHoraExtra: 2.1, puntosPorHora: 1.9, pctPuntosExtra: 14, telefonosExtra: 42 }),
   tallerAnterior: null, taller6m: kpi({ puntosPorJornada: 15 }),
-  grupos: [{ id: 'grupo:reparacion', nombre: 'Reparación (batería, chasis y posventa)', total: kpi({ telefonos: 199 }), referencia: kpi(), tendencia: null,
+  grupos: [{ id: 'grupo:reparacion', nombre: 'Reparación (batería, chasis y posventa)', total: kpi({ telefonos: 199, jornadas: 20 }), referencia: kpi(), tendencia: null,
     tecnicos: [fila({ kpi: kpi({ telefonos: 37, jornadas: 3.9, telPorJornada: 9.5, puntosPorJornada: 18.4, puntosPorTelefono: 1.93 }), referencia: kpi({ puntosPorJornada: 17.9 }) })] }],
   composicion: [{ ambitoId: 'tec:1', nombre: 'Técnico A', media: false, total: 18.4, porCategoria: cat({ Chasis: 6, Batería: 9, Pantalla: 3.4 }) },
                 { ambitoId: 'grupo:reparacion', nombre: 'Reparación (batería, chasis y posventa)', media: true, total: 16.9, porCategoria: cat({ Chasis: 5, Batería: 9, Pantalla: 2.9 }) }],
@@ -173,5 +173,68 @@ describe('Productividad (1.12.0)', () => {
     expect(await screen.findByRole('table', { name: 'Por técnico' })).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(n).toBe(2)
+  })
+})
+
+describe('Productividad: barras, escala, última hora, dificultad y curva', () => {
+  const tec = (id: number, nombre: string, jornadas: number) => fila({ idTec: id, nombre, kpi: kpi({ telefonos: 5, jornadas, puntosPorJornada: 18.4 }) })
+
+  it('un técnico por debajo del volumen mínimo: guion en la tabla y sin barra', async () => {
+    montar({ ...prod, grupos: [{ ...prod.grupos[0], tecnicos: [tec(1, 'Técnico A', 1), tec(4, 'Técnico D', 5)] }],
+      composicion: [{ ...prod.composicion[0], ambitoId: 'tec:1' }, { ...prod.composicion[0], ambitoId: 'tec:4', nombre: 'Técnico D', total: 9, porCategoria: cat({ Chasis: 9 }) }, prod.composicion[1]] })
+    await screen.findByRole('table', { name: 'Por técnico' })
+    expect(screen.queryByRole('img', { name: /Técnico A/ })).toBeNull()
+    const d = screen.getByRole('img', { name: /Técnico D: 9,0/ })
+    expect(d.style.width).toBe(`${(9 / 16.9) * 100}%`) // el máximo es el de las barras que se ven (la media, 16,9)
+    expect(screen.getByRole('img', { name: /Reparación .*: 16,9/ })).toHaveStyle({ width: '100%' })
+    const a = within(screen.getByRole('table', { name: 'Por técnico' })).getByText('Técnico A').closest('tr') as HTMLElement
+    expect(within(a).queryByText('18,4')).toBeNull()
+  })
+
+  it('la media de un grupo sin jornadas sale con guion y sin barra, no «0,0»', async () => {
+    montar({ ...prod, grupos: [{ ...prod.grupos[0], total: kpi({ jornadas: 0 }) }],
+      composicion: [prod.composicion[0], { ...prod.composicion[1], total: 0, porCategoria: cat({}) }] })
+    await screen.findByRole('table', { name: 'Por técnico' })
+    expect(screen.queryByRole('img', { name: /Reparación \(batería/ })).toBeNull()
+    const fila = screen.getByText('Media · reparación').parentElement as HTMLElement
+    expect(fila).toHaveTextContent('–')
+    expect(fila).not.toHaveTextContent('0,0')
+  })
+
+  it('con todos los totales por debajo de 1, la barra más larga es el 100 %', async () => {
+    montar({ ...prod, composicion: [{ ...prod.composicion[0], total: 0.5, porCategoria: cat({ Chasis: 0.5 }) }, { ...prod.composicion[1], total: 0.25, porCategoria: cat({ Chasis: 0.25 }) }] })
+    expect(await screen.findByRole('img', { name: /Técnico A: 0,5/ })).toHaveStyle({ width: '100%' })
+    expect(screen.getByRole('img', { name: /Reparación .*: 0,3/ })).toHaveStyle({ width: '50%' })
+  })
+
+  it('la media de cristal se rotula por su id, no por el nombre', async () => {
+    montar({ ...prod, grupos: [{ ...prod.grupos[0], id: 'grupo:cristal', nombre: 'Cristal y más' }],
+      composicion: [prod.composicion[0], { ...prod.composicion[1], ambitoId: 'grupo:cristal', nombre: 'Cristal y más' }] })
+    expect(await screen.findByText('Media · cristal')).toBeInTheDocument()
+  })
+
+  it('la última hora por técnico: guiones y «no fiable» para quien cierra por tandas', async () => {
+    montar({ ...prod, ritmo: { ...prod.ritmo, ultimaTecnicos: [
+      { idTec: 2, nombre: 'Técnico B', ultimaMediana: '17:40', pctSinCierreDesde1700: 80, pctSinCierreDesde1730: 90, puntosHora1718: 1.5, puntosHora173018: 1.2, frenteManana: -60, dias: 9 }] } })
+    const fila = (await screen.findByRole('table', { name: 'La última hora por técnico' })).querySelector('tbody tr') as HTMLElement
+    expect(within(fila).getByText('no fiable')).toBeInTheDocument()
+    expect(within(fila).queryByText('17:40')).toBeNull()
+    expect(within(fila).queryByText('1,50')).toBeNull()
+    expect(within(fila).getAllByText('–').length).toBeGreaterThanOrEqual(5)
+  })
+
+  it('la dificultad sale del último punto del gráfico y lo dice', async () => {
+    montar({ ...prod, evolucionRitmo: { agrupacion: 'semana', etiquetas: ['2-nov', '9-nov', '16-nov'],
+      series: [{ nombre: 'Puntos por jornada', valores: [15, 16, null] }, { nombre: 'Teléfonos por jornada', valores: [10, 8, null] }] } })
+    expect(await screen.findByText(/Dificultad en el último punto del gráfico \(9-nov\): 2,00 puntos por teléfono/)).toBeInTheDocument()
+  })
+
+  it('la curva solo deja las medias horas con presencia de al menos el 60 % del máximo, y mes a mes se pinta', async () => {
+    montar({ ...prod, ritmo: { ...prod.ritmo,
+      curva: [{ hora: '08:30', puntosPorHora: 1, horasPresencia: 10 }, { hora: '09:00', puntosPorHora: 2, horasPresencia: 30 }, { hora: '09:30', puntosPorHora: 2, horasPresencia: 18 }],
+      meses: [{ mes: 'nov-2026', manana: 2.1, tarde: null, tardeFrenteManana: null, dias: 7 }] } })
+    const mes = await screen.findByRole('table', { name: 'Mes a mes, taller' })
+    expect(within(mes).getByText('nov-2026')).toBeInTheDocument()
+    expect(within(mes).getAllByText('–')).toHaveLength(2)
   })
 })
