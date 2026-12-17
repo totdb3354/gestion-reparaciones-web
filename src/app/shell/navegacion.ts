@@ -8,19 +8,20 @@ import type { Sesion } from '@/shared/session/storage'
 
 /**
  * Grupos de la columna lateral (0.9.14, spec «Navegación por grupos» §2), en este orden: Reparaciones (sus pestañas
- * dependen del rol), Stock (desde la 0.9.16 también: el técnico solo tiene «Stock actual»), Teléfonos (0.9.17: solo SUPERTECNICO y ADMIN), Estadísticas, Clientes y, solo
+ * dependen del rol), Stock (desde la 0.9.16 también: el técnico solo tiene «Stock actual»), Teléfonos (0.9.17: solo SUPERTECNICO y ADMIN), Estadísticas (solo para el admin desde la 1.12.0), Clientes y, solo
  * para el admin, Gestión. Las pestañas no repiten el nombre del grupo (Estadísticas › Rendimiento, Clientes › Listado).
  */
 export function gruposNav(sesion: Sesion | null): GrupoNav[] {
   const grupos: GrupoNav[] = [
     { id: 'reparaciones', titulo: 'Reparaciones', enlaces: enlacesReparaciones(sesion) },
     { id: 'stock', titulo: 'Stock', enlaces: enlacesStock(sesion) },
-    { id: 'estadisticas', titulo: 'Estadísticas', enlaces: [{ to: '/estadisticas', label: 'Rendimiento', icono: ChartColumn }] },
     { id: 'clientes', titulo: 'Clientes', enlaces: [{ to: '/clientes', label: 'Listado', icono: Users }] },
   ]
   const telefonos = enlacesTelefonos(sesion)
   if (telefonos.length > 0) grupos.splice(2, 0, { id: 'telefonos', titulo: 'Teléfonos', enlaces: telefonos })
   if (tiene(sesion, 'ADMIN')) {
+    // 1.12.0: Estadísticas › Rendimiento enseña el rendimiento de cada persona: solo para el admin (spec D3).
+    grupos.splice(grupos.length - 1, 0, { id: 'estadisticas', titulo: 'Estadísticas', enlaces: [{ to: '/estadisticas', label: 'Rendimiento', icono: ChartColumn }] })
     grupos.push({
       id: 'gestion',
       titulo: 'Gestión',

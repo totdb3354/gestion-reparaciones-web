@@ -6,21 +6,24 @@ import { gruposNav } from './navegacion'
 const resumen = (grupos: ReturnType<typeof gruposNav>) => grupos.map((g) => [g.id, g.titulo, g.enlaces.map((e) => e.label)])
 
 describe('grupos de la columna lateral (0.9.14)', () => {
-  it('técnico: Reparaciones con Pendientes, Stock solo con «Stock actual» (0.9.16), Estadísticas › Rendimiento y Clientes › Listado, sin Gestión', () => {
+  it('técnico: Reparaciones con Pendientes, Stock solo con «Stock actual» (0.9.16), Clientes › Listado, sin Estadísticas ni Gestión', () => {
     expect(resumen(gruposNav(SESION_TEC))).toEqual([
       ['reparaciones', 'Reparaciones', ['Pendientes', 'Historial', 'IMEIs']],
       ['stock', 'Stock', ['Stock actual']],
-      ['estadisticas', 'Estadísticas', ['Rendimiento']],
       ['clientes', 'Clientes', ['Listado']],
     ])
   })
 
   it('supertécnico: Asignaciones y Pendientes en Reparaciones, Stock con Pedidos y Proveedores, sin Gestión', () => {
     const grupos = gruposNav(SESION_SUPER)
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'clientes'])
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Pendientes', 'Historial', 'IMEIs'])
     expect(grupos[1].enlaces.map((e) => e.label)).toEqual(['Stock actual', 'Compras', 'Proveedores'])
     expect(grupos[2].enlaces.map((e) => [e.label, e.to])).toEqual([['Stock de teléfonos', '/telefonos/stock'], ['Pedidos', '/telefonos/pedidos']])
+  })
+
+  it('admin: Estadísticas justo antes de Clientes (1.12.0)', () => {
+    expect(gruposNav(SESION_ADMIN).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes', 'gestion'])
   })
 
   it('admin: Gestión al final con Usuarios y Logs', () => {
@@ -45,7 +48,7 @@ describe('grupos de la columna lateral (0.9.14)', () => {
 
   it('sin sesión: sin Gestión y sin números', () => {
     const grupos = gruposNav(null)
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'clientes'])
     expect(grupos.flatMap((g) => g.enlaces).some((e) => e.badge)).toBe(false)
   })
 })
@@ -57,7 +60,7 @@ describe('menú por combinación de roles (1.4.0)', () => {
 
   it('solo LOGISTICA: lo del supertécnico salvo «Pendientes», sin Gestión', () => {
     const grupos = gruposNav(con(['LOGISTICA'], null))
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'clientes'])
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
     expect(grupos[1].enlaces.map((e) => e.label)).toEqual(['Stock actual', 'Compras', 'Proveedores'])
   })

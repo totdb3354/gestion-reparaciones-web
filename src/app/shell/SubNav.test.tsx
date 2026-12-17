@@ -37,10 +37,10 @@ const avanzar = (ms: number) => act(async () => { await vi.advanceTimersByTimeAs
 /** Navegación por grupos (0.9.14, spec «Navegación por grupos»): toda la navegación en la columna. */
 describe('columna lateral por grupos', () => {
   it('en cualquier ruta salen todos los grupos del rol, en orden, con sus pestañas', () => {
-    renderConProviders(<SubNav />, { sesion: SESION_TEC, ruta: '/estadisticas' })
-    expect(columna().getAllByRole('button', { name: CABECERAS }).map((b) => b.textContent)).toEqual(['Reparaciones', 'Stock', 'Estadísticas', 'Clientes'])
-    expect(columna().getAllByRole('link').map((l) => l.textContent)).toEqual(['Pendientes', 'Historial', 'IMEIs', 'Stock actual', 'Rendimiento', 'Listado'])
-    expect(columna().getByRole('link', { name: 'Rendimiento' })).toHaveAttribute('aria-current', 'page')
+    renderConProviders(<SubNav />, { sesion: SESION_TEC, ruta: '/clientes' })
+    expect(columna().getAllByRole('button', { name: CABECERAS }).map((b) => b.textContent)).toEqual(['Reparaciones', 'Stock', 'Clientes'])
+    expect(columna().getAllByRole('link').map((l) => l.textContent)).toEqual(['Pendientes', 'Historial', 'IMEIs', 'Stock actual', 'Listado'])
+    expect(columna().getByRole('link', { name: 'Listado' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('el técnico no tiene Compras ni Proveedores, y tampoco «Pedidos»: Stock solo con «Stock actual» (0.9.16)', () => {
@@ -82,8 +82,8 @@ describe('columna lateral por grupos', () => {
     }
   })
 
-  it('el shell la coloca junto al contenido en todas las vistas, también en Estadísticas', () => {
-    renderConProviders(<AppLayout />, { sesion: SESION_TEC, ruta: '/estadisticas' })
+  it('el shell la coloca junto al contenido en todas las vistas, también en Clientes', () => {
+    renderConProviders(<AppLayout />, { sesion: SESION_TEC, ruta: '/clientes' })
     expect(screen.getByRole('navigation', { name: 'Sub-navegación' })).toBeInTheDocument()
   })
 
@@ -266,10 +266,9 @@ describe('plegar la columna lateral', () => {
       'Reparaciones · Historial',
       'Reparaciones · IMEIs',
       'Stock · Stock actual',
-      'Estadísticas · Rendimiento',
       'Clientes · Listado',
     ])
-    expect(nav.querySelectorAll('div[aria-hidden="true"].h-px')).toHaveLength(3)
+    expect(nav.querySelectorAll('div[aria-hidden="true"].h-px')).toHaveLength(2)
   })
 
   it('arranca plegada si el navegador lo recuerda', () => {
