@@ -37,13 +37,15 @@ export function useProductividad(periodo: string, agrupacion: Agrupacion) {
 }
 
 export function useMetodo() {
-  return useQuery<EstMetodo>({ queryKey: [...CLAVE_ESTADISTICAS, 'metodo'], ...comun,
+  // La pestaña pone su aviso con «Reintentar» (spec §9.3): sin el diálogo general.
+  return useQuery<EstMetodo>({ queryKey: [...CLAVE_ESTADISTICAS, 'metodo'], ...comun, meta: { silenciarError: true },
     queryFn: async () => exigir((await api.GET('/api/estadisticas/metodo')).data) })
 }
 
 export function useValores() {
-  return useQuery<ValorDificultad[]>({ queryKey: CLAVE_VALORES, refetchOnWindowFocus: false,
-    queryFn: async () => (await api.GET('/api/valores-dificultad')).data ?? [] })
+  // El formulario pone su aviso con «Reintentar»: sin el diálogo general. Sin datos es un error, no «cero valores».
+  return useQuery<ValorDificultad[]>({ queryKey: CLAVE_VALORES, refetchOnWindowFocus: false, meta: { silenciarError: true },
+    queryFn: async () => exigir((await api.GET('/api/valores-dificultad')).data) })
 }
 
 /** Guardar los valores: el servidor apunta el cambio en el Log y rehace la foto; aquí se recarga todo. */
