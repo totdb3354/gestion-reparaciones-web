@@ -17,6 +17,8 @@ export const INTERVALO_CARGA_MS = 30_000
  *   reintentan). El reintento va dentro del mismo fetch: el estado de error, `errorUpdateCount`, el diálogo y la etiqueta
  *   en ámbar llegan una sola vez, al agotarlo. Cada intento tiene sus 15 s (`TIMEOUT_MS`): con dos timeouts, ≈31 s.
  *   El banner sí se enciende en el primer intento fallido (lo enciende el cliente HTTP) y se apaga si el reintento acierta.
+ *   Sin red en el PC (evento `offline`) no hay ámbar; lo avisa el banner: TanStack pausa el reintento hasta que vuelva la
+ *   red (`fetchStatus: 'paused'`, sin error). Con la pestaña oculta también se pausa. No se usa `networkMode: 'always'`.
  * - Un fallo de conexión (red, timeout, 5xx) abre el diálogo "Sin conexión con el servidor: <detalle>" SOLO en el
  *   primer fallo de una consulta que nunca tuvo datos (`query.state.data === undefined && errorUpdateCount === 1`):
  *   es la carga inicial que pidió el usuario al navegar. Los refetch por intervalo, por foco o por invalidación

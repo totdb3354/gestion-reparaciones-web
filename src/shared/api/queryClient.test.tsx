@@ -274,7 +274,7 @@ describe('crearQueryClient: un reintento de las consultas, solo ante un corte', 
     expect(peticiones.n).toBe(1)
   })
 
-  it('las mutaciones no se reintentan: un corte es una sola petición', async () => {
+  it('las mutaciones no se reintentan: un corte es una sola petición, y el diálogo lo dice', async () => {
     let peticiones = 0
     server.use(http.post('*/api/clientes', () => {
       peticiones += 1
@@ -283,8 +283,51 @@ describe('crearQueryClient: un reintento de las consultas, solo ante un corte', 
     renderConProviders(<BotonMutacion />, produccion())
     await userEvent.click(screen.getByRole('button', { name: 'Enviar' }))
     expect(await screen.findByText('FALLO')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Error' })).toBeInTheDocument()
+    expect(screen.getByText('Sin conexión con el servidor: HTTP 503')).toBeInTheDocument()
     await new Promise((r) => setTimeout(r, 1200))
     expect(peticiones).toBe(1)
+  })
+
+  describe('las otras dos clases de corte también se reintentan una vez', () => {
+    afterEach(() => vi.restoreAllMocks())
+    /** El `fetch` del navegador rechaza la primera petición con `error`; las siguientes van a msw. */
+    function primerFetchRechaza(error: Error) {
+      return vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(error)
+    }
+    const errorDeNombre = (nombre: string) => Object.assign(new Error(nombre), { name: nombre })
+    const llamadasAClientes = (espia: ReturnType<typeof primerFetchRechaza>) =>
+      espia.mock.calls.filter(([peticion]) => String(peticion instanceof Request ? peticion.url : peticion).includes('/api/clientes')).length
+
+    it('corte de red (el fetch rechaza con TypeError) y luego acierto: datos y ningún diálogo', async () => {
+      const peticiones = contarClientes(ok)
+      const espia = primerFetchRechaza(new TypeError('Failed to fetch'))
+      renderConProviders(<VistaConsulta />, produccion())
+      expect(await screen.findByText('DATOS 0', undefined, { timeout: 3000 })).toBeInTheDocument()
+      expect(llamadasAClientes(espia)).toBe(2)
+      expect(peticiones.n).toBe(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('timeout de 15 s y luego acierto: datos y ningún diálogo', async () => {
+      const peticiones = contarClientes(ok)
+      const espia = primerFetchRechaza(errorDeNombre('TimeoutError'))
+      renderConProviders(<VistaConsulta />, produccion())
+      expect(await screen.findByText('DATOS 0', undefined, { timeout: 3000 })).toBeInTheDocument()
+      expect(llamadasAClientes(espia)).toBe(2)
+      expect(peticiones.n).toBe(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('dos timeouts en la carga inicial: un solo diálogo, con el detalle del timeout', async () => {
+      const espia = vi.spyOn(globalThis, 'fetch').mockRejectedValue(errorDeNombre('TimeoutError'))
+      renderConProviders(<VistaConsulta />, produccion())
+      expect(await screen.findByRole('dialog', { name: 'Error' }, { timeout: 3000 })).toBeInTheDocument()
+      expect(screen.getByText('Sin conexión con el servidor: tiempo de espera agotado')).toBeInTheDocument()
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+      expect(llamadasAClientes(espia)).toBe(2)
+      expect(screen.getByText('INTENTOS 1')).toBeInTheDocument()
+    })
   })
 
   it('los tests siguen pudiendo apagarlo: con retry: false, un corte es una sola petición', async () => {
