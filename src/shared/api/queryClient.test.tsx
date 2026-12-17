@@ -9,6 +9,7 @@ import { renderConProviders, SESION_TEC } from '@/test/render'
 import { api } from './client'
 import { CLAVE_CARGA_TECNICOS } from './cargaTecnicos'
 import { estaConectado, reportarExito } from './conexion'
+import { crearQueryClient } from './queryClient'
 
 /** Botón que dispara una mutación real (POST /api/clientes). El aviso al usuario, si toca, lo pone el
  *  MutationCache del QueryClient; el "FALLO" solo marca que la mutación ya terminó (el onError propio
@@ -181,6 +182,160 @@ describe('crearQueryClient: la sesión guardada ya no es la de esta pestaña', (
     expect(peticiones).toBe(1)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(estaConectado()).toBe(true)
+  })
+})
+
+/** Cuenta las peticiones a GET /api/clientes y responde, por orden, con lo que digan `respuestas` (la última se repite). */
+function contarClientes(...respuestas: Array<() => Response>) {
+  const peticiones = { n: 0 }
+  server.use(
+    http.get('*/api/clientes', () => {
+      peticiones.n += 1
+      return respuestas[Math.min(peticiones.n, respuestas.length) - 1]()
+    }),
+  )
+  return peticiones
+}
+const ok = () => HttpResponse.json([])
+const caido = () => HttpResponse.text('boom', { status: 503 })
+
+/** Como VistaConsulta, con `isRefetchError` (lo que pinta la etiqueta en ámbar). */
+function VistaRefresco() {
+  const q = useQuery({ queryKey: ['clientes'], queryFn: async () => (await api.GET('/api/clientes')).data ?? [] })
+  return (
+    <>
+      <button onClick={() => void q.refetch()}>Refrescar</button>
+      {q.data && <p>DATOS {q.data.length}</p>}
+      <p>{q.isRefetchError ? 'SIN ACTUALIZAR' : 'AL DÍA'}</p>
+      <p>{q.isFetching ? 'PIDIENDO' : 'QUIETA'}</p>
+    </>
+  )
+}
+
+// Decisión del 17/12 (spec aviso «Sin actualizar» §4): en producción las consultas reintentan UNA vez y solo ante un corte.
+// Estos tests usan el cliente de producción (sin `retry: false`); TanStack espera 1 s antes del reintento.
+describe('crearQueryClient: un reintento de las consultas, solo ante un corte', () => {
+  beforeEach(() => reportarExito())
+  const produccion = () => ({ queryClient: crearQueryClient() })
+
+  it('un corte seguido de un acierto: dos peticiones, datos y ningún diálogo', async () => {
+    const peticiones = contarClientes(caido, ok)
+    renderConProviders(<VistaConsulta />, produccion())
+    expect(await screen.findByText('DATOS 0', undefined, { timeout: 3000 })).toBeInTheDocument()
+    expect(peticiones.n).toBe(2)
+    expect(screen.getByText('INTENTOS 0')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(estaConectado()).toBe(true)
+  })
+
+  it('la carga inicial que falla dos veces abre el diálogo UNA vez, al agotar el reintento', async () => {
+    const peticiones = contarClientes(caido)
+    renderConProviders(<VistaConsulta />, produccion())
+    expect(await screen.findByRole('dialog', { name: 'Error' }, { timeout: 3000 })).toBeInTheDocument()
+    expect(peticiones.n).toBe(2)
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByText('Sin conexión con el servidor: HTTP 503')).toBeInTheDocument()
+    // Los reintentos van dentro del mismo fetch: el estado de error (y QueryCache.onError) llega una sola vez.
+    expect(screen.getByText('INTENTOS 1')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }))
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(peticiones.n).toBe(2)
+  })
+
+  it('con datos, un refresco que falla una vez y acierta no deja la lista «sin actualizar»', async () => {
+    const peticiones = contarClientes(ok, caido, ok)
+    renderConProviders(<VistaRefresco />, produccion())
+    expect(await screen.findByText('DATOS 0')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Refrescar' }))
+    await waitFor(() => expect(peticiones.n).toBe(3), { timeout: 3000 })
+    expect(await screen.findByText('QUIETA')).toBeInTheDocument()
+    expect(screen.getByText('AL DÍA')).toBeInTheDocument()
+  })
+
+  it('con datos, un refresco que falla dos veces deja la lista «sin actualizar» (y sin diálogo)', async () => {
+    const peticiones = contarClientes(ok, caido)
+    renderConProviders(<VistaRefresco />, produccion())
+    expect(await screen.findByText('DATOS 0')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Refrescar' }))
+    expect(await screen.findByText('SIN ACTUALIZAR', undefined, { timeout: 3000 })).toBeInTheDocument()
+    expect(peticiones.n).toBe(3)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['422', () => HttpResponse.json({ message: 'No' }, { status: 422 })],
+    ['403', () => new HttpResponse(null, { status: 403 })],
+  ])('un %s no se reintenta: una sola petición', async (_codigo, respuesta) => {
+    const peticiones = contarClientes(respuesta)
+    renderConProviders(<VistaConsulta />, produccion())
+    expect(await screen.findByRole('dialog', { name: 'Error' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(peticiones.n).toBe(1)
+  })
+
+  it('las mutaciones no se reintentan: un corte es una sola petición, y el diálogo lo dice', async () => {
+    let peticiones = 0
+    server.use(http.post('*/api/clientes', () => {
+      peticiones += 1
+      return HttpResponse.text('boom', { status: 503 })
+    }))
+    renderConProviders(<BotonMutacion />, produccion())
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+    expect(await screen.findByText('FALLO')).toBeInTheDocument()
+    expect(await screen.findByRole('dialog', { name: 'Error' })).toBeInTheDocument()
+    expect(screen.getByText('Sin conexión con el servidor: HTTP 503')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(peticiones).toBe(1)
+  })
+
+  describe('las otras dos clases de corte también se reintentan una vez', () => {
+    afterEach(() => vi.restoreAllMocks())
+    /** El `fetch` del navegador rechaza la primera petición con `error`; las siguientes van a msw. */
+    function primerFetchRechaza(error: Error) {
+      return vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(error)
+    }
+    const errorDeNombre = (nombre: string) => Object.assign(new Error(nombre), { name: nombre })
+    const llamadasAClientes = (espia: ReturnType<typeof primerFetchRechaza>) =>
+      espia.mock.calls.filter(([peticion]) => String(peticion instanceof Request ? peticion.url : peticion).includes('/api/clientes')).length
+
+    it('corte de red (el fetch rechaza con TypeError) y luego acierto: datos y ningún diálogo', async () => {
+      const peticiones = contarClientes(ok)
+      const espia = primerFetchRechaza(new TypeError('Failed to fetch'))
+      renderConProviders(<VistaConsulta />, produccion())
+      expect(await screen.findByText('DATOS 0', undefined, { timeout: 3000 })).toBeInTheDocument()
+      expect(llamadasAClientes(espia)).toBe(2)
+      expect(peticiones.n).toBe(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('timeout de 15 s y luego acierto: datos y ningún diálogo', async () => {
+      const peticiones = contarClientes(ok)
+      const espia = primerFetchRechaza(errorDeNombre('TimeoutError'))
+      renderConProviders(<VistaConsulta />, produccion())
+      expect(await screen.findByText('DATOS 0', undefined, { timeout: 3000 })).toBeInTheDocument()
+      expect(llamadasAClientes(espia)).toBe(2)
+      expect(peticiones.n).toBe(1)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('dos timeouts en la carga inicial: un solo diálogo, con el detalle del timeout', async () => {
+      const espia = vi.spyOn(globalThis, 'fetch').mockRejectedValue(errorDeNombre('TimeoutError'))
+      renderConProviders(<VistaConsulta />, produccion())
+      expect(await screen.findByRole('dialog', { name: 'Error' }, { timeout: 3000 })).toBeInTheDocument()
+      expect(screen.getByText('Sin conexión con el servidor: tiempo de espera agotado')).toBeInTheDocument()
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+      expect(llamadasAClientes(espia)).toBe(2)
+      expect(screen.getByText('INTENTOS 1')).toBeInTheDocument()
+    })
+  })
+
+  it('los tests siguen pudiendo apagarlo: con retry: false, un corte es una sola petición', async () => {
+    const peticiones = contarClientes(caido)
+    renderConProviders(<VistaConsulta />, { queryClient: crearQueryClient({ retry: false }) })
+    expect(await screen.findByRole('dialog', { name: 'Error' })).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 1200))
+    expect(peticiones.n).toBe(1)
   })
 })
 

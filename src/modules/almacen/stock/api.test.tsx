@@ -94,3 +94,43 @@ describe('api de Stock', () => {
     expect(qc.getQueryData<{ autoPedido: boolean }[]>(['componentes', 'gestionados'])?.[0].autoPedido).toBe(false)
   })
 })
+
+describe('useMarcarAutoPedido y el aviso «Sin actualizar» (spec 2026-12-17)', () => {
+  /** Lista cargada a la hora X y con su último refresco fallido (lo que pinta la etiqueta en ámbar). */
+  async function listaSinActualizar() {
+    guardarSesion(SESION_SUPER)
+    server.use(http.get('*/api/componentes/gestionados', () => HttpResponse.json([{ ...base, idCom: 3, tipo: 'bat-x', stock: 5, activo: true, autoPedido: false }])))
+    const { qc, wrapper } = envoltorio()
+    const lista = renderHook(() => useComponentesStock({ activo: true }), { wrapper })
+    await waitFor(() => expect(lista.result.current.isSuccess).toBe(true))
+    const horaX = qc.getQueryState(['componentes', 'gestionados'])!.dataUpdatedAt
+    server.use(http.get('*/api/componentes/gestionados', () => HttpResponse.text('boom', { status: 503 })))
+    await qc.refetchQueries({ queryKey: ['componentes', 'gestionados'] })
+    await waitFor(() => expect(lista.result.current.isRefetchError).toBe(true))
+    // Que la hora del pintado optimista, si se colase, no pudiera coincidir con X.
+    await new Promise((r) => setTimeout(r, 5))
+    return { qc, wrapper, horaX }
+  }
+
+  it('el pintado optimista no pone la hora de ahora: conserva la del último refresco bueno', async () => {
+    const { qc, wrapper, horaX } = await listaSinActualizar()
+    let liberar: () => void = () => {}
+    const retenido = new Promise<void>((resolve) => { liberar = resolve })
+    server.use(http.patch('*/api/componentes/3/auto-pedido', async () => { await retenido; return new HttpResponse(null, { status: 200 }) }))
+    const { result } = renderHook(() => useMarcarAutoPedido(), { wrapper })
+    const enVuelo = result.current.mutateAsync({ idCom: 3, autoPedido: true })
+    await waitFor(() => expect(qc.getQueryData<{ autoPedido: boolean }[]>(['componentes', 'gestionados'])?.[0].autoPedido).toBe(true))
+    expect(qc.getQueryState(['componentes', 'gestionados'])!.dataUpdatedAt).toBe(horaX)
+    liberar()
+    await enVuelo
+  })
+
+  it('la vuelta atrás tampoco: si el PATCH falla, la hora sigue siendo la del último refresco bueno', async () => {
+    const { qc, wrapper, horaX } = await listaSinActualizar()
+    server.use(http.patch('*/api/componentes/3/auto-pedido', () => HttpResponse.json({ message: 'fallo' }, { status: 422 })))
+    const { result } = renderHook(() => useMarcarAutoPedido(), { wrapper })
+    await expect(result.current.mutateAsync({ idCom: 3, autoPedido: true })).rejects.toBeDefined()
+    expect(qc.getQueryData<{ autoPedido: boolean }[]>(['componentes', 'gestionados'])?.[0].autoPedido).toBe(false)
+    expect(qc.getQueryState(['componentes', 'gestionados'])!.dataUpdatedAt).toBe(horaX)
+  })
+})

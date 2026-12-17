@@ -4,6 +4,28 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.12.0] - 2026-12-17 — Listas: aviso «Sin actualizar» en la etiqueta del pie
+
+- Cuando el último refresco de una lista falla, la etiqueta del pie deja de decir «Actualizado 10:42» y pasa a ámbar:
+  **«⚠ Sin actualizar desde 10:42 · pulsa para reintentar»**. La hora es la del último refresco bueno y se queda parada
+  mientras siga fallando; si es de otro día, lleva la fecha («desde 16/12 18:05»), también si la pestaña se queda abierta
+  con el aviso toda la noche. Al pulsarla recarga como siempre, y en cuanto un refresco sale bien vuelve sola a
+  «Actualizado». El aviso es de esa lista: no depende del banner de conexión.
+- Si el PC se queda **sin red del todo** (cable fuera, Wi-Fi caído), la etiqueta no pasa a ámbar: lo avisa el banner
+  «Sin conexión con el servidor», y la lista se vuelve a pedir sola al volver la red.
+- Marcar «Auto» en Stock o cambiar de técnico en Asignaciones con el aviso puesto lo quita hasta la siguiente recarga, pero
+  la hora sigue siendo la del último refresco bueno.
+- Va en las 8 pantallas con etiqueta: Pendientes (Reparaciones, Glass y Pulidos), Asignaciones, Historial (y el de pulidos),
+  Stock actual, Proveedores y Pedidos (en Pedidos, si falla cualquiera de sus dos listas).
+- El lector de pantalla lo anuncia una vez («Lista sin actualizar desde las 10:42.»); los refrescos normales no se leen.
+- **Un reintento antes de avisar:** si una lista no llega por un corte (red, tiempo de espera o error del servidor), se
+  vuelve a pedir una vez, un segundo después, antes de darla por fallida. Un paquete perdido ya no cuenta como fallo. Los
+  demás errores no se reintentan, y las escrituras (guardar, asignar…) tampoco. El diálogo «Sin conexión con el servidor» de
+  la carga inicial sigue saliendo una sola vez, tras el reintento. Si el servidor no contesta en absoluto, el aviso puede
+  tardar hasta ~31 s (dos esperas de 15 s).
+- En el ordenador, el estado normal de la etiqueta no cambia. En el móvil, el aviso cabe a 390 px y, si no cabe, baja de
+  línea sin desbordar.
+
 ## [1.11.2] - 2026-12-17 — Stock de teléfonos: el grado «N/A» de NSYS es n/a
 
 - NSYS tiene desde el 17/12 un grado **«N/A»** creado a mano, además del «n/a» de siempre. En **Stock de teléfonos** los dos

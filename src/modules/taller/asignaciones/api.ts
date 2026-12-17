@@ -167,13 +167,15 @@ export function useReasignar() {
     onMutate: async ({ fila, idTec }) => {
       await qc.cancelQueries({ queryKey: CLAVE_ASIGNACIONES_TODAS })
       const previa = qc.getQueryData<ReparacionResumen[]>(CLAVE_ASIGNACIONES_TODAS)
+      // `updatedAt`: el pintado no es un refresco del servidor; sin esto la etiqueta del pie diría «Actualizado <ahora>».
       qc.setQueryData<ReparacionResumen[]>(CLAVE_ASIGNACIONES_TODAS, (actuales) =>
-        actuales?.map((f) => (f.idRep === fila.idRep ? { ...f, idTec } : f)))
+        actuales?.map((f) => (f.idRep === fila.idRep ? { ...f, idTec } : f)),
+      { updatedAt: qc.getQueryState(CLAVE_ASIGNACIONES_TODAS)?.dataUpdatedAt })
       filasOptimistas.set(fila.idRep, idTec)
       return { previa, idRep: fila.idRep }
     },
     onError: (_error, _variables, contexto) => {
-      if (contexto?.previa) qc.setQueryData(CLAVE_ASIGNACIONES_TODAS, contexto.previa)
+      if (contexto?.previa) qc.setQueryData(CLAVE_ASIGNACIONES_TODAS, contexto.previa, { updatedAt: qc.getQueryState(CLAVE_ASIGNACIONES_TODAS)?.dataUpdatedAt })
       if (contexto) filasOptimistas.delete(contexto.idRep)
     },
     onSettled: recargar,
