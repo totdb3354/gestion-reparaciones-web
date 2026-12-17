@@ -21,12 +21,13 @@ export function usePeriodos() {
 }
 
 export function useDia(fecha: string | undefined) {
-  return useQuery<EstDia>({ queryKey: [...CLAVE_ESTADISTICAS, 'dia', fecha ?? 'hoy'], ...comun,
+  // Cada pestaña pone su aviso con «Reintentar» (spec §9.3), como la página con los periodos: sin el diálogo general.
+  return useQuery<EstDia>({ queryKey: [...CLAVE_ESTADISTICAS, 'dia', fecha ?? 'hoy'], ...comun, meta: { silenciarError: true },
     queryFn: async () => exigir((await api.GET('/api/estadisticas/dia', { params: { query: fecha ? { fecha } : {} } })).data) })
 }
 
 export function useEquipo(periodo: string, agrupacion: Agrupacion) {
-  return useQuery<EstEquipo>({ queryKey: [...CLAVE_ESTADISTICAS, 'equipo', periodo, agrupacion], ...comun,
+  return useQuery<EstEquipo>({ queryKey: [...CLAVE_ESTADISTICAS, 'equipo', periodo, agrupacion], ...comun, meta: { silenciarError: true },
     queryFn: async () => exigir((await api.GET('/api/estadisticas/equipo', { params: { query: { periodo, agrupacion } } })).data) })
 }
 

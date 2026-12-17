@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { ControlDatos } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
+import { BotonSecundario } from '@/shared/ui/Botones'
 
 /** Piezas de las pestañas de Estadísticas (1.12.0), con el aspecto del prototipo aprobado. */
 
@@ -20,6 +21,16 @@ export function Nota({ children }: { children: ReactNode }) {
 
 export function Vacio({ children }: { children: ReactNode }) {
   return <p className="rounded-xl border border-borde-input bg-white p-4 text-sm text-azul-gris">{children}</p>
+}
+
+/** Fallo al cargar una pestaña: su aviso con «Reintentar» (spec §9.3), sin el diálogo general. */
+export function ErrorCarga({ children, onReintentar }: { children: ReactNode; onReintentar: () => void }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-borde-input bg-white p-4 text-sm text-texto-error">
+      <span>{children}</span>
+      <BotonSecundario onClick={onReintentar}>Reintentar</BotonSecundario>
+    </div>
+  )
 }
 
 export function Pill({ children, tono = 'gris' }: { children: ReactNode; tono?: 'gris' | 'hoy' | 'rojo' }) {
