@@ -28,6 +28,7 @@ import { PorPasarNsys } from './PorPasarNsys'
 import { listaRevisar, listaSubir, totalQueRevisar } from './queRevisar'
 import { VistaQueRevisar } from './VistaQueRevisar'
 import { BandaNsys, PildoraNsys } from './PildoraNsys'
+import { InterruptoresStock } from './InterruptoresStock'
 
 const PIE = '"Quién lo tiene" sale de las asignaciones abiertas del ERP, al momento; la caja, de la última exportación de NSYS. Pasa el ratón por encima para ver desde cuándo. El IMEI abre el detalle del móvil. Los reservados salen de Pedidos: el ERP los apartó para un pedido sin IMEI; si logística pica otro, el reservado vuelve a stock solo.'
 
@@ -127,20 +128,9 @@ export function StockTelefonosPage() {
         <BuscadorImei onElegir={abrir} onPegarVarios={setVarios}
           palabras={vista === 'que-revisar' ? { texto: queRevisar.buscar, onTexto: (t) => setEstado((e) => ({ ...e, queRevisar: buscarQueRevisar(e.queRevisar, t, { revisar, subir }) })) } : undefined} />
         <BotonSecundario onClick={() => setVarios('')}>Pegar varios IMEIs</BotonSecundario>
-        <button type="button" role="switch" aria-checked={verNoCuenta} onClick={() => setEstado((e) => ({ ...e, verNoCuenta: !e.verNoCuenta }))}
-          className="flex cursor-pointer items-center gap-2 text-[12px] font-bold text-azul-medio">
-          <span className={cn('relative h-[18px] w-[34px] rounded-full transition-colors', verNoCuenta ? 'bg-verde-ok' : 'bg-pill-borde')}>
-            <span className={cn('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-superficie transition-[left]', verNoCuenta ? 'left-[18px]' : 'left-[2px]')} />
-          </span>
-          Ver también lo que no cuenta como stock
-        </button>
-        <button type="button" role="switch" aria-checked={verReservados} onClick={() => setEstado((e) => ({ ...e, verReservados: !e.verReservados }))}
-          className="flex cursor-pointer items-center gap-2 text-[12px] font-bold text-azul-medio">
-          <span className={cn('relative h-[18px] w-[34px] rounded-full transition-colors', verReservados ? 'bg-[#1565C0]' : 'bg-pill-borde')}>
-            <span className={cn('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-superficie transition-[left]', verReservados ? 'left-[18px]' : 'left-[2px]')} />
-          </span>
-          Ver reservados <span className="font-semibold text-[#1565C0]">({nReservados})</span>
-        </button>
+        <InterruptoresStock verNoCuenta={verNoCuenta} verReservados={verReservados} nReservados={nReservados}
+          onNoCuenta={() => setEstado((e) => ({ ...e, verNoCuenta: !e.verNoCuenta }))}
+          onReservados={() => setEstado((e) => ({ ...e, verReservados: !e.verReservados }))} />
       </div>
       {vista === 'por-pasar' ? <PorPasarNsys tarjetas={porPasar.data ?? null} cargando={porPasar.isPending} error={porPasar.isError && !porPasar.data} onAbrirImei={abrir} />
         : vista === 'que-revisar' ? <VistaQueRevisar revisar={revisar} subir={subir} cargando={stock.isPending} error={sinCargar} onAbrirImei={abrir} /> : (
