@@ -32,7 +32,7 @@ export function useEquipo(periodo: string, agrupacion: Agrupacion) {
 }
 
 export function useProductividad(periodo: string, agrupacion: Agrupacion) {
-  return useQuery<EstProductividad>({ queryKey: [...CLAVE_ESTADISTICAS, 'productividad', periodo, agrupacion], ...comun,
+  return useQuery<EstProductividad>({ queryKey: [...CLAVE_ESTADISTICAS, 'productividad', periodo, agrupacion], ...comun, meta: { silenciarError: true },
     queryFn: async () => exigir((await api.GET('/api/estadisticas/productividad', { params: { query: { periodo, agrupacion } } })).data) })
 }
 
