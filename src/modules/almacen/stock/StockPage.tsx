@@ -58,7 +58,7 @@ export function StockPage() {
   const [errorServidor, setErrorServidor] = useState<string | null>(null)
   // Cada llegada desde Pedidos pide a la tabla desplazarse hasta la fila seleccionada (contador, DataTable.tsx:52).
   const [peticionDesplazamiento, setPeticionDesplazamiento] = useState(0)
-  const { data = [], dataUpdatedAt, refetch, isSuccess } = useComponentesStock({ activo: !hayAlguna && formulario === null })
+  const { data = [], dataUpdatedAt, isRefetchError, refetch, isSuccess } = useComponentesStock({ activo: !hayAlguna && formulario === null })
   const editarStock = useEditarStock()
   const ajustarMinimo = useAjustarMinimo()
   const { mutate: marcarAutoPedido } = useMarcarAutoPedido()
@@ -223,7 +223,7 @@ export function StockPage() {
           {/* Pie en una línea (FXML :56-64): "N desactivados" a la izquierda y "Actualizado" a la derecha, sin estirar el botón. */}
           <div className="mt-1 flex items-center justify-between gap-4">
             <span className="text-[10px] whitespace-nowrap text-texto-vacio">{pieDesactivados ?? ''}</span>
-            <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} className="mt-0 w-auto shrink-0 whitespace-nowrap" />
+            <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} className="mt-0 w-auto shrink-0 whitespace-nowrap" />
           </div>
         </div>
         {/* Tarjeta de 240 px fijos (FXML :66-106): donut arriba, separador, gráfico por SKU abajo. */}

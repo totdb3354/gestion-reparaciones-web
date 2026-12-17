@@ -576,3 +576,15 @@ describe('AsignacionesPage · pulsar un técnico en el panel de carga (0.9.20)',
     expect(screen.getByRole('region', { name: 'Carga de técnicos' })).toBeInTheDocument()
   })
 })
+
+describe('AsignacionesPage: aviso «Sin actualizar» en el pie (spec 2026-12-17)', () => {
+  it('si falla el refresco de su lista, la etiqueta del pie pasa a ámbar con la hora de la última carga buena', async () => {
+    const { queryClient } = abrir()
+    const etiqueta = await screen.findByRole('button', { name: /^Actualizado \d\d:\d\d$/ })
+    const hora = etiqueta.textContent!.slice(-5)
+    server.use(http.get('*/api/glass/asignaciones', () => HttpResponse.text('boom', { status: 503 })))
+    // Lo que harían el sondeo, el foco o un aviso en directo.
+    await queryClient.refetchQueries()
+    expect(await screen.findByRole('button', { name: `Sin actualizar desde ${hora} · pulsa para reintentar` })).toBeInTheDocument()
+  })
+})

@@ -46,7 +46,7 @@ export function AsignacionesPage() {
   // su efecto, y con una identidad nueva por render el aviso parpadearía false→true y descongelaría el sondeo a
   // ratos, justo mientras el usuario interactúa.
   const { hayAlguna, marcar } = useInteraccionesAbiertas()
-  const { data = [], dataUpdatedAt, refetch } = useAsignacionesTodas({ activo: !hayAlguna })
+  const { data = [], dataUpdatedAt, isRefetchError, refetch } = useAsignacionesTodas({ activo: !hayAlguna })
   // Urgente y chasis se escriben al instante, como en el JavaFX, pero con unos segundos para deshacerlo (D2). El hook
   // vive aquí y no en el menú: el menú se desmonta al cerrarse y se llevaría el aviso por delante.
   const { ejecutar, aviso } = useAccionConDeshacer()
@@ -155,7 +155,7 @@ export function AsignacionesPage() {
           />
         )}
       />
-      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
+      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} />
       {/* Calco literal de ConfirmDialog.mostrar (PendientesSuperTecnicoController:596-600): sin motivo, a diferencia
           del borrado con justificación de useAccionesTrabajo. La rama de qué endpoint usar vive en
           `useBorrarAsignacion`, no aquí. */}
