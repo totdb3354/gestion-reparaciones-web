@@ -23,7 +23,7 @@ export function resumen(parcial: Partial<ReparacionResumen> = {}): ReparacionRes
 }
 
 export function tecnico(parcial: Partial<Tecnico> = {}): Tecnico {
-  return { idTec: 4, nombre: 'Técnico A', activo: true, esEstadistica: true, esGlass: false, ...parcial }
+  return { idTec: 4, nombre: 'Técnico A', activo: true, esGlass: false, ...parcial }
 }
 
 /** Fila de reparación normal (A…) con la glass del IMEI descrita por sus derivados (calco de EntregaGlassTest.normal). */
