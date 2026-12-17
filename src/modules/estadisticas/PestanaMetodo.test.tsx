@@ -66,6 +66,16 @@ describe('Datos y método (1.12.0)', () => {
     expect(within(fn).queryByText(/^0/)).not.toBeInTheDocument()
   })
 
+  it('la fecha de inicio sale del dato, «festivos» está en el cálculo y sin festivos hay un aviso', async () => {
+    server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json({ ...metodo, datosDesde: '2026-07-01', proximosFestivos: [] })),
+      http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
+    renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
+    expect(await screen.findByText(/trabajos cerrados desde el miércoles 1 de julio de 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/papeles, festivos u horarios/)).toBeInTheDocument()
+    expect(screen.getByText('No hay festivos próximos en el calendario')).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Calendario de festivos' })).not.toBeInTheDocument()
+  })
+
   it('si falla la carga, un solo aviso con «Reintentar» y recarga', async () => {
     let ok = false
     server.use(

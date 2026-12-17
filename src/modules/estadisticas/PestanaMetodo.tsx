@@ -26,10 +26,10 @@ export function PestanaMetodo() {
 
       <Titulo>De dónde salen los datos</Titulo>
       <Tabla etiqueta="De dónde salen los datos" cabeceras={['Datos', 'Fuente', 'Hasta']}>
-        <tr><Celda>Taller: reparaciones, glass y pulidos</Celda><Celda className="whitespace-normal">ERP: trabajos cerrados desde el 11/06/2026, con sus piezas</Celda><Celda>{m.ultimoCierre ?? '–'}</Celda></tr>
+        <tr><Celda>Taller: reparaciones, glass y pulidos</Celda><Celda className="whitespace-normal">ERP: trabajos cerrados desde el {fechaLarga(m.datosDesde)} de {m.datosDesde.slice(0, 4)}, con sus piezas</Celda><Celda>{m.ultimoCierre ?? '–'}</Celda></tr>
         <tr><Celda>Horarios</Celda><Celda className="whitespace-normal">Gestión › Usuarios (horario de cada técnico; sin horario propio, el del taller)</Celda><Celda>—</Celda></tr>
         <tr><Celda>Festivos</Celda><Celda className="whitespace-normal">Calendario de festivos del ERP (el mismo que usa Pedidos)</Celda><Celda>—</Celda></tr>
-        <tr><Celda>Cálculo</Celda><Celda className="whitespace-normal">Al abrir la pantalla; se rehace cada 5 minutos o al cambiar valores, papeles u horarios. Semanas de lunes a domingo</Celda><Celda>{m.calculadoA}</Celda></tr>
+        <tr><Celda>Cálculo</Celda><Celda className="whitespace-normal">Al abrir la pantalla; se rehace cada 5 minutos o al cambiar valores, papeles, festivos u horarios. Semanas de lunes a domingo</Celda><Celda>{m.calculadoA}</Celda></tr>
       </Tabla>
 
       <Titulo>Controles de los datos</Titulo>
@@ -80,11 +80,13 @@ export function PestanaMetodo() {
 
       <Titulo>Calendario de festivos</Titulo>
       <Nota>Los de Madrid capital, en el calendario de festivos del ERP (el mismo que usa Pedidos; se mantiene allí). Un festivo no sale como «faltan datos», la semana o el mes con festivo se anuncian, y lo que se trabaje ese día cuenta como horas extra.</Nota>
-      <Tabla etiqueta="Calendario de festivos" cabeceras={['Día', 'Festivo']}>
-        {m.proximosFestivos.map((f) => (
-          <tr key={f.fecha}><Celda>{mayus(fechaLarga(f.fecha))} de {f.fecha.slice(0, 4)}</Celda><Celda>{f.nombre}</Celda></tr>
-        ))}
-      </Tabla>
+      {m.proximosFestivos.length === 0 ? <Vacio>No hay festivos próximos en el calendario</Vacio> : (
+        <Tabla etiqueta="Calendario de festivos" cabeceras={['Día', 'Festivo']}>
+          {m.proximosFestivos.map((f) => (
+            <tr key={f.fecha}><Celda>{mayus(fechaLarga(f.fecha))} de {f.fecha.slice(0, 4)}</Celda><Celda>{f.nombre}</Celda></tr>
+          ))}
+        </Tabla>
+      )}
 
       <details className="rounded-xl border border-borde-input bg-white px-3.5 py-2.5">
         <summary className="cursor-pointer font-bold text-azul-medio">Cómo se calcula cada dato (glosario)</summary>

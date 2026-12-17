@@ -115,6 +115,43 @@ describe('valores editables (1.12.0)', () => {
     expect(envios).toBe(1)
   })
 
+  it('un corte de conexión al guardar no pone aviso propio y deja lo escrito sin guardar', async () => {
+    server.use(
+      http.get('*/api/valores-dificultad', () => HttpResponse.json(valores)),
+      http.put('*/api/valores-dificultad', () => HttpResponse.error()),
+    )
+    renderConProviders(<ValoresForm />, { sesion: SESION_ADMIN })
+    const chasis = await escribir(/^Chasis/, '2')
+    await userEvent.click(screen.getByRole('button', { name: GUARDAR }))
+    // El aviso lo pone el manejador general (un diálogo): el formulario no repite el suyo.
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByText(GUARDAR)).toBeEnabled()
+    expect(chasis).toHaveValue('2')
+    expect(screen.getByText('1 cambio sin guardar: Chasis 3 → 2.')).toBeInTheDocument()
+    expect(avisos).toEqual([])
+  })
+
+  it('una recarga con los mismos datos no pisa lo que se está escribiendo', async () => {
+    server.use(http.get('*/api/valores-dificultad', () => HttpResponse.json(valores)))
+    const { queryClient } = renderConProviders(<ValoresForm />, { sesion: SESION_ADMIN })
+    const chasis = await escribir(/^Chasis/, '2')
+    await queryClient.invalidateQueries({ queryKey: ['valores-dificultad'] })
+    expect(chasis).toHaveValue('2')
+    expect(screen.getByText('1 cambio sin guardar: Chasis 3 → 2.')).toBeInTheDocument()
+  })
+
+  it('si el servidor trae otros valores, los campos enseñan los nuevos', async () => {
+    let actuales = valores
+    server.use(http.get('*/api/valores-dificultad', () => HttpResponse.json(actuales)))
+    const { queryClient } = renderConProviders(<ValoresForm />, { sesion: SESION_ADMIN })
+    const chasis = await escribir(/^Chasis/, '2')
+    actuales = valores.map((v) => (v.clave === 'chasis' ? { ...v, puntos: 3.5 } : v))
+    await queryClient.invalidateQueries({ queryKey: ['valores-dificultad'] })
+    await waitFor(() => expect(chasis).toHaveValue('3,5'))
+    expect(screen.getByText('Sin cambios.')).toBeInTheDocument()
+  })
+
   it('si no cargan los valores sale el aviso con «Reintentar» (una sola vez) y recarga', async () => {
     let ok = false
     server.use(http.get('*/api/valores-dificultad', () => (ok ? HttpResponse.json(valores) : HttpResponse.json({ message: 'x' }, { status: 422 }))))

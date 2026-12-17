@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { esErrorGestionadoGlobalmente, mensajeDeError } from '@/shared/api/errors'
 import { BotonPrimario, BotonSecundario } from '@/shared/ui/Botones'
-import { avisar } from '@/shared/ui/avisos'
 import { useGuardarValores, useValores } from './api'
 import { ErrorCarga, Vacio } from './piezas'
 import { CLAVES_VALORES, ejemplos, fmtValor, leerNumero, mismoValor, NOMBRES_COMBINACION, NOMBRES_TAREAS } from './valores'
@@ -51,13 +50,12 @@ function Formulario({ guardados }: { guardados: Record<string, number> }) {
       // Lo que enseña el formulario es lo que ha guardado el servidor (a 3 decimales), no lo que se escribió.
       onSuccess: () => {
         setTextos((t) => ({ ...t, ...Object.fromEntries(cuerpo.map(({ clave, puntos }) => [clave, fmtValor(puntos)])) }))
-        avisar({ texto: 'Guardado y en el Log. Estadísticas recalculadas.', tipo: 'ok' })
       },
     })
   }
 
   const campo = ([k, n, nota]: [string, string, string?]) => (
-    <div key={k} className="grid grid-cols-[1fr_76px] items-center gap-2.5">
+    <div key={k} className="grid grid-cols-[1fr_76px] items-center max-md:grid-cols-[1fr_5rem] gap-2.5">
       <label htmlFor={`valor-${k}`} className="text-[12.5px]">{n}{nota && <small className="block text-[11px] text-azul-gris">{nota}</small>}</label>
       <input id={`valor-${k}`} inputMode="decimal" autoComplete="off" value={textos[k] ?? ''} onChange={(e) => editar(k, e.target.value)}
         aria-invalid={leidos[k] == null}
