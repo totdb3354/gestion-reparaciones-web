@@ -4,6 +4,23 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [Sin número] - (pendiente) — Listas: aviso «Sin actualizar» en la etiqueta del pie
+
+- Cuando el último refresco de una lista falla, la etiqueta del pie deja de decir «Actualizado 10:42» y pasa a ámbar:
+  **«⚠ Sin actualizar desde 10:42 · pulsa para reintentar»**. La hora es la del último refresco bueno y se queda parada
+  mientras siga fallando; si es de otro día, lleva la fecha («desde 16/12 18:05»). Al pulsarla recarga como siempre, y en
+  cuanto un refresco sale bien vuelve sola a «Actualizado». El aviso es de esa lista: no depende del banner de conexión.
+- Va en las 8 pantallas con etiqueta: Pendientes (Reparaciones, Glass y Pulidos), Asignaciones, Historial (y el de pulidos),
+  Stock actual, Proveedores y Pedidos (en Pedidos, si falla cualquiera de sus dos listas).
+- El lector de pantalla lo anuncia una vez («Lista sin actualizar desde las 10:42.»); los refrescos normales no se leen.
+- **Un reintento antes de avisar:** si una lista no llega por un corte (red, tiempo de espera o error del servidor), se
+  vuelve a pedir una vez, un segundo después, antes de darla por fallida. Un paquete perdido ya no cuenta como fallo. Los
+  demás errores no se reintentan, y las escrituras (guardar, asignar…) tampoco. El diálogo «Sin conexión con el servidor» de
+  la carga inicial sigue saliendo una sola vez, tras el reintento. Si el servidor no contesta en absoluto, el aviso puede
+  tardar hasta ~31 s (dos esperas de 15 s).
+- En el ordenador, el estado normal de la etiqueta no cambia. En el móvil, el aviso cabe a 390 px y, si no cabe, baja de
+  línea sin desbordar.
+
 ## [1.11.1] - 2026-12-16 — Horario por técnico: sin «Copiar el lunes»
 
 - En el diálogo del horario se quita **«Copiar el lunes a los demás días»**: ponía la salida del lunes (18:00) a todos los
