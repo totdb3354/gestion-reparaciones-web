@@ -1,16 +1,18 @@
 import type { ColumnDef } from '@tanstack/react-table'
-import { KeyRound, UserCog } from 'lucide-react'
+import { Clock, KeyRound, UserCog } from 'lucide-react'
 import type { UsuarioVista } from '@/shared/api/client'
 import { BadgeEstadoUsuario } from './BadgeEstadoUsuario'
 import { EtiquetasRoles } from './EtiquetasRoles'
-import { TOOLTIP_ACTIVAR, TOOLTIP_DESACTIVAR, TOOLTIP_RESTABLECER, TOOLTIP_ROLES } from './textos'
+import { TOOLTIP_ACTIVAR, TOOLTIP_DESACTIVAR, TOOLTIP_HORARIO, TOOLTIP_RESTABLECER, TOOLTIP_ROLES } from './textos'
+import { diasDeApi, etiquetaHorario, fmtFecha, fmtHoras, horasSemana } from './horario'
 
 /** prefWidth de RegisterView.fxml :105-109, con la columna Roles (1.4.0) en el hueco de la de Rol. La de acciones es la
  *  última: absorbe el sobrante (CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN), con `ajuste="ultima"` desde la 0.8.0. */
-export const ANCHOS_USUARIOS = { nombre: 160, usuario: 130, roles: 170, estado: 90, acciones: 110 } as const
+export const ANCHOS_USUARIOS = { nombre: 160, usuario: 130, roles: 170, estado: 90, acciones: 160 } as const
 
 type Acciones = {
   onCambiarRoles: (u: UsuarioVista) => void
+  onHorario: (u: UsuarioVista) => void
   onToggle: (u: UsuarioVista) => void
   onEliminar: (u: UsuarioVista) => void
   /** Contraseña temporal: solo el administrador la entrega (spec sp7b §5.4); null deja la fila sin ese botón. */
@@ -21,9 +23,25 @@ type Acciones = {
  *  una etiqueta por rol. Acciones: «Cambiar roles» (1.4.0), el candado transparente de 18 px (abierto = tiene acceso) con
  *  tooltip, la papelera de 22 px sin tooltip (el historial se comprueba al pulsar) y la llave de la contraseña temporal,
  *  que solo ve el administrador. El clic también selecciona la fila, como en el JavaFX. */
-export function columnasUsuarios({ onCambiarRoles, onToggle, onEliminar, onRestablecer }: Acciones): ColumnDef<UsuarioVista>[] {
+export function columnasUsuarios({ onCambiarRoles, onHorario, onToggle, onEliminar, onRestablecer }: Acciones): ColumnDef<UsuarioVista>[] {
   return [
-    { id: 'nombre', header: 'Nombre', size: ANCHOS_USUARIOS.nombre, accessorFn: (u) => u.nombre },
+    {
+      id: 'nombre', header: 'Nombre', size: ANCHOS_USUARIOS.nombre, accessorFn: (u) => u.nombre,
+      cell: ({ row }) => {
+        const u = row.original
+        if (!u.horarioDias || !u.horarioDesde) return u.nombre
+        const dias = diasDeApi(u.horarioDias)
+        return (
+          <span className="flex flex-col items-start gap-0.5">
+            <span>{u.nombre}</span>
+            <span title={`Horario propio desde el ${fmtFecha(u.horarioDesde)}: ${fmtHoras(horasSemana(dias)).replace(' h', ' h a la semana')}`}
+              className="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2 text-[10.5px] font-bold whitespace-nowrap text-teal-700">
+              <Clock aria-hidden className="size-[11px]" />{etiquetaHorario(dias)}
+            </span>
+          </span>
+        )
+      },
+    },
     { id: 'usuario', header: 'Usuario', size: ANCHOS_USUARIOS.usuario, accessorFn: (u) => u.nombreUsuario },
     { id: 'roles', header: 'Roles', size: ANCHOS_USUARIOS.roles, cell: ({ row }) => <EtiquetasRoles roles={row.original.roles} /> },
     { id: 'estado', header: 'Estado', size: ANCHOS_USUARIOS.estado, cell: ({ row }) => <BadgeEstadoUsuario activo={row.original.activo} /> },
@@ -36,13 +54,20 @@ export function columnasUsuarios({ onCambiarRoles, onToggle, onEliminar, onResta
         const tooltip = u.activo ? TOOLTIP_DESACTIVAR : TOOLTIP_ACTIVAR
         return (
           <div className="flex items-center justify-center gap-1">
-            <button type="button" aria-label={TOOLTIP_ROLES} title={TOOLTIP_ROLES} onClick={() => onCambiarRoles(u)} className="cursor-pointer px-1.5 py-1">
+            <button type="button" aria-label={TOOLTIP_ROLES} title={TOOLTIP_ROLES} onClick={() => onCambiarRoles(u)} className="shrink-0 cursor-pointer px-1.5 py-1">
               <UserCog aria-hidden className="size-[18px] text-azul-gris" />
             </button>
-            <button type="button" aria-label={tooltip} title={tooltip} onClick={() => onToggle(u)} className="cursor-pointer px-1.5 py-1">
+            {u.roles.includes('TECNICO') ? (
+              <button type="button" aria-label={TOOLTIP_HORARIO} title={TOOLTIP_HORARIO} onClick={() => onHorario(u)} className="shrink-0 cursor-pointer px-1.5 py-1">
+                <Clock aria-hidden className="size-[18px] text-azul-gris" />
+              </button>
+            ) : (
+              <span aria-hidden className="inline-block w-[30px] shrink-0" />
+            )}
+            <button type="button" aria-label={tooltip} title={tooltip} onClick={() => onToggle(u)} className="shrink-0 cursor-pointer px-1.5 py-1">
               <img src={u.activo ? '/Unlock.png' : '/Lock.png'} alt="" className="h-[18px] w-[18px]" />
             </button>
-            <button type="button" aria-label="Eliminar" onClick={() => onEliminar(u)} className="cursor-pointer">
+            <button type="button" aria-label="Eliminar" onClick={() => onEliminar(u)} className="shrink-0 cursor-pointer">
               <img src="/borrar.png" alt="" className="h-[22px] w-[22px]" />
             </button>
             {onRestablecer !== null && (
@@ -51,7 +76,7 @@ export function columnasUsuarios({ onCambiarRoles, onToggle, onEliminar, onResta
                 aria-label={TOOLTIP_RESTABLECER}
                 title={TOOLTIP_RESTABLECER}
                 onClick={() => onRestablecer(u)}
-                className="cursor-pointer px-1.5 py-1"
+                className="shrink-0 cursor-pointer px-1.5 py-1"
               >
                 <KeyRound aria-hidden className="size-[18px] text-azul-gris" />
               </button>

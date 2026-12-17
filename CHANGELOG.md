@@ -4,6 +4,35 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.11.1] - 2026-12-16 — Horario por técnico: sin «Copiar el lunes»
+
+- En el diálogo del horario se quita **«Copiar el lunes a los demás días»**: ponía la salida del lunes (18:00) a todos los
+  días y no sirve en el taller. «Horario propio» sale, como antes, con el horario del taller día a día (L–M 8:30–18:00,
+  X–J 8:30–17:00, V 8:30–14:30), y cada día se cambia en su fila.
+
+## [1.11.0] - 2026-12-16 — Horario por técnico (jornada reducida)
+
+- En **Gestión › Usuarios**, cada técnico tiene un botón **Horario** (el reloj). Abre su horario por días de la semana
+  (entrada y salida), con una fecha **«desde»**: «Como el taller» o un horario propio. Hay «Copiar el lunes a los demás días»,
+  las horas de cada día y de la semana, y la lista de periodos con Editar y Borrar. Las horas del día son salida − entrada; si
+  pasan de 6 h se resta media hora de comida.
+- Debajo del nombre, si hoy tiene horario propio, una etiqueta con el reloj: «L–V 8:30–14:30» (o «Horario propio · N h»).
+- En el **panel de carga** de Asignaciones, el % de cada técnico va sobre **sus** horas de hoy. Quien no trabaja hoy sale
+  como «no trabaja hoy», y el tooltip dice su jornada. Con el horario del taller, todo da lo mismo que antes.
+- El reparto automático de **glass** tiene en cuenta las horas semanales de cada uno.
+- En el móvil, la columna de acciones de Usuarios se desplaza como antes y sus botones ya no se encogen. El diálogo del horario
+  ocupa la pantalla entera.
+
+## [1.10.0] - 2026-12-16 — IMEIs: los componentes usados, en la celda «Trabajos»
+
+- En **Reparaciones › IMEIs**, la celda **Trabajos** del maestro tiene una segunda línea, en gris pequeño, con los componentes
+  que se usaron en sus reparaciones: `lcdi13, bati13`. Las piezas repetidas salen una vez con «×2», y las reutilizadas en
+  cursiva con «(reut.)». Si las reparaciones no llevaron piezas, «sin piezas». Si solo hay glass o pulidos, no hay segunda línea.
+- Al pasar el ratón sale el desglose: cada trabajo con su fecha, su técnico y sus piezas. Al pulsar la celda se abre en una
+  ventana con «Copiar» (en el móvil, al tocarla). «Copiar celda» copia el recuento y las piezas.
+- «N Rep» cuenta reparaciones distintas (por su ID). Como el formulario guarda una reparación por pieza, el número es el de
+  siempre: «3 Rep» con tres piezas cambiadas.
+
 ## [1.9.0] - 2026-12-15 — Móvil: Pendientes de los técnicos
 
 - En el móvil (pantallas de menos de 768 px), las tres pestañas de Pendientes (Reparaciones, Glass y Pulidos) se ven en

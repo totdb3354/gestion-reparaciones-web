@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CargaTecnicosRespuesta } from '@/shared/api/client'
 import { desglose, filaCarga } from '../test/fabrica'
-import { altoMiniBarra, anchoBarra, cuantosAlta, formatearPct, nivelCarga, ordenarPorCarga, pctTotal, textoDesglose, textoTramo } from './carga'
+import { altoMiniBarra, anchoBarra, cuantosAlta, formatearPct, lineaJornada, nivelCarga, ordenarPorCarga, pctTotal, textoDesglose, textoSinJornada, textoTramo } from './carga'
 
 describe('pctTotal y nivelCarga', () => {
   it('el total del día es lo hecho más lo pendiente y puede pasar de 100', () => {
@@ -82,5 +82,18 @@ describe('pastilla del panel (0.9.20)', () => {
     expect(altoMiniBarra(filaCarga({ pctHecho: 100, pctPendiente: 60 }))).toBe(16)
     expect(altoMiniBarra(filaCarga())).toBe(3)
     expect(altoMiniBarra(filaCarga({ pctPendiente: 80, sinJornada: true }))).toBe(3)
+  })
+})
+
+describe('jornada propia en el panel (1.11.0)', () => {
+  it('la línea de jornada solo sale con horario propio y jornada hoy', () => {
+    expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 6 }))).toBe('Jornada de hoy: 6 h (horario propio)')
+    expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 6.5 }))).toBe('Jornada de hoy: 6,5 h (horario propio)')
+    expect(lineaJornada(filaCarga({ horarioPropio: false, horasHoy: 9 }))).toBeNull()
+    expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 0, sinJornada: true }))).toBeNull()
+  })
+  it('sin jornada: «no trabaja hoy» con horario propio; «sin jornada hoy» con el del taller', () => {
+    expect(textoSinJornada(filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0 }))).toBe('no trabaja hoy')
+    expect(textoSinJornada(filaCarga({ sinJornada: true, horarioPropio: false, horasHoy: 0 }))).toBe('sin jornada hoy')
   })
 })

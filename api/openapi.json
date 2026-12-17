@@ -91,6 +91,93 @@
         }
       }
     },
+    "/api/usuarios/{idUsu}/horario/{desde}" : {
+      "put" : {
+        "tags" : [ "horario-controller" ],
+        "operationId" : "guardar",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "desde",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HorarioGuardarPeriodoRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PeriodoHorario"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "horario-controller" ],
+        "operationId" : "borrar_1",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "desde",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/telefonos/{imei}/revision-logistica" : {
       "put" : {
         "tags" : [ "telefono-controller" ],
@@ -458,7 +545,7 @@
       },
       "delete" : {
         "tags" : [ "proveedor-controller" ],
-        "operationId" : "borrar_2",
+        "operationId" : "borrar_3",
         "parameters" : [ {
           "name" : "idProv",
           "in" : "path",
@@ -478,7 +565,7 @@
     "/api/proveedores/{idProv}/piezas" : {
       "get" : {
         "tags" : [ "proveedor-piezas-controller" ],
-        "operationId" : "leer",
+        "operationId" : "leer_1",
         "parameters" : [ {
           "name" : "idProv",
           "in" : "path",
@@ -807,7 +894,7 @@
       },
       "put" : {
         "tags" : [ "equivalencia-modelo-controller" ],
-        "operationId" : "guardar",
+        "operationId" : "guardar_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -856,7 +943,7 @@
       },
       "delete" : {
         "tags" : [ "compra-controller" ],
-        "operationId" : "borrar_3",
+        "operationId" : "borrar_4",
         "parameters" : [ {
           "name" : "idCompra",
           "in" : "path",
@@ -904,7 +991,7 @@
       },
       "delete" : {
         "tags" : [ "compra-otro-controller" ],
-        "operationId" : "borrar_4",
+        "operationId" : "borrar_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -976,7 +1063,7 @@
       },
       "put" : {
         "tags" : [ "color-equivalencia-controller" ],
-        "operationId" : "guardar_1",
+        "operationId" : "guardar_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1025,7 +1112,7 @@
       },
       "delete" : {
         "tags" : [ "cliente-controller" ],
-        "operationId" : "borrar_5",
+        "operationId" : "borrar_6",
         "parameters" : [ {
           "name" : "idCli",
           "in" : "path",
@@ -4092,6 +4179,39 @@
         }
       }
     },
+    "/api/usuarios/{idUsu}/horario" : {
+      "get" : {
+        "tags" : [ "horario-controller" ],
+        "operationId" : "leer",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PeriodoHorario"
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        }
+      }
+    },
     "/api/usuarios/tecnicos/{idTec}/tiene-reparaciones" : {
       "get" : {
         "tags" : [ "usuario-controller" ],
@@ -5799,7 +5919,7 @@
     "/api/solicitudes-stock/{idSol}" : {
       "delete" : {
         "tags" : [ "solicitud-stock-controller" ],
-        "operationId" : "borrar_1",
+        "operationId" : "borrar_2",
         "parameters" : [ {
           "name" : "idSol",
           "in" : "path",
@@ -5915,6 +6035,63 @@
             "type" : "array",
             "items" : {
               "type" : "string"
+            }
+          }
+        }
+      },
+      "DiaHorario" : {
+        "required" : [ "dia", "entrada", "salida" ],
+        "type" : "object",
+        "properties" : {
+          "dia" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "entrada" : {
+            "type" : "string"
+          },
+          "salida" : {
+            "type" : "string"
+          }
+        },
+        "nullable" : true
+      },
+      "HorarioGuardarPeriodoRequest" : {
+        "required" : [ "dias", "taller" ],
+        "type" : "object",
+        "properties" : {
+          "taller" : {
+            "type" : "boolean"
+          },
+          "dias" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "$ref" : "#/components/schemas/DiaHorario"
+            }
+          }
+        }
+      },
+      "PeriodoHorario" : {
+        "required" : [ "desde", "dias", "hasta", "taller" ],
+        "type" : "object",
+        "properties" : {
+          "desde" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "hasta" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "taller" : {
+            "type" : "boolean"
+          },
+          "dias" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DiaHorario"
             }
           }
         }
@@ -8471,7 +8648,7 @@
         }
       },
       "UsuarioVista" : {
-        "required" : [ "activo", "esEstadistica", "esGlass", "idTec", "idUsu", "nombre", "nombreUsuario", "roles" ],
+        "required" : [ "activo", "esEstadistica", "esGlass", "horarioDesde", "horarioDias", "idTec", "idUsu", "nombre", "nombreUsuario", "roles" ],
         "type" : "object",
         "properties" : {
           "idUsu" : {
@@ -8505,6 +8682,18 @@
           "esEstadistica" : {
             "type" : "boolean",
             "nullable" : true
+          },
+          "horarioDesde" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "horarioDias" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "$ref" : "#/components/schemas/DiaHorario"
+            }
           }
         }
       },
@@ -10503,7 +10692,7 @@
         }
       },
       "CargaTecnicosRespuestaFilaCarga" : {
-        "required" : [ "hecho", "idTec", "nombre", "pctHecho", "pctPendiente", "pendiente", "sinJornada" ],
+        "required" : [ "hecho", "horarioPropio", "horasHoy", "idTec", "nombre", "pctHecho", "pctPendiente", "pendiente", "sinJornada" ],
         "type" : "object",
         "properties" : {
           "idTec" : {
@@ -10528,6 +10717,13 @@
             "$ref" : "#/components/schemas/CargaTecnicosRespuestaDesgloseDto"
           },
           "sinJornada" : {
+            "type" : "boolean"
+          },
+          "horasHoy" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "horarioPropio" : {
             "type" : "boolean"
           }
         }
