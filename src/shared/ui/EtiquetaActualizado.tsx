@@ -1,3 +1,4 @@
+import { useEffect, useReducer } from 'react'
 import { isCancelledError } from '@tanstack/react-query'
 import { ConexionError, esErrorGestionadoGlobalmente, mensajeDeError, mensajeSinConexion } from '@/shared/api/errors'
 import { horaLocal } from '@/shared/lib/fechas'
@@ -15,7 +16,11 @@ type Props = {
   className?: string
 }
 
-const TOOLTIP_SIN_ACTUALIZAR = 'El último refresco automático de esta lista ha fallado: lo que ves puede estar atrasado.'
+const TOOLTIP_SIN_ACTUALIZAR = 'El último refresco de esta lista ha fallado: lo que ves puede estar atrasado.'
+
+/** Cada cuánto se vuelve a pintar el aviso mientras dura: la fecha («desde 16/12 18:05») depende del reloj del PC, y con
+ *  el ámbar puesto toda la noche nada más la haría aparecer al cruzar la medianoche. */
+const REPINTAR_AVISO_MS = 60_000
 
 const dos = (n: number) => String(n).padStart(2, '0')
 
@@ -36,6 +41,16 @@ function fechaSiNoEsHoy(d: Date): string | null {
  *  el texto no cambia mientras la hora siga parada. Va fuera del botón: dentro de un botón se anuncia mal. */
 export function EtiquetaActualizado({ actualizadoEn, onRecargar, sinActualizar = false, className }: Props) {
   const { mostrarError } = useAlerta()
+  // Sin hora que enseñar (nunca hubo datos) no hay aviso: esa es la carga inicial fallida, con su diálogo.
+  const aviso = sinActualizar && actualizadoEn > 0
+  // Solo mientras hay aviso: un repintado por minuto para que la fecha aparezca al cambiar de día. La región viva no se
+  // vuelve a anunciar: React no toca su texto mientras no cambie (solo cambia cuando aparece la fecha).
+  const [, repintar] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    if (!aviso) return
+    const id = setInterval(repintar, REPINTAR_AVISO_MS)
+    return () => clearInterval(id)
+  }, [aviso])
   async function recargar() {
     try {
       await onRecargar()
@@ -50,8 +65,6 @@ export function EtiquetaActualizado({ actualizadoEn, onRecargar, sinActualizar =
   const cuando = new Date(actualizadoEn)
   const hora = horaLocal(cuando)
   const fecha = fechaSiNoEsHoy(cuando)
-  // Sin hora que enseñar (nunca hubo datos) no hay aviso: esa es la carga inicial fallida, con su diálogo.
-  const aviso = sinActualizar && actualizadoEn > 0
   return (
     <>
       <button

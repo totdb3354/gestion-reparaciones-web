@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
@@ -57,7 +57,7 @@ describe('EtiquetaActualizado (calco de lblUltimaActualizacion)', () => {
 
 /** Clases del estado normal, las de siempre: el estado normal no cambia ni un píxel (spec aviso «Sin actualizar»). */
 const CLASES_NORMALES = 'mt-1 block w-full cursor-pointer text-right text-[10px] text-texto-vacio hover:underline'
-const TOOLTIP = 'El último refresco automático de esta lista ha fallado: lo que ves puede estar atrasado.'
+const TOOLTIP = 'El último refresco de esta lista ha fallado: lo que ves puede estar atrasado.'
 const dos = (n: number) => String(n).padStart(2, '0')
 const hhmm = (ms: number) => `${dos(new Date(ms).getHours())}:${dos(new Date(ms).getMinutes())}`
 
@@ -168,5 +168,56 @@ describe('EtiquetaActualizado: aviso «Sin actualizar» (spec 2026-12-17)', () =
     await userEvent.click(aviso)
     expect(await screen.findByRole('button', { name: /^Actualizado \d\d:\d\d$/ })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
+describe('EtiquetaActualizado: el aviso se pone al día solo mientras dura (pestaña abierta toda la noche)', () => {
+  const ultimaBuena = new Date(2026, 11, 16, 18, 5).getTime()
+  const etiqueta = (sinActualizar: boolean) => (
+    <AlertaProvider>
+      <EtiquetaActualizado actualizadoEn={ultimaBuena} sinActualizar={sinActualizar} onRecargar={() => Promise.resolve()} />
+    </AlertaProvider>
+  )
+
+  it('al cruzar la medianoche con el ámbar puesto, la hora gana la fecha sin que nada más cambie', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 11, 16, 23, 58, 30))
+      render(etiqueta(true))
+      expect(screen.getByRole('button', { name: 'Sin actualizar desde 18:05 · pulsa para reintentar' })).toBeInTheDocument()
+      const region = screen.getByRole('status')
+      expect(region).toHaveTextContent('Lista sin actualizar desde las 18:05.')
+      // Mientras el texto de la región no cambie, no se toca (no se vuelve a anunciar).
+      const cambios: MutationRecord[] = []
+      const observador = new MutationObserver((m) => cambios.push(...m))
+      observador.observe(region, { childList: true, characterData: true, subtree: true })
+      act(() => vi.advanceTimersByTime(60_000)) // 23:59:30, el mismo día
+      expect(screen.getByRole('button', { name: 'Sin actualizar desde 18:05 · pulsa para reintentar' })).toBeInTheDocument()
+      expect(observador.takeRecords().length + cambios.length).toBe(0)
+      act(() => vi.advanceTimersByTime(60_000)) // 00:00:30 del 17/12
+      expect(screen.getByRole('button', { name: 'Sin actualizar desde 16/12 18:05 · pulsa para reintentar' })).toBeInTheDocument()
+      expect(region).toHaveTextContent('Lista sin actualizar desde el 16/12 a las 18:05.')
+      observador.disconnect()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('el reloj solo corre mientras hay aviso: se para al volver a «Actualizado» y al desmontar', () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 11, 16, 20, 0))
+      const { rerender, unmount } = render(etiqueta(false))
+      expect(vi.getTimerCount()).toBe(0)
+      rerender(etiqueta(true))
+      expect(vi.getTimerCount()).toBe(1)
+      rerender(etiqueta(false))
+      expect(vi.getTimerCount()).toBe(0)
+      rerender(etiqueta(true))
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
