@@ -52,6 +52,18 @@ test('Por pasar a NSYS: tarjetas que se deslizan, filas en tarjetas y «Hecho» 
   await peticion
 })
 
+test('Descartar: el motivo se escribe a 16 px (iOS no hace zoom)', async ({ page }) => {
+  await prepararApiFalsa(page, { stock: STOCK_FALSO })
+  await page.goto('/telefonos/stock')
+  await esperarCarga(page)
+  await page.getByRole('button', { name: /^Por pasar a NSYS/ }).click()
+  await page.getByRole('button', { name: 'No está en NSYS', exact: true }).click()
+  await page.getByRole('button', { name: 'Descartar 350000000000203' }).click()
+  const motivo = page.getByRole('dialog').getByRole('textbox')
+  await expect(motivo).toBeVisible()
+  expect(await motivo.evaluate((e) => getComputedStyle(e).fontSize)).toBe('16px')
+})
+
 test('Qué revisar: un modelo-color se abre con sus móviles', async ({ page }) => {
   await prepararApiFalsa(page, { stock: STOCK_FALSO })
   await page.goto('/telefonos/stock')

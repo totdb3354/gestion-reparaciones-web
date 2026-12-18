@@ -19,7 +19,7 @@ import { filtrosImeis, ultimoImeiVisto } from '../estado'
 import { columnasTrabajo, textoCeldaTrabajo } from '../historial/columnasTrabajo'
 import { estadoIncidencia } from '../lib/filtros'
 import { movilDe } from '../lib/grupoImei'
-import { opcionesHistorial, type ClaveOpcionHistorial } from '../lib/opcionesHistorial'
+import { opcionesHistorial } from '../lib/opcionesHistorial'
 import { descripcionTrabajo } from '../lib/modelos'
 import { esAjeno, filasDetalle, textoTrabajos } from './agrupacion'
 import { BarraFiltrosImeis } from './BarraFiltrosImeis'
@@ -35,9 +35,6 @@ import { useTrabajos, useTrabajosCargados } from './useTrabajos'
 
 /** Detalle de un IMEI: calco de AgrupadoController en modo DETALLE (título "Agrupado por IMEI" sin contador, filtros, barra
  *  "← Volver · IMEI · modelo · N trabajos" justo encima de la tabla y tabla de trabajos con Tipo). */
-const CLAVES_HISTORIAL: readonly string[] = ['editar', 'borrar', 'corregirCliente', 'anadirIncidencia', 'cancelarIncidencia'] satisfies ClaveOpcionHistorial[]
-const esClaveHistorial = (clave: string): clave is ClaveOpcionHistorial => CLAVES_HISTORIAL.includes(clave)
-
 export function ImeiDetallePage() {
   const { imei = '' } = useParams()
   const navigate = useNavigate()
@@ -70,16 +67,18 @@ export function ImeiDetallePage() {
   const { acciones, dialogos } = useAccionesTrabajo({ tituloBorrar: TITULOS_BORRAR.trabajo, avisoReferencia: 'Este trabajo está siendo referenciado' })
   // El :imei de la URL, no el de la reparación: al cerrar se vuelve exactamente a este detalle.
   const accionesMenu: AccionesHistorial = { ...acciones, editar: (rep) => void navigate(`/reparaciones/imeis/${imei}/editar/${rep.idRep}`, { state: location.state }) }
+  // Solo llama a setters de estado (estables): la tabla memoizada puede quedarse con la primera.
+  const irA = (idRep: string) => { setSeleccionada(idRep); setPeticionDesplazamiento((n) => n + 1) }
   const columnas = useMemo(() => columnasTrabajo({
     conTipo: true,
     patronFechas: FMT,
     tituloId: 'Id',
-    onIrA: (idRep) => { setSeleccionada(idRep); setPeticionDesplazamiento((n) => n + 1) },
+    onIrA: irA,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [])
   const conFiltroTecnico = filtros.tecnicos.size > 0
   // Móvil: la hoja «⋯» de cada trabajo, con las opciones del clic derecho (opcionesHistorial) y «Copiar Id» (no hay celda que copiar).
   const movil = useEsMovil()
-  const irA = (idRep: string) => { setSeleccionada(idRep); setPeticionDesplazamiento((n) => n + 1) }
   const opcionesHoja = (r: ReparacionResumen): OpcionHoja[] => [
     ...opcionesHistorial(r, puedeEditar, tiene(sesion, 'LOGISTICA')).map((o) => ({ clave: o.clave, texto: o.texto, peligro: o.clave === 'borrar' })),
     { clave: 'copiarId', texto: 'Copiar Id' },
@@ -90,7 +89,7 @@ export function ImeiDetallePage() {
       avisar({ texto: `Id ${r.idRep} copiado`, tipo: 'ok' })
       return
     }
-    if (esClaveHistorial(clave)) accionesMenu[clave](r)
+    if (clave in accionesMenu) accionesMenu[clave as keyof AccionesHistorial](r)
   }
 
   useRegistrarExportable(() => descargarCsv(`agrupado_${imei}`, CABECERAS_DETALLE, detalle.filas.map(filaDetalle)))
@@ -100,6 +99,7 @@ export function ImeiDetallePage() {
       {/* El título de AgrupadoView.fxml es fijo (sin fx:id): se queda en el detalle; lblContador se oculta. */}
       {movil ? (
         <div className="mb-2 flex items-center gap-3">
+          <h1 className="sr-only">Agrupado por IMEI</h1>
           <BotonSecundario onClick={() => navigate(volverA)} className="h-11">← Volver</BotonSecundario>
           <span className="text-[13px] text-azul-gris">{textoTrabajos(detalle, conFiltroTecnico).replace(/^•\s*/, '')}</span>
         </div>
@@ -147,7 +147,7 @@ export function ImeiDetallePage() {
       )}
       {rastroPresente.valor && (
         <PanelRastro imei={imei} eventos={rastroPresente.valor} saliendo={rastroPresente.saliendo} onCerrar={() => setRastroAbierto(false)}
-          onIrATrabajo={(idRep) => { setSeleccionada(idRep); setPeticionDesplazamiento((n) => n + 1) }} />
+          onIrATrabajo={irA} />
       )}
       {dialogos}
       <Outlet />

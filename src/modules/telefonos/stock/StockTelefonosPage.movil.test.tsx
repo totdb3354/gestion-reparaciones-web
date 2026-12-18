@@ -64,8 +64,13 @@ describe('Stock de teléfonos en el móvil', () => {
     expect(tarjetas()).toEqual(['350000000000006', '350000000000001', '350000000000003'])
     expect(screen.getByRole('article', { name: 'Móvil 350000000000006' })).toHaveTextContent('256 GB')
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
     await user.click(screen.getByRole('button', { name: '← Modelos' }))
     expect(screen.getByRole('button', { name: 'iPhone 13: 3 en stock' })).toHaveAttribute('aria-pressed', 'true')
+    // Al volver no se sube arriba: se queda el modelo elegido a la vista (ListaModelos), no `block: 'start'`.
+    expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(scroll).not.toHaveBeenCalledWith({ block: 'start' })
+    scroll.mockRestore()
     expect(estadoStockTelefonos.get().pasoMovil).toBe('modelos')
   })
 

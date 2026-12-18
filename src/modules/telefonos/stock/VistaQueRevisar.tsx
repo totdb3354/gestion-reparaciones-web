@@ -116,7 +116,7 @@ export function VistaQueRevisar({ revisar, subir, cargando, error, onAbrirImei }
             className={cn('flex cursor-pointer flex-col gap-1.5 rounded-lg border-[1.5px] border-t-4 bg-superficie px-3 py-2.5', BORDE[t],
               elegida === t ? 'border-x-azul-noche border-b-azul-noche shadow-[0_0_0_2px_rgba(7,26,58,0.12)]' : 'border-x-fila-sep border-b-fila-sep hover:border-x-borde-input hover:border-b-borde-input')}>
             <button type="button" aria-pressed={elegida === t} onClick={() => setElegida(t)}
-              className="cursor-pointer self-start text-left text-[13px] font-bold text-azul-medio">{NOMBRE_QR[t]}</button>
+              className="cursor-pointer self-start text-left text-[13px] font-bold text-azul-medio max-md:min-h-9">{NOMBRE_QR[t]}</button>
             <p className="text-[26px] leading-none font-extrabold text-azul-noche">
               {cifras[t].grupos}{' '}<small className="text-[12px] font-semibold text-azul-gris">{textoCifra(cifras[t])}</small>
             </p>

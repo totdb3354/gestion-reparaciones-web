@@ -45,7 +45,7 @@ describe('El detalle del IMEI en el móvil', () => {
   it('sin título ni tabla: «← Volver», los trabajos, la ficha y los trabajos en tarjetas en su orden', async () => {
     abrir()
     const r = await screen.findByRole('article', { name: 'Trabajo R20260910_1' })
-    expect(screen.queryByRole('heading', { name: 'Agrupado por IMEI' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Agrupado por IMEI' })).toHaveClass('sr-only')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '← Volver' })).toBeInTheDocument()
     expect(screen.getByText('3 trabajos')).toBeInTheDocument()
@@ -100,7 +100,7 @@ describe('El detalle del IMEI en el móvil', () => {
       const t = await screen.findByRole('article', { name: `Trabajo ${id}` })
       expect(t.querySelector('p div')).toBeNull()
       expect(within(t).getByTestId('incidencia-tarjeta')).toHaveClass('[&_button]:min-h-11', '[&>div]:m-0')
-      expect(within(within(t).getByTestId('incidencia-tarjeta')).getByRole('button')).toBeInTheDocument()
+      within(within(t).getByTestId('incidencia-tarjeta')).getByRole('button')
     }
   })
 })

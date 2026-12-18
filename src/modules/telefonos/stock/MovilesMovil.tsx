@@ -36,11 +36,12 @@ export function MovilesMovil(p: Props) {
   const [hoja, setHoja] = useState(false)
   const arriba = useRef<HTMLDivElement>(null)
   const pasoAntes = useRef(p.paso)
-  // Al cambiar de paso, arriba del todo: si no, al tocar un modelo del final de la lista se vería el final del paso 2.
+  // Al entrar en un modelo, arriba del todo: si no, al tocar un modelo del final de la lista se vería el final del paso 2. Al volver a la
+  // lista no: ListaModelos ya deja a la vista el modelo elegido y subir arriba lo deshacía.
   useEffect(() => {
     if (pasoAntes.current === p.paso) return
     pasoAntes.current = p.paso
-    arriba.current?.scrollIntoView?.({ block: 'start' })
+    if (p.paso === 'modelo') arriba.current?.scrollIntoView?.({ block: 'start' })
   }, [p.paso])
 
   if (p.paso === 'modelos' || !p.modelo) {

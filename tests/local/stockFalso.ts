@@ -3,7 +3,7 @@ import { fichaMovil, resumen } from '../../src/modules/taller/test/fabrica'
 
 // Stock de teléfonos inventado para las pruebas locales (IMEIs sintéticos «3500…», nombres genéricos). iPhone 13 de 128 GB y de
 // 256 GB en varios colores y grados, un reservado (de pedido) y uno que no cuenta; un iPhone 14. Rosa 128 y Morado 256 solo tienen
-// «n/a» (salen en «Revisar sin grado») y Verde 128 solo un B (sale en «Subir B a A").
+// «n/a» (salen en «Revisar sin grado») y Verde 128 solo un B (sale en «Subir B a A»).
 const movil = (p: Partial<MovilStock>): MovilStock => ({
   imeiSn: '350000000000101', lote: 'BT-9001', modelo: '13', modeloMaestro: '13', capacidad: '128GB', color: 'Azul', grado: 'A',
   bateriaNueva: false, esEsim: false, sku: 'i13128AzulA', ubicacion: 'Caja · Listos', estado: 'STOCK', dias: 6, trabajos: [],

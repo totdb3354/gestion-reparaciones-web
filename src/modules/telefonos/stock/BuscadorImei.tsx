@@ -48,7 +48,7 @@ export function BuscadorImei({ onElegir, onPegarVarios, palabras }: { onElegir: 
         }}
         className="h-9 w-[240px] rounded border border-borde-input bg-superficie px-2.5 text-[12px] text-azul-medio max-md:h-11 max-md:w-full max-md:text-base" />
       {abierto && limpio.length >= 4 && (
-        <ul aria-label="Móviles encontrados" className="absolute top-10 left-0 z-20 w-[440px] rounded-lg border border-pill-borde bg-superficie p-1 shadow-lg max-md:w-full">
+        <ul aria-label="Móviles encontrados" className="absolute top-10 left-0 max-md:top-12 z-20 w-[440px] rounded-lg border border-pill-borde bg-superficie p-1 shadow-lg max-md:w-full">
           {encontrados.length === 0 && !isFetching && <li className="px-2.5 py-1.5 text-[12px] text-azul-gris">Ningún móvil con ese IMEI</li>}
           {encontrados.map((m) => (
             <li key={m.imeiSn}>

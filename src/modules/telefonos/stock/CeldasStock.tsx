@@ -1,3 +1,6 @@
+/** Lo de un móvil del stock que pintan igual la tabla del escritorio (columnas.tsx, 0.9.18) y la tarjeta del móvil. Desde la 0.9.21
+ *  (spec «SKU del taller» §2.4), color, grado y SKU son los que valen: si el taller los cambia, llevan la marca «taller» y, debajo,
+ *  lo de NSYS. */
 import { clasesUbicacion, SIN_SKU_MAESTRO, textoEstadoMovil } from '@/shared/lib/telefonoNsys'
 import { cn } from '@/shared/lib/utils'
 import { MarcaTaller } from '@/shared/ui/MarcaTaller'
@@ -5,10 +8,6 @@ import { CLASES_PILDORA } from '@/shared/ui/pildora'
 import { FONDO, TONO_PARTE } from '../pedidos/filas'
 import { esReservado, frasesReserva, muestraColor, partesSku, textoReserva, tituloReserva, tonoReserva, type FiltroSku, type Movil } from './modelo'
 import { PildoraGrado } from './PildoraGrado'
-
-/** Lo de un móvil del stock que pintan igual la tabla del escritorio (columnas.tsx, 0.9.18) y la tarjeta del móvil. Desde la 0.9.21
- *  (spec «SKU del taller» §2.4), color, grado y SKU son los que valen: si el taller los cambia, llevan la marca «taller» y, debajo,
- *  lo de NSYS. */
 
 const MARCA = 'ml-1 inline-block rounded border px-1 align-[1px] text-[10px] font-bold'
 
