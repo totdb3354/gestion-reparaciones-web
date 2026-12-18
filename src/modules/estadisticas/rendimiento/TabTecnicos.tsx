@@ -12,6 +12,13 @@ function Flecha({ actual, anterior }: { actual: number | null; anterior: number 
   return <span className={`ml-1 text-[10px] ${f.sube ? 'text-recibido-text' : 'text-texto-error'}`}>{f.simbolo} {f.texto}</span>
 }
 
+/** «(▲ 10,3 frente al anterior)»: entre paréntesis y con lo que compara; sin cifra anterior, nada. */
+function Comparacion({ actual, anterior, frente }: { actual: number | null; anterior: number | null; frente?: boolean }) {
+  const f = flecha(actual, anterior)
+  if (!f) return null
+  return <span className={f.sube ? 'text-recibido-text' : 'text-texto-error'}>{' '}({f.simbolo} {f.texto}{frente ? ' frente al anterior' : ''})</span>
+}
+
 function Cifra({ valor, clase, anterior }: { valor: number | null; clase: string; anterior?: number | null }) {
   return (
     <td className={CELDA}>
@@ -74,7 +81,7 @@ function FilaTecnico({ f, obj, posventa }: { f: FilaTecnicoRendimiento; obj: Obj
           {etiqueta && <div className="text-[10px] text-azul-gris">{etiqueta}</div>}
           {f.horarioPropio && <div className="text-[10px] text-azul-gris">jornada reducida</div>}
         </td>
-        <td className={CELDA}>{fmt(f.nivel)}{f.usaMediana && '*'}</td>
+        <td className={CELDA}>{fmt(f.nivel)}</td>
         {!posventa && <td className={CELDA}>{fmt(f.objetivo)}</td>}
         <Cifra valor={f.esteMes} clase={color(f.esteMes)} anterior={f.mesAnterior} />
         <Cifra valor={f.mesAnterior} clase={color(f.mesAnterior)} />
@@ -149,8 +156,9 @@ export function TabTecnicos() {
     <>
       <p className="text-[13px] text-azul-medio">
         <strong>Taller</strong> · <span className="font-semibold">{fmt(taller.esteMes)}</span> puntos al día este mes
-        <Flecha actual={taller.esteMes} anterior={taller.mesAnterior} /> · <span className="font-semibold">{fmt(taller.estaSemana)}</span> esta semana
-        <Flecha actual={taller.estaSemana} anterior={taller.semanaAnterior} />
+        <Comparacion actual={taller.esteMes} anterior={taller.mesAnterior} frente /> ·{' '}
+        <span className="font-semibold">{fmt(taller.estaSemana)}</span> esta semana
+        <Comparacion actual={taller.estaSemana} anterior={taller.semanaAnterior} />
       </p>
       {grupos.map((g) => <TablaGrupo key={g.papel} g={g} obj={objetivos.data} />)}
     </>

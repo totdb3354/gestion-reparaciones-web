@@ -49,4 +49,15 @@ describe('pestaña Técnicos', () => {
     expect(screen.getByText('15,4 + 10 % × (17,6 − 15,4) + 20 % × (20,2 − 15,4) = 16,6')).toBeInTheDocument()
     expect(screen.getByText('Pantalla')).toBeInTheDocument()
   })
+  it('la línea del Taller dice con qué compara cada flecha; sin cifra anterior, sin flecha', async () => {
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    const linea = (await screen.findByText(/Taller/)).closest('p')
+    expect(linea?.textContent).toBe('Taller · 120,5 puntos al día este mes (▲ 10,3 frente al anterior) · 118,0 esta semana (▼ 3,0)')
+  })
+  it('sin cifra anterior no hay paréntesis', async () => {
+    server.use(http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ ...VISTA, taller: { esteMes: 120.5, mesAnterior: null, estaSemana: 118, semanaAnterior: null } })))
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    const linea = (await screen.findByText(/Taller/)).closest('p')
+    expect(linea?.textContent).toBe('Taller · 120,5 puntos al día este mes · 118,0 esta semana')
+  })
 })

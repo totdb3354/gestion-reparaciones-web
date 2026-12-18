@@ -46,6 +46,7 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     expect(gruposNav(SESION_SUPER).some((g) => g.id === 'estadisticas')).toBe(false)
     expect(gruposNav(SESION_TEC).some((g) => g.id === 'estadisticas')).toBe(false)
     expect(gruposNav(SESION_ADMIN).some((g) => g.id === 'estadisticas')).toBe(true)
+    expect(gruposNav(SESION_RENDIMIENTO).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([['Rendimiento', '/estadisticas/rendimiento']])
     expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes'])
   })
 
