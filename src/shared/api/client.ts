@@ -47,7 +47,7 @@ export type DiaHorario = components['schemas']['DiaHorario']
 export type PeriodoHorario = components['schemas']['PeriodoHorario']
 export type LogActividad = components['schemas']['LogActividad']
 
-// Estadísticas › Rendimiento (1.12.0)
+// Estadísticas › Rendimiento (1.14.0)
 export type KpiEst = components['schemas']['KpiEstadisticas']
 export type EstPeriodo = components['schemas']['EstPeriodo']
 export type EstPeriodos = components['schemas']['EstPeriodos']

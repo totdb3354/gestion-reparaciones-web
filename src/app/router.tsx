@@ -98,7 +98,7 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            // 1.12.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
+            // 1.14.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
             element: <RequiereAdminEstadisticas />,
             children: [
               { path: '/estadisticas', element: <RedirigirADia /> },

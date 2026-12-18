@@ -4,7 +4,7 @@ import type { ControlDatos } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { BotonSecundario } from '@/shared/ui/Botones'
 
-/** Piezas de las pestañas de Estadísticas (1.12.0), con el aspecto del prototipo aprobado. */
+/** Piezas de las pestañas de Estadísticas (1.14.0), con el aspecto del prototipo aprobado. */
 
 export const CLASE_COLOR: Record<'bueno' | 'malo', string> = {
   bueno: 'bg-[#d8f0dc] font-bold text-[#2f7d3b]',

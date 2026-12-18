@@ -1,6 +1,6 @@
 import type { EstPeriodo, KpiEst } from '@/shared/api/client'
 
-/** Formato de cifras y textos de Estadísticas (1.12.0): los del programa externo «Calidad del taller». */
+/** Formato de cifras y textos de Estadísticas (1.14.0): los del programa externo «Calidad del taller». */
 
 export function fmt(v: number | null | undefined, d = 1): string {
   if (v == null || Number.isNaN(v)) return '–'

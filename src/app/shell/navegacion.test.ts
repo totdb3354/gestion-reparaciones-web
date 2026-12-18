@@ -22,7 +22,7 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     expect(grupos[2].enlaces.map((e) => [e.label, e.to])).toEqual([['Stock de teléfonos', '/telefonos/stock'], ['Pedidos', '/telefonos/pedidos']])
   })
 
-  it('admin: Estadísticas justo antes de Clientes (1.12.0)', () => {
+  it('admin: Estadísticas justo antes de Clientes (1.14.0)', () => {
     expect(gruposNav(SESION_ADMIN).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes', 'gestion'])
   })
 

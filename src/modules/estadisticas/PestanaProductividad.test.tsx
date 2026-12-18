@@ -48,7 +48,7 @@ function Mando() {
   )
 }
 
-describe('Productividad (1.12.0)', () => {
+describe('Productividad (1.14.0)', () => {
   it('tarjetas, por técnico, de dónde salen los puntos, horas extra y ritmo del día', async () => {
     montar()
     expect(await screen.findByRole('region', { name: 'Horas extra' })).toBeInTheDocument()

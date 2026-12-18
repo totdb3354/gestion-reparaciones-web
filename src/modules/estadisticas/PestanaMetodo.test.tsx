@@ -30,7 +30,7 @@ const metodo: EstMetodo = {
   proximosFestivos: [{ fecha: '2026-12-25', nombre: 'Natividad del Senor' }],
 }
 
-describe('Datos y método (1.12.0)', () => {
+describe('Datos y método (1.14.0)', () => {
   it('controles, objetivos, calibración, cómo anota, festivos y glosario', async () => {
     server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
     renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })

@@ -5,7 +5,7 @@ import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 
-/** Estadísticas › Rendimiento (1.12.0): solo ADMIN, como en el servidor. Quien llega por la dirección recibe el aviso
+/** Estadísticas › Rendimiento (1.14.0): solo ADMIN, como en el servidor. Quien llega por la dirección recibe el aviso
  *  genérico y vuelve a /reparaciones. Mismo patrón que RequiereAdmin de gestion/rutas.tsx, copiado porque un módulo no importa de otro. */
 export function RequiereAdminEstadisticas() {
   const { sesion } = useSession()

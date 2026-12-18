@@ -15,7 +15,7 @@ const PESTANAS = [
 type IdPestana = (typeof PESTANAS)[number]['id']
 const GRUPOS_PERIODO: [string, string][] = [['ult7', 'Últimos 7 días'], ['semana', 'Semanas'], ['bloque', 'Bloques de 2 semanas'], ['mes', 'Meses'], ['ult6m', '6 meses']]
 
-/** Estadísticas › Rendimiento (1.12.0, spec §4 y §9). El periodo y el día van en la dirección y se conservan al
+/** Estadísticas › Rendimiento (1.14.0, spec §4 y §9). El periodo y el día van en la dirección y se conservan al
  *  cambiar de pestaña. Solo ADMIN (RequiereAdminEstadisticas en el router). */
 export function EstadisticasPage() {
   const { pestana } = useParams()
