@@ -35,6 +35,9 @@ import { useTrabajos, useTrabajosCargados } from './useTrabajos'
 
 /** Detalle de un IMEI: calco de AgrupadoController en modo DETALLE (título "Agrupado por IMEI" sin contador, filtros, barra
  *  "← Volver · IMEI · modelo · N trabajos" justo encima de la tabla y tabla de trabajos con Tipo). */
+const CLAVES_HISTORIAL: readonly string[] = ['editar', 'borrar', 'corregirCliente', 'anadirIncidencia', 'cancelarIncidencia'] satisfies ClaveOpcionHistorial[]
+const esClaveHistorial = (clave: string): clave is ClaveOpcionHistorial => CLAVES_HISTORIAL.includes(clave)
+
 export function ImeiDetallePage() {
   const { imei = '' } = useParams()
   const navigate = useNavigate()
@@ -87,7 +90,7 @@ export function ImeiDetallePage() {
       avisar({ texto: `Id ${r.idRep} copiado`, tipo: 'ok' })
       return
     }
-    accionesMenu[clave as ClaveOpcionHistorial](r)
+    if (esClaveHistorial(clave)) accionesMenu[clave](r)
   }
 
   useRegistrarExportable(() => descargarCsv(`agrupado_${imei}`, CABECERAS_DETALLE, detalle.filas.map(filaDetalle)))

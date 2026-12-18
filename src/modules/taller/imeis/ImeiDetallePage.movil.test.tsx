@@ -6,7 +6,11 @@ import { simularMovil } from '@/test/movil'
 import { renderConProviders, SESION_SUPER, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
 import { fichaMovil, resumen, tecnico } from '../test/fabrica'
+import { AvisoBreveHost } from '@/shared/ui/AvisoBreve'
+import { copiarAlPortapapeles } from '@/shared/ui/copiar'
 import { ImeiDetallePage } from './ImeiDetallePage'
+
+vi.mock('@/shared/ui/copiar', () => ({ copiarAlPortapapeles: vi.fn(async () => {}) }))
 
 const A = '351900000000041'
 const reps = [resumen({ idRep: 'R20260910_1', imei: A, modelo: '16', idTec: 6, nombreTecnico: 'tecnico_b', nombreTecnicoAsigna: 'Técnico M', fechaAsig: '2026-09-10T10:00:00',
@@ -31,7 +35,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-const abrir = (sesion = SESION_SUPER) => renderConProviders(<ImeiDetallePage />, { sesion, ruta: `/reparaciones/imeis/${A}`, patron: '/reparaciones/imeis/:imei' })
+const abrir = (sesion = SESION_SUPER) => renderConProviders(<><ImeiDetallePage /><AvisoBreveHost /></>, { sesion, ruta: `/reparaciones/imeis/${A}`, patron: '/reparaciones/imeis/:imei' })
 const opcionesDe = async (idRep: string) => {
   await userEvent.click(within(screen.getByRole('article', { name: `Trabajo ${idRep}` })).getByRole('button', { name: 'Más acciones' }))
   return within(await screen.findByRole('dialog', { name: idRep })).getAllByRole('button').map((b) => b.textContent)
@@ -76,5 +80,27 @@ describe('El detalle del IMEI en el móvil', () => {
     abrir(SESION_TEC)
     await screen.findByRole('article', { name: 'Trabajo R20260910_1' })
     expect(await opcionesDe('R20260910_1')).toEqual(['Copiar Id', 'Cancelar'])
+  })
+
+  it('«Copiar Id» de la hoja copia el Id y lo avisa', async () => {
+    abrir()
+    await screen.findByRole('article', { name: 'Trabajo R20260910_1' })
+    await opcionesDe('R20260910_1')
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar Id' }))
+    expect(copiarAlPortapapeles).toHaveBeenCalledWith('R20260910_1')
+    expect(await screen.findByTestId('aviso-breve')).toHaveTextContent('Id R20260910_1 copiado')
+  })
+
+  it('incidencia abierta o resuelta: «Reparador:» en un div junto al nombre y el botón de la incidencia con 44 px', async () => {
+    server.use(http.get('*/api/reparaciones/historial', () => HttpResponse.json([
+      ...reps, resumen({ idRep: 'R20260914_1', imei: A, modelo: '16', idTec: 6, nombreTecnico: 'tecnico_b', fechaAsig: '2026-09-14T10:00:00',
+        tipoComponente: 'lcdi16negra', esIncidencia: true, esResuelto: true, incidencia: 'arreglada' })])))
+    abrir()
+    for (const id of ['R20260910_1', 'R20260914_1']) {
+      const t = await screen.findByRole('article', { name: `Trabajo ${id}` })
+      expect(t.querySelector('p div')).toBeNull()
+      expect(within(t).getByTestId('incidencia-tarjeta')).toHaveClass('[&_button]:min-h-11', '[&>div]:m-0')
+      expect(within(within(t).getByTestId('incidencia-tarjeta')).getByRole('button')).toBeInTheDocument()
+    }
   })
 })

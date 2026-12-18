@@ -45,14 +45,16 @@ export function TarjetaTrabajo({ rep, patronFechas, atenuada, seleccionada, onIr
           {rep.esReutilizado && <span className="ml-1.5 text-[11px] font-normal text-texto-fecha-inicio italic">Reutilizado</span>}
         </p>
       )}
-      <p className="mt-1 text-[12.5px]">
-        <span className="text-azul-gris">Reparador: </span><CeldaReparador rep={rep} />
-        <span className="text-azul-gris">{` · Asignó: ${rep.nombreTecnicoAsigna ?? '—'}`}</span>
-      </p>
+      {/* div y no p: CeldaReparador es un div (flex-col). */}
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-1 text-[12.5px]">
+        <span className="text-azul-gris">Reparador:</span><CeldaReparador rep={rep} />
+        <span className="text-azul-gris">{`· Asignó: ${rep.nombreTecnicoAsigna ?? '—'}`}</span>
+      </div>
       <p className="mt-0.5 text-[12.5px]"><span className="text-azul-gris">Cliente: </span>{rep.cliente ?? '—'}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
         <CeldaEstadoTrabajo esIncidencia={rep.esIncidencia} esResuelto={rep.esResuelto} />
-        <CeldaIncidencia rep={rep} />
+        {/* Solo en la tarjeta: botón de 44 px y sin el -m-2 que en la tabla lleva el verde al borde de la celda. */}
+        <div data-testid="incidencia-tarjeta" className="min-w-0 [&_button]:min-h-11 [&>div]:m-0"><CeldaIncidencia rep={rep} /></div>
       </div>
       {rep.observaciones && <p className="mt-1.5 rounded-md bg-pill-bg px-2 py-1 text-[12.5px] whitespace-pre-wrap">{rep.observaciones}</p>}
       {anterior && (
