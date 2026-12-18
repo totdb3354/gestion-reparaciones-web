@@ -1,10 +1,12 @@
-import { Fragment, useState, type ReactNode } from 'react'
+import { Fragment, useState } from 'react'
 import type { FilaAltaNsys, FilaCajaNsys, FilaColorNsys, FilaDescartadaNsys, FilaGradoNsys, FilaIgnoradaNsys, FilaRevisarNsys, FilaSinGradoNsys } from '@/shared/api/client'
 import { COMPRUEBALO, diaNsys, ETIQUETA_AVISO, queHacerAviso, SIN_PRODUCTO_NSYS, textoAvisoTaller } from '@/shared/lib/telefonoNsys'
+import { useEsMovil } from '@/shared/lib/movil'
 import { cn } from '@/shared/lib/utils'
 import { CeldaHecho } from './CeldaHecho'
 import { EnlaceIgnorar } from './EnlaceIgnorar'
 import { PildoraGrado } from './PildoraGrado'
+import { ListaFilas, TarjetaFila, type Columna } from './TarjetaFila'
 import {
   ETIQUETA_SIN_GRADO, marcada, gruposCajas, modeloDeFila, modeloDelTaller, notaGradoNsys, pendientes, QUE_HACER_SIN_GRADO, SIN_CAJA, textoBateriaDeFila, textoCaja, textoDescartado, textoDescartadoAntes,
   textoDesde, textoEnNsys, textoGradoNsys, textoIgnorado, textoIgnoradoAntes, textoPorQue, textoUltimoTrabajo, textoUltimoTrabajoSinGrado, textoVerDescartados, textoGrupoCaja, textoVerIgnorados, textoVuelta, type ConHecho, type GrupoCaja,
@@ -17,7 +19,7 @@ const GRIS = 'block text-[11px] text-azul-gris'
 const CAMBIA_COLOR = 'inline-block rounded border border-taller-bg bg-taller-bg px-1.5 font-bold text-taller-text'
 const CAMBIA_GRADO = 'inline-block rounded border border-tipo-reparacion-bg bg-tipo-reparacion-bg px-1.5 font-bold text-tipo-reparacion-text'
 const FUERA = 'mt-0.5 inline-block rounded bg-fila-solicitud-bg px-1.5 text-[10.5px] font-bold text-fila-solicitud-brd'
-const PEQUENO = 'h-[26px] cursor-pointer rounded-lg border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold whitespace-nowrap text-azul-medio hover:bg-seleccion-suave disabled:cursor-not-allowed disabled:opacity-40'
+const PEQUENO = 'h-[26px] cursor-pointer rounded-lg border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold whitespace-nowrap text-azul-medio hover:bg-seleccion-suave disabled:cursor-not-allowed disabled:opacity-40 max-md:h-11 max-md:px-4 max-md:text-[14px]'
 const ETIQUETA: Record<string, string> = {
   SIN_COLOR: 'bg-fila-solicitud-bg text-fila-solicitud-brd', SIN_GRADO: 'bg-tipo-reparacion-bg text-tipo-reparacion-text',
   SIN_DESHACER: 'bg-urgente-bg text-fila-urgente-brd',
@@ -31,7 +33,7 @@ type ConHechoProps<T> = {
 function Imei({ imeiSn, onAbrir }: { imeiSn: string; onAbrir: (imeiSn: string) => void }) {
   return (
     <button type="button" aria-label={`Abrir ${imeiSn}`} onClick={() => onAbrir(imeiSn)}
-      className="cursor-pointer font-mono text-[11.5px] text-azul-noche hover:underline">{imeiSn}</button>
+      className="cursor-pointer font-mono text-[11.5px] text-azul-noche hover:underline max-md:min-h-11 max-md:text-[15px] max-md:font-bold">{imeiSn}</button>
   )
 }
 
@@ -50,20 +52,37 @@ function Vuelta({ f }: { f: { vendidoEn: string | null; bajaEn: string | null; v
   )
 }
 
-/** Una lista con «Hecho»: la cabecera con «✓ Marcar todo (n)» (lo pendiente) y las filas marcadas en gris. */
-function TablaConHecho<T extends ConHecho & { imeiSn: string }>({ nombre, columnas, celdas, filas, vacio, ocupado, onMarcar, onDeshacer, onDescartar, onIgnorar }:
-  Omit<ConHechoProps<T>, 'onAbrirImei'> & { nombre: string; columnas: string[]; celdas: (f: T) => ReactNode; onDescartar?: (imeiSn: string) => void; onIgnorar?: (imeiSn: string) => void }) {
+/** Una lista con «Hecho»: «✓ Marcar todo (n)» (lo pendiente) y las filas marcadas en gris. En el escritorio, la tabla de siempre; en el
+ *  móvil, «Marcar todo» a todo el ancho y una tarjeta por fila, con los mismos botones. */
+function TablaConHecho<T extends ConHecho & { imeiSn: string }>({ nombre, columnas, filas, vacio, ocupado, onMarcar, onDeshacer, onDescartar, onIgnorar }:
+  Omit<ConHechoProps<T>, 'onAbrirImei'> & { nombre: string; columnas: Columna<T>[]; onDescartar?: (imeiSn: string) => void; onIgnorar?: (imeiSn: string) => void }) {
+  const movil = useEsMovil()
   const n = pendientes(filas).length
+  const hecho = (f: T) => (
+    <CeldaHecho fila={f} imeiSn={f.imeiSn} ocupado={ocupado} onMarcar={() => onMarcar([f.imeiSn])} onDeshacer={() => onDeshacer(f.imeiSn)}
+      onDescartar={onDescartar ? () => onDescartar(f.imeiSn) : undefined} onIgnorar={onIgnorar && 'vueltoDesde' in f && f.vueltoDesde ? () => onIgnorar(f.imeiSn) : undefined} />
+  )
+  const marcarTodo = (
+    <button type="button" disabled={n === 0 || ocupado} title="Marca como hechas todas las filas pendientes"
+      onClick={() => onMarcar(pendientes(filas).map((f) => f.imeiSn))} className={movil ? cn(PEQUENO, 'w-full') : PEQUENO}>{`✓ Marcar todo (${n})`}</button>
+  )
+  if (movil) {
+    return (
+      <div className="flex flex-col gap-2.5">
+        {marcarTodo}
+        <ListaFilas nombre={nombre} vacio={vacio}>
+          {filas.map((f) => <TarjetaFila key={f.imeiSn} fila={f} columnas={columnas} etiqueta={`${nombre}: ${f.imeiSn}`} gris={marcada(f)} acciones={hecho(f)} />)}
+        </ListaFilas>
+      </div>
+    )
+  }
   return (
     <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-fila-sep">
       <table aria-label={nombre} className="w-full border-collapse text-[12.5px] text-azul-medio">
         <thead className="sticky top-0 bg-crema">
           <tr>
-            {columnas.map((c) => <th key={c} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c}</th>)}
-            <th scope="col" className="px-2 py-1.5 text-left">
-              <button type="button" disabled={n === 0 || ocupado} title="Marca como hechas todas las filas pendientes"
-                onClick={() => onMarcar(pendientes(filas).map((f) => f.imeiSn))} className={PEQUENO}>{`✓ Marcar todo (${n})`}</button>
-            </th>
+            {columnas.map((c) => <th key={c.nombre} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c.nombre}</th>)}
+            <th scope="col" className="px-2 py-1.5 text-left">{marcarTodo}</th>
           </tr>
         </thead>
         <tbody>
@@ -72,11 +91,8 @@ function TablaConHecho<T extends ConHecho & { imeiSn: string }>({ nombre, column
           )}
           {filas.map((f) => (
             <tr key={f.imeiSn} className={cn('border-t border-fila-sep', marcada(f) && 'bg-badge-neutro-bg text-texto-suave')}>
-              {celdas(f)}
-              <td className={cn(CELDA, 'whitespace-nowrap')}>
-                <CeldaHecho fila={f} imeiSn={f.imeiSn} ocupado={ocupado} onMarcar={() => onMarcar([f.imeiSn])} onDeshacer={() => onDeshacer(f.imeiSn)}
-                  onDescartar={onDescartar ? () => onDescartar(f.imeiSn) : undefined} onIgnorar={onIgnorar && 'vueltoDesde' in f && f.vueltoDesde ? () => onIgnorar(f.imeiSn) : undefined} />
-              </td>
+              {columnas.map((c) => <td key={c.nombre} className={cn(CELDA, c.clase)}>{c.celda(f)}</td>)}
+              <td className={cn(CELDA, 'whitespace-nowrap')}>{hecho(f)}</td>
             </tr>
           ))}
         </tbody>
@@ -99,32 +115,71 @@ function Caja({ caja }: { caja: string | null | undefined }) {
   return texto === SIN_CAJA ? <span className="text-azul-gris">{texto}</span> : <>{texto}</>
 }
 
+const columnasColor = (onAbrirImei: (imeiSn: string) => void): Columna<FilaColorNsys>[] => [
+  { nombre: 'IMEI', celda: (f) => <><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /><Vuelta f={f} /></> },
+  { nombre: 'Modelo', clase: 'whitespace-nowrap', celda: (f) => modeloDeFila(f) },
+  {
+    nombre: 'Color', clase: 'whitespace-nowrap',
+    celda: (f) => (
+      <>
+        <span className={CAMBIA_COLOR}>{`${f.colorDe ?? '—'} → ${f.colorA ?? '—'}`}</span>
+        {f.tambienGrado && <span className={GRIS}>también en «Cambio de grado» (después)</span>}
+      </>
+    ),
+  },
+  { nombre: 'En NSYS hoy', celda: (f) => f.productoNsys ?? '—' },
+  { nombre: 'Caja', clase: 'whitespace-nowrap', celda: (f) => <Caja caja={f.caja} /> },
+  {
+    nombre: 'Poner en NSYS',
+    celda: (f) => (
+      <>
+        {f.ponerProducto
+          ? <b className="text-azul-noche"><Resaltado texto={f.ponerProducto} parte={f.colorA} />{f.compruebalo && <span className="font-semibold text-fila-solicitud-brd">{` (${COMPRUEBALO})`}</span>}</b>
+          : <><span className="font-semibold text-fila-solicitud-brd">{SIN_PRODUCTO_NSYS}</span><br /><span className={FUERA}>no va en la plantilla</span></>}
+        <span className={GRIS}>{`grado ${f.gradoNsys || '—'} `}<span className="text-texto-suave">(el de NSYS hoy)</span></span>
+      </>
+    ),
+  },
+  { nombre: 'Por qué', clase: 'min-w-[220px]', celda: (f) => f.porQue.map((p, i) => <span key={i} className="block">{textoPorQue(p)}</span>) },
+  { nombre: 'Desde', clase: 'whitespace-nowrap', celda: (f) => textoDesde(f.desde) },
+]
+
+const columnasGrado = (onAbrirImei: (imeiSn: string) => void): Columna<FilaGradoNsys>[] => [
+  { nombre: 'IMEI', celda: (f) => <><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /><Vuelta f={f} /></> },
+  { nombre: 'Modelo', clase: 'whitespace-nowrap', celda: (f) => modeloDeFila(f) },
+  {
+    nombre: 'Grado', clase: 'whitespace-nowrap',
+    celda: (f) => (
+      <>
+        <span className={CAMBIA_GRADO}>{`${f.gradoDe ?? '—'} → ${f.gradoA ?? '—'}`}</span>
+        {f.conColor && <span className={GRIS}>primero su cambio de color</span>}
+      </>
+    ),
+  },
+  { nombre: 'Producto en NSYS hoy', celda: (f) => f.productoNsys ?? '—' },
+  { nombre: 'Por qué', clase: 'min-w-[220px]', celda: (f) => f.porQue.map((p, i) => <span key={i} className="block">{textoPorQue(p)}</span>) },
+  { nombre: 'Desde', clase: 'whitespace-nowrap', celda: (f) => textoDesde(f.desde) },
+]
+
+const columnasAltas = (onAbrirImei: (imeiSn: string) => void): Columna<FilaAltaNsys>[] => [
+  {
+    nombre: 'IMEI',
+    celda: (f) => <><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} />{textoDescartadoAntes(f) && <span className={AMBAR}>{textoDescartadoAntes(f)}</span>}</>,
+  },
+  { nombre: 'Modelo', clase: 'whitespace-nowrap', celda: (f) => <>{modeloDelTaller(f)}<span className={GRIS}>el del taller</span></> },
+  { nombre: 'Último trabajo', clase: 'whitespace-nowrap', celda: (f) => textoUltimoTrabajo(f) },
+  { nombre: 'Técnico', clase: 'whitespace-nowrap', celda: (f) => f.tecnico ?? '—' },
+  { nombre: 'Cliente', clase: 'whitespace-nowrap', celda: (f) => f.cliente ?? '—' },
+  { nombre: 'Trabajos', clase: 'text-right whitespace-nowrap', celda: (f) => f.trabajos },
+  { nombre: 'Desde', clase: 'whitespace-nowrap', celda: (f) => diaNsys(f.desde) },
+]
+
 /** «Cambio de color» (§3.2). */
 export function ListaColor({ onAbrirImei, ignorados, onIgnorar, onDeshacerIgnorado, ...props }: ConHechoProps<FilaColorNsys> & ConIgnorados) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <TablaConHecho {...props} nombre="Cambio de color" onIgnorar={onIgnorar}
-        columnas={['IMEI', 'Modelo', 'Color', 'En NSYS hoy', 'Caja', 'Poner en NSYS', 'Por qué', 'Desde']}
-        celdas={(f) => (
-          <>
-            <td className={CELDA}><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /><Vuelta f={f} /></td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{modeloDeFila(f)}</td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>
-              <span className={CAMBIA_COLOR}>{`${f.colorDe ?? '—'} → ${f.colorA ?? '—'}`}</span>
-              {f.tambienGrado && <span className={GRIS}>también en «Cambio de grado» (después)</span>}
-            </td>
-            <td className={CELDA}>{f.productoNsys ?? '—'}</td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}><Caja caja={f.caja} /></td>
-            <td className={CELDA}>
-              {f.ponerProducto
-                ? <b className="text-azul-noche"><Resaltado texto={f.ponerProducto} parte={f.colorA} />{f.compruebalo && <span className="font-semibold text-fila-solicitud-brd">{` (${COMPRUEBALO})`}</span>}</b>
-                : <><span className="font-semibold text-fila-solicitud-brd">{SIN_PRODUCTO_NSYS}</span><br /><span className={FUERA}>no va en la plantilla</span></>}
-              <span className={GRIS}>{`grado ${f.gradoNsys || '—'} `}<span className="text-texto-suave">(el de NSYS hoy)</span></span>
-            </td>
-            <td className={cn(CELDA, 'min-w-[220px]')}>{f.porQue.map((p, i) => <span key={i} className="block">{textoPorQue(p)}</span>)}</td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{textoDesde(f.desde)}</td>
-          </>
-        )} />
+        columnas={columnasColor(onAbrirImei)} />
         {ignorados.length > 0 && <Ignorados filas={ignorados} ocupado={props.ocupado} onDeshacer={onDeshacerIgnorado} />}
     </div>
   )
@@ -135,20 +190,7 @@ export function ListaGrado({ onAbrirImei, ignorados, onIgnorar, onDeshacerIgnora
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <TablaConHecho {...props} nombre="Cambio de grado" onIgnorar={onIgnorar}
-        columnas={['IMEI', 'Modelo', 'Grado', 'Producto en NSYS hoy', 'Por qué', 'Desde']}
-        celdas={(f) => (
-          <>
-            <td className={CELDA}><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /><Vuelta f={f} /></td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{modeloDeFila(f)}</td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>
-              <span className={CAMBIA_GRADO}>{`${f.gradoDe ?? '—'} → ${f.gradoA ?? '—'}`}</span>
-              {f.conColor && <span className={GRIS}>primero su cambio de color</span>}
-            </td>
-            <td className={CELDA}>{f.productoNsys ?? '—'}</td>
-            <td className={cn(CELDA, 'min-w-[220px]')}>{f.porQue.map((p, i) => <span key={i} className="block">{textoPorQue(p)}</span>)}</td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{textoDesde(f.desde)}</td>
-          </>
-        )} />
+        columnas={columnasGrado(onAbrirImei)} />
         {ignorados.length > 0 && <Ignorados filas={ignorados} ocupado={props.ocupado} onDeshacer={onDeshacerIgnorado} />}
     </div>
   )
@@ -239,21 +281,7 @@ export function ListaAltas({ onAbrirImei, descartadas, onDescartar, onRecuperar,
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <TablaConHecho {...props} nombre="No está en NSYS" onDescartar={onDescartar}
-        columnas={['IMEI', 'Modelo', 'Último trabajo', 'Técnico', 'Cliente', 'Trabajos', 'Desde']}
-        celdas={(f) => (
-          <>
-            <td className={CELDA}>
-              <Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} />
-              {textoDescartadoAntes(f) && <span className={AMBAR}>{textoDescartadoAntes(f)}</span>}
-            </td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{modeloDelTaller(f)}<span className={GRIS}>el del taller</span></td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{textoUltimoTrabajo(f)}</td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{f.tecnico ?? '—'}</td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{f.cliente ?? '—'}</td>
-            <td className={cn(CELDA, 'text-right whitespace-nowrap')}>{f.trabajos}</td>
-            <td className={cn(CELDA, 'whitespace-nowrap')}>{diaNsys(f.desde)}</td>
-          </>
-        )} />
+        columnas={columnasAltas(onAbrirImei)} />
       {descartadas.length > 0 && <Descartados filas={descartadas} ocupado={props.ocupado} onRecuperar={onRecuperar} />}
     </div>
   )
