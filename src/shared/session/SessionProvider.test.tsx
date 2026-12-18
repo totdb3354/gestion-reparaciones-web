@@ -179,6 +179,20 @@ describe('SessionProvider: contraseña temporal entregada por el administrador',
     expect(ctx.actual!.sesion?.passwordTemporal).toBe(false)
   })
 
+  it('el login guarda el color de la cuenta que envía el servidor', async () => {
+    server.use(http.post('*/api/auth/login', () => HttpResponse.json({ ...TECNICO, color: 'granate' })))
+    const ctx = montar({ sesion: null })
+    await act(() => ctx.actual!.login('tecnico1', 'clave'))
+    expect(leerSesion()?.color).toBe('granate')
+  })
+
+  it('un servidor sin color deja la sesión sin la propiedad color', async () => {
+    server.use(http.post('*/api/auth/login', () => HttpResponse.json({ ...TECNICO, color: null })))
+    const ctx = montar({ sesion: null })
+    await act(() => ctx.actual!.login('tecnico1', 'clave'))
+    expect(leerSesion()).not.toHaveProperty('color')
+  })
+
   it('al cambiar la contraseña la marca se apaga, con el mismo token (las otras pestañas no recargan)', () => {
     const ctx = montar({ sesion: { ...TECNICO, passwordTemporal: true } })
     act(() => ctx.actual!.olvidarPasswordTemporal())

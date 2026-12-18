@@ -68,6 +68,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       // 1.4.0: roles efectivos y nombre. Un servidor de la 1.3.1 no los manda: `tiene` traduce `rol`.
       ...(Array.isArray(data.roles) ? { roles: data.roles } : {}),
       ...(typeof data.nombre === 'string' ? { nombre: data.nombre } : {}),
+      ...(typeof data.color === 'string' ? { color: data.color } : {}),
       idTec: data.idTec ?? null,
       token: data.token,
       passwordTemporal: data.passwordTemporal === true,
