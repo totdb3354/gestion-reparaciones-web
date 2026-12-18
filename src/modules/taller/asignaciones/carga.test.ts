@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CargaTecnicosRespuesta } from '@/shared/api/client'
 import { desglose, filaCarga } from '../test/fabrica'
-import { altoMiniBarra, anchoBarra, cuantosAlta, formatearPct, lineaJornada, nivelCarga, ordenarPorCarga, pctTotal, textoDesglose, textoSinJornada, textoTramo } from './carga'
+import { altoMiniBarra, anchoBarra, cuantosAlta, formatearPct, formatearPuntos, lineasPuntos, textoPuntos, lineaJornada, nivelCarga, ordenarPorCarga, pctTotal, textoDesglose, textoSinJornada, textoTramo } from './carga'
 
 describe('pctTotal y nivelCarga', () => {
   it('el total del día es lo hecho más lo pendiente y puede pasar de 100', () => {
@@ -95,5 +95,24 @@ describe('jornada propia en el panel (1.11.0)', () => {
   it('sin jornada: «no trabaja hoy» con horario propio; «sin jornada hoy» con el del taller', () => {
     expect(textoSinJornada(filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0 }))).toBe('no trabaja hoy')
     expect(textoSinJornada(filaCarga({ sinJornada: true, horarioPropio: false, horasHoy: 0 }))).toBe('sin jornada hoy')
+  })
+})
+
+describe('puntos (solo con RENDIMIENTO)', () => {
+  it('formatea con una cifra decimal y coma', () => {
+    expect(formatearPuntos(10.84)).toBe('10,8')
+    expect(formatearPuntos(17)).toBe('17,0')
+  })
+  it('sin puntos no hay texto ni líneas', () => {
+    expect(textoPuntos(filaCarga())).toBeNull()
+    expect(lineasPuntos(filaCarga())).toEqual([])
+  })
+  it('hechos / su 100 % de hoy, y la burbuja con la estimación, de dónde sale y el objetivo', () => {
+    const f = filaCarga({ puntosHecho: 10.84, puntosPendiente: 3.1, puntosCien: 17.5, objetivoDia: 19.12, usaMediana: false })
+    expect(textoPuntos(f)).toBe('10,8 / 17,5')
+    expect(lineasPuntos(f)).toEqual(['Puntos: 10,8 hechos + 3,1 estimados', '100 % de hoy: 17,5 (su media)', 'Objetivo de hoy: 19,1'])
+    expect(lineasPuntos({ ...f, usaMediana: true, objetivoDia: null })).toEqual([
+      'Puntos: 10,8 hechos + 3,1 estimados', '100 % de hoy: 17,5 (mediana del taller)',
+    ])
   })
 })

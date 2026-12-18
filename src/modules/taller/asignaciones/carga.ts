@@ -114,3 +114,25 @@ export function lineaJornada(f: FilaCarga): string | null {
 export function textoSinJornada(f: FilaCarga): string {
   return f.horarioPropio ? 'no trabaja hoy' : 'sin jornada hoy'
 }
+
+/** Puntos con una cifra decimal y coma (carga por puntos, spec 2026-12-17 §12.1). */
+export function formatearPuntos(n: number): string {
+  return n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })
+}
+
+/** «hechos / su 100 % de hoy», solo si el servidor mandó los puntos (rol RENDIMIENTO). */
+export function textoPuntos(f: FilaCarga): string | null {
+  if (f.puntosHecho == null || f.puntosCien == null) return null
+  return `${formatearPuntos(f.puntosHecho)} / ${formatearPuntos(f.puntosCien)}`
+}
+
+/** Líneas de la burbuja con los puntos: hecho y estimado, el 100 % y de dónde sale, y el objetivo del día si lo tiene. */
+export function lineasPuntos(f: FilaCarga): string[] {
+  if (f.puntosHecho == null || f.puntosCien == null) return []
+  const lineas = [
+    `Puntos: ${formatearPuntos(f.puntosHecho)} hechos + ${formatearPuntos(f.puntosPendiente ?? 0)} estimados`,
+    `100 % de hoy: ${formatearPuntos(f.puntosCien)} (${f.usaMediana ? 'mediana del taller' : 'su media'})`,
+  ]
+  if (f.objetivoDia != null) lineas.push(`Objetivo de hoy: ${formatearPuntos(f.objetivoDia)}`)
+  return lineas
+}

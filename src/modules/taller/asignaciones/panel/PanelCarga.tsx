@@ -26,12 +26,12 @@ const ETIQUETA_LISTA = 'Carga por técnico'
 /** Hay una ventana abierta si existe su fondo oscuro (el mismo criterio que usa la capa CSS del panel). */
 const hayVentanaAbierta = () => document.querySelector('[data-slot="dialog-overlay"]') !== null
 
-/** Panel flotante «Carga de técnicos» (spec 0.9.20): en cualquier pantalla, solo para supertécnico y admin; para el resto
+/** Panel flotante «Carga de técnicos» (spec 0.9.20): en cualquier pantalla, solo para quien asigna (LOGISTICA) o mide (RENDIMIENTO); para el resto
  *  no monta nada ni pide nada. Abierto, minimizado (pastilla) o cerrado, según lo que recuerde el navegador. */
 export function PanelCarga() {
   const { sesion } = useSession()
   const { pathname } = useLocation()
-  if (!tiene(sesion, 'LOGISTICA')) return null
+  if (!tiene(sesion, 'LOGISTICA') && !tiene(sesion, 'RENDIMIENTO')) return null
   // En «Teléfonos › Pedidos» no se pinta (taparía las cabeceras de la tabla). No se toca lo recordado: al salir vuelve como estaba.
   if (RUTAS_SIN_PANEL.includes(pathname.replace(/\/+$/, ''))) return null
   return <PanelCargaVisible />
@@ -105,6 +105,9 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
   useColocarAnclado(cajaRef, recordado.ancla)
   const asa = useArrastre(cajaRef, moverPanelCarga)
   const elegir = useElegirTecnico()
+  // Elegir lleva a Asignaciones, que RENDIMIENTO sin LOGISTICA no tiene: esa fila no se pulsa.
+  const { sesion } = useSession()
+  const puedeElegir = tiene(sesion, 'LOGISTICA')
   const filas = datos ? ordenarPorCarga(datos[recordado.alcance]) : null
   return (
     <section
@@ -155,7 +158,7 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
           <ul aria-label={ETIQUETA_LISTA} className="group/carga flex flex-col">
             {filas.map((f) => (
               <li key={f.idTec} className="py-[3px] transition-opacity duration-150 group-hover/carga:opacity-35 hover:opacity-100!">
-                <FilaTecnico fila={f} alcance={recordado.alcance} onElegir={() => elegir(f.idTec)} />
+                <FilaTecnico fila={f} alcance={recordado.alcance} onElegir={puedeElegir ? () => elegir(f.idTec) : undefined} />
               </li>
             ))}
           </ul>
