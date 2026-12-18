@@ -1,6 +1,8 @@
 import { useSearchParams } from 'react-router'
 import { abrirPanelCarga } from '@/shared/lib/panelCarga'
 import { useVistaTecnicos } from './api'
+import { TabEstimacion } from './TabEstimacion'
+import { TabPuntosFila } from './TabPuntosFila'
 import { TabTecnicos } from './TabTecnicos'
 
 const PESTANAS = [
@@ -68,8 +70,8 @@ export function RendimientoPage() {
       </header>
       <section className="flex flex-1 flex-col gap-4 px-4 pb-8 md:px-12">
         {actual === 'tecnicos' && <TabTecnicos />}
-        {actual === 'puntos' && <p>Pendiente</p>}
-        {actual === 'estimacion' && <p>Pendiente</p>}
+        {actual === 'puntos' && <TabPuntosFila />}
+        {actual === 'estimacion' && <TabEstimacion />}
         {actual === 'objetivos' && <p>Pendiente</p>}
       </section>
     </div>

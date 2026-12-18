@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
-import { api, type FilaEstimacionVista, type ObjetivosRendimiento, type TablaPuntos, type VistaTecnicos } from '@/shared/api/client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, type CambioValor, type Calculo, type FilaEstimacionVista, type ObjetivosRendimiento, type TablaPuntos, type VistaTecnicos } from '@/shared/api/client'
+import { CLAVE_CARGA_TECNICOS } from '@/shared/api/cargaTecnicos'
 
 /** Raíz de las consultas de Estadísticas › Rendimiento: una escritura recarga todo lo de debajo. */
 export const CLAVE_RENDIMIENTO = ['rendimiento'] as const
@@ -21,4 +22,40 @@ export function useTablaPuntos() {
 }
 export function useEstimacion() {
   return useQuery({ queryKey: [...CLAVE_RENDIMIENTO, 'estimacion'], queryFn: () => leer<FilaEstimacionVista[]>(api.GET('/api/rendimiento/estimacion')) })
+}
+
+/** Escrituras de Rendimiento: el error va dentro del diálogo de confirmación (silencian el global) y una escritura recarga la
+ *  vista entera, más la carga de técnicos: cambiar la tabla de puntos rehace niveles, objetivos y la barra del panel. */
+function useRecargaRendimiento() {
+  const qc = useQueryClient()
+  return () => {
+    void qc.invalidateQueries({ queryKey: CLAVE_RENDIMIENTO })
+    void qc.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS })
+  }
+}
+
+export function useGuardarPuntos() {
+  const recargar = useRecargaRendimiento()
+  return useMutation({
+    mutationFn: async (cambios: CambioValor[]) => { await api.PUT('/api/rendimiento/puntos-fila', { body: cambios }) },
+    meta: { silenciarError: true },
+    onSuccess: recargar,
+  })
+}
+
+export function useGuardarEstimacion() {
+  const recargar = useRecargaRendimiento()
+  return useMutation({
+    mutationFn: async (cambios: CambioValor[]) => { await api.PUT('/api/rendimiento/estimacion', { body: cambios }) },
+    meta: { silenciarError: true },
+    onSuccess: recargar,
+  })
+}
+
+/** La calculadora de piezas de un mismo teléfono, con la tabla guardada. */
+export function useCalcular() {
+  return useMutation({
+    mutationFn: (claves: string[]) => leer<Calculo>(api.POST('/api/rendimiento/calculadora', { body: claves })),
+    meta: { silenciarError: true },
+  })
 }

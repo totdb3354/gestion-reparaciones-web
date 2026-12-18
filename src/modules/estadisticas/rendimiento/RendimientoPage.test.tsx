@@ -16,6 +16,8 @@ describe('Rendimiento', () => {
       http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({
         hasta: '2026-12-15', taller: { esteMes: null, mesAnterior: null, estaSemana: null, semanaAnterior: null }, grupos: [],
       })),
+      http.get('*/api/rendimiento/estimacion', () => HttpResponse.json([])),
+      http.get('*/api/rendimiento/puntos-fila', () => HttpResponse.json({ filas: [], reglas: [], registro: [] })),
       http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 })),
     )
   })
