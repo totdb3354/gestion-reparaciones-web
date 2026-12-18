@@ -1,10 +1,28 @@
 import type { UsuarioVista } from '@/shared/api/client'
 
-/** Los roles que se marcan en la pantalla (1.4.0): Técnico y Logística. ADMIN se gestiona fuera de la aplicación y
- *  «Supertécnico» es marcar los dos (sin atajo). */
-export const ROLES_PANTALLA = ['TECNICO', 'LOGISTICA'] as const
+/** Los roles que se marcan en la pantalla: Técnico, Logística y (carga por puntos) Rendimiento. ADMIN se gestiona fuera de
+ *  la aplicación y «Supertécnico» es marcar Técnico y Logística (sin atajo). Rendimiento nunca va con Técnico. */
+export const ROLES_PANTALLA = ['TECNICO', 'LOGISTICA', 'RENDIMIENTO'] as const
 export type RolPantalla = (typeof ROLES_PANTALLA)[number]
-export const ETIQUETA_ROL: Record<RolPantalla, string> = { TECNICO: 'Técnico', LOGISTICA: 'Logística' }
+export const ETIQUETA_ROL: Record<RolPantalla, string> = { TECNICO: 'Técnico', LOGISTICA: 'Logística', RENDIMIENTO: 'Rendimiento' }
+
+/** Mismo texto que el 422 del servidor (ReglasRoles.MSG_RENDIMIENTO_CON_TECNICO). */
+export const MSG_RENDIMIENTO_CON_TECNICO = 'Rendimiento no se puede dar a un técnico: los técnicos no ven los puntos.'
+export const MSG_TECNICO_CON_RENDIMIENTO = 'Quien tiene Rendimiento no puede ser técnico: quita antes Rendimiento.'
+
+/** Por qué no se puede marcar un rol con los que ya hay marcados, o null si se puede. */
+export function motivoIncompatible(rol: RolPantalla, marcados: readonly RolPantalla[]): string | null {
+  if (rol === 'RENDIMIENTO' && marcados.includes('TECNICO')) return MSG_RENDIMIENTO_CON_TECNICO
+  if (rol === 'TECNICO' && marcados.includes('RENDIMIENTO')) return MSG_TECNICO_CON_RENDIMIENTO
+  return null
+}
+
+/** Grupo con el que se compara a un técnico en Rendimiento (Tecnico.PAPEL_ESTADISTICA; spec 2026-12-17 §9.3). */
+export const PAPELES = ['REPARACION', 'CRISTAL', 'POSVENTA', 'APOYO', 'NO_CUENTA'] as const
+export type Papel = (typeof PAPELES)[number]
+export const ETIQUETA_PAPEL: Record<Papel, string> = {
+  REPARACION: 'Reparación', CRISTAL: 'Cristal', POSVENTA: 'Posventa', APOYO: 'Apoyo', NO_CUENTA: 'No cuenta',
+}
 
 /** Ordenados como ROLES_PANTALLA y sin roles que la pantalla no marca. */
 export function rolesDePantalla(roles: readonly string[]): RolPantalla[] {

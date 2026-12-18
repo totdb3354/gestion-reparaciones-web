@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 import { api, type DiaHorario, type PeriodoHorario } from '@/shared/api/client'
 import { CLAVE_TECNICOS_LITERAL, CLAVE_USUARIOS } from '../api'
 import { MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER } from './textos'
-import type { CuerpoAlta, RolPantalla } from './validacion'
+import type { CuerpoAlta, Papel, RolPantalla } from './validacion'
 
 /** Tras una escritura con éxito (spec 6, §7): la tabla de esta página (['usuarios', …]) y los combos y listas de técnicos
  *  del resto de la web (['tecnicos', …]): dar o quitar Técnico cambia a quién se le puede asignar trabajo. */
@@ -126,6 +126,19 @@ export function useBorrarPeriodo(): UseMutationResult<void, Error, { idUsu: numb
   return useMutation({
     mutationFn: async ({ idUsu, desde }: { idUsu: number; desde: string }) => {
       await api.DELETE('/api/usuarios/{idUsu}/horario/{desde}', { params: { path: { idUsu, desde } } })
+    },
+    meta: { silenciarError: true },
+    onSuccess: recargar,
+  })
+}
+
+/** Grupo del técnico en Rendimiento (carga por puntos, spec 2026-12-17 §9.3). El servidor rehace el nivel y el objetivo
+ *  del mes en curso. */
+export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: Papel }> {
+  const recargar = useRecargaUsuarios()
+  return useMutation({
+    mutationFn: async ({ idUsu, papel }: { idUsu: number; papel: Papel }) => {
+      await api.PUT('/api/usuarios/{idUsu}/papel-estadistica', { params: { path: { idUsu } }, body: { papel } })
     },
     meta: { silenciarError: true },
     onSuccess: recargar,

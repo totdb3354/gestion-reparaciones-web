@@ -8,6 +8,7 @@ import { ExportableProvider, useExportable } from '@/shared/ui/exportable'
 import { renderConProviders, SESION_ADMIN, SESION_SUPER } from '@/test/render'
 import { server } from '@/test/server'
 import { UsuariosPage } from './UsuariosPage'
+import { MSG_RENDIMIENTO_CON_TECNICO, MSG_TECNICO_CON_RENDIMIENTO } from './validacion'
 
 const usuarios: UsuarioVista[] = [
   { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null },
@@ -70,10 +71,11 @@ describe('UsuariosPage', () => {
       expect(campo).toHaveValue('')
     }
     expect(screen.queryByPlaceholderText('Contraseña')).toBeNull()
-    // Dos casillas, sin marcar; sin Admin ni atajo «Supertécnico».
-    expect(within(casillasAlta()).getAllByRole('checkbox').map((c) => c.getAttribute('aria-checked') ?? (c as HTMLInputElement).checked)).toEqual([false, false])
+    // Tres casillas, sin marcar; sin Admin ni atajo «Supertécnico».
+    expect(within(casillasAlta()).getAllByRole('checkbox').map((c) => c.getAttribute('aria-checked') ?? (c as HTMLInputElement).checked)).toEqual([false, false, false])
     expect(within(casillasAlta()).getByRole('checkbox', { name: 'Técnico' })).toBeInTheDocument()
     expect(within(casillasAlta()).getByRole('checkbox', { name: 'Logística' })).toBeInTheDocument()
+    expect(within(casillasAlta()).getByRole('checkbox', { name: 'Rendimiento' })).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Admin' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Supertécnico' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Rol' })).not.toBeInTheDocument()
@@ -488,6 +490,53 @@ describe('UsuariosPage · Cambiar roles', () => {
     expect(await within(dlg).findByText('Tiene 3 trabajos sin terminar: reasígnalos antes de quitarle Técnico.')).toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Cambiar roles' })).toBeInTheDocument()
     expect(cargas.n).toBe(1)
+  })
+  const conGrupo = (papel: string | null = 'REPARACION') => server.use(http.get('*/api/usuarios', () =>
+    HttpResponse.json([{ ...usuarios[0], papelEstadistica: papel }, usuarios[1]])))
+
+  it('Rendimiento desactivada con Técnico marcado, con el motivo; y al revés', async () => {
+    conGrupo()
+    montar()
+    const dlg = await abrirRoles('Persona A')
+    const rendimiento = within(dlg).getByRole('checkbox', { name: 'Rendimiento' })
+    expect(rendimiento).toBeDisabled()
+    expect(rendimiento.closest('label')).toHaveAttribute('title', MSG_RENDIMIENTO_CON_TECNICO)
+    await userEvent.click(within(dlg).getByRole('checkbox', { name: 'Técnico' }))
+    expect(rendimiento).toBeEnabled()
+    await userEvent.click(rendimiento)
+    const tecnico = within(dlg).getByRole('checkbox', { name: 'Técnico' })
+    expect(tecnico).toBeDisabled()
+    expect(tecnico.closest('label')).toHaveAttribute('title', MSG_TECNICO_CON_RENDIMIENTO)
+  })
+  it('el grupo de un técnico se guarda con su PUT y sin tocar los roles', async () => {
+    conGrupo()
+    const rutas: string[] = []
+    let cuerpo: unknown = null
+    server.use(
+      http.put('*/api/usuarios/:idUsu/papel-estadistica', async ({ request }) => {
+        rutas.push(new URL(request.url).pathname)
+        cuerpo = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
+      http.put('*/api/usuarios/:idUsu/roles', ({ request }) => { rutas.push(new URL(request.url).pathname); return new HttpResponse(null, { status: 204 }) }),
+    )
+    montar()
+    const dlg = await abrirRoles('Persona A')
+    const grupo = within(dlg).getByRole('combobox', { name: 'Grupo' })
+    expect(grupo).toHaveValue('REPARACION')
+    expect(within(dlg).getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    await userEvent.selectOptions(grupo, 'POSVENTA')
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cambiar roles' })).not.toBeInTheDocument())
+    expect(rutas).toEqual(['/api/usuarios/11/papel-estadistica'])
+    expect(cuerpo).toEqual({ papel: 'POSVENTA' })
+  })
+  it('sin Técnico no hay grupo', async () => {
+    server.use(http.get('*/api/usuarios', () =>
+      HttpResponse.json([{ ...usuarios[0], roles: ['LOGISTICA'], idTec: null, papelEstadistica: null }, usuarios[1]])))
+    montar()
+    const dlg = await abrirRoles('Persona A')
+    expect(within(dlg).queryByRole('combobox', { name: 'Grupo' })).not.toBeInTheDocument()
   })
   it('«Cancelar» cierra sin guardar', async () => {
     let puts = 0
