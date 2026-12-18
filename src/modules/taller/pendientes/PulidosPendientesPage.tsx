@@ -57,7 +57,7 @@ export function PulidosPendientesPage() {
   const [hojaDe, setHojaDe] = useState<ReparacionResumen | null>(null)
   const [botonHoja, setBotonHoja] = useState<HTMLElement | null>(null)
   const esSuper = tiene(sesion, 'LOGISTICA')
-  const { data = [], dataUpdatedAt, errorUpdatedAt, refetch } = useAsignaciones('PULIDO')
+  const { data = [], dataUpdatedAt, errorUpdatedAt, isRefetchError, refetch } = useAsignaciones('PULIDO')
   const [filtroImei, setFiltroImei] = useStore(filtroImeiPendientes)
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
   // Calco de cargar(), que hace `seleccionados.clear()` antes de pedir la lista: la selección no sobrevive a una recarga,
@@ -164,7 +164,7 @@ export function PulidosPendientesPage() {
         onCerrar={() => setHojaDe(null)}
         devolverFocoA={botonHoja}
       />
-      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
+      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} />
       <ConfirmDialog
         abierto={aCompletar !== null}
         titulo={`Completar ${etiquetaContador(aCompletar?.length ?? 0, 'pulido', 'pulidos')}`}

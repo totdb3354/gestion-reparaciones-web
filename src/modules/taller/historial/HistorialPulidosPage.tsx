@@ -62,7 +62,7 @@ export function HistorialPulidosPage() {
   const { sesion } = useSession()
   const puedeEditar = tiene(sesion, 'LOGISTICA')
   const global = tiene(sesion, 'LOGISTICA')
-  const { data = [], dataUpdatedAt, refetch } = useHistorial('PULIDO')
+  const { data = [], dataUpdatedAt, isRefetchError, refetch } = useHistorial('PULIDO')
   const { data: tecnicos = [] } = useTecnicos(true)
   const [filtroImei, setFiltroImei] = useStore(filtroImeiHistorial)
   const [filtros, setFiltros] = useStore(filtrosHistorial.PULIDO)
@@ -114,7 +114,7 @@ export function HistorialPulidosPage() {
           )
         }
       />
-      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
+      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} />
       <ConfirmDialog abierto={aBorrar !== null} conMotivo titulo={`Borrar pulido ${aBorrar?.idRep ?? ''}`} descripcion={aBorrar ? `Se borrará ${aBorrar.idRep} del historial de pulido. Escribe el motivo.` : ''} textoAccion="Borrar"
         onCancelar={() => setABorrar(null)} onConfirmar={(motivo) => { if (aBorrar && motivo) borrar.mutate({ idP: aBorrar.idRep, motivo }); setABorrar(null) }} />
       <SelectorLista abierto={aEditar !== null} titulo="Editar modelo" etiquetaLista="Selecciona el modelo:" placeholderBuscar="Filtrar modelo…" opciones={OPCIONES_MODELO}

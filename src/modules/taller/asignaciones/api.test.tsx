@@ -199,6 +199,44 @@ describe('useReasignar', () => {
     const enCache = qc.getQueryData<ReparacionResumen[]>(CLAVE_ASIGNACIONES_TODAS)?.find((f) => f.idRep === 'A1')
     expect(enCache?.idTec).toBe(4)
   })
+
+  describe('y el aviso «Sin actualizar» (spec 2026-12-17): ni el pintado ni la vuelta atrás ponen la hora de ahora', () => {
+    /** Lista cargada a la hora X y con su último refresco fallido (lo que pinta la etiqueta en ámbar). */
+    async function listaSinActualizar() {
+      servirListas([fila({ idRep: 'A1', idTec: 4 })], [], [])
+      const { qc, Wrapper } = envoltorioConQc()
+      const lista = renderHook(() => useAsignacionesTodas(), { wrapper: Wrapper })
+      await waitFor(() => expect(lista.result.current.isSuccess).toBe(true))
+      const horaX = qc.getQueryState(CLAVE_ASIGNACIONES_TODAS)!.dataUpdatedAt
+      server.use(http.get('*/api/glass/asignaciones', () => HttpResponse.text('boom', { status: 503 })))
+      await qc.refetchQueries({ queryKey: CLAVE_ASIGNACIONES_TODAS })
+      await waitFor(() => expect(lista.result.current.isRefetchError).toBe(true))
+      await new Promise((r) => setTimeout(r, 5))
+      return { qc, Wrapper, horaX }
+    }
+
+    it('pintado optimista', async () => {
+      const { qc, Wrapper, horaX } = await listaSinActualizar()
+      let liberar: () => void = () => {}
+      const retenido = new Promise<void>((resolve) => { liberar = resolve })
+      server.use(http.patch('*/api/reparaciones/asignaciones/:idRep', async () => { await retenido; return new HttpResponse(null, { status: 204 }) }))
+      const reasignar = renderHook(() => useReasignar(), { wrapper: Wrapper })
+      const enVuelo = reasignar.result.current.mutateAsync({ fila: fila({ idRep: 'A1', idTec: 4 }), idTec: 9 })
+      await waitFor(() => expect(qc.getQueryData<ReparacionResumen[]>(CLAVE_ASIGNACIONES_TODAS)?.[0].idTec).toBe(9))
+      expect(qc.getQueryState(CLAVE_ASIGNACIONES_TODAS)!.dataUpdatedAt).toBe(horaX)
+      liberar()
+      await enVuelo
+    })
+
+    it('vuelta atrás', async () => {
+      const { qc, Wrapper, horaX } = await listaSinActualizar()
+      server.use(http.patch('*/api/reparaciones/asignaciones/:idRep', () => HttpResponse.json({ message: 'fallo' }, { status: 422 })))
+      const reasignar = renderHook(() => useReasignar(), { wrapper: Wrapper })
+      await expect(reasignar.result.current.mutateAsync({ fila: fila({ idRep: 'A1', idTec: 4 }), idTec: 9 })).rejects.toBeTruthy()
+      expect(qc.getQueryData<ReparacionResumen[]>(CLAVE_ASIGNACIONES_TODAS)?.[0].idTec).toBe(4)
+      expect(qc.getQueryState(CLAVE_ASIGNACIONES_TODAS)!.dataUpdatedAt).toBe(horaX)
+    })
+  })
 })
 
 describe('useEditarComentario', () => {

@@ -46,6 +46,8 @@ export type ConsultaLineas = {
   isFetching: boolean
   /** La más antigua de las dos (0 = todavía sin datos). */
   dataUpdatedAt: number
+  /** Falló el último refresco de cualquiera de las dos (con datos en pantalla): la lista que se ve mezcla las dos. */
+  isRefetchError: boolean
   /** Recarga las dos y devuelve la lista junta (undefined si alguna no llega). */
   refetch: (opciones?: { throwOnError?: boolean }) => Promise<Pedido[] | undefined>
 }
@@ -69,6 +71,7 @@ export function useLineasPedido(opciones: OpcionesConsulta): ConsultaLineas {
     isSuccess: compras.isSuccess && otros.isSuccess,
     isFetching: compras.isFetching || otros.isFetching,
     dataUpdatedAt: Math.min(compras.dataUpdatedAt, otros.dataUpdatedAt),
+    isRefetchError: compras.isRefetchError || otros.isRefetchError,
     refetch,
   }
 }

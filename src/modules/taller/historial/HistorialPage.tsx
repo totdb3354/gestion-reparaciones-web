@@ -30,7 +30,7 @@ export function HistorialPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const { sesion } = useSession()
   const puedeEditar = tiene(sesion, 'LOGISTICA')
   const global = tiene(sesion, 'LOGISTICA')
-  const { data = [], dataUpdatedAt, refetch } = useHistorial(tipo)
+  const { data = [], dataUpdatedAt, isRefetchError, refetch } = useHistorial(tipo)
   const { data: tecnicos = [] } = useTecnicos()
   const [filtroImei, setFiltroImei] = useStore(filtroImeiHistorial)
   const [filtros, setFiltros] = useStore(filtrosHistorial[tipo])
@@ -103,7 +103,7 @@ export function HistorialPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
         // en la llamada, en vez de en la función compartida.
         menuFila={(r, celda) => <MenuHistorial rep={r} celda={celda} texto={celda.columnaId === 'asignadoPor' ? null : textoCeldaTrabajo(r, celda.columnaId, patronFechas)} puedeEditar={puedeEditar} puedeCorregirCliente={global} acciones={accionesMenu} />}
       />
-      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
+      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} />
       {dialogos}
       <Outlet />
     </div>
