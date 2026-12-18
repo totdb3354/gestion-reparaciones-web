@@ -1,23 +1,22 @@
 import { ChartColumn, ScrollText, UserCog, Users } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
-import { SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC } from '@/test/render'
 import { gruposNav } from './navegacion'
 
 const resumen = (grupos: ReturnType<typeof gruposNav>) => grupos.map((g) => [g.id, g.titulo, g.enlaces.map((e) => e.label)])
 
 describe('grupos de la columna lateral (0.9.14)', () => {
-  it('técnico: Reparaciones con Pendientes, Stock solo con «Stock actual» (0.9.16), Estadísticas › Rendimiento y Clientes › Listado, sin Gestión', () => {
+  it('técnico: Reparaciones con Pendientes, Stock solo con «Stock actual» (0.9.16), Clientes › Listado, sin Estadísticas ni Gestión', () => {
     expect(resumen(gruposNav(SESION_TEC))).toEqual([
       ['reparaciones', 'Reparaciones', ['Pendientes', 'Historial', 'IMEIs']],
       ['stock', 'Stock', ['Stock actual']],
-      ['estadisticas', 'Estadísticas', ['Rendimiento']],
       ['clientes', 'Clientes', ['Listado']],
     ])
   })
 
   it('supertécnico: Asignaciones y Pendientes en Reparaciones, Stock con Pedidos y Proveedores, sin Gestión', () => {
     const grupos = gruposNav(SESION_SUPER)
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'clientes'])
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Pendientes', 'Historial', 'IMEIs'])
     expect(grupos[1].enlaces.map((e) => e.label)).toEqual(['Stock actual', 'Compras', 'Proveedores'])
     expect(grupos[2].enlaces.map((e) => [e.label, e.to])).toEqual([['Stock de teléfonos', '/telefonos/stock'], ['Pedidos', '/telefonos/pedidos']])
@@ -35,17 +34,24 @@ describe('grupos de la columna lateral (0.9.14)', () => {
   })
 
   it('Rendimiento, Listado, Usuarios y Logs llevan sus iconos', () => {
-    const enlaces = gruposNav(SESION_ADMIN).flatMap((g) => g.enlaces)
+    const enlaces = gruposNav(SESION_RENDIMIENTO).concat(gruposNav(SESION_ADMIN)).flatMap((g) => g.enlaces)
     const de = (label: string) => enlaces.find((e) => e.label === label)
-    expect([de('Rendimiento')?.to, de('Rendimiento')?.icono]).toEqual(['/estadisticas', ChartColumn])
+    expect([de('Rendimiento')?.to, de('Rendimiento')?.icono]).toEqual(['/estadisticas/rendimiento', ChartColumn])
     expect([de('Listado')?.to, de('Listado')?.icono]).toEqual(['/clientes', Users])
     expect(de('Usuarios')?.icono).toBe(UserCog)
     expect(de('Logs')?.icono).toBe(ScrollText)
   })
 
+  it('Estadísticas solo con RENDIMIENTO: el admin sí, el supertécnico y el técnico no, entre Teléfonos y Clientes', () => {
+    expect(gruposNav(SESION_SUPER).some((g) => g.id === 'estadisticas')).toBe(false)
+    expect(gruposNav(SESION_TEC).some((g) => g.id === 'estadisticas')).toBe(false)
+    expect(gruposNav(SESION_ADMIN).some((g) => g.id === 'estadisticas')).toBe(true)
+    expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes'])
+  })
+
   it('sin sesión: sin Gestión y sin números', () => {
     const grupos = gruposNav(null)
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'clientes'])
     expect(grupos.flatMap((g) => g.enlaces).some((e) => e.badge)).toBe(false)
   })
 })
@@ -57,7 +63,7 @@ describe('menú por combinación de roles (1.4.0)', () => {
 
   it('solo LOGISTICA: lo del supertécnico salvo «Pendientes», sin Gestión', () => {
     const grupos = gruposNav(con(['LOGISTICA'], null))
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'clientes'])
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
     expect(grupos[1].enlaces.map((e) => e.label)).toEqual(['Stock actual', 'Compras', 'Proveedores'])
   })
@@ -73,7 +79,7 @@ describe('menú por combinación de roles (1.4.0)', () => {
   })
 
   it('una sesión de la 1.3.1 (solo rol) da el mismo menú que con sus roles traducidos', () => {
-    expect(resumen(gruposNav(SESION_ADMIN))).toEqual(resumen(gruposNav(con(['LOGISTICA', 'ADMIN'], null))))
+    expect(resumen(gruposNav(SESION_ADMIN))).toEqual(resumen(gruposNav(con(['LOGISTICA', 'ADMIN', 'RENDIMIENTO'], null))))
     expect(resumen(gruposNav(SESION_TEC))).toEqual(resumen(gruposNav(con(['TECNICO'], 4))))
   })
 })

@@ -3,6 +3,8 @@ import { PedidosPage, RedirigirPedidosOtros } from '@/modules/almacen/pedidos/Pe
 import { ProveedoresPage } from '@/modules/almacen/proveedores/ProveedoresPage'
 import { RequiereAccesoPedidos } from '@/modules/almacen/rutas'
 import { StockPage } from '@/modules/almacen/stock/StockPage'
+import { RendimientoPage } from '@/modules/estadisticas/rendimiento/RendimientoPage'
+import { RequiereRendimiento } from '@/modules/estadisticas/rutas'
 import { ClientesPage } from '@/modules/gestion/clientes/ClientesPage'
 import { LogsPage } from '@/modules/gestion/logs/LogsPage'
 import { RequiereAdmin } from '@/modules/gestion/rutas'
@@ -24,7 +26,6 @@ import { LoginPage } from './login/LoginPage'
 import { RequireSesion, RUTA_CAMBIO_OBLIGATORIO } from './session/RequireSesion'
 import { AppLayout } from './shell/AppLayout'
 import { ErrorRuta } from './shell/ErrorRuta'
-import { PendienteDeMigrar } from './shell/PendienteDeMigrar'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -96,7 +97,15 @@ export const router = createBrowserRouter([
               { path: '/telefonos/pedidos', element: <PedidosTelefonosPage /> },
             ],
           },
-          { path: '/estadisticas/*', element: <PendienteDeMigrar nombre="Estadísticas" /> },
+          {
+            // Carga por puntos (spec 2026-12-17 §12.2): solo RENDIMIENTO; el resto, por URL, recibe el aviso y vuelve.
+            element: <RequiereRendimiento />,
+            children: [
+              { path: '/estadisticas/rendimiento', element: <RendimientoPage /> },
+              { path: '/estadisticas/*', element: <Navigate to="/estadisticas/rendimiento" replace /> },
+              { path: '/estadisticas', element: <Navigate to="/estadisticas/rendimiento" replace /> },
+            ],
+          },
           { path: '/clientes', element: <ClientesPage /> },
           {
             // Solo ADMIN (spec 6): TECNICO y SUPERTECNICO por URL reciben el aviso genérico y vuelven a /reparaciones.

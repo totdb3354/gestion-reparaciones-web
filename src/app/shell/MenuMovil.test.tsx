@@ -15,18 +15,18 @@ const montar = (sesion: Sesion, ruta: string) => renderConProviders(<div />, { s
 
 describe('menú del móvil (1.6.0)', () => {
   it('el ☰ abre el menú con los grupos y enlaces del rol, los mismos que la columna', async () => {
-    montar(SESION_TEC, '/estadisticas')
+    montar(SESION_TEC, '/clientes')
     expect(screen.queryByRole('navigation', { name: 'Menú' })).toBeNull()
     await abrir()
-    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Pendientes', 'Historial', 'IMEIs', 'Stock actual', 'Rendimiento', 'Listado'])
-    expect(menu().getByRole('link', { name: 'Rendimiento' })).toHaveAttribute('aria-current', 'page')
+    expect(menu().getAllByRole('link').map((l) => l.textContent)).toEqual(['Pendientes', 'Historial', 'IMEIs', 'Stock actual', 'Listado'])
+    expect(menu().getByRole('link', { name: 'Listado' })).toHaveAttribute('aria-current', 'page')
     // La columna sigue en la página (en el móvil la oculta el CSS).
     expect(screen.getByRole('navigation', { name: 'Sub-navegación', hidden: true })).toBeInTheDocument()
   })
 
   it('al tocar un enlace navega y el menú se cierra', async () => {
     server.use(...handlersNotificaciones()) // el ADMIN incluye LOGISTICA: tiene campana (como en TopBar.test.tsx)
-    montar(SESION_ADMIN, '/estadisticas')
+    montar(SESION_ADMIN, '/clientes')
     await abrir()
     await userEvent.click(menu().getByRole('link', { name: 'Usuarios' }))
     expect(screen.queryByRole('navigation', { name: 'Menú' })).toBeNull()
@@ -35,7 +35,7 @@ describe('menú del móvil (1.6.0)', () => {
   })
 
   it('se cierra con la ✕ y con Escape', async () => {
-    montar(SESION_TEC, '/estadisticas')
+    montar(SESION_TEC, '/clientes')
     await abrir()
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar el menú' }))
     expect(screen.queryByRole('navigation', { name: 'Menú' })).toBeNull()
@@ -46,7 +46,7 @@ describe('menú del móvil (1.6.0)', () => {
 
   it('los grupos plegados son la misma preferencia que en la columna', async () => {
     localStorage.setItem(CLAVE_GRUPOS_PLEGADOS, JSON.stringify(['stock']))
-    montar(SESION_TEC, '/estadisticas')
+    montar(SESION_TEC, '/clientes')
     await abrir()
     expect(menu().queryByRole('link', { name: 'Stock actual' })).toBeNull()
     await userEvent.click(menu().getByRole('button', { name: /^Reparaciones/ }))
