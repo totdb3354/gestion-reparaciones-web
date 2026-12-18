@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router'
+import type { ReparacionResumen } from '@/shared/api/client'
 import { descargarCsv } from '@/shared/lib/csv'
+import { useEsMovil } from '@/shared/lib/movil'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
 import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
+import { avisar } from '@/shared/ui/avisos'
 import { BotonSecundario } from '@/shared/ui/Botones'
+import { copiarAlPortapapeles } from '@/shared/ui/copiar'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useRegistrarExportable } from '@/shared/ui/exportable'
+import type { OpcionHoja } from '@/shared/ui/HojaAcciones'
 import { MenuHistorial, type AccionesHistorial } from '../componentes/MenuHistorial'
 import { TITULOS_BORRAR, useAccionesTrabajo } from '../componentes/useAccionesTrabajo'
 import { filtrosImeis, ultimoImeiVisto } from '../estado'
 import { columnasTrabajo, textoCeldaTrabajo } from '../historial/columnasTrabajo'
 import { estadoIncidencia } from '../lib/filtros'
 import { movilDe } from '../lib/grupoImei'
+import { opcionesHistorial, type ClaveOpcionHistorial } from '../lib/opcionesHistorial'
 import { descripcionTrabajo } from '../lib/modelos'
 import { esAjeno, filasDetalle, textoTrabajos } from './agrupacion'
 import { BarraFiltrosImeis } from './BarraFiltrosImeis'
@@ -24,6 +30,7 @@ import { CorregirTallerDialog } from './CorregirTallerDialog'
 import { FichaMovil } from './FichaMovil'
 import { usePresencia } from '@/shared/ui/Deslizante'
 import { PanelRastro } from './PanelRastro'
+import { TrabajosMovil } from './TrabajosMovil'
 import { useTrabajos, useTrabajosCargados } from './useTrabajos'
 
 /** Detalle de un IMEI: calco de AgrupadoController en modo DETALLE (título "Agrupado por IMEI" sin contador, filtros, barra
@@ -67,40 +74,74 @@ export function ImeiDetallePage() {
     onIrA: (idRep) => { setSeleccionada(idRep); setPeticionDesplazamiento((n) => n + 1) },
   }), [])
   const conFiltroTecnico = filtros.tecnicos.size > 0
+  // Móvil: la hoja «⋯» de cada trabajo, con las opciones del clic derecho (opcionesHistorial) y «Copiar Id» (no hay celda que copiar).
+  const movil = useEsMovil()
+  const irA = (idRep: string) => { setSeleccionada(idRep); setPeticionDesplazamiento((n) => n + 1) }
+  const opcionesHoja = (r: ReparacionResumen): OpcionHoja[] => [
+    ...opcionesHistorial(r, puedeEditar, tiene(sesion, 'LOGISTICA')).map((o) => ({ clave: o.clave, texto: o.texto, peligro: o.clave === 'borrar' })),
+    { clave: 'copiarId', texto: 'Copiar Id' },
+  ]
+  const elegirEnHoja = (r: ReparacionResumen, clave: string) => {
+    if (clave === 'copiarId') {
+      void copiarAlPortapapeles(r.idRep)
+      avisar({ texto: `Id ${r.idRep} copiado`, tipo: 'ok' })
+      return
+    }
+    accionesMenu[clave as ClaveOpcionHistorial](r)
+  }
 
   useRegistrarExportable(() => descargarCsv(`agrupado_${imei}`, CABECERAS_DETALLE, detalle.filas.map(filaDetalle)))
 
   return (
-    <div className="p-10">
+    <div className="p-10 max-md:p-3">
       {/* El título de AgrupadoView.fxml es fijo (sin fx:id): se queda en el detalle; lblContador se oculta. */}
-      <h1 className="mb-2 text-2xl font-bold text-azul-medio">Agrupado por IMEI</h1>
+      {movil ? (
+        <div className="mb-2 flex items-center gap-3">
+          <BotonSecundario onClick={() => navigate(volverA)} className="h-11">← Volver</BotonSecundario>
+          <span className="text-[13px] text-azul-gris">{textoTrabajos(detalle, conFiltroTecnico).replace(/^•\s*/, '')}</span>
+        </div>
+      ) : (
+        <h1 className="mb-2 text-2xl font-bold text-azul-medio">Agrupado por IMEI</h1>
+      )}
+      {/* Sin ficha (técnico, o IMEI que no está en NSYS), el IMEI y el modelo, que en el escritorio van en la barra de encima de la tabla. */}
+      {movil && !(veNsys && ficha.data) && (
+        <p className="mb-2 text-[14px] font-bold text-azul-medio">{`IMEI: ${imei}`}{modelo && <span className="font-normal text-azul-gris">{` • ${modelo}`}</span>}</p>
+      )}
       {veNsys && ficha.data && <FichaMovil ficha={ficha.data} eventos={rastro.data?.length ?? null} onVerRastro={() => setRastroAbierto(true)}
         onCorregir={() => setCorrigiendo(true)} />}
       {/* 0.9.21: solo SUPERTECNICO y ADMIN (veNsys) y solo si el IMEI está en el espejo (ficha.data). */}
       {veNsys && ficha.data && <CorregirTallerDialog ficha={ficha.data} abierto={corrigiendo} onCerrar={() => setCorrigiendo(false)} />}
       <BarraFiltrosImeis modo="detalle" />
-      {/* crearBarraNavegacion la inserta justo antes de la tabla, debajo de los filtros: HBox(12) con padding 6 0 6 0. */}
-      <div className="flex items-center gap-3 py-1.5">
-        <BotonSecundario onClick={() => navigate(volverA)}>← Volver</BotonSecundario>
-        <span aria-hidden="true" className="h-6 w-px bg-fila-sep" />
-        <span className="text-[13px] font-bold text-azul-medio">IMEI: {imei}</span>
-        {modelo && <span className="text-[12px] text-azul-gris">• {modelo}</span>}
-        <span className="text-[12px] text-azul-gris">{textoTrabajos(detalle, conFiltroTecnico)}</span>
-      </div>
-      <DataTable
-        columns={columnas}
-        data={detalle.filas}
-        vacio={veNsys && sinTrabajos ? 'Este móvil no ha pasado por el taller' : ''}
-        ajuste="estirar"
-        // tabla.setFixedCellSize(44), la misma tabla que el maestro
-        altoFila={44}
-        getRowId={(r) => r.idRep}
-        seleccionada={seleccionada}
-        onSeleccionar={setSeleccionada}
-        pedirDesplazamiento={peticionDesplazamiento}
-        filaClase={(r) => cn('border-l-8', estadoIncidencia(r) === 'abiertas' ? 'border-l-fila-incidencia-brd' : estadoIncidencia(r) === 'cerradas' ? 'border-l-fila-reparado-brd' : 'border-l-transparent', esAjeno(r, filtros) && 'opacity-45')}
-        menuFila={(r, celda) => <MenuHistorial rep={r} celda={celda} texto={textoCeldaTrabajo(r, celda.columnaId, FMT)} puedeEditar={puedeEditar} puedeCorregirCliente={tiene(sesion, 'LOGISTICA')} acciones={accionesMenu} />}
-      />
+      {movil ? (
+        <TrabajosMovil filas={detalle.filas} vacio={veNsys && sinTrabajos ? 'Este móvil no ha pasado por el taller' : ''} patronFechas={FMT}
+          esAjena={(r) => esAjeno(r, filtros)} seleccionada={seleccionada} peticion={peticionDesplazamiento} onIrA={irA}
+          opciones={opcionesHoja} onElegir={elegirEnHoja} />
+      ) : (
+        <>
+        {/* crearBarraNavegacion la inserta justo antes de la tabla, debajo de los filtros: HBox(12) con padding 6 0 6 0. */}
+        <div className="flex items-center gap-3 py-1.5">
+          <BotonSecundario onClick={() => navigate(volverA)}>← Volver</BotonSecundario>
+          <span aria-hidden="true" className="h-6 w-px bg-fila-sep" />
+          <span className="text-[13px] font-bold text-azul-medio">IMEI: {imei}</span>
+          {modelo && <span className="text-[12px] text-azul-gris">• {modelo}</span>}
+          <span className="text-[12px] text-azul-gris">{textoTrabajos(detalle, conFiltroTecnico)}</span>
+        </div>
+        <DataTable
+          columns={columnas}
+          data={detalle.filas}
+          vacio={veNsys && sinTrabajos ? 'Este móvil no ha pasado por el taller' : ''}
+          ajuste="estirar"
+          // tabla.setFixedCellSize(44), la misma tabla que el maestro
+          altoFila={44}
+          getRowId={(r) => r.idRep}
+          seleccionada={seleccionada}
+          onSeleccionar={setSeleccionada}
+          pedirDesplazamiento={peticionDesplazamiento}
+          filaClase={(r) => cn('border-l-8', estadoIncidencia(r) === 'abiertas' ? 'border-l-fila-incidencia-brd' : estadoIncidencia(r) === 'cerradas' ? 'border-l-fila-reparado-brd' : 'border-l-transparent', esAjeno(r, filtros) && 'opacity-45')}
+          menuFila={(r, celda) => <MenuHistorial rep={r} celda={celda} texto={textoCeldaTrabajo(r, celda.columnaId, FMT)} puedeEditar={puedeEditar} puedeCorregirCliente={tiene(sesion, 'LOGISTICA')} acciones={accionesMenu} />}
+        />
+        </>
+      )}
       {rastroPresente.valor && (
         <PanelRastro imei={imei} eventos={rastroPresente.valor} saliendo={rastroPresente.saliendo} onCerrar={() => setRastroAbierto(false)}
           onIrATrabajo={(idRep) => { setSeleccionada(idRep); setPeticionDesplazamiento((n) => n + 1) }} />

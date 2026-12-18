@@ -1,8 +1,8 @@
 import type { ReparacionResumen } from '@/shared/api/client'
-import { tipoDe } from '@/shared/lib/tipoTrabajo'
 import { ContextMenuItem, ContextMenuSeparator } from '@/shared/ui/context-menu'
 import type { CeldaPulsada } from '@/shared/ui/DataTable'
 import { MenuCopiarCelda } from '@/shared/ui/MenuCopiarCelda'
+import { opcionesHistorial, type OpcionHistorial } from '../lib/opcionesHistorial'
 
 export type AccionesHistorial = {
   editar: (rep: ReparacionResumen) => void
@@ -14,32 +14,30 @@ export type AccionesHistorial = {
 
 /** Menú contextual del Historial y del detalle de IMEIs: Editar (solo filas R y G; abre el formulario en modo edición,
  *  sin confirmación previa), Borrar, Copiar celda, Añadir incidencia (si no tiene), Cancelar incidencia (si está abierta).
- *  Corregir cliente (filas cerradas, supertécnico y administrador). Sin permisos de edición: Copiar celda y, si puede, Corregir cliente. */
+ *  Corregir cliente (filas cerradas, supertécnico y administrador). Sin permisos de edición: Copiar celda y, si puede, Corregir cliente.
+ *  Las opciones salen de `opcionesHistorial`, las mismas que la hoja «⋯» del móvil. */
 export function MenuHistorial({ rep, celda, texto, puedeEditar, puedeCorregirCliente, acciones }: { rep: ReparacionResumen; celda: CeldaPulsada; texto: string | null; puedeEditar: boolean; puedeCorregirCliente: boolean; acciones: AccionesHistorial }) {
-  const corregir = puedeCorregirCliente && !!rep.fechaFin
+  const opciones = opcionesHistorial(rep, puedeEditar, puedeCorregirCliente)
+  const item = (o: OpcionHistorial) => <ContextMenuItem key={o.clave} onSelect={() => acciones[o.clave](rep)}>{o.texto}</ContextMenuItem>
+  const trabajo = opciones.filter((o) => o.grupo === 'trabajo')
+  const incidencia = opciones.filter((o) => o.grupo === 'incidencia')
   if (!puedeEditar) {
-    if (!corregir) return <MenuCopiarCelda texto={texto} celda={celda} />
+    if (trabajo.length === 0) return <MenuCopiarCelda texto={texto} celda={celda} />
     return (
       <>
         <MenuCopiarCelda texto={texto} celda={celda} />
         <ContextMenuSeparator />
-        <ContextMenuItem onSelect={() => acciones.corregirCliente(rep)}>Corregir cliente</ContextMenuItem>
+        {trabajo.map(item)}
       </>
     )
   }
-  const tipo = tipoDe(rep.idRep)
-  const editable = tipo === 'REPARACION' || tipo === 'GLASS'
-  const abierta = rep.esIncidencia && !rep.esResuelto
   return (
     <>
-      {editable && <ContextMenuItem onSelect={() => acciones.editar(rep)}>Editar</ContextMenuItem>}
-      <ContextMenuItem onSelect={() => acciones.borrar(rep)}>Borrar</ContextMenuItem>
-      {corregir && <ContextMenuItem onSelect={() => acciones.corregirCliente(rep)}>Corregir cliente</ContextMenuItem>}
+      {trabajo.map(item)}
       <ContextMenuSeparator />
       <MenuCopiarCelda texto={texto} celda={celda} />
-      {(!rep.esIncidencia || abierta) && <ContextMenuSeparator />}
-      {!rep.esIncidencia && <ContextMenuItem onSelect={() => acciones.anadirIncidencia(rep)}>Añadir incidencia</ContextMenuItem>}
-      {abierta && <ContextMenuItem onSelect={() => acciones.cancelarIncidencia(rep)}>Cancelar incidencia</ContextMenuItem>}
+      {incidencia.length > 0 && <ContextMenuSeparator />}
+      {incidencia.map(item)}
     </>
   )
 }
