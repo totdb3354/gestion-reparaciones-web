@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type CambioValor, type Calculo, type FilaEstimacionVista, type ObjetivosRendimiento, type TablaPuntos, type VistaTecnicos } from '@/shared/api/client'
+import { api, type CambioValor, type Calculo, type FilaEstimacionVista, type ObjetivosRendimiento, type PreviaObjetivo, type TablaPuntos, type VistaTecnicos } from '@/shared/api/client'
 import { CLAVE_CARGA_TECNICOS } from '@/shared/api/cargaTecnicos'
 
 /** Raíz de las consultas de Estadísticas › Rendimiento: una escritura recarga todo lo de debajo. */
@@ -57,5 +57,22 @@ export function useCalcular() {
   return useMutation({
     mutationFn: (claves: string[]) => leer<Calculo>(api.POST('/api/rendimiento/calculadora', { body: claves })),
     meta: { silenciarError: true },
+  })
+}
+
+/** Vista previa de los objetivos con otros valores: no guarda nada. */
+export function usePreviaObjetivos() {
+  return useMutation({
+    mutationFn: (o: ObjetivosRendimiento) => leer<PreviaObjetivo[]>(api.POST('/api/rendimiento/objetivos/previa', { body: o })),
+    meta: { silenciarError: true },
+  })
+}
+
+export function useGuardarObjetivos() {
+  const recargar = useRecargaRendimiento()
+  return useMutation({
+    mutationFn: async (o: ObjetivosRendimiento) => { await api.PUT('/api/rendimiento/objetivos', { body: o }) },
+    meta: { silenciarError: true },
+    onSuccess: recargar,
   })
 }

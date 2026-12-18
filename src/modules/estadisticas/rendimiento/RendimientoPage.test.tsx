@@ -18,6 +18,7 @@ describe('Rendimiento', () => {
       })),
       http.get('*/api/rendimiento/estimacion', () => HttpResponse.json([])),
       http.get('*/api/rendimiento/puntos-fila', () => HttpResponse.json({ filas: [], reglas: [], registro: [] })),
+      http.post('*/api/rendimiento/objetivos/previa', () => HttpResponse.json([])),
       http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 })),
     )
   })

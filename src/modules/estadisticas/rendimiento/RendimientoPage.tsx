@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router'
 import { abrirPanelCarga } from '@/shared/lib/panelCarga'
 import { useVistaTecnicos } from './api'
 import { TabEstimacion } from './TabEstimacion'
+import { TabObjetivos } from './TabObjetivos'
 import { TabPuntosFila } from './TabPuntosFila'
 import { TabTecnicos } from './TabTecnicos'
 
@@ -72,7 +73,7 @@ export function RendimientoPage() {
         {actual === 'tecnicos' && <TabTecnicos />}
         {actual === 'puntos' && <TabPuntosFila />}
         {actual === 'estimacion' && <TabEstimacion />}
-        {actual === 'objetivos' && <p>Pendiente</p>}
+        {actual === 'objetivos' && <TabObjetivos />}
       </section>
     </div>
   )
