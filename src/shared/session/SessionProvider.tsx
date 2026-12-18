@@ -5,6 +5,7 @@ import { ConexionError, SesionExpiradaError } from '@/shared/api/errors'
 import { reiniciarStores } from '@/shared/lib/store'
 import { rearmarSesionExpirada } from '@/shared/session/expiracion'
 import { onPasswordTemporalExigida, rearmarPasswordTemporalExigida } from '@/shared/session/passwordTemporal'
+import { aplicarColor, type IdColorCuenta } from '@/shared/tema/colores'
 import { borrarSesion, CLAVE_SESION, guardarSesion, leerSesion, type Sesion } from '@/shared/session/storage'
 
 export const MSG_CREDENCIALES = 'Usuario o contraseña incorrectos.'
@@ -15,6 +16,9 @@ type Ctx = {
   logout: () => void
   /** La persona ya ha puesto una contraseña propia: la sesión deja de estar retenida en el cambio obligatorio. */
   olvidarPasswordTemporal: () => void
+  /** Cambia el color de la cuenta en esta pestaña y en lo guardado (mismo token: las otras pestañas lo siguen sin recargar).
+   *  No llama al servidor: eso lo hace quien lo elige (UserMenu), que vuelve al anterior si falla. */
+  cambiarColor: (color: IdColorCuenta) => void
 }
 const SessionContext = createContext<Ctx | null>(null)
 
@@ -92,6 +96,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSesion(leerSesion())
   }, [sesion])
 
+  const cambiarColor = useCallback((color: IdColorCuenta) => {
+    const guardada = leerSesion()
+    if (guardada === null) return
+    guardarSesion({ ...guardada, color })
+    setSesion(leerSesion())
+  }, [])
+
+  // El color sigue a la sesión: con sesión, el suyo; sin sesión (login), azul.
+  const color = sesion?.color
+  useEffect(() => {
+    aplicarColor(color)
+  }, [color])
+
   const logout = useCallback(() => {
     borrarSesion()
     qc.clear()
@@ -129,17 +146,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         window.location.replace('/')
         return
       }
-      // Misma sesión, mismo token: solo puede haber cambiado la marca de contraseña temporal, porque la cambió en otra
-      // pestaña. Sin esto esta pestaña seguiría pidiendo una contraseña temporal que el servidor ya ha invalidado.
-      if (guardada.passwordTemporal !== sesion.passwordTemporal) setSesion(guardada)
+      // Misma sesión, mismo token: solo puede haber cambiado la marca de contraseña temporal o el color de la cuenta, porque
+      // se cambiaron en otra pestaña.
+      if (guardada.passwordTemporal !== sesion.passwordTemporal || guardada.color !== sesion.color) setSesion(guardada)
     }
     window.addEventListener('storage', alCambiarEnOtraPestana)
     return () => window.removeEventListener('storage', alCambiarEnOtraPestana)
   }, [sesion, logout])
 
   const value = useMemo(
-    () => ({ sesion, login, logout, olvidarPasswordTemporal }),
-    [sesion, login, logout, olvidarPasswordTemporal],
+    () => ({ sesion, login, logout, olvidarPasswordTemporal, cambiarColor }),
+    [sesion, login, logout, olvidarPasswordTemporal, cambiarColor],
   )
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
