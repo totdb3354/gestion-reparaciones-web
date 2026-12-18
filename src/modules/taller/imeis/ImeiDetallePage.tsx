@@ -74,7 +74,6 @@ export function ImeiDetallePage() {
     patronFechas: FMT,
     tituloId: 'Id',
     onIrA: irA,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [])
   const conFiltroTecnico = filtros.tecnicos.size > 0
   // Móvil: la hoja «⋯» de cada trabajo, con las opciones del clic derecho (opcionesHistorial) y «Copiar Id» (no hay celda que copiar).
