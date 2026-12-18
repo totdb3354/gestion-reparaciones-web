@@ -2532,6 +2532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rendimiento/ritmo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ritmo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pulidos/historial": {
         parameters: {
             query?: never;
@@ -4706,6 +4722,20 @@ export interface components {
             estaSemana: number | null;
             /** Format: double */
             semanaAnterior: number | null;
+        };
+        VistasRendimientoRitmoTecnico: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            papel: string;
+            /** Format: double */
+            puntos: number;
+            /** Format: double */
+            jornadas: number;
+            /** Format: double */
+            puntosExtra: number;
+            /** Format: double */
+            horasExtra: number;
         };
         VistasRendimientoCambioVista: {
             /** Format: date-time */
@@ -9827,6 +9857,37 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["VistaTecnicos"];
                 };
+            };
+        };
+    };
+    ritmo: {
+        parameters: {
+            query: {
+                desde: string;
+                hasta: string;
+                v7?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasRendimientoRitmoTecnico"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

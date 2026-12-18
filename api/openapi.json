@@ -5437,6 +5437,55 @@
         }
       }
     },
+    "/api/rendimiento/ritmo" : {
+      "get" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "ritmo",
+        "parameters" : [ {
+          "name" : "desde",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "hasta",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "v7",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VistasRendimientoRitmoTecnico"
+                  }
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/pulidos/historial" : {
       "get" : {
         "tags" : [ "pulido-controller" ],
@@ -11210,6 +11259,38 @@
             "type" : "number",
             "format" : "double",
             "nullable" : true
+          }
+        }
+      },
+      "VistasRendimientoRitmoTecnico" : {
+        "required" : [ "horasExtra", "idTec", "jornadas", "nombre", "papel", "puntos", "puntosExtra" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "papel" : {
+            "type" : "string"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "jornadas" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "puntosExtra" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "horasExtra" : {
+            "type" : "number",
+            "format" : "double"
           }
         }
       },
