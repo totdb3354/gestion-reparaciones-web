@@ -196,75 +196,152 @@ export function ListaGrado({ onAbrirImei, ignorados, onIgnorar, onDeshacerIgnora
   )
 }
 
+const IMEI_GRIS = 'font-mono text-[11.5px] whitespace-nowrap'
+/** El botón «deshacer» de Descartados e Ignorados: en el móvil, de 44 px. */
+const DESHACER = 'cursor-pointer text-[11px] text-azul-noche hover:underline disabled:opacity-40'
+const DESHACER_MOVIL = 'h-11 cursor-pointer rounded-lg border border-borde-input bg-superficie px-4 text-[14px] font-semibold text-azul-medio disabled:cursor-not-allowed disabled:opacity-40'
+const PLEGABLE = 'cursor-pointer text-[12px] text-azul-gris hover:underline'
+
+const COLUMNAS_DESCARTADOS: Columna<FilaDescartadaNsys>[] = [
+  { nombre: 'IMEI', clase: IMEI_GRIS, celda: (f) => f.imeiSn },
+  { nombre: 'Modelo', clase: 'whitespace-nowrap', celda: (f) => modeloDelTaller(f) },
+  { nombre: 'Último trabajo', clase: 'whitespace-nowrap', celda: (f) => textoUltimoTrabajo(f) },
+  { nombre: 'Descartado', clase: 'whitespace-nowrap', celda: (f) => textoDescartado(f) },
+  { nombre: 'Motivo', clase: 'italic', celda: (f) => `«${f.motivo}»` },
+]
+
+const COLUMNAS_IGNORADOS: Columna<FilaIgnoradaNsys>[] = [
+  { nombre: 'IMEI', clase: IMEI_GRIS, celda: (f) => f.imeiSn },
+  { nombre: 'Modelo', clase: 'whitespace-nowrap', celda: (f) => modeloDeFila(f) },
+  { nombre: 'En NSYS', clase: 'whitespace-nowrap', celda: (f) => textoEnNsys(f) },
+  { nombre: 'Ignorado', clase: 'whitespace-nowrap', celda: (f) => textoIgnorado(f) },
+]
+
+const columnasSinGrado = (onAbrirImei: (imeiSn: string) => void): Columna<FilaSinGradoNsys>[] => [
+  { nombre: 'IMEI', celda: (f) => <><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /><Vuelta f={f} /></> },
+  { nombre: 'Modelo', clase: 'whitespace-nowrap', celda: (f) => modeloDeFila(f) },
+  {
+    nombre: 'Qué pasa', clase: 'min-w-[300px]',
+    celda: (f) => {
+      const bateria = textoBateriaDeFila(f)
+      return (
+        <>
+          <span className={cn('mb-0.5 inline-block rounded px-1.5 text-[10.5px] font-bold', ETIQUETA.SIN_GRADO)}>{ETIQUETA_SIN_GRADO}</span>
+          <span className="block">{textoGradoNsys(f)}</span>
+          {bateria && <span className={GRIS}>{bateria}</span>}
+        </>
+      )
+    },
+  },
+  { nombre: 'Qué hacer', clase: 'min-w-[220px] text-[12px]', celda: () => QUE_HACER_SIN_GRADO },
+  { nombre: 'Reparación', clase: 'whitespace-nowrap', celda: (f) => textoUltimoTrabajoSinGrado(f) },
+]
+
+const columnasAviso = (onAbrirImei: (imeiSn: string) => void): Columna<FilaRevisarNsys>[] => [
+  { nombre: 'IMEI', celda: (f) => <><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /><Vuelta f={f} /></> },
+  { nombre: 'Modelo', clase: 'whitespace-nowrap', celda: (f) => modeloDeFila(f) },
+  {
+    nombre: 'Qué pasa', clase: 'min-w-[300px]',
+    celda: (f) => (
+      <>
+        <span className={cn('mb-0.5 inline-block rounded px-1.5 text-[10.5px] font-bold', ETIQUETA[f.tipo])}>{ETIQUETA_AVISO[f.tipo] ?? f.tipo}</span>
+        <span className="block">{textoAvisoTaller({ tipo: f.tipo, causa: f.causa, dato: f.dato, de: f.de, idRep: f.idRep, usuario: f.usuario, motivo: f.motivo })}</span>
+      </>
+    ),
+  },
+  { nombre: 'Qué hacer', clase: 'min-w-[220px] text-[12px]', celda: (f) => queHacerAviso(f.tipo, f.dato) },
+  { nombre: 'Reparación', clase: 'whitespace-nowrap', celda: (f) => <>{f.idRep}<span className={GRIS}>{`${f.usuario ?? '—'} · ${textoDesde(f.fecha)}`}</span></> },
+]
+
+const columnasCajas = (onAbrirImei: (imeiSn: string) => void): Columna<FilaCajaNsys>[] => [
+  { nombre: 'IMEI', clase: 'whitespace-nowrap', celda: (f) => <Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /> },
+  { nombre: 'Modelo', clase: 'whitespace-nowrap', celda: (f) => modeloDeFila(f) },
+  { nombre: 'Color', clase: 'whitespace-nowrap', celda: (f) => f.color ?? '—' },
+  {
+    nombre: 'Grado', clase: 'whitespace-nowrap',
+    celda: (f) => {
+      const nota = notaGradoNsys(f)
+      return <><PildoraGrado grado={f.grado} />{nota && <span className={GRIS}>{nota}</span>}</>
+    },
+  },
+  {
+    nombre: 'Caja de hoy en NSYS', clase: 'whitespace-nowrap',
+    celda: (f) => <>{f.caja ? f.caja : <span className="font-semibold text-ambar-grafico">{SIN_CAJA}</span>}<span className={GRIS}>{f.ubicacion ?? '—'}</span></>,
+  },
+]
+
 /** «Ver descartados (n)» de «No está en NSYS» (pieza 3 §5.3): plegado al entrar; desplegado, en gris, con «deshacer». Solo se
- *  pinta con descartados (sin ellos se desmonta y vuelve plegado). */
+ *  pinta con descartados (sin ellos se desmonta y vuelve plegado). En el móvil, las filas en tarjetas. */
 function Descartados({ filas, ocupado, onRecuperar }: { filas: FilaDescartadaNsys[]; ocupado: boolean; onRecuperar: (imeiSn: string) => void }) {
+  const movil = useEsMovil()
   const [abierto, setAbierto] = useState(false)
-  const columnas = ['IMEI', 'Modelo', 'Último trabajo', 'Descartado', 'Motivo', '']
+  const deshacer = (f: FilaDescartadaNsys) => (
+    <button type="button" disabled={ocupado} aria-label={`Deshacer descarte de ${f.imeiSn}`} onClick={() => onRecuperar(f.imeiSn)}
+      className={movil ? DESHACER_MOVIL : DESHACER}>deshacer</button>
+  )
   return (
     <div className="shrink-0">
       <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}
-        className="cursor-pointer text-[12px] text-azul-gris hover:underline">{textoVerDescartados(filas.length, abierto)}</button>
-      {abierto && (
+        className={movil ? cn(PLEGABLE, 'min-h-11 text-[14px]') : PLEGABLE}>{textoVerDescartados(filas.length, abierto)}</button>
+      {abierto && (movil ? (
+        <div className="mt-1.5 flex flex-col gap-2">
+          {filas.map((f) => <TarjetaFila key={f.imeiSn} fila={f} columnas={COLUMNAS_DESCARTADOS} etiqueta={`Descartado: ${f.imeiSn}`} gris acciones={deshacer(f)} />)}
+        </div>
+      ) : (
         <div className="mt-1.5 max-h-[220px] overflow-auto rounded-lg border border-fila-sep">
           <table aria-label="Descartados" className="w-full border-collapse bg-badge-neutro-bg text-[12.5px] text-texto-suave">
             <thead>
-              <tr>{columnas.map((c, i) => <th key={i} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c}</th>)}</tr>
+              <tr>{[...COLUMNAS_DESCARTADOS.map((c) => c.nombre), ''].map((c, i) => <th key={i} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c}</th>)}</tr>
             </thead>
             <tbody>
               {filas.map((f) => (
                 <tr key={f.imeiSn} className="border-t border-fila-sep">
-                  <td className={cn(CELDA, 'font-mono text-[11.5px] whitespace-nowrap')}>{f.imeiSn}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>{modeloDelTaller(f)}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>{textoUltimoTrabajo(f)}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>{textoDescartado(f)}</td>
-                  <td className={cn(CELDA, 'italic')}>{`«${f.motivo}»`}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>
-                    <button type="button" disabled={ocupado} aria-label={`Deshacer descarte de ${f.imeiSn}`} onClick={() => onRecuperar(f.imeiSn)}
-                      className="cursor-pointer text-[11px] text-azul-noche hover:underline disabled:opacity-40">deshacer</button>
-                  </td>
+                  {COLUMNAS_DESCARTADOS.map((c) => <td key={c.nombre} className={cn(CELDA, c.clase)}>{c.celda(f)}</td>)}
+                  <td className={cn(CELDA, 'whitespace-nowrap')}>{deshacer(f)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      )}
+      ))}
     </div>
   )
 }
 
 /** «Ver ignorados (n)» al pie de Color, Grado y Revisar (0.9.27 §5.2): plegado al entrar; desplegado, en gris, con «deshacer». Solo
- *  se pinta con ignorados (sin ellos se desmonta y vuelve plegado). */
+ *  se pinta con ignorados (sin ellos se desmonta y vuelve plegado). En el móvil, las filas en tarjetas. */
 function Ignorados({ filas, ocupado, onDeshacer }: { filas: FilaIgnoradaNsys[]; ocupado: boolean; onDeshacer: (imeiSn: string) => void }) {
+  const movil = useEsMovil()
   const [abierto, setAbierto] = useState(false)
-  const columnas = ['IMEI', 'Modelo', 'En NSYS', 'Ignorado', '']
+  const deshacer = (f: FilaIgnoradaNsys) => (
+    <button type="button" disabled={ocupado} aria-label={`Deshacer ignorar ${f.imeiSn}`} onClick={() => onDeshacer(f.imeiSn)}
+      className={movil ? DESHACER_MOVIL : DESHACER}>deshacer</button>
+  )
   return (
     <div className="shrink-0">
       <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}
-        className="cursor-pointer text-[12px] text-azul-gris hover:underline">{textoVerIgnorados(filas.length, abierto)}</button>
-      {abierto && (
+        className={movil ? cn(PLEGABLE, 'min-h-11 text-[14px]') : PLEGABLE}>{textoVerIgnorados(filas.length, abierto)}</button>
+      {abierto && (movil ? (
+        <div className="mt-1.5 flex flex-col gap-2">
+          {filas.map((f) => <TarjetaFila key={f.imeiSn} fila={f} columnas={COLUMNAS_IGNORADOS} etiqueta={`Ignorado: ${f.imeiSn}`} gris acciones={deshacer(f)} />)}
+        </div>
+      ) : (
         <div className="mt-1.5 max-h-[220px] overflow-auto rounded-lg border border-fila-sep">
           <table aria-label="Ignorados" className="w-full border-collapse bg-badge-neutro-bg text-[12.5px] text-texto-suave">
             <thead>
-              <tr>{columnas.map((c, i) => <th key={i} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c}</th>)}</tr>
+              <tr>{[...COLUMNAS_IGNORADOS.map((c) => c.nombre), ''].map((c, i) => <th key={i} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c}</th>)}</tr>
             </thead>
             <tbody>
               {filas.map((f) => (
                 <tr key={f.imeiSn} className="border-t border-fila-sep">
-                  <td className={cn(CELDA, 'font-mono text-[11.5px] whitespace-nowrap')}>{f.imeiSn}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>{modeloDeFila(f)}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>{textoEnNsys(f)}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>{textoIgnorado(f)}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>
-                    <button type="button" disabled={ocupado} aria-label={`Deshacer ignorar ${f.imeiSn}`} onClick={() => onDeshacer(f.imeiSn)}
-                      className="cursor-pointer text-[11px] text-azul-noche hover:underline disabled:opacity-40">deshacer</button>
-                  </td>
+                  {COLUMNAS_IGNORADOS.map((c) => <td key={c.nombre} className={cn(CELDA, c.clase)}>{c.celda(f)}</td>)}
+                  <td className={cn(CELDA, 'whitespace-nowrap')}>{deshacer(f)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      )}
+      ))}
     </div>
   )
 }
@@ -293,62 +370,57 @@ type RevisarProps = {
 } & ConIgnorados
 
 /** «Revisar a mano» (§3.5): primero las filas «Sin grado en NSYS» (pieza 4: sin «Revisado»; se van solas al tener grado) y
- *  después los avisos, con «✓ Revisado» si ya estaba bien. «Corregir…» abre el móvil. */
+ *  después los avisos, con «✓ Revisado» si ya estaba bien. «Corregir…» abre el móvil. En el móvil, una tarjeta por fila. */
 export function ListaRevisar({ filas, sinGrado, vacio, ocupado, onAbrirImei, onRevisado, ignorados, onIgnorar, onDeshacerIgnorado }: RevisarProps) {
-  const columnas = ['IMEI', 'Modelo', 'Qué pasa', 'Qué hacer', 'Reparación', '']
+  const movil = useEsMovil()
+  const deSinGrado = columnasSinGrado(onAbrirImei)
+  const deAviso = columnasAviso(onAbrirImei)
+  const accionesSinGrado = (f: FilaSinGradoNsys) => (
+    <>
+      <button type="button" aria-label={`Corregir ${f.imeiSn}`} onClick={() => onAbrirImei(f.imeiSn)} className={PEQUENO}>Corregir…</button>
+      {f.vueltoDesde && <EnlaceIgnorar imeiSn={f.imeiSn} ocupado={ocupado} onIgnorar={() => onIgnorar(f.imeiSn)} className="ml-2" />}
+    </>
+  )
+  const accionesAviso = (f: FilaRevisarNsys) => (
+    <span className="flex gap-1.5 max-md:flex-wrap">
+      <button type="button" disabled={ocupado} aria-label={`Revisado ${f.idRep} de ${f.imeiSn}`} onClick={() => onRevisado(f.idAviso)} className={PEQUENO}>✓ Revisado</button>
+      <button type="button" aria-label={`Corregir ${f.imeiSn}`} onClick={() => onAbrirImei(f.imeiSn)} className={PEQUENO}>Corregir…</button>
+      {f.vueltoDesde && <EnlaceIgnorar imeiSn={f.imeiSn} ocupado={ocupado} onIgnorar={() => onIgnorar(f.imeiSn)} />}
+    </span>
+  )
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-fila-sep">
-        <table aria-label="Revisar a mano" className="w-full border-collapse text-[12.5px] text-azul-medio">
-          <thead className="sticky top-0 bg-crema">
-            <tr>{columnas.map((c, i) => <th key={i} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c}</th>)}</tr>
-          </thead>
-          <tbody>
-            {filas.length === 0 && sinGrado.length === 0 && (
-              <tr><td colSpan={columnas.length} className="px-2 py-3 text-[12px] text-azul-gris">{vacio}</td></tr>
-            )}
-            {sinGrado.map((f) => {
-              const bateria = textoBateriaDeFila(f)
-              return (
+      {movil ? (
+        <ListaFilas nombre="Revisar a mano" vacio={vacio}>
+          {sinGrado.map((f) => <TarjetaFila key={`sin-grado-${f.imeiSn}`} fila={f} columnas={deSinGrado} etiqueta={`Revisar a mano: ${f.imeiSn}`} acciones={accionesSinGrado(f)} />)}
+          {filas.map((f) => <TarjetaFila key={f.idAviso} fila={f} columnas={deAviso} etiqueta={`Revisar a mano: ${f.imeiSn}`} acciones={accionesAviso(f)} />)}
+        </ListaFilas>
+      ) : (
+        <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-fila-sep">
+          <table aria-label="Revisar a mano" className="w-full border-collapse text-[12.5px] text-azul-medio">
+            <thead className="sticky top-0 bg-crema">
+              <tr>{[...deAviso.map((c) => c.nombre), ''].map((c, i) => <th key={i} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c}</th>)}</tr>
+            </thead>
+            <tbody>
+              {filas.length === 0 && sinGrado.length === 0 && (
+                <tr><td colSpan={deAviso.length + 1} className="px-2 py-3 text-[12px] text-azul-gris">{vacio}</td></tr>
+              )}
+              {sinGrado.map((f) => (
                 <tr key={`sin-grado-${f.imeiSn}`} className="border-t border-fila-sep">
-                  <td className={CELDA}><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /><Vuelta f={f} /></td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>{modeloDeFila(f)}</td>
-                  <td className={cn(CELDA, 'min-w-[300px]')}>
-                    <span className={cn('mb-0.5 inline-block rounded px-1.5 text-[10.5px] font-bold', ETIQUETA.SIN_GRADO)}>{ETIQUETA_SIN_GRADO}</span>
-                    <span className="block">{textoGradoNsys(f)}</span>
-                    {bateria && <span className={GRIS}>{bateria}</span>}
-                  </td>
-                  <td className={cn(CELDA, 'min-w-[220px] text-[12px]')}>{QUE_HACER_SIN_GRADO}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>{textoUltimoTrabajoSinGrado(f)}</td>
-                  <td className={cn(CELDA, 'whitespace-nowrap')}>
-                    <button type="button" aria-label={`Corregir ${f.imeiSn}`} onClick={() => onAbrirImei(f.imeiSn)} className={PEQUENO}>Corregir…</button>
-                    {f.vueltoDesde && <EnlaceIgnorar imeiSn={f.imeiSn} ocupado={ocupado} onIgnorar={() => onIgnorar(f.imeiSn)} className="ml-2" />}
-                  </td>
+                  {deSinGrado.map((c) => <td key={c.nombre} className={cn(CELDA, c.clase)}>{c.celda(f)}</td>)}
+                  <td className={cn(CELDA, 'whitespace-nowrap')}>{accionesSinGrado(f)}</td>
                 </tr>
-              )
-            })}
-            {filas.map((f) => (
-              <tr key={f.idAviso} className="border-t border-fila-sep">
-                <td className={CELDA}><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /><Vuelta f={f} /></td>
-                <td className={cn(CELDA, 'whitespace-nowrap')}>{modeloDeFila(f)}</td>
-                <td className={cn(CELDA, 'min-w-[300px]')}>
-                  <span className={cn('mb-0.5 inline-block rounded px-1.5 text-[10.5px] font-bold', ETIQUETA[f.tipo])}>{ETIQUETA_AVISO[f.tipo] ?? f.tipo}</span>
-                  <span className="block">{textoAvisoTaller({ tipo: f.tipo, causa: f.causa, dato: f.dato, de: f.de, idRep: f.idRep, usuario: f.usuario, motivo: f.motivo })}</span>
-                </td>
-                <td className={cn(CELDA, 'min-w-[220px] text-[12px]')}>{queHacerAviso(f.tipo, f.dato)}</td>
-                <td className={cn(CELDA, 'whitespace-nowrap')}>{f.idRep}<span className={GRIS}>{`${f.usuario ?? '—'} · ${textoDesde(f.fecha)}`}</span></td>
-                <td className={cn(CELDA, 'whitespace-nowrap')}>
-                  <span className="flex gap-1.5">
-                    <button type="button" disabled={ocupado} aria-label={`Revisado ${f.idRep} de ${f.imeiSn}`} onClick={() => onRevisado(f.idAviso)} className={PEQUENO}>✓ Revisado</button>
-                    <button type="button" aria-label={`Corregir ${f.imeiSn}`} onClick={() => onAbrirImei(f.imeiSn)} className={PEQUENO}>Corregir…</button>
-                    {f.vueltoDesde && <EnlaceIgnorar imeiSn={f.imeiSn} ocupado={ocupado} onIgnorar={() => onIgnorar(f.imeiSn)} />}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+              ))}
+              {filas.map((f) => (
+                <tr key={f.idAviso} className="border-t border-fila-sep">
+                  {deAviso.map((c) => <td key={c.nombre} className={cn(CELDA, c.clase)}>{c.celda(f)}</td>)}
+                  <td className={cn(CELDA, 'whitespace-nowrap')}>{accionesAviso(f)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {ignorados.length > 0 && <Ignorados filas={ignorados} ocupado={ocupado} onDeshacer={onDeshacerIgnorado} />}
     </div>
   )
@@ -357,49 +429,58 @@ export function ListaRevisar({ filas, sinGrado, vacio, ocupado, onAbrirImei, onR
 type CajasProps = { filas: FilaCajaNsys[]; vacio: string; onAbrirImei: (imeiSn: string) => void; onCopiar: (grupo: GrupoCaja) => void }
 
 /** «Fuera de su caja» (spec «Fuera de su caja» §5): los F, FD y RMA que no están en la caja de su grado, en grupos por la caja que
- *  toca, cada uno con «Copiar IMEIs». Sin «Hecho»: la fila se va sola cuando la importación ve la caja nueva. */
+ *  toca, cada uno con «Copiar IMEIs». Sin «Hecho»: la fila se va sola cuando la importación ve la caja nueva. En el móvil, cada
+ *  grupo con su botón a todo el ancho y sus móviles en tarjetas. */
 export function ListaCajas({ filas, vacio, onAbrirImei, onCopiar }: CajasProps) {
-  const columnas = ['IMEI', 'Modelo', 'Color', 'Grado', 'Caja de hoy en NSYS']
+  const movil = useEsMovil()
+  const columnas = columnasCajas(onAbrirImei)
+  const grupos = gruposCajas(filas)
+  const copiar = (g: GrupoCaja, clase: string) => (
+    <button type="button" aria-label={`Copiar IMEIs para ${g.cajaQueToca}`} onClick={() => onCopiar(g)} className={cn(PEQUENO, clase)}>{`Copiar IMEIs (${g.filas.length})`}</button>
+  )
+  if (movil) {
+    return (
+      <section aria-label="Fuera de su caja" className="flex flex-col gap-3">
+        {filas.length === 0 && <p className="py-4 text-[13px] text-azul-gris">{vacio}</p>}
+        {grupos.map((g) => (
+          <div key={g.cajaQueToca} className="flex flex-col gap-2">
+            <div className="rounded-[10px] bg-seleccion-suave px-3 py-2.5 text-azul-medio">
+              <p className="text-[14px] font-bold">{`Llevar a «${g.cajaQueToca}»`}</p>
+              <p className="text-[12.5px] text-azul-gris">{textoGrupoCaja(g)}</p>
+              {copiar(g, 'mt-2 w-full')}
+            </div>
+            {g.filas.map((f, i) => <TarjetaFila key={`${f.imeiSn}|${i}`} fila={f} columnas={columnas} etiqueta={`Fuera de su caja: ${f.imeiSn}`} />)}
+          </div>
+        ))}
+      </section>
+    )
+  }
   return (
     <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-fila-sep">
       <table aria-label="Fuera de su caja" className="w-full border-collapse text-[12.5px] text-azul-medio">
         <thead className="sticky top-0 bg-crema">
-          <tr>{columnas.map((c) => <th key={c} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c}</th>)}</tr>
+          <tr>{columnas.map((c) => <th key={c.nombre} scope="col" className="px-2 py-1.5 text-left font-bold whitespace-nowrap">{c.nombre}</th>)}</tr>
         </thead>
         <tbody>
           {filas.length === 0 && (
             <tr><td colSpan={columnas.length} className="px-2 py-3 text-[12px] text-azul-gris">{vacio}</td></tr>
           )}
-          {gruposCajas(filas).map((g) => (
+          {grupos.map((g) => (
             <Fragment key={g.cajaQueToca}>
               <tr className="border-t border-fila-sep bg-seleccion-suave">
                 <td colSpan={columnas.length} className="px-2 py-1.5">
                   <span className="flex items-center gap-2.5">
                     <span className="text-[13px] font-bold">{`Llevar a «${g.cajaQueToca}»`}</span>
                     <span className="text-[12px] text-azul-gris">{textoGrupoCaja(g)}</span>
-                    <button type="button" aria-label={`Copiar IMEIs para ${g.cajaQueToca}`} onClick={() => onCopiar(g)}
-                      className={cn(PEQUENO, 'ml-auto')}>{`Copiar IMEIs (${g.filas.length})`}</button>
+                    {copiar(g, 'ml-auto')}
                   </span>
                 </td>
               </tr>
-              {g.filas.map((f, i) => {
-                const nota = notaGradoNsys(f)
-                return (
-                  <tr key={`${f.imeiSn}|${i}`} className="border-t border-fila-sep">
-                    <td className={cn(CELDA, 'whitespace-nowrap')}><Imei imeiSn={f.imeiSn} onAbrir={onAbrirImei} /></td>
-                    <td className={cn(CELDA, 'whitespace-nowrap')}>{modeloDeFila(f)}</td>
-                    <td className={cn(CELDA, 'whitespace-nowrap')}>{f.color ?? '—'}</td>
-                    <td className={cn(CELDA, 'whitespace-nowrap')}>
-                      <PildoraGrado grado={f.grado} />
-                      {nota && <span className={GRIS}>{nota}</span>}
-                    </td>
-                    <td className={cn(CELDA, 'whitespace-nowrap')}>
-                      {f.caja ? f.caja : <span className="font-semibold text-ambar-grafico">{SIN_CAJA}</span>}
-                      <span className={GRIS}>{f.ubicacion ?? '—'}</span>
-                    </td>
-                  </tr>
-                )
-              })}
+              {g.filas.map((f, i) => (
+                <tr key={`${f.imeiSn}|${i}`} className="border-t border-fila-sep">
+                  {columnas.map((c) => <td key={c.nombre} className={cn(CELDA, c.clase)}>{c.celda(f)}</td>)}
+                </tr>
+              ))}
             </Fragment>
           ))}
         </tbody>
