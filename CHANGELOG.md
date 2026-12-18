@@ -21,6 +21,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Con muy pocas jornadas en el periodo no se da cifra de ritmo (un guion, nunca un 0).
 - En **Gestión › Usuarios** hay una columna nueva, **«Papel en estadísticas»** (Reparación, Cristal, Posventa, Apoyo o No
   cuenta), que se cambia desde la misma fila y decide con quién se compara cada técnico.
+  Al actualizar, cada técnico empieza con Cristal si tenía la glass automática, No cuenta si estaba fuera de las estadísticas
+  y Reparación el resto. Después, la glass automática ya no cambia el papel: a quien pase a la línea de cristal hay que
+  ponerle «Cristal» a mano.
 - El apartado «Estadísticas» vacío del menú desaparece para quien no es administrador: ya no sale en el menú ni se puede
   abrir por la dirección.
 - En el móvil, las pestañas pasan a un desplegable, las tarjetas se ponen una debajo de otra y las tablas se desplazan dentro
