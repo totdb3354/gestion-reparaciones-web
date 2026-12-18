@@ -537,3 +537,15 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
     descargar.mockRestore()
   })
 })
+
+describe('HistorialPage: aviso «Sin actualizar» en el pie (spec 2026-12-17)', () => {
+  it('si falla el refresco de su lista, la etiqueta del pie pasa a ámbar con la hora de la última carga buena', async () => {
+    const { queryClient } = abrir()
+    const etiqueta = await screen.findByRole('button', { name: /^Actualizado \d\d:\d\d$/ })
+    const hora = etiqueta.textContent!.slice(-5)
+    server.use(http.get('*/api/reparaciones/historial', () => HttpResponse.text('boom', { status: 503 })))
+    // Lo que harían el sondeo, el foco o un aviso en directo.
+    await queryClient.refetchQueries()
+    expect(await screen.findByRole('button', { name: `Sin actualizar desde ${hora} · pulsa para reintentar` })).toBeInTheDocument()
+  })
+})

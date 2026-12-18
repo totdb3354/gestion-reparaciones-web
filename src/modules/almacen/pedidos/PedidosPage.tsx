@@ -383,7 +383,7 @@ export function PedidosPage() {
       <DataTable<Pedido> columns={columnas} data={visibles} vacio="Sin pedidos" grupos={grupos} ajuste="fluido" getRowId={claveLinea}
         filaClase={claseFilaPedido} seleccionada={seleccionada} onSeleccionar={setSeleccionada} pedirDesplazamiento={peticionDesplazamiento} menuFila={menuFila} />
       {/* P7: recarga las dos listas (piezas y otros, 0.9.15). */}
-      <EtiquetaActualizado actualizadoEn={lineas.dataUpdatedAt} onRecargar={() => lineas.refetch({ throwOnError: true })} />
+      <EtiquetaActualizado actualizadoEn={lineas.dataUpdatedAt} sinActualizar={lineas.isRefetchError} onRecargar={() => lineas.refetch({ throwOnError: true })} />
 
       <CantidadDialog
         modo="parcial"

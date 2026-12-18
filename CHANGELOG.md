@@ -4,7 +4,20 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.12.0] - 2026-12-17 — Móvil: el formulario de reparación
+## [1.15.0] - 2026-12-18 — Móvil: Stock de teléfonos y el detalle del IMEI
+
+- En el móvil (pantallas de menos de 768 px), **Stock de teléfonos** va por pasos: la lista de modelos (con sus capacidades y el
+  reparto listos / taller / revisión) y, al tocar uno, ese modelo con sus pestañas, la tabla color × grado (la columna del color
+  fija), una hoja «Filtros» (lo que se ve, color, grado, batería, ubicación, técnico y el orden) y sus móviles en tarjetas.
+- **Por pasar a NSYS** y **Qué revisar** también: las tarjetas de arriba se deslizan, cada fila es una tarjeta con sus datos y sus
+  botones (Hecho, Deshacer, Ignorar, Descartar, Revisado, Copiar IMEIs), y en «Qué revisar» cada modelo-color se abre con sus
+  móviles. Las descargas de Excel van a Descargas.
+- **El detalle del IMEI**: la ficha de NSYS en columna y los trabajos en tarjetas, con «⋯» para las mismas acciones que el clic
+  derecho y «Copiar Id».
+- Los campos de texto de las ventanas de descartar, «Pegar varios» e incidencia van a 16 px en el móvil (el iPhone no hace zoom).
+- En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Stock de teléfonos con datos y el detalle del IMEI).
+
+## [1.13.0] - 2026-12-18 — Móvil: el formulario de reparación
 
 - En el móvil (pantallas de menos de 768 px), el formulario de reparación (el de «Añadir reparación» y «Añadir glass» desde
   Pendientes, y el de «Editar» desde el Historial y los IMEIs) es una **lista de componentes**: cada uno en una línea con su
@@ -14,6 +27,28 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   a 16 px para que el iPhone no haga zoom.
 - Las opciones de la lista de los combos de modelo y SKU miden 44 px de alto en el móvil, para tocarlas con el dedo.
 - En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye el formulario abierto).
+
+## [1.12.0] - 2026-12-17 — Listas: aviso «Sin actualizar» en la etiqueta del pie
+
+- Cuando el último refresco de una lista falla, la etiqueta del pie deja de decir «Actualizado 10:42» y pasa a ámbar:
+  **«⚠ Sin actualizar desde 10:42 · pulsa para reintentar»**. La hora es la del último refresco bueno y se queda parada
+  mientras siga fallando; si es de otro día, lleva la fecha («desde 16/12 18:05»), también si la pestaña se queda abierta
+  con el aviso toda la noche. Al pulsarla recarga como siempre, y en cuanto un refresco sale bien vuelve sola a
+  «Actualizado». El aviso es de esa lista: no depende del banner de conexión.
+- Si el PC se queda **sin red del todo** (cable fuera, Wi-Fi caído), la etiqueta no pasa a ámbar: lo avisa el banner
+  «Sin conexión con el servidor», y la lista se vuelve a pedir sola al volver la red.
+- Marcar «Auto» en Stock o cambiar de técnico en Asignaciones con el aviso puesto lo quita hasta la siguiente recarga, pero
+  la hora sigue siendo la del último refresco bueno.
+- Va en las 8 pantallas con etiqueta: Pendientes (Reparaciones, Glass y Pulidos), Asignaciones, Historial (y el de pulidos),
+  Stock actual, Proveedores y Pedidos (en Pedidos, si falla cualquiera de sus dos listas).
+- El lector de pantalla lo anuncia una vez («Lista sin actualizar desde las 10:42.»); los refrescos normales no se leen.
+- **Un reintento antes de avisar:** si una lista no llega por un corte (red, tiempo de espera o error del servidor), se
+  vuelve a pedir una vez, un segundo después, antes de darla por fallida. Un paquete perdido ya no cuenta como fallo. Los
+  demás errores no se reintentan, y las escrituras (guardar, asignar…) tampoco. El diálogo «Sin conexión con el servidor» de
+  la carga inicial sigue saliendo una sola vez, tras el reintento. Si el servidor no contesta en absoluto, el aviso puede
+  tardar hasta ~31 s (dos esperas de 15 s).
+- En el ordenador, el estado normal de la etiqueta no cambia. En el móvil, el aviso cabe a 390 px y, si no cabe, baja de
+  línea sin desbordar.
 
 ## [1.11.2] - 2026-12-17 — Stock de teléfonos: el grado «N/A» de NSYS es n/a
 

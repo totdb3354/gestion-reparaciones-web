@@ -40,6 +40,27 @@ for (const ruta of ['/reparaciones/pendientes', '/reparaciones/pendientes/glass'
   })
 }
 
+test('aviso «Sin actualizar» (spec 2026-12-17): si falla el refresco, el aviso sale al pie y no desborda a 390 px', async ({ page }) => {
+  await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES })
+  await page.goto('/reparaciones/pendientes')
+  await esperarCarga(page)
+  await expect(page.getByRole('button', { name: /^Actualizado \d\d:\d\d$/ })).toBeAttached()
+  // Desde aquí la lista da 503 (la ruta registrada después manda) y se fuerza el refresco por foco, como al volver a la pestaña.
+  // Con el reintento de producción: dos 503 (1 s entre medias) antes del aviso.
+  await page.route('**/api/reparaciones/asignaciones', (route) => route.fulfill({ status: 503, body: 'boom' }))
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+  const aviso = page.getByRole('button', { name: /^Sin actualizar desde \d\d:\d\d · pulsa para reintentar$/ })
+  await expect(aviso).toBeAttached({ timeout: 10_000 })
+  await aviso.scrollIntoViewIfNeeded()
+  await expect(aviso).toBeVisible()
+  const sobra = await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)
+  expect(sobra).toBeLessThanOrEqual(0)
+  const caja = await aviso.locator('span').first().boundingBox()
+  expect(caja).not.toBeNull()
+  expect(caja!.x).toBeGreaterThanOrEqual(0)
+  expect(caja!.x + caja!.width).toBeLessThanOrEqual(390)
+})
+
 test('Pulidos: marcar dos y «Completar seleccionados (2)» pide confirmación', async ({ page }) => {
   await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES })
   await page.goto('/reparaciones/pendientes/pulidos')

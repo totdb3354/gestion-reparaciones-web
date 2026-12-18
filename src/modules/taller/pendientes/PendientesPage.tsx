@@ -51,7 +51,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const { sesion } = useSession()
   const esSuper = tiene(sesion, 'LOGISTICA')
   const idTec = sesion?.idTec ?? null
-  const { data = [], dataUpdatedAt, refetch } = useAsignaciones(tipo)
+  const { data = [], dataUpdatedAt, isRefetchError, refetch } = useAsignaciones(tipo)
   const [filtroImei, setFiltroImei] = useStore(filtroImeiPendientes)
   const [tipos, setTipos] = useStore(tipoPendientes[tipo])
   const [seleccionada, setSeleccionada] = useState<string | null>(null)
@@ -175,7 +175,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
           menuFila={(r, celda) => <MenuPendiente rep={r} celda={celda} glass={glass} idTec={idTec} acciones={acciones} />}
         />
       )}
-      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
+      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} />
       <ConfirmDialog
         abierto={aBorrar !== null}
         titulo={`Borrar asignación ${aBorrar?.idRep ?? ''}`}

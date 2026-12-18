@@ -81,6 +81,30 @@ describe('consultas', () => {
     expect(recargadas).toHaveLength(3)
     expect(otrosPedidos).toBe(2)
   })
+  it.each(['*/api/compras', '*/api/compras-otros'])(
+    'useLineasPedido (aviso «Sin actualizar»): isRefetchError si falla el refresco de cualquiera de las dos (%s), y se apaga al volver',
+    async (falla) => {
+      server.use(
+        http.get('*/api/compras', () => HttpResponse.json([compra()])),
+        http.get('*/api/compras-otros', () => HttpResponse.json([otro()])),
+      )
+      const { qc, wrapper } = envoltorio()
+      const { result } = renderHook(() => useLineasPedido({ activo: true }), { wrapper })
+      await waitFor(() => expect(result.current.isSuccess).toBe(true))
+      expect(result.current.isRefetchError).toBe(false)
+      server.use(http.get(falla, () => HttpResponse.text('boom', { status: 503 })))
+      await qc.refetchQueries()
+      await waitFor(() => expect(result.current.isRefetchError).toBe(true))
+      // La lista sigue en pantalla con los datos de antes: por eso se avisa.
+      expect(result.current.data).toHaveLength(2)
+      server.use(
+        http.get('*/api/compras', () => HttpResponse.json([compra()])),
+        http.get('*/api/compras-otros', () => HttpResponse.json([otro()])),
+      )
+      await qc.refetchQueries()
+      await waitFor(() => expect(result.current.isRefetchError).toBe(false))
+    },
+  )
 })
 
 describe('useTransicionPedido', () => {
