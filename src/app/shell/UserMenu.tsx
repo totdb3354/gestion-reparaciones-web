@@ -8,6 +8,7 @@ import {
   DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 import { useSession } from '@/shared/session/SessionProvider'
+import { leerSesion } from '@/shared/session/storage'
 import { guardarColorCuenta } from '@/shared/tema/api'
 import { baseDe, COLORES_CUENTA, colorDe, esColorCuenta } from '@/shared/tema/colores'
 import { avisar } from '@/shared/ui/avisos'
@@ -31,14 +32,19 @@ export function UserMenu() {
   if (!sesion) return null
   const actual = colorDe(sesion.color)
 
-  /** Color de la cuenta (spec 2026-12-18-color-cuenta): se aplica al momento y se guarda; si falla, vuelve al anterior. */
+  /** Color de la cuenta (spec 2026-12-18-color-cuenta): se aplica al momento y se guarda; si falla, vuelve al anterior (si nada ha cambiado entretanto). */
   const elegirColor = async (valor: string) => {
     if (!esColorCuenta(valor) || valor === actual) return
     const anterior = actual
+    const token = sesion.token
     cambiarColor(valor)
     try {
       await guardarColorCuenta(valor)
     } catch {
+      // Solo se deshace si la sesión guardada sigue siendo ESTA y con ESTE color: si falla tarde y ya se eligió otro color
+      // (o salió y entró otra cuenta en la pestaña), deshacer pisaría lo de después.
+      const guardada = leerSesion()
+      if (guardada?.token !== token || guardada.color !== valor) return
       cambiarColor(anterior)
       avisar({ texto: MSG_COLOR_NO_GUARDADO, tipo: 'warn' })
     }

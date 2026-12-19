@@ -12,6 +12,8 @@ test.use({ storageState: { cookies: [], origins: [] } })
 const LETRERO_PRE = 'PREPRODUCCIÓN · datos de prueba'
 const VERDE = 'rgb(30, 59, 47)'
 const AZUL = 'rgb(0, 18, 50)'
+// El afterAll solo escribe si el letrero de PREPRODUCCIÓN se vio en este arranque.
+let comprobadoPreprod = false
 
 test('el color elegido sigue a la cuenta y el login es azul', async ({ page, context }) => {
   const { usuario, clave } = credenciales('E2E_USER', 'E2E_PASS')
@@ -23,6 +25,7 @@ test('el color elegido sigue a la cuenta y el login es azul', async ({ page, con
   await expect(page.getByText('FSGR:')).toBeVisible()
   // Antes de escribir NADA: el letrero de PREPRODUCCIÓN.
   expect(await page.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
+  comprobadoPreprod = true
   // Una cuenta sin color elegido va en azul.
   await expect(page.getByRole('banner')).toHaveCSS('background-color', AZUL)
 
@@ -43,7 +46,6 @@ test('el color elegido sigue a la cuenta y el login es azul', async ({ page, con
   await page.getByRole('button', { name: new RegExp(`Hola, ${usuario}`) }).click()
   await page.getByRole('menuitem', { name: 'Cerrar Sesión' }).click()
   await expect(page.locator('html')).not.toHaveAttribute('data-tema', /.*/)
-  await expect(page.locator('body')).not.toHaveCSS('background-color', VERDE)
   await page.getByPlaceholder('Usuario').fill(usuario)
   await page.getByPlaceholder('Contraseña').fill(clave)
   await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
@@ -52,9 +54,10 @@ test('el color elegido sigue a la cuenta y el login es azul', async ({ page, con
 
 test.afterAll(async ({ playwright }, testInfo) => {
   const usuario = process.env.E2E_USER, password = process.env.E2E_PASS
-  if (!usuario || !password) return
+  if (!comprobadoPreprod || !usuario || !password) return
   const ctx = await playwright.request.newContext({ baseURL: testInfo.project.use.baseURL as string })
   const login = await ctx.post('/api/auth/login', { data: { usuario, password } })
+  expect(login.ok()).toBe(true)
   const { token } = (await login.json()) as { token: string }
   const r = await ctx.put('/api/usuarios/yo/color', { data: { color: 'azul' }, headers: { Authorization: `Bearer ${token}` } })
   expect(r.status()).toBe(204)

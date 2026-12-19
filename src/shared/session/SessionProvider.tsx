@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api, type LoginResponse } from '@/shared/api/client'
 import { ConexionError, SesionExpiradaError } from '@/shared/api/errors'
@@ -105,7 +105,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   // El color sigue a la sesión: con sesión, el suyo; sin sesión (login), azul.
   const color = sesion?.color
-  useEffect(() => {
+  useLayoutEffect(() => {
     aplicarColor(color)
   }, [color])
 

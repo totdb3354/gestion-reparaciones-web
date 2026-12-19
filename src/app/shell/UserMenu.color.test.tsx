@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { afterEach, describe, expect, it } from 'vitest'
-import { leerSesion } from '@/shared/session/storage'
+import { guardarSesion, leerSesion } from '@/shared/session/storage'
 import { onAviso, type AvisoBreve } from '@/shared/ui/avisos'
 import { renderConProviders, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
@@ -56,6 +56,52 @@ describe('Color de la cuenta (menú de usuario)', () => {
     await waitFor(() => expect(avisos).toEqual([{ texto: MSG_COLOR_NO_GUARDADO, tipo: 'warn' }]))
     expect(document.documentElement.dataset.tema).toBe('verde')
     expect(leerSesion()?.color).toBe('verde')
+    quitar()
+  })
+
+  it('si el PUT de A falla tarde y B ya se guardó, queda B y no avisa', async () => {
+    const avisos: AvisoBreve[] = []
+    const quitar = onAviso((a) => avisos.push(a))
+    let soltarA: () => void = () => {}
+    const esperaA = new Promise<void>((r) => { soltarA = r })
+    let llegoA = false
+    server.use(http.put('*/api/usuarios/yo/color', async ({ request }) => {
+      const { color } = (await request.json()) as { color: string }
+      if (color === 'granate') { llegoA = true; await esperaA; return new HttpResponse(null, { status: 500 }) }
+      return new HttpResponse(null, { status: 204 })
+    }))
+    renderConProviders(<AppLayout />, { sesion: { ...SESION_TEC, color: 'verde' } })
+    await abrirColores()
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Granate' }))
+    await waitFor(() => expect(llegoA).toBe(true))
+    await abrirColores()
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Grafito' }))
+    await waitFor(() => expect(document.documentElement.dataset.tema).toBe('grafito'))
+    soltarA()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(document.documentElement.dataset.tema).toBe('grafito')
+    expect(leerSesion()?.color).toBe('grafito')
+    expect(avisos).toEqual([])
+    quitar()
+  })
+
+  it('si el PUT falla tarde y la sesión guardada ya es de otro, no la toca ni avisa', async () => {
+    const avisos: AvisoBreve[] = []
+    const quitar = onAviso((a) => avisos.push(a))
+    let soltar: () => void = () => {}
+    const espera = new Promise<void>((r) => { soltar = r })
+    let llego = false
+    server.use(http.put('*/api/usuarios/yo/color', async () => { llego = true; await espera; return new HttpResponse(null, { status: 500 }) }))
+    renderConProviders(<AppLayout />, { sesion: { ...SESION_TEC, color: 'verde' } })
+    await abrirColores()
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Granate' }))
+    await waitFor(() => expect(llego).toBe(true))
+    guardarSesion({ ...SESION_TEC, token: 'token-de-otro', nombreUsuario: 'otro', color: 'petroleo' })
+    soltar()
+    await new Promise((r) => setTimeout(r, 100))
+    expect(leerSesion()?.token).toBe('token-de-otro')
+    expect(leerSesion()?.color).toBe('petroleo')
+    expect(avisos).toEqual([])
     quitar()
   })
 
