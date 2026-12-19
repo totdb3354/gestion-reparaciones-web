@@ -14,7 +14,8 @@ describe('Rendimiento', () => {
     abrirPanelCarga.mockClear()
     server.use(
       http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({
-        hasta: '2026-12-15', taller: { esteMes: null, mesAnterior: null, estaSemana: null, semanaAnterior: null }, grupos: [],
+        hasta: '2026-12-15', taller: { esteMes: null, mesAnterior: null, estaSemana: null, semanaAnterior: null }, produccion: { puntos: 0, telefonos: 0, puntosExtra: 0, telefonosExtra: 0, puntosApoyo: 0, telefonosApoyo: 0 }, media: null, mejor: null, filas: [],
+          equipo: { nivel: null, objetivo: null, esteMes: null, mesAnterior: null, estaSemana: null, semanaAnterior: null, horasExtraMes: 0 }, apoyo: [],
       })),
       http.get('*/api/rendimiento/estimacion', () => HttpResponse.json([])),
       http.get('*/api/rendimiento/puntos-fila', () => HttpResponse.json({ filas: [], reglas: [], registro: [] })),

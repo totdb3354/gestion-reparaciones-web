@@ -6,7 +6,7 @@ export function fmt(n: number | null | undefined, dec = 1): string {
 }
 
 /** Verde si llega al objetivo, ámbar si pasa su nivel sin llegar, rojo si no llega a su nivel (spec 2026-12-17 §12.2).
- *  Sin objetivo (posventa) o sin cifra, sin color. */
+ *  Sin objetivo o sin cifra, sin color. */
 export function colorCifra(valor: number | null | undefined, nivel: number, objetivo: number | null | undefined): ColorCifra {
   if (valor == null || objetivo == null) return 'neutro'
   if (valor >= objetivo) return 'verde'
@@ -23,4 +23,4 @@ export function flecha(actual: number | null | undefined, anterior: number | nul
   return { simbolo: d >= 0 ? '▲' : '▼', texto: fmt(Math.abs(d)), sube: d >= 0 }
 }
 
-export const ETIQUETA_GRUPO: Record<string, string> = { REPARACION: 'Reparación', CRISTAL: 'Cristal', POSVENTA: 'Posventa' }
+export const ETIQUETA_GRUPO: Record<string, string> = { TALLER: 'Taller', APOYO: 'Apoyo' }

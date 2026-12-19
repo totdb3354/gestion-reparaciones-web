@@ -6,9 +6,9 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { columnasUsuarios } from './columnas'
 
 const usuarios: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: '2026-09-01', horarioDias: [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' })) },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null },
-  { idUsu: 13, nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, esEstadistica: null, papelEstadistica: null, horarioDesde: null, horarioDias: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: '2026-09-01', horarioDias: [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' })), ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 13, nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, esEstadistica: null, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
 ]
 
 function montar({ conRestablecer = true }: { conRestablecer?: boolean } = {}) {

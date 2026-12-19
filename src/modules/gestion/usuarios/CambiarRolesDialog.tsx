@@ -17,7 +17,7 @@ type Props = {
 
 /** «Cambiar roles» (1.4.0, prototipo aprobado el 04/12): las casillas de Técnico, Logística y Rendimiento (esta nunca va
  *  con Técnico: la otra casilla queda desactivada con el motivo) y el resumen «Antes → Después». Si la persona es técnico y
- *  lo sigue siendo, el desplegable «Grupo» elige con quién se le compara en Rendimiento (su propio PUT). «Guardar» espera a que
+ *  lo sigue siendo, el desplegable «Grupo» elige Apoyo: no cuenta en el rendimiento del equipo, sí en lo que genera el taller (su propio PUT). «Guardar» espera a que
  *  haya algún rol y algún cambio. Un rechazo del servidor (p. ej. quitar Técnico a quien tiene trabajo sin terminar) sale
  *  dentro del diálogo, que sigue abierto. La persona afectada tendrá que volver a entrar. */
 export function CambiarRolesDialog({ usuario, onCerrar }: Props) {
@@ -34,7 +34,7 @@ function Contenido({ usuario, onCerrar }: { usuario: UsuarioVista; onCerrar: () 
   const [roles, setRoles] = useState<RolPantalla[]>(antes)
   const [error, setError] = useState<string | null>(null)
   const cambiar = useCambiarRoles()
-  const papelAntes = (usuario.papelEstadistica ?? 'REPARACION') as Papel
+  const papelAntes = (usuario.papelEstadistica ?? 'TALLER') as Papel
   const [papel, setPapel] = useState<Papel>(papelAntes)
   const cambiarPapel = useCambiarPapel()
   // El grupo es de la ficha de técnico: solo si ya era técnico y lo sigue siendo (al darle Técnico, se elige después).
@@ -71,7 +71,7 @@ function Contenido({ usuario, onCerrar }: { usuario: UsuarioVista; onCerrar: () 
           >
             {PAPELES.map((p) => <option key={p} value={p}>{ETIQUETA_PAPEL[p]}</option>)}
           </select>
-          <span className="text-[11px] font-normal text-azul-gris max-md:hidden">con quién se le compara en Rendimiento</span>
+          <span className="text-[11px] font-normal text-azul-gris max-md:hidden">Apoyo: no cuenta en el rendimiento del equipo, sí en lo que genera el taller</span>
         </label>
       )}
       <dl aria-label="Resumen del cambio" className="grid grid-cols-[70px_1fr] items-center gap-x-2.5 gap-y-1.5 rounded-lg bg-fondo-gestion p-3">

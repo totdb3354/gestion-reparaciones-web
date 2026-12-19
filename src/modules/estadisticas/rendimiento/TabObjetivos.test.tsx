@@ -7,7 +7,7 @@ import { server } from '@/test/server'
 import { TabObjetivos } from './TabObjetivos'
 
 const GUARDADOS = { pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 }
-const PREVIA = [{ idTec: 1, nombre: 'Técnico A', papel: 'REPARACION', nivel: 15.4, usaMediana: false, objetivoActual: 16.58, objetivoNuevo: 17.8 }]
+const PREVIA = [{ idTec: 1, nombre: 'Técnico A', papel: 'TALLER', nivel: 15.4, usaMediana: false, objetivoActual: 16.58, objetivoNuevo: 17.8 }]
 
 async function cambiarPesoMejor(user: ReturnType<typeof userEvent.setup>, valor: string) {
   const campo = await screen.findByLabelText('Peso del mejor (%)')

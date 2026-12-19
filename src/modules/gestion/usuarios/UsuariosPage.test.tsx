@@ -11,8 +11,8 @@ import { UsuariosPage } from './UsuariosPage'
 import { MSG_RENDIMIENTO_CON_TECNICO, MSG_TECNICO_CON_RENDIMIENTO } from './validacion'
 
 const usuarios: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
 ]
 const cargas = { n: 0 }
 
@@ -491,7 +491,7 @@ describe('UsuariosPage · Cambiar roles', () => {
     expect(screen.getByRole('dialog', { name: 'Cambiar roles' })).toBeInTheDocument()
     expect(cargas.n).toBe(1)
   })
-  const conGrupo = (papel: string | null = 'REPARACION') => server.use(http.get('*/api/usuarios', () =>
+  const conGrupo = (papel: string | null = 'TALLER') => server.use(http.get('*/api/usuarios', () =>
     HttpResponse.json([{ ...usuarios[0], papelEstadistica: papel }, usuarios[1]])))
 
   it('Rendimiento desactivada con Técnico marcado, con el motivo; y al revés', async () => {
@@ -523,13 +523,14 @@ describe('UsuariosPage · Cambiar roles', () => {
     montar()
     const dlg = await abrirRoles('Persona A')
     const grupo = within(dlg).getByRole('combobox', { name: 'Grupo' })
-    expect(grupo).toHaveValue('REPARACION')
+    expect(grupo).toHaveValue('TALLER')
+    expect(within(grupo).getAllByRole('option').map((o) => o.textContent)).toEqual(['Taller', 'Apoyo'])
     expect(within(dlg).getByRole('button', { name: 'Guardar' })).toBeDisabled()
-    await userEvent.selectOptions(grupo, 'POSVENTA')
+    await userEvent.selectOptions(grupo, 'APOYO')
     await userEvent.click(within(dlg).getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cambiar roles' })).not.toBeInTheDocument())
     expect(rutas).toEqual(['/api/usuarios/11/papel-estadistica'])
-    expect(cuerpo).toEqual({ papel: 'POSVENTA' })
+    expect(cuerpo).toEqual({ papel: 'APOYO' })
   })
   it('sin Técnico no hay grupo', async () => {
     server.use(http.get('*/api/usuarios', () =>

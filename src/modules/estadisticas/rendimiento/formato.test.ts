@@ -11,7 +11,7 @@ describe('formato de Rendimiento', () => {
     expect(colorCifra(17, 15.4, 16.6)).toBe('verde')
     expect(colorCifra(16, 15.4, 16.6)).toBe('ambar')
     expect(colorCifra(15, 15.4, 16.6)).toBe('rojo')
-    expect(colorCifra(15, 15.4, null)).toBe('neutro') // posventa: sin objetivo
+    expect(colorCifra(15, 15.4, null)).toBe('neutro') // sin objetivo
     expect(colorCifra(null, 15.4, 16.6)).toBe('neutro')
   })
   it('flecha con la diferencia frente al periodo anterior', () => {

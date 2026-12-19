@@ -17,11 +17,11 @@ export function motivoIncompatible(rol: RolPantalla, marcados: readonly RolPanta
   return null
 }
 
-/** Grupo con el que se compara a un técnico en Rendimiento (Tecnico.PAPEL_ESTADISTICA; spec 2026-12-17 §9.3). */
-export const PAPELES = ['REPARACION', 'CRISTAL', 'POSVENTA', 'APOYO', 'NO_CUENTA'] as const
+/** Grupo de un técnico en Rendimiento: Taller (el equipo) o Apoyo (aparte) (Tecnico.PAPEL_ESTADISTICA; spec 2026-12-17 §9.3). */
+export const PAPELES = ['TALLER', 'APOYO'] as const
 export type Papel = (typeof PAPELES)[number]
 export const ETIQUETA_PAPEL: Record<Papel, string> = {
-  REPARACION: 'Reparación', CRISTAL: 'Cristal', POSVENTA: 'Posventa', APOYO: 'Apoyo', NO_CUENTA: 'No cuenta',
+  TALLER: 'Taller', APOYO: 'Apoyo',
 }
 
 /** Ordenados como ROLES_PANTALLA y sin roles que la pantalla no marca. */

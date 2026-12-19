@@ -9,10 +9,10 @@ import { TabPuntosFila } from './TabPuntosFila'
 
 const TABLA: TablaPuntos = {
   filas: [
-    { clave: 'pantalla', nombre: 'Pantalla', puntos: 1.47, puntosErp: 1.47, aMano: false, medible: true, principal: true, minutos: 46, casos: 612, reconoce: 'Cambio de pantalla completa' },
-    { clave: 'otro', nombre: 'Otro', puntos: 0.75, puntosErp: 1.2, aMano: true, medible: true, principal: false, minutos: null, casos: null, reconoce: 'Cualquier otra pieza' },
-    { clave: 'glass', nombre: 'Glass', puntos: 0.625, puntosErp: null, aMano: false, medible: false, principal: false, minutos: null, casos: null, reconoce: 'Cristal suelto' },
-    { clave: 'bateria', nombre: 'Batería', puntos: 1, puntosErp: 1, aMano: false, medible: true, principal: false, minutos: 20, casos: 300, reconoce: 'Cambio de batería' },
+    { clave: 'pantalla', nombre: 'Pantalla', puntos: 1.47, puntosErp: 1.47, aMano: false, medible: true, principal: true, minutos: 46, casos: 612, reconoce: 'Cambio de pantalla completa', igualado: null },
+    { clave: 'otro', nombre: 'Otro', puntos: 0.75, puntosErp: 1.2, aMano: true, medible: true, principal: false, minutos: null, casos: null, reconoce: 'Cualquier otra pieza', igualado: null },
+    { clave: 'glass', nombre: 'Glass', puntos: 0.625, puntosErp: null, aMano: false, medible: false, principal: false, minutos: null, casos: null, reconoce: 'Cristal suelto', igualado: null },
+    { clave: 'bateria', nombre: 'Batería', puntos: 1, puntosErp: 1, aMano: false, medible: true, principal: false, minutos: 20, casos: 300, reconoce: 'Cambio de batería', igualado: null },
   ],
   reglas: [
     { clave: 'comb_segunda', nombre: 'Segunda pieza', valor: 0.5, explicacion: 'Cada pieza extra del mismo teléfono' },
@@ -97,5 +97,14 @@ describe('pestaña Puntos por fila', () => {
     expect(screen.getByText('Batería 1,0 → 0,5')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Vaciar' }))
     expect(screen.queryByText('Total 2,0')).toBeNull()
+  })
+
+  it('glass dice cómo se iguala en vez de «no se mide por tiempo»', async () => {
+    const igualado = 'igualado: día de glass 15,1 → día de reparación 16,4 (factor 1,09; 184 y 412 días)'
+    server.use(http.get('*/api/rendimiento/puntos-fila', () => HttpResponse.json({
+      ...TABLA, filas: TABLA.filas.map((f) => (f.clave === 'glass' ? { ...f, igualado } : f)),
+    })))
+    renderConProviders(<TabPuntosFila />, { sesion: SESION_RENDIMIENTO })
+    expect(await screen.findByText(igualado)).toBeInTheDocument()
   })
 })

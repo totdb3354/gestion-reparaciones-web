@@ -20,7 +20,7 @@ const L3 = log({ idLog: 1, fecha: '2026-09-24T22:30:00', nombreUsuario: 'admin-p
 const LOGS = [L1, L2, L3]
 
 const usuario = (idUsu: number, nombreUsuario: string): UsuarioVista => ({
-  idUsu, nombre: `persona-${idUsu}`, nombreUsuario, roles: ['TECNICO'], idTec: idUsu + 10, activo: idUsu !== 3, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null,
+  idUsu, nombre: `persona-${idUsu}`, nombreUsuario, roles: ['TECNICO'], idTec: idUsu + 10, activo: idUsu !== 3, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null,
 })
 // Desordenados a propósito: la página los ordena con el orden natural de String (mayúsculas antes que minúsculas).
 const USUARIOS = [usuario(1, 'usuario-b'), usuario(2, 'Usuario-C'), usuario(3, 'usuario-a')]

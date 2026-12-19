@@ -142,7 +142,7 @@ export function desglose(parcial: Partial<DesgloseCarga> = {}): DesgloseCarga {
 
 /** Fila de carga de un técnico: por defecto, un técnico sin nada asignado en un día con jornada. */
 export function filaCarga(parcial: Partial<FilaCarga> = {}): FilaCarga {
-  return { idTec: 1, nombre: 'Técnico A', pctHecho: 0, pctPendiente: 0, hecho: desglose(), pendiente: desglose(), sinJornada: false, horasHoy: 9, horarioPropio: false, puntosHecho: null, puntosPendiente: null, puntosCien: null, objetivoDia: null, usaMediana: null, ...parcial }
+  return { idTec: 1, nombre: 'Técnico A', pctHecho: 0, pctPendiente: 0, hecho: desglose(), pendiente: desglose(), sinJornada: false, horasHoy: 9, horarioPropio: false, puntosHecho: null, puntosPendiente: null, puntosCien: null, objetivoDia: null, usaMediana: null, ausente: false, ...parcial }
 }
 
 /** 0.9.17: ficha de NSYS y eventos del rastro (datos inventados). */

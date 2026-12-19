@@ -12,7 +12,7 @@ const HOY = '2026-12-15'
 const MANANA = [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' }))
 const base: UsuarioVista = {
   idUsu: 5, nombre: 'Técnico 3', nombreUsuario: 'tec3', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false,
-  esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null,
+  esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null,
 }
 
 function montar(usuario: UsuarioVista, periodos: PeriodoHorario[], respuestaPut?: () => Response) {
