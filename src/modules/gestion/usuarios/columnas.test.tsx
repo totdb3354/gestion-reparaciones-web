@@ -10,15 +10,20 @@ const usuarios: UsuarioVista[] = [
   { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
   { idUsu: 13, nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, esEstadistica: null, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
 ]
+/** Carga por puntos (§12.3): días que no viene bajo el nombre. */
+const ausentes: UsuarioVista[] = [
+  { ...usuarios[0], idUsu: 14, nombre: 'Persona D', ausenteHoy: true, ausenciaDesde: '2026-12-18', ausenciaHasta: '2026-12-18' },
+  { ...usuarios[1], idUsu: 15, nombre: 'Persona E', ausenteHoy: false, ausenciaDesde: '2026-12-22', ausenciaHasta: '2027-01-05' },
+]
 
-function montar({ conRestablecer = true }: { conRestablecer?: boolean } = {}) {
+function montar({ conRestablecer = true, soloHorario, datos = usuarios }: { conRestablecer?: boolean; soloHorario?: boolean; datos?: UsuarioVista[] } = {}) {
   const onCambiarRoles = vi.fn()
   const onToggle = vi.fn()
   const onEliminar = vi.fn()
   const onRestablecer = vi.fn()
   const onHorario = vi.fn()
-  const columnas = columnasUsuarios({ onCambiarRoles, onHorario, onToggle, onEliminar, onRestablecer: conRestablecer ? onRestablecer : null })
-  const r = render(<DataTable columns={columnas} data={usuarios} vacio="No hay contenido en la tabla" getRowId={(u) => String(u.idUsu)} />)
+  const columnas = columnasUsuarios({ onCambiarRoles, onHorario, onToggle, onEliminar, onRestablecer: conRestablecer ? onRestablecer : null, soloHorario })
+  const r = render(<DataTable columns={columnas} data={datos} vacio="No hay contenido en la tabla" getRowId={(u) => String(u.idUsu)} />)
   return { ...r, onCambiarRoles, onHorario, onToggle, onEliminar, onRestablecer }
 }
 const celdas = (container: HTMLElement, columna: string) => Array.from(container.querySelectorAll(`[data-columna="${columna}"]`)).map((c) => c.textContent)
@@ -87,13 +92,36 @@ describe('columnas de usuarios', () => {
     montar({ conRestablecer: false })
     expect(screen.queryByRole('button', { name: 'Restablecer contraseña' })).not.toBeInTheDocument()
   })
-  it('reloj «Horario» solo en técnicos, y la etiqueta de su horario propio debajo del nombre', async () => {
+  it('reloj «Horario y días que no viene» solo en técnicos, y la etiqueta de su horario propio debajo del nombre', async () => {
     const { onHorario } = montar()
     expect(within(fila('Persona A')).getByText('L–V 8:30–14:30')).toBeInTheDocument()
-    expect(within(fila('Persona A')).getByTitle('Horario propio desde el 01/09/2026: 30 h a la semana')).toBeInTheDocument()
+    // La etiqueta es un botón con su tooltip (carga por puntos, §12.3): ratón, teclado o toque.
+    expect(within(fila('Persona A')).getByRole('button', { name: 'Horario propio: L–V 8:30–14:30' })).toHaveClass('bg-[#d5f3ef]', 'text-[#0f766e]')
     expect(within(fila('Persona B')).queryByText(/8:30/)).toBeNull()
-    expect(within(fila('Persona C')).queryByRole('button', { name: 'Horario' })).toBeNull()
-    await userEvent.click(within(fila('Persona B')).getByRole('button', { name: 'Horario' }))
+    expect(within(fila('Persona C')).queryByRole('button', { name: 'Horario y días que no viene' })).toBeNull()
+    await userEvent.click(within(fila('Persona B')).getByRole('button', { name: 'Horario y días que no viene' }))
     expect(onHorario).toHaveBeenCalledWith(expect.objectContaining({ idUsu: 12 }))
+  })
+
+  it('«No viene hoy» o el próximo tramo bajo el nombre, en los colores de ausencia', () => {
+    montar({ datos: ausentes })
+    const hoy = within(fila('Persona D')).getByText('No viene hoy')
+    expect(hoy).toHaveClass('rounded-full', 'px-2', 'text-[10.5px]', 'font-bold', 'text-[#9a3412]', 'bg-[#fde4d3]')
+    expect(hoy.querySelector('svg')).not.toBeNull()
+    expect(within(fila('Persona E')).getByText('No viene 22/12 – 05/01')).toBeInTheDocument()
+    // Con horario propio, las dos etiquetas van en la misma fila, que se parte si no caben.
+    expect(hoy.parentElement).toHaveClass('flex', 'flex-wrap', 'gap-1')
+    expect(within(hoy.parentElement!).getByRole('button', { name: /Horario propio/ })).toBeInTheDocument()
+  })
+
+  it('con soloHorario (RENDIMIENTO sin ADMIN): solo el reloj en los técnicos y nada en el resto', async () => {
+    const { onHorario } = montar({ soloHorario: true })
+    for (const nombre of ['Persona A', 'Persona B']) {
+      const acciones = fila(nombre).querySelector('[data-columna="acciones"]')!
+      expect(within(acciones as HTMLElement).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Horario y días que no viene'])
+    }
+    expect(within(fila('Persona C').querySelector('[data-columna="acciones"]') as HTMLElement).queryAllByRole('button')).toHaveLength(0)
+    await userEvent.click(within(fila('Persona A')).getByRole('button', { name: 'Horario y días que no viene' }))
+    expect(onHorario).toHaveBeenCalledWith(usuarios[0])
   })
 })

@@ -8,8 +8,8 @@ import type { Sesion } from '@/shared/session/storage'
 
 /**
  * Grupos de la columna lateral (0.9.14, spec «Navegación por grupos» §2), en este orden: Reparaciones (sus pestañas
- * dependen del rol), Stock (desde la 0.9.16 también: el técnico solo tiene «Stock actual»), Teléfonos (0.9.17: solo SUPERTECNICO y ADMIN), Estadísticas (solo con RENDIMIENTO), Clientes y, solo
- * para el admin, Gestión. Las pestañas no repiten el nombre del grupo (Estadísticas › Rendimiento, Clientes › Listado).
+ * dependen del rol), Stock (desde la 0.9.16 también: el técnico solo tiene «Stock actual»), Teléfonos (0.9.17: solo SUPERTECNICO y ADMIN), Estadísticas (solo con RENDIMIENTO), Clientes y
+ * Gestión: ADMIN entero; RENDIMIENTO, solo Usuarios (spec §9.2). Las pestañas no repiten el nombre del grupo (Estadísticas › Rendimiento, Clientes › Listado).
  */
 export function gruposNav(sesion: Sesion | null): GrupoNav[] {
   const grupos: GrupoNav[] = [
@@ -35,6 +35,8 @@ export function gruposNav(sesion: Sesion | null): GrupoNav[] {
         { to: '/gestion/logs', label: 'Logs', icono: ScrollText },
       ],
     })
+  } else if (tiene(sesion, 'RENDIMIENTO')) {
+    grupos.push({ id: 'gestion', titulo: 'Gestión', enlaces: [{ to: '/gestion/usuarios', label: 'Usuarios', icono: UserCog }] })
   }
   return grupos
 }

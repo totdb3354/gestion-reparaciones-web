@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { api, type DiaHorario, type PeriodoHorario } from '@/shared/api/client'
+import { api, type CalendarioAusencias, type DiaHorario, type PeriodoHorario } from '@/shared/api/client'
 import { CLAVE_TECNICOS_LITERAL, CLAVE_USUARIOS } from '../api'
+import { rangoMes } from './ausencias'
 import { MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER } from './textos'
 import type { CuerpoAlta, Papel, RolPantalla } from './validacion'
 
@@ -139,6 +140,34 @@ export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: numbe
   return useMutation({
     mutationFn: async ({ idUsu, papel }: { idUsu: number; papel: Papel }) => {
       await api.PUT('/api/usuarios/{idUsu}/papel-estadistica', { params: { path: { idUsu } }, body: { papel } })
+    },
+    meta: { silenciarError: true },
+    onSuccess: recargar,
+  })
+}
+
+/** Días que no viene (carga por puntos, spec 2026-12-17 §17): lo que pinta el calendario de un mes. ADMIN y RENDIMIENTO. */
+export const claveAusencias = (idUsu: number, mes: string) => [...CLAVE_USUARIOS, 'ausencias', idUsu, mes] as const
+
+export function useAusencias(idUsu: number, mes: string): UseQueryResult<CalendarioAusencias> {
+  return useQuery({
+    queryKey: claveAusencias(idUsu, mes),
+    queryFn: async () => {
+      const { desde, hasta } = rangoMes(mes)
+      const { data } = await api.GET('/api/usuarios/{idUsu}/ausencias', { params: { path: { idUsu }, query: { desde, hasta } } })
+      return data!
+    },
+    meta: { silenciarError: true },
+  })
+}
+
+/** Marcar y quitar días. Sin Idempotency-Key: repetirlo deja lo mismo (el servidor solo escribe lo que cambia). Recarga la
+ *  lista (las etiquetas) y el calendario, que cuelgan de CLAVE_USUARIOS. */
+export function useCambiarAusencias(): UseMutationResult<void, Error, { idUsu: number; marcar: string[]; quitar: string[] }> {
+  const recargar = useRecargaUsuarios()
+  return useMutation({
+    mutationFn: async ({ idUsu, marcar, quitar }) => {
+      await api.PUT('/api/usuarios/{idUsu}/ausencias', { params: { path: { idUsu } }, body: { marcar, quitar } })
     },
     meta: { silenciarError: true },
     onSuccess: recargar,

@@ -7,7 +7,7 @@ import { RendimientoPage } from '@/modules/estadisticas/rendimiento/RendimientoP
 import { RequiereRendimiento } from '@/modules/estadisticas/rutas'
 import { ClientesPage } from '@/modules/gestion/clientes/ClientesPage'
 import { LogsPage } from '@/modules/gestion/logs/LogsPage'
-import { RequiereAdmin } from '@/modules/gestion/rutas'
+import { RequiereAdmin, RequiereAdminORendimiento } from '@/modules/gestion/rutas'
 import { UsuariosPage } from '@/modules/gestion/usuarios/UsuariosPage'
 import { AsignacionesPage } from '@/modules/taller/asignaciones/AsignacionesPage'
 import { FormularioEditarRuta, FormularioNuevoRuta } from '@/modules/taller/formulario/rutas'
@@ -108,14 +108,19 @@ export const router = createBrowserRouter([
           },
           { path: '/clientes', element: <ClientesPage /> },
           {
-            // Solo ADMIN (spec 6): TECNICO y SUPERTECNICO por URL reciben el aviso genérico y vuelven a /reparaciones.
-            element: <RequiereAdmin />,
+            // ADMIN y RENDIMIENTO (carga por puntos, spec 2026-12-17 §9.2): RENDIMIENTO solo ve la lista y el reloj ⏱.
+            // El resto, por URL, recibe el aviso genérico y vuelve a /reparaciones.
+            element: <RequiereAdminORendimiento />,
             children: [
               { path: '/gestion/usuarios', element: <UsuariosPage /> },
               // 1.4.0: «Técnicos» pasa a ser «Usuarios»; los enlaces guardados siguen funcionando.
               { path: '/gestion/tecnicos', element: <Navigate to="/gestion/usuarios" replace /> },
-              { path: '/gestion/logs', element: <LogsPage /> },
             ],
+          },
+          {
+            // Solo ADMIN (spec 6): el resto por URL recibe el aviso genérico y vuelve a /reparaciones.
+            element: <RequiereAdmin />,
+            children: [{ path: '/gestion/logs', element: <LogsPage /> }],
           },
           // Una URL desconocida (enlace viejo, ruta aún sin migrar) vuelve al panel inicial en vez de dar 404.
           { path: '*', element: <Navigate to="/" replace /> },

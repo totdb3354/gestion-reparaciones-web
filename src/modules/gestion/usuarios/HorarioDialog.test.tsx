@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { PeriodoHorario, UsuarioVista } from '@/shared/api/client'
 import { crearQueryClient } from '@/shared/api/queryClient'
 import { server } from '@/test/server'
@@ -15,11 +15,14 @@ const base: UsuarioVista = {
   esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null,
 }
 
-function montar(usuario: UsuarioVista, periodos: PeriodoHorario[], respuestaPut?: () => Response) {
+const SIN_AUSENCIAS = { ausencias: [], trabajados: [], festivos: [], sinHorario: [], tramos: [], desdeHoy: 0 }
+
+function montar(usuario: UsuarioVista, periodos: PeriodoHorario[], respuestaPut?: () => Response, opciones: { desdeHoy?: number; onCerrar?: () => void } = {}) {
   const puts: { ruta: string; cuerpo: unknown }[] = []
   const deletes: string[] = []
   let actual = periodos
   server.use(
+    http.get('*/api/usuarios/5/ausencias', () => HttpResponse.json({ ...SIN_AUSENCIAS, desdeHoy: opciones.desdeHoy ?? 0 })),
     http.get('*/api/usuarios/5/horario', () => HttpResponse.json(actual)),
     http.put('*/api/usuarios/5/horario/:desde', async ({ request }) => {
       puts.push({ ruta: new URL(request.url).pathname, cuerpo: await request.json() })
@@ -35,14 +38,15 @@ function montar(usuario: UsuarioVista, periodos: PeriodoHorario[], respuestaPut?
     }),
   )
   const qc = crearQueryClient({ retry: false })
-  render(<QueryClientProvider client={qc}><HorarioDialog usuario={usuario} onCerrar={() => {}} hoy={HOY} /></QueryClientProvider>)
+  render(<QueryClientProvider client={qc}><HorarioDialog usuario={usuario} onCerrar={opciones.onCerrar ?? (() => {})} hoy={HOY} /></QueryClientProvider>)
   return { puts, deletes }
 }
 
 describe('HorarioDialog (1.11.0)', () => {
   it('un técnico con el del taller: editor nuevo desde hoy, sin cambios no deja guardar', async () => {
     montar(base, [])
-    expect(screen.getByRole('heading', { name: 'Horario de Técnico 3' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Técnico 3' })).toBeInTheDocument()
+    expect(screen.getByText('tec3 · se usa para su carga de trabajo, el reparto automático de glass y las estadísticas')).toBeInTheDocument()
     expect(screen.getByLabelText('Desde')).toHaveValue(HOY)
     expect(screen.getByText('El horario de antes vale hasta el 14/12/2026.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Como el taller' })).toHaveAttribute('aria-pressed', 'true')
@@ -150,5 +154,81 @@ describe('HorarioDialog (1.11.0)', () => {
     expect(screen.getByText('Nuevo periodo')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Como el taller' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Guardar periodo' })).toBeDisabled()
+  })
+})
+
+/** Carga por puntos (spec 2026-12-17 §12.3 y §17; prototipo 2026-12-18-ausencias-prototipo.html): la ventana del reloj
+ *  lleva arriba el interruptor «⏱ Horario» / «📅 Días que no viene». */
+describe('HorarioDialog · Días que no viene', () => {
+  const render = (opciones: { desdeHoy?: number; onCerrar?: () => void } = {}) => montar(base, [], undefined, opciones)
+
+  it('el interruptor cambia de hoja y enseña los días marcados de hoy en adelante', async () => {
+    const user = userEvent.setup()
+    render({ desdeHoy: 3 })
+    // findByRole del brief + waitFor: el botón está desde el principio y el número llega con la consulta.
+    await waitFor(() => expect(screen.getByRole('button', { name: /Días que no viene/ })).toHaveTextContent('3'))
+    await user.click(screen.getByRole('button', { name: /Días que no viene/ }))
+    expect(screen.getByRole('button', { name: 'Hoy no viene' })).toBeInTheDocument()
+  })
+
+  it('cerrar con días sin guardar pregunta', async () => {
+    const user = userEvent.setup()
+    render()
+    await user.click(await screen.findByRole('button', { name: /Días que no viene/ }))
+    await user.click(await screen.findByRole('button', { name: /22 de diciembre/ }))
+    await user.keyboard('{Escape}')
+    expect(await screen.findByText('Hay días sin guardar. ¿Cerrar y descartarlos?')).toBeInTheDocument()
+  })
+
+  // ── Más allá del brief ──────────────────────────────────────────────────────────────────────────────────────────────
+
+  it('sale en «Horario»; sin días marcados no hay número', async () => {
+    render()
+    expect(screen.getByRole('button', { name: /Horario$/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Días que no viene/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'Guardar periodo' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hoy no viene' })).not.toBeInTheDocument()
+    await screen.findByText('Ninguno: usa el horario del taller desde siempre.')
+    expect(screen.getByRole('button', { name: /Días que no viene/ })).toHaveTextContent(/^📅 Días que no viene$/)
+  })
+
+  it('lo pendiente no se pierde al volver a «Horario» y otra vez a «Días que no viene»', async () => {
+    const user = userEvent.setup()
+    render()
+    await user.click(screen.getByRole('button', { name: /Días que no viene/ }))
+    await user.click(await screen.findByRole('button', { name: /22 de diciembre/ }))
+    await user.click(screen.getByRole('button', { name: /Horario$/ }))
+    expect(screen.queryByRole('button', { name: /22 de diciembre/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Días que no viene/ }))
+    expect(screen.getByText('marcar 1 día')).toBeInTheDocument()
+  })
+
+  it('«Seguir aquí» vuelve con lo pendiente; «Cerrar sin guardar» cierra', async () => {
+    const user = userEvent.setup()
+    const onCerrar = vi.fn()
+    render({ onCerrar })
+    await user.click(screen.getByRole('button', { name: /Días que no viene/ }))
+    await user.click(await screen.findByRole('button', { name: /22 de diciembre/ }))
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+    await user.click(await screen.findByRole('button', { name: 'Seguir aquí' }))
+    expect(onCerrar).not.toHaveBeenCalled()
+    expect(screen.getByText('marcar 1 día')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }))
+    await user.click(await screen.findByRole('button', { name: 'Cerrar sin guardar' }))
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+  })
+
+  it('sin nada pendiente cierra sin preguntar', async () => {
+    const user = userEvent.setup()
+    const onCerrar = vi.fn()
+    render({ onCerrar })
+    await user.keyboard('{Escape}')
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+    expect(screen.queryByText('Hay días sin guardar. ¿Cerrar y descartarlos?')).not.toBeInTheDocument()
+  })
+
+  it('en el móvil ocupa toda la pantalla; en el escritorio, 560 px como mucho', () => {
+    render()
+    expect(screen.getByRole('dialog')).toHaveClass('max-w-[min(560px,calc(100%-2rem))]', 'max-md:h-dvh', 'max-md:max-h-none', 'max-md:w-screen', 'max-md:max-w-none', 'max-md:rounded-none')
   })
 })

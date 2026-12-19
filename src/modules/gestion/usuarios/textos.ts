@@ -23,7 +23,8 @@ export const TEXTO_VACIO_TABLA = 'Tabla sin contenido'
 export const TOOLTIP_DESACTIVAR = 'Desactivar acceso'
 export const TOOLTIP_ACTIVAR = 'Activar acceso'
 export const TOOLTIP_ROLES = 'Cambiar roles'
-export const TOOLTIP_HORARIO = 'Horario'
+/** El reloj (carga por puntos, §12.3): horario y días que no viene. */
+export const TOOLTIP_HORARIO = 'Horario y días que no viene'
 
 /** Contraseña temporal (spec sp7b §5.4): confirmación, entrega y aviso de que se enseña una sola vez. */
 export const MSG_ERROR_RESTABLECER = 'Error al restablecer la contraseña del usuario.'
@@ -37,3 +38,6 @@ export const textoPasswordEntregada = (n: string) =>
 
 /** Cambiar roles (1.4.0). */
 export const TITULO_ROLES = 'Cambiar roles'
+
+/** Días que no viene (carga por puntos, spec 2026-12-17 §17). */
+export const MSG_ERROR_AUSENCIAS = 'No se pudieron guardar los días.'

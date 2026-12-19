@@ -47,7 +47,12 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     expect(gruposNav(SESION_TEC).some((g) => g.id === 'estadisticas')).toBe(false)
     expect(gruposNav(SESION_ADMIN).some((g) => g.id === 'estadisticas')).toBe(true)
     expect(gruposNav(SESION_RENDIMIENTO).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([['Rendimiento', '/estadisticas/rendimiento']])
-    expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes'])
+    expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes', 'gestion'])
+  })
+
+  it('RENDIMIENTO sin ADMIN ve Gestión con solo Usuarios', () => {
+    const g = gruposNav(SESION_RENDIMIENTO).find((x) => x.id === 'gestion')
+    expect(g?.enlaces.map((e) => e.label)).toEqual(['Usuarios'])
   })
 
   it('sin sesión: sin Gestión y sin números', () => {
