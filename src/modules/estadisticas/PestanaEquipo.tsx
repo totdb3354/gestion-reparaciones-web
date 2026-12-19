@@ -1,7 +1,7 @@
 import { useEquipo, type Agrupacion } from './api'
 import { avisoPeriodo, fmt, ritmo, telefonosConExtra } from './formato'
 import { Chispa, Lineas, SelectorAgrupacion } from './graficos'
-import { Aviso, CLASE_COLOR, Celda, CeldaNum, ErrorCarga, FilaGrupo, Nota, Pill, Revisar, Tabla, Tarjeta, Tarjetas, Titulo, Vacio } from './piezas'
+import { CLASE_COLOR, FILA_MEDIA, Aviso, Celda, CeldaNum, Desplegable, Entradilla, ErrorCarga, FilaGrupo, Nota, Pill, Revisar, Tabla, Tarjeta, Tarjetas, Titulo, TituloPestana, Vacio } from './piezas'
 
 /** Equipo (spec §4.3; plantilla vistaEquipo): cada técnico frente a su objetivo. */
 export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: string; agrupacion: Agrupacion; onAgrupacion: (a: Agrupacion) => void }) {
@@ -19,8 +19,8 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
 
   return (
     <>
-      <div className="text-[17px] font-bold text-azul-medio">Equipo</div>
-      <Nota>{p.etiqueta}. El taller entero y cada técnico, frente a su objetivo.</Nota>
+      <TituloPestana>Equipo</TituloPestana>
+      <Entradilla>{p.etiqueta}. El taller entero y cada técnico, frente a su objetivo.</Entradilla>
       <Revisar controles={e.revisar} />
       {aviso && <Aviso><b>{aviso}</b> Los totales salen más bajos sin que nadie haya trabajado peor; lo que va por jornada no cambia. Los teléfonos se comparan también por día laborable.</Aviso>}
       <Tarjetas>
@@ -37,10 +37,9 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
       {e.destacable.length > 0 && (
         <>
           <Titulo>Lo más destacable</Titulo>
-          <ul className="flex flex-col gap-1.5 rounded-xl border border-borde-input bg-white px-3.5 py-2.5">
+          <ul className="grid gap-2">
             {e.destacable.map((f, i) => (
-              <li key={i} className="relative pl-3.5 text-[12.5px] leading-relaxed">
-                <span className={`absolute top-[7px] left-0 h-[7px] w-[7px] rounded-full ${f.tono === 'mal' ? 'bg-[#b42318]' : 'bg-[#2f7d3b]'}`} />
+              <li key={i} className={`max-w-[90ch] rounded-lg border-l-[5px] bg-(--est-panel) px-3.5 py-3 ${f.tono === 'mal' ? 'border-(--est-amber)' : 'border-(--est-teal)'}`}>
                 {f.nombre && <><b>{f.nombre}</b>: </>}{f.texto}
               </li>
             ))}
@@ -63,14 +62,14 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
                   <CeldaNum>{telefonosConExtra(f.kpi)}</CeldaNum>
                   <CeldaNum className={colorCelda}>
                     {ritmo(f.kpi, min)}
-                    {!sinRitmo && f.objetivo && <span className="block text-[10.5px] font-normal text-azul-gris">obj. {fmt(f.objetivo.objetivo)}</span>}
+                    {!sinRitmo && f.objetivo && <span className="block text-[11.5px] leading-tight font-medium text-(--est-slate)">obj. {fmt(f.objetivo.objetivo)}</span>}
                   </CeldaNum>
                   <CeldaNum>{f.tendencia ? <Chispa valores={f.tendencia} /> : '–'}</CeldaNum>
-                  <CeldaNum className="text-azul-gris">{textoObj}</CeldaNum>
+                  <CeldaNum className="text-(--est-slate)">{textoObj}</CeldaNum>
                 </tr>
               )
             })}
-            <tr className="bg-[#f8fafc] font-bold">
+            <tr className={FILA_MEDIA}>
               <Celda>Todo el grupo</Celda><CeldaNum>{telefonosConExtra(g.total)}</CeldaNum><CeldaNum>{ritmo(g.total, min)}</CeldaNum>
               <CeldaNum>{g.tendencia ? <Chispa valores={g.tendencia} /> : '–'}</CeldaNum><CeldaNum>{null}</CeldaNum>
             </tr>
@@ -91,15 +90,14 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
         El objetivo se recalcula cada día (en Datos y método, el de cada uno). La posventa no tiene objetivo de ritmo y no entra en «Todo el grupo».
         Con menos de {fmt(min, min % 1 ? 1 : 0)} jornadas en el periodo, guion.
       </Nota>
-      <details className="rounded-xl border border-borde-input bg-white px-3.5 py-2.5">
-        <summary className="cursor-pointer font-bold text-azul-medio">Evolución por técnico</summary>
-        <div className="mt-2.5 flex flex-col gap-2">
+      <Desplegable titulo="Evolución por técnico">
+        <div className="flex flex-col gap-2">
           <SelectorAgrupacion valor={agrupacion} onCambio={onAgrupacion} />
-          {isPlaceholderData && <p role="status" className="text-xs text-azul-gris">Cargando la evolución…</p>}
+          {isPlaceholderData && <p role="status" className="text-[13px] text-(--est-slate)">Cargando la evolución…</p>}
           <Lineas etiquetas={e.evolucion.etiquetas} series={e.evolucion.series} alto={260} />
           <Nota>Puntos por jornada (horario normal).</Nota>
         </div>
-      </details>
+      </Desplegable>
     </>
   )
 }

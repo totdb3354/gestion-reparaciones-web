@@ -16,6 +16,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
     rendimiento a lo largo del día, horas extra y evolución del ritmo.
   - **Datos y método**: de dónde salen los datos, controles que pasan, objetivo de cada técnico, calibración de los puntos y
     calendario de festivos.
+- Con el **aspecto de la herramienta «Calidad del taller»** que se usaba hasta ahora: fondo color papel, letra Archivo
+  (va con la web), títulos grandes, tarjetas grises y pestañas subrayadas. El periodo está arriba a la izquierda y se
+  queda fijo al bajar, y los datos a revisar salen en una línea («Hay 2 datos a revisar») con el botón a Datos y método.
+  En el móvil, las pestañas se deslizan de lado. El resto del ERP no cambia.
 - **Los puntos de cada trabajo se editan ahí mismo** («Cuánto vale cada trabajo»). Al guardar, el cambio queda en el Log y
   se recalcula todo el histórico, para que las semanas sigan siendo comparables.
 - Con muy pocas jornadas en el periodo no se da cifra de ritmo (un guion, nunca un 0).

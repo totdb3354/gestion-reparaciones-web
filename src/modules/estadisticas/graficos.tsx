@@ -30,25 +30,25 @@ export function Chispa({ valores }: { valores: (number | null)[] }) {
   return (
     <svg viewBox="0 0 80 22" className="inline-block h-[22px] w-20 align-middle max-md:w-16" role="img" aria-label={`Tendencia: ${etiqueta}`}>
       {tramos(valores).map((t, k) => t.length === 1
-        ? <circle key={k} cx={x(t[0].i).toFixed(1)} cy={y(t[0].v).toFixed(1)} r={1.4} fill="#0f766e" />
-        : <polyline key={k} points={t.map((p) => `${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke="#0f766e" strokeWidth={1.6} />)}
+        ? <circle key={k} cx={x(t[0].i).toFixed(1)} cy={y(t[0].v).toFixed(1)} r={1.4} fill="var(--est-ink)" />
+        : <polyline key={k} points={t.map((p) => `${x(p.i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke="var(--est-ink)" strokeWidth={1.2} />)}
     </svg>
   )
 }
 
 /** Líneas por técnico. Sin `connectNulls`: un hueco (null) deja la línea cortada, no se une ni vale 0. */
 export function Lineas({ etiquetas, series, alto = 220, formatoEje }: { etiquetas: string[]; series: { nombre: string; valores: (number | null)[] }[]; alto?: number; formatoEje?: (etiqueta: string) => string }) {
-  if (!etiquetas.length || !series.length) return <p className="rounded-xl border border-borde-input bg-white p-4 text-xs text-azul-gris">Sin datos</p>
+  if (!etiquetas.length || !series.length) return <p className="rounded-lg bg-(--est-panel) p-[18px] text-(--est-slate)">Sin datos</p>
   const datos = datosLineas(etiquetas, series)
   return (
-    <div className="rounded-xl border border-borde-input bg-white p-2.5" style={{ height: alto }}>
+    <div className="max-w-[780px]" style={{ height: alto }}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={datos} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-          <CartesianGrid stroke="#eef1f6" vertical={false} />
-          <XAxis dataKey="etiqueta" tick={{ fontSize: 10, fill: '#6b7a90' }} {...(formatoEje ? { tickFormatter: formatoEje, interval: 0 } : {})} />
-          <YAxis tick={{ fontSize: 10, fill: '#6b7a90' }} width={36} tickFormatter={(v: number) => fmt(v, 1)} />
+          <CartesianGrid stroke="var(--est-rule)" vertical={false} />
+          <XAxis dataKey="etiqueta" tick={{ fontSize: 10, fill: 'var(--est-slate)' }} {...(formatoEje ? { tickFormatter: formatoEje, interval: 0 } : {})} />
+          <YAxis tick={{ fontSize: 10, fill: 'var(--est-slate)' }} width={36} tickFormatter={(v: number) => fmt(v, 1)} />
           <Tooltip formatter={(v) => (typeof v === 'number' ? fmt(v, 2) : 'sin dato')} />
-          <Legend wrapperStyle={{ fontSize: 11 }} />
+          <Legend wrapperStyle={{ fontSize: 13, color: 'var(--est-slate)' }} />
           {series.map((s, i) => (
             <Line key={i} type="monotone" dataKey={`s${i}`} name={s.nombre} stroke={COLORES[i % COLORES.length]} strokeWidth={2} dot={{ r: 2 }} isAnimationActive={false} />
           ))}
@@ -60,9 +60,9 @@ export function Lineas({ etiquetas, series, alto = 220, formatoEje }: { etiqueta
 
 export function SelectorAgrupacion({ valor, onCambio }: { valor: Agrupacion; onCambio: (a: Agrupacion) => void }) {
   return (
-    <label className="inline-flex items-center gap-2 text-xs font-semibold text-azul-gris">
+    <label className="inline-flex items-center gap-2 text-sm font-semibold text-(--est-slate)">
       Agrupar por
-      <select className="h-7 rounded-md border border-borde-input bg-white px-1.5" value={valor} onChange={(e) => onCambio(e.target.value as Agrupacion)}>
+      <select className="min-h-9 rounded-md border border-(--est-rule) bg-(--est-panel) px-2 font-normal text-(--est-ink)" value={valor} onChange={(e) => onCambio(e.target.value as Agrupacion)}>
         <option value="semana">Semanas</option>
         <option value="bloque">Bloques de 2 semanas</option>
         <option value="mes">Meses</option>

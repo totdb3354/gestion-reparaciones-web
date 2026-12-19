@@ -33,11 +33,12 @@ for (const ancho of [1280, 390] as const) {
         expect(scroll, 'la página no se desplaza de lado').toBeLessThanOrEqual(visible)
 
         const pestanas = page.getByRole('navigation', { name: 'Pestañas de Estadísticas' })
-        const desplegable = page.getByRole('combobox', { name: 'Pestaña' })
+        // Como en el HTML: las pestañas se ven siempre; en el móvil se deslizan de lado dentro de su franja.
+        await expect(pestanas).toBeVisible()
+        await expect(pestanas.getByRole('link', { name: p.nombre })).toHaveAttribute('aria-current', 'page')
         if (ancho < 768) {
-          await expect(pestanas).toBeHidden()
-          await expect(desplegable).toBeVisible()
-          await expect(desplegable).toHaveValue(p.ruta)
+          const franja = await pestanas.boundingBox()
+          expect(franja!.x + franja!.width, 'la franja de pestañas no se sale de la pantalla').toBeLessThanOrEqual(visible + 1)
           // Las tarjetas, una debajo de otra.
           const tarjetas = page.locator('section[aria-label^="Teléfonos"], section[aria-label^="Puntos"]')
           const n = await tarjetas.count()
@@ -51,10 +52,6 @@ for (const ancho of [1280, 390] as const) {
             const caja = await marco.boundingBox()
             if (caja) expect(caja.x + caja.width, 'marco de tabla dentro de la pantalla').toBeLessThanOrEqual(visible + 1)
           }
-        } else {
-          await expect(pestanas).toBeVisible()
-          await expect(desplegable).toBeHidden()
-          await expect(pestanas.getByRole('link', { name: p.nombre })).toHaveAttribute('aria-current', 'page')
         }
         if (CARPETA) await page.screenshot({ path: `${CARPETA}/${p.ruta}-${ancho}.png`, fullPage: true })
       })

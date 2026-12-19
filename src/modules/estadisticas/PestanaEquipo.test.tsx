@@ -36,10 +36,19 @@ describe('Equipo (1.14.0)', () => {
     const tabla = screen.getByRole('table', { name: 'Cada técnico, frente a su objetivo' })
     const a = within(tabla).getAllByText('Técnico A')[0].closest('tr') as HTMLElement
     expect(within(a).getByText('obj. 16,5')).toBeInTheDocument()
-    expect(within(a).getByText('12,0').closest('td')).toHaveClass('bg-[#fde3e1]')
+    expect(within(a).getByText('12,0').closest('td')).toHaveClass('bg-(--est-bad)')
     expect(within(a).getByText('no cumple')).toBeInTheDocument()
     expect(within(within(tabla).getByText('Técnico P').closest('tr') as HTMLElement).getByText('sin objetivo de ritmo')).toBeInTheDocument()
     expect(within(tabla).getByText('Todo el grupo')).toBeInTheDocument()
+  })
+
+  it('los datos a revisar salen en una línea, con cuántos son y el botón a Datos y método (no el detalle)', async () => {
+    const control = (n: number) => ({ estado: 'REVISAR', control: `Control ${n}`, valor: '1', umbral: '0', detalle: `Detalle largo ${n}` })
+    server.use(http.get('*/api/estadisticas/equipo', () => HttpResponse.json({ ...equipo, revisar: [control(1), control(2)] })))
+    renderConProviders(<PestanaEquipo periodo="semana:2026-12-07" agrupacion="semana" onAgrupacion={() => {}} />, { sesion: SESION_ADMIN })
+    expect(await screen.findByText('2 datos a revisar')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver en Datos y método' })).toHaveAttribute('href', '/estadisticas/metodo')
+    expect(screen.queryByText(/Detalle largo/)).toBeNull()
   })
 
   it('sin periodo anterior ni objetivo: guiones, sin color y sin romperse', async () => {
@@ -50,7 +59,7 @@ describe('Equipo (1.14.0)', () => {
     const a = within(tabla).getByText('Técnico A').closest('tr') as HTMLElement
     expect(within(a).getByText('sin datos suficientes')).toBeInTheDocument()
     expect(within(a).queryByText(/obj\./)).toBeNull()
-    expect(within(a).getByText('12,0').closest('td')).not.toHaveClass('bg-[#fde3e1]')
+    expect(within(a).getByText('12,0').closest('td')).not.toHaveClass('bg-(--est-bad)')
     const tel = screen.getByRole('region', { name: 'Teléfonos reparados' })
     expect(within(tel).queryByText(/periodo anterior/)).toBeNull()
   })
@@ -138,7 +147,7 @@ describe('Equipo: cargas, laborables y casos de la tabla', () => {
   it('sin objetivo: sin color y sin «obj.»', async () => {
     montar(conTecnico({ kpi: kpi({ telefonosTotal: 40, jornadas: 4, puntosPorJornada: 12 }), objetivo: null, color: 'malo', cumple: null }))
     const a = (await screen.findByText('Técnico A', { selector: 'td' })).closest('tr') as HTMLElement
-    expect(within(a).getByText('12,0').closest('td')).not.toHaveClass('bg-[#fde3e1]')
+    expect(within(a).getByText('12,0').closest('td')).not.toHaveClass('bg-(--est-bad)')
     expect(within(a).queryByText(/obj\./)).toBeNull()
   })
 
@@ -162,7 +171,7 @@ describe('Equipo: cargas, laborables y casos de la tabla', () => {
     const a = (await screen.findByText('Técnico P', { selector: 'td' })).closest('tr') as HTMLElement
     expect(within(a).getByText('sin objetivo de ritmo')).toBeInTheDocument()
     expect(within(a).queryByText(/obj\./)).toBeNull()
-    expect(within(a).getByText('7,0').closest('td')).not.toHaveClass('bg-[#d8f0dc]')
+    expect(within(a).getByText('7,0').closest('td')).not.toHaveClass('bg-(--est-good)')
   })
 })
 

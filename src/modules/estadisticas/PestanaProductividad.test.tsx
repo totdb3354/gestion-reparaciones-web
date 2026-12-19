@@ -86,9 +86,9 @@ describe('Productividad (1.14.0)', () => {
       { idTec: 4, nombre: 'Técnico D', apoyo: true, kpi: kpi({ horasExtra: 5, puntosPorHoraExtra: null, puntosPorHora: null }) }] })
     const tabla = await screen.findByRole('table', { name: 'Horas extra' })
     const celdaExtra = (n: string) => within(within(tabla).getByText(n).closest('tr') as HTMLElement).getAllByRole('cell')[4]
-    expect(celdaExtra('Técnico A')).toHaveClass('bg-[#d8f0dc]')
-    expect(celdaExtra('Técnico B')).toHaveClass('bg-[#fde3e1]')
-    expect(celdaExtra('Técnico C')).not.toHaveClass('bg-[#d8f0dc]', 'bg-[#fde3e1]')
+    expect(celdaExtra('Técnico A')).toHaveClass('bg-(--est-good)')
+    expect(celdaExtra('Técnico B')).toHaveClass('bg-(--est-bad)')
+    expect(celdaExtra('Técnico C')).not.toHaveClass('bg-(--est-good)', 'bg-(--est-bad)')
     expect(celdaExtra('Técnico D')).toHaveTextContent('–')
   })
 

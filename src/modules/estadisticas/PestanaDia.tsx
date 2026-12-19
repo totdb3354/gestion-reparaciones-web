@@ -1,6 +1,6 @@
 import { useDia } from './api'
 import { diasPlural, fechaLarga, fmt, haceCuanto, losMismos, mayus, puntosConExtra, ritmo, telefonosConExtra } from './formato'
-import { Celda, CeldaNum, ErrorCarga, FilaGrupo, Nota, Pill, Revisar, Tabla, Tarjeta, Tarjetas, Titulo, Vacio } from './piezas'
+import { FILA_MEDIA, Celda, CeldaNum, Entradilla, ErrorCarga, FilaGrupo, Nota, Pill, Revisar, Tabla, Tarjeta, Tarjetas, Titulo, TituloPestana, Vacio } from './piezas'
 
 /** Hoy/Ayer (spec §4.2; plantilla del programa externo, vistaAyer). Sin colores: un día dice poco de cada uno. */
 export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string }) {
@@ -18,14 +18,14 @@ export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string 
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 text-[17px] font-bold text-azul-medio">
+      <TituloPestana>
         {mayus(fechaLarga(iso))} <Pill tono={d.hoy ? 'hoy' : 'gris'}>{pill}</Pill>
-      </div>
-      <Nota>
+      </TituloPestana>
+      <Entradilla>
         Lo que se hizo ese día en el taller, frente a los {diasPlural(iso)} de las 8 semanas anteriores: cada día se compara con los
         suyos, porque no rinden igual (el viernes es de 8:30 a 14:30; el lunes y el martes, hasta las 18:00).
         {d.hoy && <> <b>En vivo:</b> el día aún no ha terminado, así que se compara con los mismos días hasta la misma hora (foto de las {d.calculadoA}).</>}
-      </Nota>
+      </Entradilla>
       {d.festivosDespues.map((f) => <Nota key={f.fecha}>{mayus(fechaLarga(f.fecha))}: festivo ({f.nombre}), sin trabajo en el taller.</Nota>)}
       <Revisar controles={d.revisar} />
       <Tarjetas>
@@ -64,7 +64,7 @@ export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string 
                   <CeldaNum>{telefonosConExtra(t.kpi)}</CeldaNum>
                   <CeldaNum>{puntosConExtra(t.kpi)}</CeldaNum>
                   <CeldaNum>{sinRitmo ? '–' : ritmo(t.kpi, min)}</CeldaNum>
-                  <CeldaNum className="text-azul-gris">{sinRitmo ? '–' : fmt(t.referencia?.puntosPorJornada)}</CeldaNum>
+                  <CeldaNum className="text-(--est-slate)">{sinRitmo ? '–' : fmt(t.referencia?.puntosPorJornada)}</CeldaNum>
                   <CeldaNum>{t.kpi.horasExtra ? `${fmt(t.kpi.horasExtra)} h` : '–'}</CeldaNum>
                 </tr>
               )
@@ -77,13 +77,13 @@ export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string 
               <tr key={t.idTec}>
                 <Celda>{t.nombre}<Pill>apoyo</Pill></Celda>
                 <CeldaNum>{telefonosConExtra(t.kpi)}</CeldaNum><CeldaNum>{puntosConExtra(t.kpi)}</CeldaNum>
-                <CeldaNum>–</CeldaNum><CeldaNum className="text-azul-gris">–</CeldaNum>
+                <CeldaNum>–</CeldaNum><CeldaNum className="text-(--est-slate)">–</CeldaNum>
                 <CeldaNum>{t.kpi.horasExtra ? `${fmt(t.kpi.horasExtra)} h` : '–'}</CeldaNum>
               </tr>
             ))}
           </FilasGrupo>
         )}
-        <tr className="bg-[#f8fafc] font-bold">
+        <tr className={FILA_MEDIA}>
           <Celda>Todo el taller</Celda><CeldaNum>{telefonosConExtra(d.taller)}</CeldaNum><CeldaNum>{puntosConExtra(d.taller)}</CeldaNum>
           <CeldaNum>{ritmo(d.taller, min)}</CeldaNum><CeldaNum>{fmt(d.referencia.puntosPorJornada)}</CeldaNum>
           <CeldaNum>{d.taller.horasExtra ? `${fmt(d.taller.horasExtra)} h` : '–'}</CeldaNum>

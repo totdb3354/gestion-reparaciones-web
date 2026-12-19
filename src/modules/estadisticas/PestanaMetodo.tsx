@@ -2,7 +2,7 @@ import type { EstMetodo } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { useMetodo } from './api'
 import { fechaLarga, fmt, fmtPct, mayus } from './formato'
-import { CLASE_COLOR, Celda, CeldaNum, ErrorCarga, FilaGrupo, Nota, Pill, Tabla, Titulo, Vacio } from './piezas'
+import { CLASE_COLOR, FILA_MEDIA, Celda, CeldaNum, Desplegable, Entradilla, ErrorCarga, FilaGrupo, Nota, Pill, Tabla, Titulo, TituloPestana, Vacio } from './piezas'
 import { ValoresForm } from './ValoresForm'
 import { fmtValor } from './valores'
 
@@ -21,8 +21,8 @@ export function PestanaMetodo() {
   }
   return (
     <>
-      <div className="text-[17px] font-bold text-azul-medio">Datos y método</div>
-      <Nota>De dónde sale cada dato, qué controles pasa, el objetivo de cada técnico, cuánto vale cada trabajo y cómo se calcula todo.</Nota>
+      <TituloPestana>Datos y método</TituloPestana>
+      <Entradilla>De dónde sale cada dato, qué controles pasa, el objetivo de cada técnico, cuánto vale cada trabajo y cómo se calcula todo.</Entradilla>
 
       <Titulo>De dónde salen los datos</Titulo>
       <Tabla etiqueta="De dónde salen los datos" cabeceras={['Datos', 'Fuente', 'Hasta']}>
@@ -57,11 +57,11 @@ export function PestanaMetodo() {
                 <Celda>{o.nombre}</Celda>
                 {o.objetivo ? (
                   <>
-                    <CeldaNum>{fmt(o.objetivo.nivel)}</CeldaNum><CeldaNum className="text-azul-gris">{fmt(o.objetivo.resto)}</CeldaNum>
-                    <CeldaNum><b>{fmt(o.objetivo.objetivo)}</b>{o.objetivo.mantener && <span className="text-azul-gris"> mantener</span>}</CeldaNum>
+                    <CeldaNum>{fmt(o.objetivo.nivel)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(o.objetivo.resto)}</CeldaNum>
+                    <CeldaNum><b>{fmt(o.objetivo.objetivo)}</b>{o.objetivo.mantener && <span className="text-(--est-slate)"> mantener</span>}</CeldaNum>
                   </>
                 ) : (
-                  <td colSpan={3} className="border-t border-borde-input px-2.5 py-1.5 text-right whitespace-nowrap text-azul-gris">
+                  <td colSpan={3} className="border-b border-(--est-rule) px-2.5 py-2 text-right whitespace-nowrap text-(--est-slate)">
                     {o.papel === 'POSVENTA' ? 'posventa: sin objetivo de ritmo' : SIN_OBJETIVO}
                   </td>
                 )}
@@ -88,8 +88,7 @@ export function PestanaMetodo() {
         </Tabla>
       )}
 
-      <details className="rounded-xl border border-borde-input bg-white px-3.5 py-2.5">
-        <summary className="cursor-pointer font-bold text-azul-medio">Cómo se calcula cada dato (glosario)</summary>
+      <Desplegable titulo="Cómo se calcula cada dato (glosario)">
         <div className="mt-2 flex flex-col gap-1.5">
           <Nota><b>Teléfono:</b> una reparación: todo lo que un técnico hace al mismo IMEI con hasta 3 días de hueco (abrir hoy y cerrar mañana es un teléfono). En el taller y en los grupos, la reparación es del teléfono, lo toquen los técnicos que lo toquen.</Nota>
           <Nota><b>Jornada:</b> 8 horas de su horario. Un lunes del taller (9 h) son 1,125 jornadas; un viernes (6 h), 0,75; un día de jornada reducida de 6 h, 0,75. Solo cuentan los días con algún cierre en horario normal.</Nota>
@@ -98,7 +97,7 @@ export function PestanaMetodo() {
           <Nota><b>Festivos y totales:</b> en un periodo con festivo, los totales salen más bajos sin que nadie trabaje peor; lo que va por jornada no cambia. Por eso los teléfonos se comparan también por día laborable.</Nota>
           <Nota><b>Guion:</b> con menos de 2 jornadas en una semana (4 en un bloque, 8 en un mes, 20 en 6 meses) no se da la cifra ni el color.</Nota>
         </div>
-      </details>
+      </Desplegable>
     </>
   )
 }
@@ -116,7 +115,7 @@ function Calibracion({ m }: { m: EstMetodo }) {
               <Celda>{c.tarea}{c.tarea === 'otro' && <Pill>corto a propósito</Pill>}</Celda><CeldaNum>{fmtValor(c.puntos)}</CeldaNum>
               <CeldaNum>{minutos(c.estandarMin)}</CeldaNum><CeldaNum>{minutos(c.medidoMin)}</CeldaNum>
               <CeldaNum className={cls}>{fmtPct(c.desviacionPct)}</CeldaNum>
-              <Celda className="text-azul-gris">{c.base ?? '–'}</Celda>
+              <Celda className="text-(--est-slate)">{c.base ?? '–'}</Celda>
             </tr>
           )
         })}
@@ -138,7 +137,7 @@ function ComoAnota({ m }: { m: EstMetodo }) {
       <Nota>Grupo de reparación, últimos 6 meses. Separa las diferencias de trabajo de las diferencias de anotación: en rojo, 1,5 veces la media del grupo o más.</Nota>
       <Tabla etiqueta="Cómo anota cada técnico" cabeceras={['Técnico', 'Piezas por teléfono-día', 'Con tarea en «otro»', 'Con lavado de cámara', 'Lavados frente a lo esperado', 'Abrir y cerrar por 100 reparaciones', '«Otro» sin comentario']}>
         {[...m.anotacion.filter((a) => !a.media), ...(media ? [media] : [])].map((a) => (
-          <tr key={a.ambitoId} className={cn(a.media && 'bg-[#f8fafc] font-bold')}>
+          <tr key={a.ambitoId} className={cn(a.media && FILA_MEDIA)}>
             <Celda>{a.nombre}</Celda>
             <CeldaNum className={a.media ? undefined : rojo(a.lineasPorTelefono, media?.lineasPorTelefono)}>{fmt(a.lineasPorTelefono, 2)}</CeldaNum>
             <CeldaNum className={a.media ? undefined : rojo(a.pctTareaComentada, media?.pctTareaComentada)}>{pct(a.pctTareaComentada)}</CeldaNum>

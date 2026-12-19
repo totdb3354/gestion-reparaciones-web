@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { useLocation } from 'react-router'
@@ -32,7 +32,8 @@ const montar = (ruta: string, sesion = SESION_ADMIN) =>
 describe('Estadísticas › Rendimiento (1.14.0)', () => {
   it('cuatro pestañas y el selector de días en Hoy/Ayer', async () => {
     montar('/estadisticas/dia')
-    for (const n of ['Hoy / Ayer', 'Equipo', 'Productividad', 'Datos y método']) expect(screen.getByRole('link', { name: n })).toBeInTheDocument()
+    const pestanas = screen.getByRole('navigation', { name: 'Pestañas de Estadísticas' })
+    for (const n of ['Hoy / Ayer', 'Equipo', 'Productividad', 'Datos y método']) expect(within(pestanas).getByRole('link', { name: n })).toBeInTheDocument()
     const sel = await screen.findByLabelText('Día')
     expect(sel).toHaveDisplayValue('Hoy, martes 15 de diciembre (en vivo)')
   })
@@ -56,11 +57,14 @@ describe('Estadísticas › Rendimiento (1.14.0)', () => {
     expect(screen.getByTestId('direccion').textContent).toContain('periodo=semana%3A2026-12-07')
   })
 
-  it('la pestaña de «Pestaña» (móvil) cambia de pestaña y conserva la dirección', async () => {
+  it('el pie lleva a Datos y método conservando la dirección; en Datos y método no hay pie ni periodo', async () => {
     montar('/estadisticas/equipo?periodo=semana%3A2026-12-07')
-    await userEvent.selectOptions(await screen.findByLabelText('Pestaña'), 'productividad')
+    const pie = await screen.findByText(/Cómo se calcula cada dato, de dónde sale/)
+    await userEvent.click(within(pie).getByRole('link', { name: 'Datos y método' }))
+    expect(within(screen.getByRole('navigation', { name: 'Pestañas de Estadísticas' })).getByRole('link', { name: 'Datos y método' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTestId('direccion').textContent).toContain('periodo=semana%3A2026-12-07')
-    expect(screen.getByLabelText('Periodo')).toHaveDisplayValue('Semana del 7-dic al 13-dic · con festivo')
+    expect(screen.queryByText(/Cómo se calcula cada dato, de dónde sale/)).toBeNull()
+    expect(screen.queryByLabelText('Periodo')).toBeNull()
   })
 
   it('un periodo o un día que no están en las listas vuelven a los de siempre', async () => {

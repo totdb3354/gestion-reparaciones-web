@@ -3,7 +3,7 @@ import { useProductividad, type Agrupacion } from './api'
 import { filtrarCurva } from './curva'
 import { avisoPeriodo, fmt, fmtPct, ritmo } from './formato'
 import { Lineas, SelectorAgrupacion } from './graficos'
-import { Aviso, CLASE_COLOR, Celda, CeldaNum, ErrorCarga, FilaGrupo, Nota, Pill, Revisar, Tabla, Tarjeta, Tarjetas, Titulo, Vacio } from './piezas'
+import { CLASE_COLOR, FILA_MEDIA, Aviso, Celda, CeldaNum, Entradilla, ErrorCarga, FilaGrupo, Nota, Pill, Revisar, Tabla, Tarjeta, Tarjetas, Titulo, TituloPestana, Vacio } from './piezas'
 
 const CATEGORIAS: [string, string][] = [['Chasis', '#a15c07'], ['Batería', '#1d4ed8'], ['Cristal', '#0f766e'], ['Pantalla', '#7c3aed'],
   ['Otras piezas', '#be185d'], ['Tareas con comentario', '#475569'], ['Pulido', '#65a30d'], ['Abrir y cerrar', '#0891b2'], ['Láser', '#94a3b8']]
@@ -42,8 +42,8 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
 
   return (
     <>
-      <div className="text-[17px] font-bold text-azul-medio">Productividad</div>
-      <Nota>{p.etiqueta}. Teléfonos y puntos por jornada de 8 horas, en horario normal (un punto son 15 minutos de trabajo estándar); las horas extra, aparte.</Nota>
+      <TituloPestana>Productividad</TituloPestana>
+      <Entradilla>{p.etiqueta}. Teléfonos y puntos por jornada de 8 horas, en horario normal (un punto son 15 minutos de trabajo estándar); las horas extra, aparte.</Entradilla>
       <Revisar controles={d.revisar} />
       {aviso && <Aviso><b>{aviso}</b> Los totales no se comparan tal cual con un periodo completo; lo que va por jornada, como estas tarjetas, no cambia con un festivo.</Aviso>}
       <Tarjetas>
@@ -68,13 +68,13 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
                 <Celda>{f.nombre}{f.papel === 'POSVENTA' && <Pill>posventa</Pill>}</Celda>
                 <CeldaNum>{fmt(f.kpi.telefonos, 0)}</CeldaNum><CeldaNum>{fmt(f.kpi.jornadas, 1)}</CeldaNum>
                 <CeldaNum>{ritmo(f.kpi, min, 'telPorJornada')}</CeldaNum><CeldaNum className="font-bold">{ritmo(f.kpi, min)}</CeldaNum>
-                <CeldaNum>{fmt(f.kpi.puntosPorTelefono, 2)}</CeldaNum><CeldaNum className="text-azul-gris">{fmt(f.referencia?.puntosPorJornada)}</CeldaNum>
+                <CeldaNum>{fmt(f.kpi.puntosPorTelefono, 2)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(f.referencia?.puntosPorJornada)}</CeldaNum>
               </tr>
             ))}
-            <tr className="bg-[#f8fafc] font-bold">
+            <tr className={FILA_MEDIA}>
               <Celda>Todo el grupo</Celda><CeldaNum>{fmt(g.total.telefonos, 0)}</CeldaNum><CeldaNum>{fmt(g.total.jornadas, 1)}</CeldaNum>
               <CeldaNum>{ritmo(g.total, min, 'telPorJornada')}</CeldaNum><CeldaNum>{ritmo(g.total, min)}</CeldaNum>
-              <CeldaNum>{fmt(g.total.puntosPorTelefono, 2)}</CeldaNum><CeldaNum className="text-azul-gris">{fmt(g.referencia.puntosPorJornada)}</CeldaNum>
+              <CeldaNum>{fmt(g.total.puntosPorTelefono, 2)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(g.referencia.puntosPorJornada)}</CeldaNum>
             </tr>
           </GrupoFilas>
         ))}
@@ -83,9 +83,9 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
 
       <Titulo>De dónde salen los puntos de cada técnico</Titulo>
       <Nota>Puntos por jornada separados por tipo de trabajo, en el periodo elegido. Explica por qué alguien hace más puntos con menos teléfonos: más chasis, más tareas anotadas o menos trabajos ligeros (abrir y cerrar, pulido).</Nota>
-      <div className="flex flex-col gap-1.5 rounded-xl border border-borde-input bg-white px-3.5 py-3">
+      <div className="my-1.5 flex flex-col gap-1.5">
         {barras.map(({ b, ok }) => <Barra key={b.ambitoId} b={b} maxTotal={maxTotal} ok={ok} />)}
-        <div className="mt-1.5 flex flex-wrap gap-3 text-[11.5px] text-azul-gris">
+        <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-(--est-slate)">
           {CATEGORIAS.map(([n, c]) => <span key={n}><i className="mr-1.5 inline-block h-2.5 w-2.5 align-middle" style={{ background: c }} />{n}</span>)}
         </div>
       </div>
@@ -135,7 +135,7 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
       </Tabla>
       {r.meses.length > 0 && (
         <>
-          <h3 className="mt-2 text-[13px] font-bold text-azul-medio">Mes a mes, taller</h3>
+          <h3 className="mt-[22px] text-base font-bold">Mes a mes, taller</h3>
           <Tabla etiqueta="Mes a mes, taller" cabeceras={['Mes', 'Mañana', 'Tarde', 'Tarde frente a mañana', 'Jornadas usadas']}>
             {r.meses.map((m) => (
               <tr key={m.mes}><Celda>{m.mes}</Celda><CeldaNum>{fmt(m.manana, 2)}</CeldaNum><CeldaNum>{fmt(m.tarde, 2)}</CeldaNum>
@@ -146,7 +146,7 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
       )}
       {ult.ultimaMediana && (
         <>
-          <h3 className="mt-2 text-[13px] font-bold text-azul-medio">La última hora: de 17:00 a 18:00 (lunes y martes)</h3>
+          <h3 className="mt-[22px] text-base font-bold">La última hora: de 17:00 a 18:00 (lunes y martes)</h3>
           <Nota>
             Ya no salen envíos, pero la jornada sigue hasta las 18:00. En las últimas 8 semanas, el taller produce <b>{fmt(ult.puntosHora1718, 2)} puntos por hora</b> de 17:00 a 18:00 ({fmtPct(ult.frenteManana)} frente a la mañana) y {fmt(ult.puntosHora173018, 2)} de 17:30 a 18:00.
             {' '}El último cierre del día suele ser a las <b>{ult.ultimaMediana}</b>: en el {fmt(ult.pctSinCierreDesde1700, 0)} % de las jornadas no hay ningún cierre después de las 17:00, y en el {fmt(ult.pctSinCierreDesde1730, 0)} %, ninguno después de las 17:30.
@@ -175,7 +175,7 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
       <Titulo>Evolución del ritmo</Titulo>
       <div className="flex flex-col gap-2">
         <SelectorAgrupacion valor={agrupacion} onCambio={onAgrupacion} />
-        {isPlaceholderData && <p role="status" className="text-xs text-azul-gris">Cargando la evolución…</p>}
+        {isPlaceholderData && <p role="status" className="text-[13px] text-(--est-slate)">Cargando la evolución…</p>}
         <Lineas etiquetas={ev.etiquetas} series={ev.series} />
         <Nota>Si los puntos suben más que los teléfonos, el trabajo es más difícil (más chasis, más baterías). {dificultad ? <>Dificultad en el último punto del gráfico ({dificultad.etiqueta}): {fmt(dificultad.v, 2)} puntos por teléfono.</> : 'Sin dificultad en ningún punto del gráfico.'}</Nota>
       </div>
@@ -202,14 +202,14 @@ function Barra({ b, maxTotal, ok }: { b: BarraPuntos; maxTotal: number; ok: bool
   const resumen = ok ? `${b.nombre}: ${fmt(b.total)} puntos por jornada (${partes.map((x) => `${x.c} ${fmt(x.v, 2)}`).join(', ')})` : `${b.nombre}: sin datos suficientes`
   const etiqueta = b.media ? `Media · ${b.ambitoId === 'grupo:cristal' ? 'cristal' : 'reparación'}` : b.nombre
   return (
-    <div className={`grid grid-cols-[150px_1fr_48px] items-center gap-2.5 max-md:grid-cols-[90px_1fr_40px] ${b.media ? 'mb-2' : ''}`}>
-      <span className={`truncate ${b.media ? 'font-bold text-azul-medio' : 'font-semibold'}`}>{etiqueta}</span>
+    <div className={`grid grid-cols-[minmax(90px,150px)_1fr_48px] items-center gap-2.5 text-[13.5px] max-md:grid-cols-[90px_1fr_40px] ${b.media ? 'mb-2' : ''}`}>
+      <span className={`truncate ${b.media ? 'font-bold' : ''}`}>{etiqueta}</span>
       {ok ? (
-        <span role="img" aria-label={resumen} className="flex h-3.5 overflow-hidden rounded bg-[#eef1f6]" style={{ width: `${(b.total / maxTotal) * 100}%` }}>
+        <span role="img" aria-label={resumen} className="flex h-4 overflow-hidden rounded-[3px] bg-(--est-panel)" style={{ width: `${(b.total / maxTotal) * 100}%` }}>
           {partes.map((x) => <span key={x.c} style={{ width: `${(x.v / b.total) * 100}%`, background: x.color }} />)}
         </span>
       ) : <span aria-label={resumen} />}
-      <span className="text-right font-bold tabular-nums">{ok ? fmt(b.total) : '–'}</span>
+      <span className="text-right font-semibold tabular-nums">{ok ? fmt(b.total) : '–'}</span>
     </div>
   )
 }

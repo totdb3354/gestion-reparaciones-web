@@ -81,11 +81,13 @@ test('el admin ve las cuatro pestañas', async ({ page }) => {
   await page.goto('/estadisticas')
   await expect(page.getByRole('heading', { name: 'Rendimiento del taller' })).toBeVisible()
   await expect(page.getByRole('region', { name: /^(Teléfonos reparados|Teléfonos en horas extra)$/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Equipo', exact: true }).click()
+  // Por la franja de pestañas: «Datos y método» también está en el pie de las otras pestañas.
+  const pestanas = page.getByRole('navigation', { name: 'Pestañas de Estadísticas' })
+  await pestanas.getByRole('link', { name: 'Equipo', exact: true }).click()
   await expect(page.getByRole('table', { name: 'Cada técnico, frente a su objetivo' })).toBeVisible()
-  await page.getByRole('link', { name: 'Productividad', exact: true }).click()
+  await pestanas.getByRole('link', { name: 'Productividad', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'De dónde salen los puntos de cada técnico' })).toBeVisible()
-  await page.getByRole('link', { name: 'Datos y método', exact: true }).click()
+  await pestanas.getByRole('link', { name: 'Datos y método', exact: true }).click()
   await expect(page.getByRole('table', { name: 'Calibración de los puntos' })).toBeVisible()
 })
 

@@ -56,34 +56,34 @@ function Formulario({ guardados }: { guardados: Record<string, number> }) {
 
   const campo = ([k, n, nota]: [string, string, string?]) => (
     <div key={k} className="grid grid-cols-[1fr_76px] items-center max-md:grid-cols-[1fr_5rem] gap-2.5">
-      <label htmlFor={`valor-${k}`} className="text-[12.5px]">{n}{nota && <small className="block text-[11px] text-azul-gris">{nota}</small>}</label>
+      <label htmlFor={`valor-${k}`} className="text-sm">{n}{nota && <small className="block text-xs text-(--est-slate)">{nota}</small>}</label>
       <input id={`valor-${k}`} inputMode="decimal" autoComplete="off" value={textos[k] ?? ''} onChange={(e) => editar(k, e.target.value)}
         aria-invalid={leidos[k] == null}
-        className={`h-[30px] w-full rounded-md border px-2 text-right text-[13px] ${leidos[k] == null ? 'border-[#b42318] bg-[#fde3e1]' : cambios.includes(k) ? 'border-[#1d4ed8] bg-[#eef4ff]' : 'border-borde-input'}`} />
+        className={`h-[34px] w-full rounded-md border px-2 text-right text-sm ${leidos[k] == null ? 'border-(--est-alarm) bg-(--est-bad)' : cambios.includes(k) ? 'border-(--est-focus) bg-[#e4ecf8]' : 'border-(--est-rule) bg-(--est-paper)'}`} />
     </div>
   )
 
   return (
     <form className="flex flex-col gap-2.5" onSubmit={(e) => { e.preventDefault(); enviar() }}>
       <fieldset disabled={enCurso} className="m-0 grid min-w-0 grid-cols-2 gap-3.5 border-0 p-0 max-md:grid-cols-1">
-        <div role="group" aria-label="Puntos por tarea" className="flex flex-col gap-1.5 rounded-xl border border-borde-input bg-white px-3.5 py-3">
-          <h3 className="mb-1 text-[13px] font-bold text-azul-medio">Puntos por tarea</h3>
+        <div role="group" aria-label="Puntos por tarea" className="flex flex-col gap-1.5 rounded-lg bg-(--est-panel) px-4 py-3.5">
+          <h3 className="mb-1.5 text-base font-bold">Puntos por tarea</h3>
           {NOMBRES_TAREAS.map(campo)}
         </div>
-        <div role="group" aria-label="Varias tareas en el mismo teléfono" className="flex flex-col gap-1.5 rounded-xl border border-borde-input bg-white px-3.5 py-3">
-          <h3 className="mb-1 text-[13px] font-bold text-azul-medio">Cuando hay varias tareas en el mismo teléfono</h3>
+        <div role="group" aria-label="Varias tareas en el mismo teléfono" className="flex flex-col gap-1.5 rounded-lg bg-(--est-panel) px-4 py-3.5">
+          <h3 className="mb-1.5 text-base font-bold">Cuando hay varias tareas en el mismo teléfono</h3>
           {NOMBRES_COMBINACION.map(campo)}
           {ej && (
-            <p className="mt-1.5 text-xs leading-relaxed text-azul-gris">
+            <p className="mt-1.5 text-[13px] text-(--est-slate)">
               Ejemplos con los valores de ahora: batería + pantalla = <b>{fmtValor(ej.bateriaPantalla)}</b> · chasis + batería ={' '}
               <b data-testid="ejemplo-chasis-bateria">{fmtValor(ej.chasisBateria)}</b> · chasis + pantalla + lavado + altavoz + botonera = <b>{fmtValor(ej.chasisPantallaTresOtros)}</b>.
             </p>
           )}
         </div>
       </fieldset>
-      {errorGuardar && <div role="alert" className="rounded-lg bg-[#fde3e1] px-3 py-2 text-[12.5px] text-[#b42318]">No se han guardado los valores: {errorGuardar}</div>}
+      {errorGuardar && <div role="alert" className="rounded-lg bg-(--est-bad) px-3.5 py-3">No se han guardado los valores: {errorGuardar}</div>}
       <div className="flex flex-wrap items-center justify-end gap-2.5">
-        <span className="mr-auto text-xs text-azul-gris max-md:w-full" aria-live="polite">{que}</span>
+        <span className="mr-auto text-[13px] text-(--est-slate) max-md:w-full" aria-live="polite">{que}</span>
         <BotonSecundario type="button" disabled={enCurso || (!cambios.length && !malos.length)} onClick={deshacer}>Deshacer</BotonSecundario>
         <BotonPrimario type="submit" disabled={enCurso || !cambios.length || malos.length > 0}>Guardar y recalcular</BotonPrimario>
       </div>

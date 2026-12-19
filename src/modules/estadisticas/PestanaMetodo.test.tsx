@@ -39,10 +39,10 @@ describe('Datos y método (1.14.0)', () => {
     const obj = screen.getByRole('table', { name: 'Objetivos de cada técnico' })
     expect(within(obj).getByText('posventa: sin objetivo de ritmo')).toBeInTheDocument()
     const cal = screen.getByRole('table', { name: 'Calibración de los puntos' })
-    expect(within(cal).getByText('+33 %')).toHaveClass('bg-[#fde3e1]')
+    expect(within(cal).getByText('+33 %')).toHaveClass('bg-(--est-bad)')
     expect(within(cal).getByText('sin datos suficientes')).toBeInTheDocument()
     const anota = screen.getByRole('table', { name: 'Cómo anota cada técnico' })
-    expect(within(anota).getByText('30 %')).toHaveClass('bg-[#fde3e1]') // 30 ≥ 1,5 × 18
+    expect(within(anota).getByText('30 %')).toHaveClass('bg-(--est-bad)') // 30 ≥ 1,5 × 18
     expect(screen.getByText('Viernes 25 de diciembre de 2026')).toBeInTheDocument()
     expect(screen.getByText('Cómo se calcula cada dato (glosario)')).toBeInTheDocument()
   })
