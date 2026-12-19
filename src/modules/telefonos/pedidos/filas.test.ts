@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fila, filaAmazon } from '../test/fabrica'
 import type { FilaVista } from '@/shared/api/client'
-import { textoEstado, recuentoMarcas, saltaElLector, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, noCuadra, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, textoMotivoValidado, acumularVista, vistaVacia, yaNoEsta } from './filas'
+import { textoEstado, recuentoMarcas, saltaElLector, siguienteSinImei, textoMarca, estadoPantalla, recuentoEstados, tiendasPresentes, COLUMNAS, contadorAplicado, filtrosDeContador, hayFiltros, SIN_FILTROS, estadoDe, TEXTO_NIVEL, claseCelda, noCuadra, detalleEnvio, filtrarColumnas, nombreTransportista, tonoFila, haceUnMes, rangoDe, recuento, esPendiente, numerosDePedido, partesAviso, lineasAviso, valores, pedidoVisible, sinAsociar, recuentoSinAsociar, textoRevisar, recuentoSalida, separarPorPeriodo, avisoFuera, textoAvisoFuera, ordenarPorSku, siguienteOrdenSku, partesSkuPedido, puedeValidar, textoMotivoValidado, acumularVista, vistaVacia, yaNoEsta } from './filas'
 import { MODELOS_ORDENADOS } from '@/shared/lib/modelos'
 
 const d = (p: Partial<NonNullable<FilaVista['detalle']>>) => ({ sim: null, na: false, ms: false, dato: null, trabajos: [], color: null, ...p })
@@ -694,5 +694,25 @@ describe('1.2.0: yaNoEsta', () => {
     expect(yaNoEsta(fila({ estado: 'ENVIADA' }))).toBe(false)
     expect(yaNoEsta(fila({ estado: 'HISTORICO', editable: false }))).toBe(false)
     expect(yaNoEsta(fila({ estado: 'NO_PENDIENTE', marca: 'CANCELADO' }))).toBe(false)
+  })
+})
+
+describe('siguienteSinImei', () => {
+  const filas = [
+    fila({ idFila: 1 }),
+    fila({ idFila: 2, imei: '350000000000022' }),
+    fila({ idFila: 3, editable: false }),
+    fila({ idFila: 4 }),
+    fila({ idFila: 5 }),
+  ]
+  it('da la siguiente fila editable y sin IMEI después de la dada', () => {
+    expect(siguienteSinImei(filas, 1, {})).toBe(4)
+  })
+  it('se salta las que tienen una lectura no válida', () => {
+    expect(siguienteSinImei(filas, 1, { 4: {} })).toBe(5)
+  })
+  it('sin ninguna después, null; si la dada no está, busca desde el principio', () => {
+    expect(siguienteSinImei(filas, 5, {})).toBeNull()
+    expect(siguienteSinImei(filas, 99, {})).toBe(1)
   })
 })
