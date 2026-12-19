@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CargaTecnicosRespuesta } from '@/shared/api/client'
 import { desglose, filaCarga } from '../test/fabrica'
-import { altoMiniBarra, anchoBarra, cuantosAlta, formatearPct, formatearPuntos, lineasPuntos, textoPuntos, lineaJornada, nivelCarga, ordenarPorCarga, pctTotal, textoDesglose, textoSinJornada, textoTramo } from './carga'
+import { altoMiniBarra, anchoBarra, cuantosAlta, formatearPct, formatearPuntos, lineasPuntos, textoPuntos, lineaJornada, nivelCarga, ordenarPorCarga, pctTotal, separarAusentes, textoDesglose, textoSinJornada, textoTramo } from './carga'
 
 describe('pctTotal y nivelCarga', () => {
   it('el total del día es lo hecho más lo pendiente y puede pasar de 100', () => {
@@ -114,5 +114,18 @@ describe('puntos (solo con RENDIMIENTO)', () => {
     expect(lineasPuntos({ ...f, usaMediana: true, objetivoDia: null })).toEqual([
       'Puntos: 10,8 hechos + 3,1 estimados', '100 % de hoy: 17,5 (mediana del taller)',
     ])
+  })
+})
+
+describe('separarAusentes', () => {
+  it('los ausentes van aparte y los presentes siguen ordenados por carga', () => {
+    const filas = [filaCarga({ idTec: 1, pctHecho: 10 }), filaCarga({ idTec: 2, ausente: true }), filaCarga({ idTec: 3, pctHecho: 80 })]
+    const { presentes, ausentes } = separarAusentes(ordenarPorCarga(filas))
+    expect(presentes.map((f) => f.idTec)).toEqual(ordenarPorCarga(filas).filter((f) => !f.ausente).map((f) => f.idTec))
+    expect(ausentes.map((f) => f.idTec)).toEqual([2])
+  })
+
+  it('los ausentes no cuentan en el 90 %+ aunque llegaran con carga', () => {
+    expect(cuantosAlta([filaCarga({ idTec: 1, pctHecho: 95, ausente: true })])).toBe(0)
   })
 })

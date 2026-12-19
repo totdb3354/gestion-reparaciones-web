@@ -694,3 +694,30 @@ describe('PanelCarga: arrastre en el móvil (< 768 px)', () => {
     expect(localStorage.getItem(CLAVE_PANEL_CARGA)).toBe(antes)
   })
 })
+
+describe('PanelCarga: quien no viene hoy', () => {
+  const conAusente: CargaTecnicosRespuesta = {
+    pedidos: [filaCarga({ idTec: 1, nombre: 'Técnico A', pctHecho: 20, pctPendiente: 30 }), filaCarga({ idTec: 2, nombre: 'Técnico B', ausente: true })],
+    total: [filaCarga({ idTec: 1, nombre: 'Técnico A', pctHecho: 20, pctPendiente: 30 }), filaCarga({ idTec: 2, nombre: 'Técnico B', ausente: true })],
+  }
+
+  it('quien no viene hoy sale abajo, bajo «No vienen hoy», sin barras', async () => {
+    servirCarga(conAusente)
+    abrirPanelCarga()
+    montar()
+    const lista = await esperarLista()
+    const items = within(lista).getAllByRole('listitem')
+    expect(items.at(-1)).toHaveTextContent('Técnico B')
+    expect(items.at(-1)).toHaveTextContent('Ausente')
+    expect(within(items.at(-1)!).getByText('No viene hoy')).toBeInTheDocument()
+    expect(screen.getByText('No vienen hoy')).toBeInTheDocument()
+  })
+
+  it('sin ausentes no sale el separador', async () => {
+    servirCarga()
+    abrirPanelCarga()
+    montar()
+    await esperarLista()
+    expect(screen.queryByText('No vienen hoy')).not.toBeInTheDocument()
+  })
+})
