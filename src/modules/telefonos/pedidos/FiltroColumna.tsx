@@ -28,7 +28,7 @@ function Marco({ columna, activo, children }: { columna: string; activo: boolean
 
 function Casilla({ marcada, onCambio, texto, n }: { marcada: boolean; onCambio: (m: boolean) => void; texto: string; n?: number }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 hover:bg-seleccion-suave">
+    <label className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 hover:bg-seleccion-suave max-md:min-h-11 max-md:text-[14px]">
       <Checkbox checked={marcada} onCheckedChange={(m) => onCambio(m === true)} />
       <span className="truncate">{texto}</span>
       {n !== undefined && <span className="ml-auto pl-3 text-[11px] text-azul-gris">{n}</span>}
@@ -36,10 +36,10 @@ function Casilla({ marcada, onCambio, texto, n }: { marcada: boolean; onCambio: 
   )
 }
 
-type PropsValores = { columna: string; valores: string[]; seleccion: Set<string>; onChange: (s: Set<string>) => void }
+export type PropsValores = { columna: string; valores: string[]; seleccion: Set<string>; onChange: (s: Set<string>) => void }
 
-/** El filtro de Plataforma o SKU: los valores que hay en lo recibido, con casillas y «Todos» (sin ninguna marcada, no filtra). */
-export function FiltroColumna({ columna, valores: recibidos, seleccion, onChange }: PropsValores) {
+/** Lo de dentro del filtro de Plataforma o SKU (lo pinta el desplegable de la cabecera y la hoja «Filtros» del móvil). */
+export function CuerpoFiltroColumna({ columna, valores: recibidos, seleccion, onChange }: PropsValores) {
   const [texto, setTexto] = useState('')
   // Un valor elegido que ya no está entre las filas sigue en la lista, marcado y con recuento 0, para poder desmarcarlo.
   const ausentes = [...seleccion].filter((v) => !recibidos.includes(v)).sort((a, b) => a.localeCompare(b, 'es'))
@@ -53,63 +53,78 @@ export function FiltroColumna({ columna, valores: recibidos, seleccion, onChange
     onChange(s)
   }
   return (
-    <Marco columna={columna} activo={activo}>
+    <>
       {valores.length > MAX_SIN_CAJA && (
         <input aria-label={`Buscar en ${columna}`} placeholder="Acortar la lista…" value={texto} autoComplete="off"
-          onChange={(e) => setTexto(e.target.value)} className="mb-1.5 h-8 w-full rounded-md border border-borde-input px-2 text-[12px]" />
+          onChange={(e) => setTexto(e.target.value)} className="mb-1.5 h-8 w-full rounded-md border border-borde-input px-2 text-[12px] max-md:h-11 max-md:text-base" />
       )}
       <Casilla marcada={!activo} onCambio={() => onChange(new Set())} texto="Todos" />
       <div className="max-h-64 overflow-y-auto">
         {vistos.map((v) => <Casilla key={v} marcada={seleccion.has(v)} onCambio={(m) => alternar(v, m)} texto={v} n={ausentes.includes(v) ? 0 : undefined} />)}
         {vistos.length === 0 && <p className="px-1.5 py-1 text-azul-gris">Ningún valor coincide.</p>}
       </div>
-    </Marco>
+    </>
   )
+}
+
+/** El filtro de Plataforma o SKU en la cabecera: los valores que hay en lo recibido, con casillas y «Todos» (sin ninguna marcada, no filtra). */
+export function FiltroColumna(p: PropsValores) {
+  return <Marco columna={p.columna} activo={p.seleccion.size > 0}><CuerpoFiltroColumna {...p} /></Marco>
 }
 
 /** El filtro de Plataforma: una casilla por tienda (no por cliente) que tenga filas entre las recibidas, con su recuento; «Todos» (sin
  *  ninguna marcada, no filtra). Un cliente concreto se busca por su nombre en el buscador. */
-export function FiltroTienda({ tiendas: presentes, seleccion, onChange }: {
-  tiendas: { valor: string; texto: string; n: number }[]; seleccion: Set<string>; onChange: (s: Set<string>) => void
-}) {
+export type PropsTienda = { tiendas: { valor: string; texto: string; n: number }[]; seleccion: Set<string>; onChange: (s: Set<string>) => void }
+
+export function CuerpoFiltroTienda({ tiendas: presentes, seleccion, onChange }: PropsTienda) {
   // Una tienda elegida que ya no tiene filas sigue en la lista, marcada y con recuento 0, para poder desmarcarla.
   const tiendas = [...presentes, ...[...seleccion].filter((v) => !presentes.some((t) => t.valor === v)).map((v) => ({ valor: v, texto: textoTienda(v), n: 0 }))]
   const activo = seleccion.size > 0
   return (
-    <Marco columna="Plataforma" activo={activo}>
+    <>
       <Casilla marcada={!activo} onCambio={() => onChange(new Set())} texto="Todos" />
       {tiendas.map((t) => (
         <Casilla key={t.valor} marcada={seleccion.has(t.valor)} texto={t.texto} n={t.n}
           onCambio={(m) => { const s = new Set(seleccion); if (m) s.add(t.valor); else s.delete(t.valor); onChange(s) }} />
       ))}
-    </Marco>
+    </>
   )
+}
+
+export function FiltroTienda(p: PropsTienda) {
+  return <Marco columna="Plataforma" activo={p.seleccion.size > 0}><CuerpoFiltroTienda {...p} /></Marco>
 }
 
 /** El filtro de «Enviado»: Pendientes, Etiqueta generada, Enviados, Ya no están en ShippyPro e Histórico de la hoja, cada uno con su
  *  recuento (sin ninguna marcada, no filtra). */
-export function FiltroEnviado({ seleccion, onChange, recuentos, simulador = false }: {
-  seleccion: Set<string>; onChange: (s: Set<string>) => void; recuentos: Record<string, number>; simulador?: boolean
-}) {
+export type PropsEnviado = { seleccion: Set<string>; onChange: (s: Set<string>) => void; recuentos: Record<string, number>; simulador?: boolean }
+
+export function CuerpoFiltroEnviado({ seleccion, onChange, recuentos, simulador = false }: PropsEnviado) {
   return (
-    <Marco columna="Enviado" activo={seleccion.size > 0}>
+    <>
       {opcionesEnviado(simulador).map((o) => (
         <Casilla key={o.valor} marcada={seleccion.has(o.valor)} texto={o.texto} n={recuentos[o.valor] ?? 0}
           onCambio={(m) => { const s = new Set(seleccion); if (m) s.add(o.valor); else s.delete(o.valor); onChange(s) }} />
       ))}
-    </Marco>
+    </>
   )
+}
+
+export function FiltroEnviado(p: PropsEnviado) {
+  return <Marco columna="Enviado" activo={p.seleccion.size > 0}><CuerpoFiltroEnviado {...p} /></Marco>
 }
 
 /** El filtro de IMEI: «Solo sin IMEI» deja las filas editables sin IMEI (las enviadas también), «No cuadran», las del IMEI en naranja,
  *  «Sin asociar» (filas de Amazon que el libro de ventas aún no asocia) y «Con marca», una casilla por marca (En espera de stock, En revisión, Pendiente de color, Cancelado) con su recuento. */
-export function FiltroImei({ sinImei, noCuadran, onSinImei, onNoCuadran, marcas, onMarcas, recuentoMarcas, sinAsociar, onSinAsociar, recuentoSinAsociar }: {
+export type PropsImei = {
   sinImei: boolean; noCuadran: boolean; onSinImei: (a: boolean) => void; onNoCuadran: (a: boolean) => void
   marcas: Set<string>; onMarcas: (s: Set<string>) => void; recuentoMarcas: Record<string, number>
   sinAsociar: boolean; onSinAsociar: (a: boolean) => void; recuentoSinAsociar: number
-}) {
+}
+
+export function CuerpoFiltroImei({ sinImei, noCuadran, onSinImei, onNoCuadran, marcas, onMarcas, recuentoMarcas, sinAsociar, onSinAsociar, recuentoSinAsociar }: PropsImei) {
   return (
-    <Marco columna="IMEI" activo={sinImei || noCuadran || marcas.size > 0 || sinAsociar}>
+    <>
       <Casilla marcada={sinImei} onCambio={onSinImei} texto="Solo sin IMEI" />
       <Casilla marcada={noCuadran} onCambio={onNoCuadran} texto="No cuadran" />
       <div role="group" aria-label="Amazon">
@@ -123,6 +138,10 @@ export function FiltroImei({ sinImei, noCuadran, onSinImei, onNoCuadran, marcas,
             onCambio={(a) => { const s = new Set(marcas); if (a) s.add(m.valor); else s.delete(m.valor); onMarcas(s) }} />
         ))}
       </div>
-    </Marco>
+    </>
   )
+}
+
+export function FiltroImei(p: PropsImei) {
+  return <Marco columna="IMEI" activo={p.sinImei || p.noCuadran || p.marcas.size > 0 || p.sinAsociar}><CuerpoFiltroImei {...p} /></Marco>
 }
