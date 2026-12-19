@@ -3,7 +3,7 @@ import { ejemplos, fmtValor, leerNumero, mismoValor, NOMBRES_COMBINACION, NOMBRE
 
 const V7 = { bateria: 1, chasis: 3, pantalla: 1.5, otro: 0.75, comb_segunda: 0.5, comb_bateria_chasis: 0.25, comb_tope_otro: 1.5, comb_tope_telefono: 4 }
 
-describe('valores de puntos (1.14.0)', () => {
+describe('valores de puntos (1.15.0)', () => {
   it('los ejemplos de la valoración v7', () => {
     expect(ejemplos(V7)).toEqual({ bateriaPantalla: 2, chasisBateria: 3.25, chasisPantallaTresOtros: 4 })
     expect(ejemplos({ ...V7, chasis: 2.5 }).chasisBateria).toBe(2.75)

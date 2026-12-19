@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { esperarCarga, prepararApiFalsa } from './apiFalsa'
 import { prepararEstadisticasFalsas } from './estadisticasFalsas'
 
-// Estadísticas › Rendimiento (1.14.0) en Chromium con la API falsa (datos inventados): las cuatro pestañas a 1280 y a 390 px,
+// Estadísticas › Rendimiento (1.15.0) en Chromium con la API falsa (datos inventados): las cuatro pestañas a 1280 y a 390 px,
 // sin desbordar de lado, y el menú según el rol. Las capturas van a CAPTURAS_ESTADISTICAS (fuera del repo); sin ella no se guardan.
 // Solo local: `npx playwright test -c playwright.local.config.ts estadisticas`.
 

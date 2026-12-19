@@ -38,7 +38,7 @@ export const textoPasswordEntregada = (n: string) =>
 /** Cambiar roles (1.4.0). */
 export const TITULO_ROLES = 'Cambiar roles'
 
-/** 1.14.0: papel de cada técnico en Estadísticas › Rendimiento (spec §4.6). */
+/** 1.15.0: papel de cada técnico en Estadísticas › Rendimiento (spec §4.6). */
 export const PAPELES: [string, string][] = [
   ['REPARACION', 'Reparación'], ['CRISTAL', 'Línea de cristal'], ['POSVENTA', 'Posventa'], ['APOYO', 'Apoyo'], ['NO_CUENTA', 'No cuenta'],
 ]

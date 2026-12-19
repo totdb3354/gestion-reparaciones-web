@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { kpi, periodo } from './test/datos'
 import { avisoPeriodo, fechaLarga, fmt, fmtPct, haceCuanto, losMismos, ritmo, telefonosConExtra } from './formato'
 
-describe('formato de Estadísticas (1.14.0)', () => {
+describe('formato de Estadísticas (1.15.0)', () => {
   it('números en castellano y guion para lo que no hay', () => {
     expect(fmt(15.14)).toBe('15,1')
     expect(fmt(1.5, 2)).toBe('1,50')

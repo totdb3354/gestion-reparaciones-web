@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
 
 /**
- * Estadísticas › Rendimiento (1.14.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
+ * Estadísticas › Rendimiento (1.15.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
  * ESCRIBE y lo deja como estaba (afterAll):
  * - con ADMIN_USER sube 0,25 el valor del pulido y comprueba que las estadísticas se recalculan al momento;
  * - pone a E2E_TEC_PRUEBA el papel APOYO y comprueba que sale de su grupo y entra en el apoyo.

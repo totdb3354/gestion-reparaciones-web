@@ -23,7 +23,7 @@ const equipo: EstEquipo = {
   apoyo: [], evolucion: { agrupacion: 'semana', etiquetas: ['2-nov', '9-nov'], series: [{ nombre: 'Técnico A', valores: [16, 15] }] }, revisar: [],
 }
 
-describe('Equipo (1.14.0)', () => {
+describe('Equipo (1.15.0)', () => {
   it('avisa del festivo, compara por día laborable y pinta cada técnico frente a su objetivo', async () => {
     server.use(http.get('*/api/estadisticas/equipo', () => HttpResponse.json(equipo)))
     renderConProviders(<PestanaEquipo periodo="semana:2026-12-07" agrupacion="semana" onAgrupacion={() => {}} />, { sesion: SESION_ADMIN })

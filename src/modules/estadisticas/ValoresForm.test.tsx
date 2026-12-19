@@ -25,7 +25,7 @@ let baja = () => {}
 beforeEach(() => { baja = onAviso((a) => avisos.push(a)) })
 afterEach(() => { baja(); avisos.length = 0 })
 
-describe('valores editables (1.14.0)', () => {
+describe('valores editables (1.15.0)', () => {
   it('cambiar el chasis dice qué cambia, recalcula los ejemplos y guarda solo eso', async () => {
     let cuerpo: unknown = null
     server.use(

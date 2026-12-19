@@ -19,7 +19,7 @@ type IdPestana = (typeof PESTANAS)[number]['id']
 const CLASE_SELECT = 'min-h-10 w-[390px] max-w-full truncate rounded-md border border-(--est-rule) bg-(--est-panel) px-3 py-2 max-md:w-full'
 const GRUPOS_PERIODO: [string, string][] = [['ult7', 'Últimos 7 días'], ['semana', 'Semanas'], ['bloque', 'Bloques de 2 semanas'], ['mes', 'Meses'], ['ult6m', '6 meses']]
 
-/** Estadísticas › Rendimiento (1.14.0, spec §4 y §9), con el aspecto de la herramienta «Calidad del taller» (prototipo del
+/** Estadísticas › Rendimiento (1.15.0, spec §4 y §9), con el aspecto de la herramienta «Calidad del taller» (prototipo del
  *  19/12/2026): el nombre, el periodo a la izquierda y las pestañas subrayadas, fijos arriba al bajar. El periodo y el día van en la dirección y se conservan al
  *  cambiar de pestaña. Solo ADMIN (RequiereAdminEstadisticas en el router). */
 export function EstadisticasPage() {

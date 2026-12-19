@@ -21,7 +21,7 @@ const dia: EstDia = {
   sinTrabajo: ['Cristal C'], festivosDespues: [], revisar: [],
 }
 
-describe('Hoy / Ayer (1.14.0)', () => {
+describe('Hoy / Ayer (1.15.0)', () => {
   it('hoy en vivo, comparado hasta la misma hora, con quién hizo qué', async () => {
     server.use(http.get('*/api/estadisticas/dia', () => HttpResponse.json(dia)))
     renderConProviders(<PestanaDia fecha="2026-12-15" hoyIso="2026-12-15" />, { sesion: SESION_ADMIN })

@@ -132,7 +132,7 @@ export function useBorrarPeriodo(): UseMutationResult<void, Error, { idUsu: numb
   })
 }
 
-/** 1.14.0: cambia el papel en estadísticas. El servidor lo apunta en el Log y recalcula las estadísticas, así que además
+/** 1.15.0: cambia el papel en estadísticas. El servidor lo apunta en el Log y recalcula las estadísticas, así que además
  *  de la lista se recargan las consultas de Estadísticas (prefijo ['estadisticas']). */
 export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: string }> {
   const recargar = useRecargaUsuarios()

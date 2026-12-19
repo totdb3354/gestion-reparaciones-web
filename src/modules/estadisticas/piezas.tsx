@@ -4,7 +4,7 @@ import type { ControlDatos } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { BotonSecundario } from '@/shared/ui/Botones'
 
-/** Piezas de las pestañas de Estadísticas (1.14.0), con el aspecto de la herramienta «Calidad del taller» (prototipo del
+/** Piezas de las pestañas de Estadísticas (1.15.0), con el aspecto de la herramienta «Calidad del taller» (prototipo del
  *  19/12/2026). Los colores son las variables `--est-*` de estadisticas.css. */
 
 export const CLASE_COLOR: Record<'bueno' | 'malo', string> = {

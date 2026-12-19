@@ -29,7 +29,7 @@ function Direccion() {
 const montar = (ruta: string, sesion = SESION_ADMIN) =>
   renderConProviders(<><EstadisticasPage /><Direccion /></>, { sesion, ruta, patron: '/estadisticas/:pestana' })
 
-describe('Estadísticas › Rendimiento (1.14.0)', () => {
+describe('Estadísticas › Rendimiento (1.15.0)', () => {
   it('cuatro pestañas y el selector de días en Hoy/Ayer', async () => {
     montar('/estadisticas/dia')
     const pestanas = screen.getByRole('navigation', { name: 'Pestañas de Estadísticas' })
