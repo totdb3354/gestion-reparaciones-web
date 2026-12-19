@@ -36,11 +36,17 @@ function Casilla({ marcada, onCambio, texto, n }: { marcada: boolean; onCambio: 
   )
 }
 
-export type PropsValores = { columna: string; valores: string[]; seleccion: Set<string>; onChange: (s: Set<string>) => void }
+export type PropsValores = {
+  columna: string; valores: string[]; seleccion: Set<string>; onChange: (s: Set<string>) => void
+  /** El texto de «Acortar la lista…»: si se da (con `onTexto`), lo lleva quien llama (la cabecera lo conserva al cerrar el desplegable); si no, el cuerpo lleva el suyo. */
+  texto?: string; onTexto?: (t: string) => void
+}
 
 /** Lo de dentro del filtro de Plataforma o SKU (lo pinta el desplegable de la cabecera y la hoja «Filtros» del móvil). */
-export function CuerpoFiltroColumna({ columna, valores: recibidos, seleccion, onChange }: PropsValores) {
-  const [texto, setTexto] = useState('')
+export function CuerpoFiltroColumna({ columna, valores: recibidos, seleccion, onChange, texto: textoFuera, onTexto }: PropsValores) {
+  const [textoPropio, setTextoPropio] = useState('')
+  const texto = textoFuera ?? textoPropio
+  const setTexto = onTexto ?? setTextoPropio
   // Un valor elegido que ya no está entre las filas sigue en la lista, marcado y con recuento 0, para poder desmarcarlo.
   const ausentes = [...seleccion].filter((v) => !recibidos.includes(v)).sort((a, b) => a.localeCompare(b, 'es'))
   const valores = [...recibidos, ...ausentes]
@@ -69,7 +75,9 @@ export function CuerpoFiltroColumna({ columna, valores: recibidos, seleccion, on
 
 /** El filtro de Plataforma o SKU en la cabecera: los valores que hay en lo recibido, con casillas y «Todos» (sin ninguna marcada, no filtra). */
 export function FiltroColumna(p: PropsValores) {
-  return <Marco columna={p.columna} activo={p.seleccion.size > 0}><CuerpoFiltroColumna {...p} /></Marco>
+  // El texto vive aquí (no en el cuerpo, que se desmonta al cerrar el desplegable): al reabrirlo, la lista sigue acortada.
+  const [texto, setTexto] = useState('')
+  return <Marco columna={p.columna} activo={p.seleccion.size > 0}><CuerpoFiltroColumna {...p} texto={texto} onTexto={setTexto} /></Marco>
 }
 
 /** El filtro de Plataforma: una casilla por tienda (no por cliente) que tenga filas entre las recibidas, con su recuento; «Todos» (sin
