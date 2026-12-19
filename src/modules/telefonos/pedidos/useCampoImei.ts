@@ -11,6 +11,13 @@ import { pedidoVisible } from './filas'
 /** Con lo que empieza el texto del 409 del servidor cuando el IMEI ya está en otro pedido. */
 const PREFIJO_DUPLICADO = 'Este IMEI ya está'
 
+/** El texto en rojo de una fila (fallo al guardar o lectura no válida) y su explicación larga; sin nada de eso, `null`. */
+export function textosRojo(fallo?: FalloImei, noValido?: NoValido): { rojo: string | null; titulo: string | null } {
+  const textoFallo = fallo ? (fallo.duplicado ? fallo.mensaje : fallo.imei ? `No se guardó …${fallo.imei.slice(-4)} · pulsa para reintentar` : 'No se quitó el IMEI · pulsa para reintentar') : null
+  const textosNoValido = noValido ? textoNoValido(noValido) : null
+  return { rojo: textoFallo ?? textosNoValido?.corto ?? null, titulo: textoFallo ?? (textosNoValido ? `${textosNoValido.largo} Pulsa para revisarlo.` : null) }
+}
+
 type Opciones = {
   fila: FilaVista
   /** El último guardado de esta fila falló: el campo arranca con ese IMEI y reintenta con la misma clave. */

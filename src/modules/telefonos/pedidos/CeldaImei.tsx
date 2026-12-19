@@ -5,7 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import type { FalloImei } from './estado'
 import { textoNoValido, type NoValido } from './noValidos'
 import { CIFRAS_IMEI } from './imei'
-import { useCampoImei, type CampoImeiEstado } from './useCampoImei'
+import { textosRojo, useCampoImei, type CampoImeiEstado } from './useCampoImei'
 import { CLASE_TONO, FONDO, TONO_PARTE, TEXTO_NIVEL, claseCelda, estaValidada, lineasAviso, partesAviso, textoMotivoValidado, tonoFila, type ParteAviso } from './filas'
 
 const NIVEL: Record<1 | 2 | 3, string> = {
@@ -29,13 +29,6 @@ type Props = {
   onAbrir: (idFila: number, abrir: boolean) => void
   /** Tras guardar un IMEI leído (o una lectura no válida): abre la celda vacía siguiente y dice si la hay. */
   onSaltar?: (idFila: number) => boolean
-}
-
-/** El texto en rojo de una fila (fallo al guardar o lectura no válida) y su explicación larga; sin nada de eso, `null`. */
-export function textosRojo(fallo?: FalloImei, noValido?: NoValido): { rojo: string | null; titulo: string | null } {
-  const textoFallo = fallo ? (fallo.duplicado ? fallo.mensaje : fallo.imei ? `No se guardó …${fallo.imei.slice(-4)} · pulsa para reintentar` : 'No se quitó el IMEI · pulsa para reintentar') : null
-  const textosNoValido = noValido ? textoNoValido(noValido) : null
-  return { rojo: textoFallo ?? textosNoValido?.corto ?? null, titulo: textoFallo ?? (textosNoValido ? `${textosNoValido.largo} Pulsa para revisarlo.` : null) }
 }
 
 /** Lo de dentro de la celda en reposo (IMEI o IMEI reservado tenue, aviso, «validado» y caja): lo comparten el botón de las filas
