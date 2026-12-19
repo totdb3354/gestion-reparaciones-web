@@ -4,6 +4,15 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.13.0] - 2026-12-19 — Color de la cuenta
+
+- Cada persona elige el color de su cuenta en «Hola, …» › «Color de la cuenta»: azul marino, verde bosque, petróleo,
+  granate, berenjena o grafito. Cambia la barra, la pestaña activa de la columna, los botones y la fila seleccionada; los
+  colores de estado de las filas no cambian. Sirve para distinguir cuentas en un PC compartido.
+- Se guarda en la cuenta (servidor): sale igual en cualquier PC y en el móvil. Sin elegir, azul. El login siempre es azul.
+- Servidor: columna `Usuario.COLOR` (`sql/migracion-color-cuenta.sql`, va antes del servidor), `color` en el login y
+  `PUT /api/usuarios/yo/color`.
+
 ## [1.12.0] - 2026-12-17 — Listas: aviso «Sin actualizar» en la etiqueta del pie
 
 - Cuando el último refresco de una lista falla, la etiqueta del pie deja de decir «Actualizado 10:42» y pasa a ámbar:
