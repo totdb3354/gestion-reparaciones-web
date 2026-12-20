@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import type { FilaVista } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
@@ -44,10 +44,11 @@ export function PedidosMovil({ d }: { d: DatosPedidosMovil }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const idDetalle = Number(params.get('fila')) || null
-  const abrir = (id: number) => {
+  // Estable entre pintadas: así `memo(TarjetaPedido)` no repinta todas las tarjetas a cada tecla del buscador.
+  const abrir = useCallback((id: number) => {
     estadoPedidos.set((s) => (s.filaAqui === id ? s : { ...s, filaAqui: id }))
     navigate({ search: `?fila=${id}` }, { state: { desdeLista: true } })
-  }
+  }, [navigate])
   if (idDetalle !== null) return <DetalleProvisional idFila={idDetalle} />
   return (
     <div className="flex h-[calc(100dvh-var(--spacing-navbar))] flex-col">
@@ -78,7 +79,8 @@ export function PedidosMovil({ d }: { d: DatosPedidosMovil }) {
             {d.etiquetas.map((t) => (
               <span key={t.clave} className={CHIP}>
                 {t.texto}
-                <button type="button" aria-label={`Quitar filtro ${t.texto}`} onClick={t.onQuitar} className="min-h-8 min-w-8 cursor-pointer text-[14px] leading-none font-bold">✕</button>
+                <button type="button" aria-label={`Quitar filtro ${t.texto}`} onClick={t.onQuitar}
+                  className="-my-3 -mr-1 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center text-[14px] leading-none font-bold">✕</button>
               </span>
             ))}
           </div>
@@ -92,7 +94,8 @@ export function PedidosMovil({ d }: { d: DatosPedidosMovil }) {
         {d.avisoImei && (
           <div role="alert" className="mt-2 flex items-start gap-2 rounded-md border border-[#e0a0a0] bg-[#FDE2E2] px-3 py-2 text-[13px] font-bold text-texto-error">
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{d.avisoImei}</span>
-            <button type="button" aria-label="Cerrar el aviso" onClick={d.onCerrarAvisoImei} className="min-h-8 min-w-8 cursor-pointer text-[15px] leading-none">✕</button>
+            <button type="button" aria-label="Cerrar el aviso" onClick={d.onCerrarAvisoImei}
+              className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center text-[15px] leading-none">✕</button>
           </div>
         )}
         {d.avisoBusqueda && <p role="status" className="mt-2 text-[12px] font-bold text-form-agotado-text">{d.avisoBusqueda}</p>}

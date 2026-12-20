@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
+import { useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/test/server'
 import { renderConProviders, SESION_SUPER } from '@/test/render'
@@ -35,6 +36,12 @@ afterEach(() => { vi.unstubAllGlobals() })
 
 const abrir = () => renderConProviders(<PedidosPage />, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos' })
 
+/** Enseña la URL del router de la prueba (ruta y `?…`). */
+function SondaUrl() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="url">{`${pathname}${search}`}</output>
+}
+
 describe('Pedidos en el móvil', () => {
   it('pinta tarjetas (con n/m) y no la tabla', async () => {
     abrir()
@@ -66,10 +73,28 @@ describe('Pedidos en el móvil', () => {
   })
 
   it('tocar una tarjeta la marca como «la fila en la que estás» y pone ?fila= en la URL', async () => {
-    abrir()
+    renderConProviders(<><PedidosPage /><SondaUrl /></>, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos' })
     await userEvent.click(within(await screen.findByRole('article', { name: 'Pedido W-1' })).getByRole('button'))
     expect(estadoPedidos.get().filaAqui).toBe(1)
     expect(await screen.findByRole('button', { name: /← Pedidos/ })).toBeInTheDocument()
+    expect(screen.getByTestId('url')).toHaveTextContent('/telefonos/pedidos?fila=1')
+  })
+
+  it('con más de 200 tarjetas pinta solo un trozo (lista a trozos)', async () => {
+    const muchas = Array.from({ length: 201 }, (_, i) => fila({ idFila: i + 1, pedido: `W-${1001 + i}`, fecha: '2026-11-20' }))
+    server.use(http.get('*/api/pedidos/filas', () => HttpResponse.json({ filas: muchas, hayMas: false })))
+    abrir()
+    await screen.findByRole('button', { name: '201 filas' })
+    const pintadas = await screen.findAllByRole('article')
+    expect(pintadas.length).toBeGreaterThan(0)
+    expect(pintadas.length).toBeLessThan(201)
+  })
+
+  it('si los filtros dejan 0 filas lo dice (y no hay tarjetas)', async () => {
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: '0 no cuadran' }))
+    expect(await screen.findByText('Ningún pedido cumple los filtros. Pulsa «Quitar filtros» para verlos todos.')).toBeInTheDocument()
+    expect(screen.queryByRole('article')).toBeNull()
   })
 
   it('en el escritorio (sin matchMedia) sigue la tabla', async () => {
