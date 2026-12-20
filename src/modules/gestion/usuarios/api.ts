@@ -162,14 +162,18 @@ export function useAusencias(idUsu: number, mes: string): UseQueryResult<Calenda
 }
 
 /** Marcar y quitar días. Sin Idempotency-Key: repetirlo deja lo mismo (el servidor solo escribe lo que cambia). Recarga la
- *  lista (las etiquetas) y el calendario, que cuelgan de CLAVE_USUARIOS. */
+ *  lista (las etiquetas) y el calendario, que cuelgan de CLAVE_USUARIOS, y la mutación espera a esa recarga: si no, lo
+ *  guardado sale sin marcar mientras llega el calendario nuevo y «Hoy no viene» se puede volver a pulsar. */
 export function useCambiarAusencias(): UseMutationResult<void, Error, { idUsu: number; marcar: string[]; quitar: string[] }> {
-  const recargar = useRecargaUsuarios()
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ idUsu, marcar, quitar }) => {
       await api.PUT('/api/usuarios/{idUsu}/ausencias', { params: { path: { idUsu } }, body: { marcar, quitar } })
     },
     meta: { silenciarError: true },
-    onSuccess: recargar,
+    onSuccess: async () => {
+      void qc.invalidateQueries({ queryKey: CLAVE_TECNICOS_LITERAL })
+      await qc.invalidateQueries({ queryKey: CLAVE_USUARIOS })
+    },
   })
 }

@@ -95,6 +95,53 @@ describe('DiasNoViene', () => {
     expect(await screen.findByText('Técnico A no viene hoy: sale del reparto de glass y en el panel como «Ausente».')).toBeInTheDocument()
   })
 
+  describe('mientras recarga el calendario después de guardar', () => {
+    let abrir: () => void
+    let recargas: number
+
+    beforeEach(() => {
+      recargas = 0
+      let guardadoEnServidor = false
+      const puerta = new Promise<void>((r) => { abrir = r })
+      server.use(
+        http.get('*/api/usuarios/5/ausencias', async () => {
+          if (!guardadoEnServidor) return HttpResponse.json(DICIEMBRE)
+          recargas++
+          await puerta
+          return HttpResponse.json({ ...DICIEMBRE, ausencias: ['2026-12-10', '2026-12-18', '2026-12-22'] })
+        }),
+        http.put('*/api/usuarios/5/ausencias', () => {
+          guardadoEnServidor = true
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+    })
+
+    it('lo guardado no sale sin marcar', async () => {
+      const user = userEvent.setup()
+      render()
+      await user.click(await screen.findByRole('button', { name: /22 de diciembre/ }))
+      await user.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(recargas).toBeGreaterThan(0))
+      expect(screen.getByRole('button', { name: '22 de diciembre, no viene (sin guardar)' })).toBeInTheDocument()
+      expect(screen.queryByText('Guardado. El panel y el reparto de glass ya lo tienen en cuenta.')).not.toBeInTheDocument()
+      abrir()
+      expect(await screen.findByRole('button', { name: '22 de diciembre, no viene' })).toBeInTheDocument()
+      expect(screen.getByText('Guardado. El panel y el reparto de glass ya lo tienen en cuenta.')).toBeInTheDocument()
+    })
+
+    it('«Hoy no viene» no se puede volver a pulsar', async () => {
+      const user = userEvent.setup()
+      render()
+      await user.click(await screen.findByRole('button', { name: 'Hoy no viene' }))
+      await waitFor(() => expect(recargas).toBeGreaterThan(0))
+      expect(screen.getByRole('button', { name: 'Hoy no viene' })).toBeDisabled()
+      abrir()
+      expect(await screen.findByText('Técnico A no viene hoy: sale del reparto de glass y en el panel como «Ausente».')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Hoy no viene' })).toBeDisabled()
+    })
+  })
+
   it('el error del servidor sale en la línea roja', async () => {
     const user = userEvent.setup()
     respuestaPut = () => HttpResponse.json({ message: 'El 22/12 es festivo.' }, { status: 422 })
