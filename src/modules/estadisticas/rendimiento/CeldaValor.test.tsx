@@ -13,6 +13,11 @@ describe('CeldaValor', () => {
     await userEvent.type(input, '1,6{Enter}')
     expect(onCambio).toHaveBeenCalledWith(1.6)
   })
+  it('el campo de edición lleva su ancho para el móvil (regla del móvil: ningún ancho fijo sin max-md:)', async () => {
+    render(<CeldaValor nombre="Pantalla" valor={1.47} erp={1.47} aMano={false} medible pendiente={undefined} onCambio={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Pantalla: 1,47' }))
+    expect(screen.getByRole('textbox', { name: 'Pantalla' })).toHaveClass('w-[72px]', 'max-md:w-16')
+  })
   it('a mano: en negrita, con «×» y el del ERP atenuado; «×» pide volver al ERP', async () => {
     const onCambio = vi.fn()
     render(<CeldaValor nombre="Otro" valor={0.75} erp={1.2} aMano medible pendiente={undefined} onCambio={onCambio} />)

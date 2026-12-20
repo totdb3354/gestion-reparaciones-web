@@ -49,7 +49,7 @@ export function CeldaValor({ nombre, valor, erp, aMano, medible, pendiente, onCa
             if (e.key === 'Escape') cerrar()
           }}
           onBlur={() => (leerValor(texto) === null ? cerrar() : aceptar())}
-          className="w-[72px] rounded border border-borde px-1 py-0.5 text-[12px]"
+          className="w-[72px] rounded border border-borde px-1 py-0.5 text-[12px] max-md:w-16"
         />
         {error && <span role="alert" className="text-[10px] text-texto-error">{error}</span>}
       </span>
