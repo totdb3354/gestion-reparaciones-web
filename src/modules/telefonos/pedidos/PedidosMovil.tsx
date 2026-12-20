@@ -10,6 +10,7 @@ import { PildoraFuentes } from './PildoraFuentes'
 import { HojaFiltrosPedidos, type PropsHojaFiltrosPedidos } from './HojaFiltrosPedidos'
 import { ListaPedidosMovil } from './ListaPedidosMovil'
 import { DetallePedidoMovil } from './DetallePedidoMovil'
+import { avisoImeiMovil } from './textosMovil'
 import type { Contador } from './filas'
 
 export type DatosPedidosMovil = {
@@ -99,7 +100,7 @@ export function PedidosMovil({ d }: { d: DatosPedidosMovil }) {
         )}
         {d.avisoImei && (
           <div role="alert" className="mt-2 flex items-start gap-2 rounded-md border border-[#e0a0a0] bg-[#FDE2E2] px-3 py-2 text-[13px] font-bold text-texto-error">
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{d.avisoImei}</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{avisoImeiMovil(d.avisoImei)}</span>
             <button type="button" aria-label="Cerrar el aviso" onClick={d.onCerrarAvisoImei}
               className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center text-[15px] leading-none">✕</button>
           </div>

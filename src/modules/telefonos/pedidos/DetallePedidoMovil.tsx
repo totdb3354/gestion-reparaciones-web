@@ -8,16 +8,19 @@ import { textoNoValido, type NoValido } from './noValidos'
 import { CIFRAS_IMEI } from './imei'
 import { ListaRecomendados, MENSAJE_CORTO } from './CeldaImei'
 import { AccionesFila, DatosDelMovil, DatosDelPedido, Historial, Titulo } from './PanelFila'
-import { textosRojo, useCampoImei } from './useCampoImei'
+import { useCampoImei } from './useCampoImei'
+import { avisoImeiMovil, textoFalloMovil } from './textosMovil'
 import { pedidoVisible, siguienteSinImei } from './filas'
 
 const BOTON = 'min-h-11 cursor-pointer rounded-lg border px-4 text-[14px] font-semibold disabled:cursor-default disabled:opacity-60'
 
 /** El campo del IMEI en el móvil: las mismas reglas que la celda (`useCampoImei`), a 16 px, con «Guardar», «Guardar igual» y los
- *  recomendados dentro de la página. Tocar un recomendado lo guarda (como en el escritorio). No salta solo a la siguiente fila. */
-export function CampoImeiMovil({ fila, fallo, noValido, onGuardado }: { fila: FilaVista; fallo?: FalloImei; noValido?: NoValido; onGuardado: () => void }) {
-  const c = useCampoImei({ fila, fallo, noValido, onCerrar: () => {}, onGuardado })
-  const { titulo: textoFallo } = textosRojo(fallo, undefined)
+ *  recomendados dentro de la página. Tocar un recomendado lo guarda (como en el escritorio). No salta solo a la siguiente fila.
+ *  `onCerrar` lo llama el hook cuando la celda del escritorio se cerraría (guardado bien, lectura no válida o 409 de «otra persona lo
+ *  cambió»): tras el 409 el campo tiene que cerrarse, porque su `imeiAnterior` se quedó viejo y cada «Guardar» volvería a dar 409. */
+export function CampoImeiMovil({ fila, fallo, noValido, onCerrar, onGuardado }: { fila: FilaVista; fallo?: FalloImei; noValido?: NoValido; onCerrar: () => void; onGuardado: () => void }) {
+  const c = useCampoImei({ fila, fallo, noValido, onCerrar, onGuardado })
+  const textoFallo = textoFalloMovil(fallo)
   return (
     <div>
       <div className={cn('flex items-center gap-2 rounded-md border px-3', c.enRojo ? 'border-[#e0a0a0] bg-[#FDE2E2]' : 'border-borde-input bg-superficie')}>
@@ -90,7 +93,10 @@ function ZonaImei({ fila, vistas }: { fila: FilaVista; vistas: FilaVista[] }) {
   if (editando || fallo || noValido) {
     return (
       <>
-        <CampoImeiMovil key={fila.idFila} fila={fila} fallo={fallo} noValido={noValido} onGuardado={() => { setGuardado(true); setEditando(false) }} />
+        {/* `onCerrar` deja de editar: tras un 409 se ven los datos con el IMEI recargado y «Cambiar IMEI» abre un campo nuevo (con el
+            `imeiAnterior` de ahora). Al guardar bien manda `onGuardado`; con una lectura no válida el campo sigue (por `noValido`). */}
+        <CampoImeiMovil key={fila.idFila} fila={fila} fallo={fallo} noValido={noValido} onCerrar={() => setEditando(false)}
+          onGuardado={() => { setGuardado(true); setEditando(false) }} />
         {fila.imei && !fallo && !noValido && (
           <button type="button" onClick={() => setEditando(false)} className={cn(BOTON, 'mt-2 w-full border-borde-input bg-superficie')}>No cambiar</button>
         )}
@@ -121,10 +127,11 @@ export function DetallePedidoMovil({ fila, numero, vistas }: { fila: FilaVista; 
           {pedidoVisible(fila) ?? 'Sin asociar'}{numero && <span className="ml-1.5 text-[12px] font-normal text-azul-gris">{numero}</span>}
         </h2>
       </div>
-      <section aria-label="Detalle del pedido" className="min-h-0 flex-1 overflow-y-auto bg-superficie px-4 py-3 text-[13px]">
+      {/* Con `key`, «Siguiente sin IMEI →» empieza la fila nueva arriba (no hereda el scroll de la anterior). */}
+      <section key={fila.idFila} aria-label="Detalle del pedido" className="min-h-0 flex-1 overflow-y-auto bg-superficie px-4 py-3 text-[13px]">
         {avisoImei && (
           <div role="alert" className="mb-3 flex items-start gap-2 rounded-md border border-[#e0a0a0] bg-[#FDE2E2] px-3 py-2 font-bold text-texto-error">
-            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{avisoImei}</span>
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{avisoImeiMovil(avisoImei)}</span>
             <button type="button" aria-label="Cerrar el aviso" onClick={() => setE((s) => ({ ...s, avisoImei: null }))}
               className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center text-[15px] leading-none">✕</button>
           </div>

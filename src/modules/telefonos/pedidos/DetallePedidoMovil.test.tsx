@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
+import { useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { server } from '@/test/server'
 import { renderConProviders, SESION_SUPER } from '@/test/render'
@@ -50,13 +51,21 @@ afterEach(() => { vi.unstubAllGlobals() })
 const abrir = (id: number) => renderConProviders(<PedidosPage />, { sesion: SESION_SUPER, ruta: `/telefonos/pedidos?fila=${id}`, patron: '/telefonos/pedidos' })
 const detalle = () => screen.findByRole('region', { name: 'Detalle del pedido' })
 
+/** Enseña la URL del router de la prueba (ruta y `?…`). */
+function SondaUrl() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="url">{`${pathname}${search}`}</output>
+}
+
 describe('Detalle de la fila en el móvil', () => {
   it('sin IMEI: campo a la vista; escribir uno bueno y «Guardar» lo guarda y ofrece «Siguiente sin IMEI →» a W-3', async () => {
     abrir(1)
     const d = await detalle()
     expect(screen.getByRole('heading', { name: /W-1/ })).toBeInTheDocument()
+    // El botón antes de escribir: con 15 cifras el campo se comprueba solo a los 120 ms y el botón puede pasar a «Guardando…».
+    const guardar = within(d).getByRole('button', { name: 'Guardar' })
     await userEvent.type(within(d).getByRole('textbox', { name: 'IMEI' }), BUENO)
-    await userEvent.click(within(d).getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(guardar)
     await waitFor(() => expect(puts).toEqual([{ id: '1', imei: BUENO }]))
     expect(await within(d).findByText('✓ Guardado')).toBeInTheDocument()
     await userEvent.click(within(d).getByRole('button', { name: 'Siguiente sin IMEI →' }))
@@ -102,8 +111,70 @@ describe('Detalle de la fila en el móvil', () => {
   it('el último sin IMEI: «No quedan filas sin IMEI»', async () => {
     abrir(3)
     const d = await detalle()
+    const guardar = within(d).getByRole('button', { name: 'Guardar' })
     await userEvent.type(within(d).getByRole('textbox', { name: 'IMEI' }), BUENO)
-    await userEvent.click(within(d).getByRole('button', { name: 'Guardar' }))
+    await userEvent.click(guardar)
     expect(await within(d).findByText('No quedan filas sin IMEI')).toBeInTheDocument()
+  })
+
+  it('15 cifras buenas se guardan solas (lector o pegar), sin pulsar «Guardar»', async () => {
+    abrir(1)
+    const d = await detalle()
+    await userEvent.type(within(d).getByRole('textbox', { name: 'IMEI' }), BUENO)
+    await waitFor(() => expect(puts).toEqual([{ id: '1', imei: BUENO }]))
+    expect(await within(d).findByText('✓ Guardado')).toBeInTheDocument()
+  })
+
+  it('un 409 de «otra persona lo cambió» cierra el campo; «Cambiar IMEI» manda el IMEI de ahora como anterior', async () => {
+    const OTRO = '350000000000055'
+    const cuerpos: { imei: string | null; imeiAnterior: string }[] = []
+    server.use(http.put('*/api/pedidos/filas/:id/imei', async ({ request }) => {
+      const c = await request.json() as { imei: string | null; imeiAnterior: string }
+      cuerpos.push(c)
+      const f = filas.find((x) => x.idFila === 1)!
+      if (cuerpos.length === 1) {
+        f.imei = OTRO
+        return HttpResponse.json({ message: 'Otra persona lo ha cambiado' }, { status: 409 })
+      }
+      f.imei = c.imei
+      return HttpResponse.json({ ...f })
+    }))
+    abrir(1)
+    const d = await detalle()
+    await userEvent.type(within(d).getByRole('textbox', { name: 'IMEI' }), BUENO)
+    expect(await within(d).findByText(/Pedido W-1: Otra persona lo ha cambiado/)).toBeInTheDocument()
+    await waitFor(() => expect(within(d).queryByRole('textbox', { name: 'IMEI' })).toBeNull())
+    expect(await within(d).findByText(OTRO)).toBeInTheDocument()
+    await userEvent.click(within(d).getByRole('button', { name: 'Cambiar IMEI' }))
+    await userEvent.type(within(d).getByRole('textbox', { name: 'IMEI' }), BUENO)
+    await waitFor(() => expect(cuerpos).toHaveLength(2))
+    expect(cuerpos[0]).toEqual({ imei: BUENO, imeiAnterior: '' })
+    expect(cuerpos[1]).toEqual({ imei: BUENO, imeiAnterior: OTRO })
+  })
+
+  it('si falla el guardado, los textos son del móvil (sin «celda») y «Guardar» lo reintenta', async () => {
+    let falla = true
+    server.use(http.put('*/api/pedidos/filas/:id/imei', async ({ params, request }) => {
+      if (falla) return HttpResponse.json({ message: 'Error interno' }, { status: 500 })
+      const c = await request.json() as { imei: string | null }
+      puts.push({ id: String(params.id), imei: c.imei })
+      return HttpResponse.json({ ...filas[0], imei: c.imei })
+    }))
+    abrir(1)
+    const d = await detalle()
+    await userEvent.type(within(d).getByRole('textbox', { name: 'IMEI' }), BUENO)
+    expect(await within(d).findByText('No se guardó …0014. Vuelve a pulsar Guardar.')).toBeInTheDocument()
+    expect(within(d).getByRole('alert')).toHaveTextContent('No se guardó el IMEI del pedido W-1. Vuelve a pulsar Guardar en su detalle.')
+    expect(within(d).queryByText(/celda|pulsa para reintentar/)).toBeNull()
+    falla = false
+    await userEvent.click(within(d).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(puts).toEqual([{ id: '1', imei: BUENO }]))
+  })
+
+  it('con ?fila= de una fila que no está, vuelve a la lista', async () => {
+    renderConProviders(<><PedidosPage /><SondaUrl /></>, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos?fila=999', patron: '/telefonos/pedidos' })
+    expect(await screen.findByRole('article', { name: 'Pedido W-1' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('url')).toHaveTextContent(/^\/telefonos\/pedidos$/))
+    expect(screen.queryByRole('region', { name: 'Detalle del pedido' })).toBeNull()
   })
 })
