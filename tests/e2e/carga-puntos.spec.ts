@@ -9,7 +9,7 @@ import { credenciales } from './credenciales.ts'
  *  - asigna a E2E_TEC_PRUEBA un teléfono de prueba (IMEI sintético con Luhn), le guarda una batería (consume una unidad de
  *    un SKU con stock, que vuelve al borrar la reparación) y cierra la asignación;
  *  - fija a mano el valor de «pantalla» y lo quita (cada cambio rehace el nivel del mes).
- * El técnico de prueba guarda con su propia sesión: TEC_USER tiene que ser el usuario de E2E_TEC_PRUEBA (en preprod, «test»).
+ * El técnico de prueba guarda con su propia sesión: TEC_USER tiene que ser el usuario de E2E_TEC_PRUEBA.
  * afterAll quita la marca si quedó, borra reparaciones, asignaciones y teléfonos de prueba y quita «pantalla» a mano si quedó.
  * No toca lo que no es suyo: se salta si el técnico ya está marcado hoy, si ya registró trabajo hoy o si «pantalla» ya está a mano.
  */
@@ -40,7 +40,9 @@ let sup: Sesion | null = null
 let adm: Sesion | null = null
 /** Lo que hay que deshacer en afterAll. */
 let marcada: { idUsu: number; dia: string } | null = null
-const telefonos: { imei: string; idAsignacion: string | null }[] = []
+/** Cada teléfono sintético con los ID que conocemos (la asignación y las reparaciones guardadas): afterAll los borra aunque
+ *  la lectura por IMEI falle. */
+const telefonos: { imei: string; idAsignacion: string | null; reparaciones: string[] }[] = []
 let pantallaAMano = false
 
 const hoyMadrid = () =>
@@ -112,20 +114,27 @@ test.afterAll(async () => {
       expect.soft(r.status(), 'limpieza: quitar la marca de hoy').toBe(204)
     }
     const motivo = { motivo: 'Limpieza del smoke e2e' }
+    const filasDe = async (imei: string): Promise<string[] | null> => {
+      const r = await adm!.ctx.get(`/api/reparaciones/imei/${imei}`, { headers: h })
+      return r.ok() ? ((await r.json()) as { idRep: string }[]).map((x) => x.idRep) : null
+    }
+    // Las A…/AG… (abiertas o cerradas: el servidor las borra contra la tabla) van por su ruta; lo demás por la de reparaciones.
+    const esAsignacion = (id: string) => id.startsWith('A') && !id.startsWith('AP')
     for (const t of telefonos) {
-      // Primero las reparaciones (devuelven su unidad al stock), después la asignación (abierta o cerrada) y el teléfono.
-      const delImei = await adm.ctx.get(`/api/reparaciones/imei/${t.imei}`, { headers: h })
-      if (delImei.ok()) {
-        const ids = ((await delImei.json()) as { idRep: string }[]).map((r) => r.idRep).filter((id) => id !== t.idAsignacion)
-        for (const idRep of ids) {
-          const r = await adm.ctx.delete(`/api/reparaciones/${idRep}`, { headers: h, data: motivo })
-          expect.soft(r.status(), `limpieza DELETE /api/reparaciones/${idRep}`).toBe(204)
-        }
+      // Lo que hay en la tabla para este IMEI (todas las filas, de cualquier tipo) más lo que ya sabíamos, por si la lectura
+      // falla. Primero las reparaciones (devuelven su unidad al stock), después la asignación y por último el teléfono.
+      const leidas = await filasDe(t.imei)
+      const ids = [...new Set([...(leidas ?? []), ...t.reparaciones, ...(t.idAsignacion ? [t.idAsignacion] : [])])]
+      for (const idRep of ids.filter((id) => !esAsignacion(id))) {
+        const r = await adm.ctx.delete(`/api/reparaciones/${idRep}`, { headers: h, data: motivo })
+        expect.soft([204, 404], `limpieza DELETE /api/reparaciones/${idRep}`).toContain(r.status())
       }
-      if (t.idAsignacion) {
-        const r = await adm.ctx.delete(`/api/reparaciones/asignaciones/${t.idAsignacion}`, { headers: h, data: motivo })
-        expect.soft([204, 404], `limpieza DELETE de la asignación ${t.idAsignacion}`).toContain(r.status())
+      for (const idRep of ids.filter(esAsignacion)) {
+        const r = await adm.ctx.delete(`/api/reparaciones/asignaciones/${idRep}`, { headers: h, data: motivo })
+        expect.soft([204, 404], `limpieza DELETE de la asignación ${idRep}`).toContain(r.status())
       }
+      const quedan = await filasDe(t.imei)
+      expect.soft(quedan, `limpieza: no queda ninguna fila del IMEI ${t.imei} (si queda, se borra a mano y se repone la unidad)`).toEqual([])
       const tel = await adm.ctx.delete(`/api/telefonos/${t.imei}`, { headers: h })
       expect.soft([204, 404], `limpieza DELETE /api/telefonos/${t.imei}`).toContain(tel.status())
     }
@@ -187,7 +196,7 @@ async function bateriaConStock(): Promise<number> {
 /** Una asignación de Reparación normal de un teléfono de prueba nuevo para el técnico (la crea el admin, que tiene LOGISTICA). */
 async function asignar(idTec: number, motivo: string): Promise<{ imei: string; idAsignacion: string }> {
   const imei = imeiSintetico()
-  const t: { imei: string; idAsignacion: string | null } = { imei, idAsignacion: null }
+  const t: (typeof telefonos)[number] = { imei, idAsignacion: null, reparaciones: [] }
   telefonos.push(t) // desde ya: si el lote responde pero la fila no aparece, afterAll borra por IMEI
   const lote = await adm!.ctx.post('/api/asignaciones/lote', {
     headers: { ...adm!.headers, 'Idempotency-Key': `e2e-carga-puntos-${imei}` },
@@ -211,6 +220,8 @@ async function guardarFila(idTec: number, imei: string, idAsignacion: string, id
     data: { filas: [fila], imei, idTec, idRepAnterior: null },
   })
   expect(r.status(), `POST /api/reparaciones/${idAsignacion}/filas`).toBe(201)
+  const { value } = (await r.json()) as { value: string | null }
+  if (value) telefonos.find((t) => t.imei === imei)?.reparaciones.push(value) // afterAll la borra por su ID si hace falta
 }
 
 test('un día que no viene: sale Ausente y se quita al registrar una reparación', async () => {
