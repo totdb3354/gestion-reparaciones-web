@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import type { FilaVista } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { estadoPedidos } from './estado'
@@ -9,6 +9,7 @@ import { PildoraAsociacion } from './PildoraAsociacion'
 import { PildoraFuentes } from './PildoraFuentes'
 import { HojaFiltrosPedidos, type PropsHojaFiltrosPedidos } from './HojaFiltrosPedidos'
 import { ListaPedidosMovil } from './ListaPedidosMovil'
+import { DetallePedidoMovil } from './DetallePedidoMovil'
 import type { Contador } from './filas'
 
 export type DatosPedidosMovil = {
@@ -49,7 +50,12 @@ export function PedidosMovil({ d }: { d: DatosPedidosMovil }) {
     estadoPedidos.set((s) => (s.filaAqui === id ? s : { ...s, filaAqui: id }))
     navigate({ search: `?fila=${id}` }, { state: { desdeLista: true } })
   }, [navigate])
-  if (idDetalle !== null) return <DetalleProvisional idFila={idDetalle} />
+  const filaDetalle = idDetalle === null ? null : d.recibidas.find((f) => f.idFila === idDetalle) ?? null
+  // La fila del enlace ya no está entre las recibidas (otro periodo, ya no existe): se vuelve a la lista.
+  useEffect(() => {
+    if (idDetalle !== null && d.estado !== 'cargando' && !filaDetalle) navigate({ search: '' }, { replace: true })
+  }, [idDetalle, d.estado, filaDetalle, navigate])
+  if (filaDetalle) return <DetallePedidoMovil fila={filaDetalle} numero={d.numeros.get(filaDetalle.idFila)} vistas={d.vistas} />
   return (
     <div className="flex h-[calc(100dvh-var(--spacing-navbar))] flex-col">
       <div className="shrink-0 border-b border-borde-input bg-fondo-vista px-3 pt-3 pb-2">
@@ -112,9 +118,3 @@ export function PedidosMovil({ d }: { d: DatosPedidosMovil }) {
   )
 }
 
-/** Hasta la Task 6: el detalle de la fila. */
-function DetalleProvisional({ idFila }: { idFila: number }) {
-  const navigate = useNavigate()
-  const location = useLocation()
-  return <button type="button" onClick={() => (location.state?.desdeLista ? navigate(-1) : navigate({ search: '' }, { replace: true }))}>{`← Pedidos (${idFila})`}</button>
-}
