@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { Blocker } from 'react-router'
 import type { ReparacionResumen } from '@/shared/api/client'
 import { useClientes } from '@/shared/api/clientes'
@@ -62,17 +62,31 @@ export function AsignarTrabajosDialog({ tabla, onCerrar, onInteraccion }: Props)
   // Atrás del navegador con IMEIs en las colas: el bloqueo que para la navegación hasta que se confirme o cancele.
   const [bloqueo, setBloqueo] = useState<Blocker | null>(null)
   // Móvil (spec 2026-12-21): por pasos, lista → detalle de un IMEI → lista. En un detalle, Atrás vuelve a la lista en vez de
-  // preguntar «Descartar». Se decide al recibir el bloqueo de GuardiaAtras y ese bloqueo no se guarda: react-router aplica
-  // `reset()` en una transición y `volver()` es una actualización normal, así que guardarlo dejaría un render «ya en la lista»
-  // con el bloqueo aún en «blocked» que montaría el «Descartar» un instante. El bloqueo nuevo («unblocked») llega después.
+  // preguntar «Descartar». Se decide al recibir el bloqueo de GuardiaAtras y ese bloqueo no se guarda. react-router aplica
+  // `reset()` en una transición y `volver()` es una actualización normal: hasta que llega el bloqueo nuevo («unblocked»),
+  // GuardiaAtras puede volver a entregar el MISMO objeto «blocked» (su efecto se repite si cambia `onBloqueo` o se remonta),
+  // y ya en la lista se guardaría y montaría el «Descartar» un instante. Por eso:
+  //  - `yaAtendido` recuerda el bloqueo al que ya se le hizo `reset()` y lo ignora si vuelve (mantiene su identidad hasta que
+  //    cambia el estado del router);
+  //  - `recibirBloqueo` es estable (lee el paso por una ref), así el efecto de GuardiaAtras no se repite a cada escaneo.
   const movil = useEsMovil()
   const pasos = usePasoMovil(estado)
   const { volver } = pasos
   const enDetalleMovil = movil && pasos.paso.tipo !== 'lista'
+  const yaAtendido = useRef<Blocker | null>(null)
+  const pasoAhora = useRef({ enDetalleMovil, volver })
+  // Layout: corre antes que los efectos normales de los hijos (el de GuardiaAtras) del mismo commit.
+  useLayoutEffect(() => { pasoAhora.current = { enDetalleMovil, volver } }, [enDetalleMovil, volver])
   const recibirBloqueo = useCallback((b: Blocker | null) => {
-    if (b?.state === 'blocked' && enDetalleMovil) { b.reset(); volver(); return }
+    if (b !== null && b === yaAtendido.current) return
+    if (b?.state === 'blocked' && pasoAhora.current.enDetalleMovil) {
+      yaAtendido.current = b
+      b.reset()
+      pasoAhora.current.volver()
+      return
+    }
     setBloqueo(b)
-  }, [enDetalleMovil, volver])
+  }, [])
   const atrasBloqueado = bloqueo?.state === 'blocked' && !enDetalleMovil
   const { mostrarError, mostrarAviso } = useAlerta()
   const barra = resumenBarra(estado)

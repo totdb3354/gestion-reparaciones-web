@@ -127,15 +127,10 @@ describe('«Asignar trabajos» en el móvil, por pasos', () => {
     await act(async () => { await router.navigate('/asignar') })
     await userEvent.type(await screen.findByPlaceholderText('Escanea o escribe el IMEI (15 dígitos)...'), '111111111111111')
     await screen.findByTestId('imei-en-curso')
-    // Ni un instante: el «Descartar» no debe montarse aunque sea en un solo commit (el reset del bloqueo va en una transición).
-    let descartarVisto = false
-    const vigia = new MutationObserver(() => { if (document.body.textContent?.includes('Se descartarán')) descartarVisto = true })
-    vigia.observe(document.body, { childList: true, subtree: true, characterData: true })
+    // Con el router de verdad. La ventana entre `reset()` y el bloqueo nuevo (sin destello de «Descartar») se prueba en
+    // AsignarTrabajosDialog.movil.atras.test.tsx, con un GuardiaAtras de mentira: aquí, en jsdom, esa ventana no se ve.
     await act(async () => { await router.navigate(-1) })
     await waitFor(() => expect(screen.queryByTestId('imei-en-curso')).toBeNull())
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
-    vigia.disconnect()
-    expect(descartarVisto).toBe(false)
     expect(screen.queryByText(/Se descartarán/)).toBeNull()
     expect(router.state.location.pathname).toBe('/asignar')
     expect(screen.getByText(/Pendiente de asignar \(1\)/)).toBeInTheDocument()

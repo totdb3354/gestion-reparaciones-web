@@ -27,7 +27,8 @@ export function usePasoMovil(estado: EstadoModal) {
     paso = { tipo: 'detalle-rico' }
   }
   const { pestana, actual } = estado
-  // Estables mientras no cambien la pestaña ni la entrada en curso: el efecto del Atrás (AsignarTrabajosDialog) depende de `volver`.
+  // Estables mientras no cambien la pestaña ni la entrada en curso (AsignarTrabajosDialog lee `volver` por una ref al recibir el
+  // bloqueo del Atrás).
   const volver = useCallback(() => { if (pestana === 'PULIDO') setPulido(null); else setListaPara(actual) }, [pestana, actual])
   const abrirRico = useCallback(() => setListaPara(null), [])
   const abrirPulido = useCallback((seq: number) => setPulido(seq), [])
