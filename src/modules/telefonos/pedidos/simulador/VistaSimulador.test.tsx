@@ -152,6 +152,30 @@ describe('Simulador fase 2: vista de bloques', () => {
     expect(llamadas[0]).toEqual({ metodo: 'POST', url: '/api/ventas/simulador/lineas/201/conflicto', cuerpo: { quedarse: 'HOJA' } })
   })
 
+  it('una línea que falló pero aún se reintenta enseña el motivo a la vista desde el primer intento (M-6)', async () => {
+    abiertos = listaVenta([pedidoVenta({ orderId: '6610', lineas: [
+      linea({ idFila: 911, pedido: '6610', sku: 'i14esim128RojoA100', imei: '350000000006911' },
+        { pendiente: true, pendienteDesde: '2026-12-15T08:00:00', intentos: 1, ultimoError: 'El IMEI ya está en otra fila del Simulador: no se escribe', errorVolcado: false }),
+    ] })])
+    abrir()
+    await userEvent.click(await screen.findByLabelText('Desplegar pedido 6610'))
+    expect(within(fila('i14esim128RojoA100')).getByText('⏳ pendiente de volcar')).toBeInTheDocument()
+    const aviso = screen.getByText(/lo sigue reintentando solo/).closest('[data-reintento-volcado]') as HTMLElement
+    expect(aviso).toHaveTextContent('Aún no se ha podido volcar a la hoja (1 intento): El IMEI ya está en otra fila del Simulador: no se escribe. El ERP lo sigue reintentando solo.')
+    expect(within(aviso).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('una línea pendiente sin error no enseña la franja de reintento', async () => {
+    abiertos = listaVenta([pedidoVenta({ orderId: '6611', lineas: [
+      linea({ idFila: 921, pedido: '6611', sku: 'i14esim128RojoA100', imei: '350000000006921' },
+        { pendiente: true, pendienteDesde: '2026-12-15T08:00:00', intentos: 0, ultimoError: null, errorVolcado: false }),
+    ] })])
+    abrir()
+    await userEvent.click(await screen.findByLabelText('Desplegar pedido 6611'))
+    expect(within(fila('i14esim128RojoA100')).getByText('⏳ pendiente de volcar')).toBeInTheDocument()
+    expect(document.querySelector('[data-reintento-volcado]')).toBeNull()
+  })
+
   it('una línea en error final (agotó los intentos) lo dice y «Volver a escribir lo del ERP» manda { quedarse: ERP }', async () => {
     abiertos = listaVenta([pedidoVenta({ orderId: '6609', lineas: [
       linea({ idFila: 901, pedido: '6609', sku: 'i14esim128RojoA100', imei: '350000000006901' },

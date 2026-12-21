@@ -87,6 +87,8 @@ function FilaLinea({ pedido: p, linea: l, abierta, onAbrir, fallo, noValido }: P
   const volcar = textoPendienteVolcar(l)
   // Agotó los intentos de volcarla (y no está en conflicto, que tiene su propio aviso): ya no se reintenta sola.
   const errorVolcado = l.errorVolcado && !l.conflictoColumna
+  // M-6: falló pero aún se reintenta: el motivo se enseña a la vista desde el primer intento (antes solo en el `title`).
+  const reintentando = l.pendiente && !!l.ultimoError && !errorVolcado && !l.conflictoColumna
   const td = cn(TD, l.ok && 'bg-[#f6fbf6]')
   return (
     <>
@@ -129,6 +131,15 @@ function FilaLinea({ pedido: p, linea: l, abierta, onAbrir, fallo, noValido }: P
                 className={`${BOTON_DIALOGO} border-borde-input bg-superficie text-azul-medio`}>Quedarme con lo de la hoja</button>
               <button type="button" disabled={conflicto.isPending || p.facturado} onClick={() => conflicto.mutate({ idFila: f.idFila, quedarse: 'ERP' })}
                 className={`${BOTON_DIALOGO} border-azul-noche bg-azul-noche text-crema`}>Volver a escribir lo del ERP</button>
+            </div>
+          </td>
+        </tr>
+      )}
+      {reintentando && (
+        <tr>
+          <td colSpan={COLUMNAS.length} className="border-b border-form-fila-brd p-0">
+            <div data-reintento-volcado className="flex flex-wrap items-center gap-2 border-y border-[#fde68a] bg-[#fffbeb] py-1.5 pr-3 pl-8 text-[12px] text-azul-noche">
+              <span><b>Aún no se ha podido volcar a la hoja</b> ({l.intentos} {l.intentos === 1 ? 'intento' : 'intentos'}): {l.ultimoError}. El ERP lo sigue reintentando solo.</span>
             </div>
           </td>
         </tr>
