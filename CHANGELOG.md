@@ -4,6 +4,13 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [Sin publicar]
+
+### Añadido
+- Formulario de glass: línea «Pantalla rota» con «Rota en glass» y «Rota al abrir», opcional. Se guarda en la asignación
+  de glass al terminar y se puede cambiar al editar ese glass desde Historial. «Rota al abrir» se carga a quien entregó el
+  teléfono a glass. El formulario de reparación no cambia.
+
 ## [1.15.0] - 2026-12-21 — Estadísticas › Rendimiento del taller
 
 - Nueva pantalla **Estadísticas › Rendimiento del taller**, solo para administradores, con los datos del ERP desde el
