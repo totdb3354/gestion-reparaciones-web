@@ -3153,6 +3153,59 @@
         }
       }
     },
+    "/api/reparaciones/{idRep}/pantalla-rota" : {
+      "get" : {
+        "tags" : [ "reparacion-controller" ],
+        "operationId" : "getPantallaRota",
+        "parameters" : [ {
+          "name" : "idRep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReparacionPantallaRotaVista"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "reparacion-controller" ],
+        "operationId" : "editarPantallaRota",
+        "parameters" : [ {
+          "name" : "idRep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReparacionPantallaRotaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/reparaciones/cliente" : {
       "patch" : {
         "tags" : [ "reparacion-controller" ],
@@ -3309,6 +3362,35 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ReparacionPorCerrarRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/reparaciones/asignaciones/{idRep}/pantalla-rota" : {
+      "patch" : {
+        "tags" : [ "reparacion-controller" ],
+        "operationId" : "marcarPantallaRotaAsignacion",
+        "parameters" : [ {
+          "name" : "idRep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReparacionPantallaRotaRequest"
               }
             }
           },
@@ -8483,6 +8565,17 @@
           }
         }
       },
+      "ReparacionPantallaRotaRequest" : {
+        "required" : [ "pantallaRota" ],
+        "type" : "object",
+        "properties" : {
+          "pantallaRota" : {
+            "type" : "string",
+            "nullable" : true,
+            "enum" : [ "GLASS", "ABRIR" ]
+          }
+        }
+      },
       "ReparacionCorregirClienteRequest" : {
         "required" : [ "idCli", "idReps", "imei" ],
         "type" : "object",
@@ -10419,6 +10512,25 @@
           "fecha" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "ReparacionPantallaRotaVista" : {
+        "required" : [ "editable", "idTecCargado", "pantallaRota" ],
+        "type" : "object",
+        "properties" : {
+          "pantallaRota" : {
+            "type" : "string",
+            "nullable" : true,
+            "enum" : [ "GLASS", "ABRIR" ]
+          },
+          "editable" : {
+            "type" : "boolean"
+          },
+          "idTecCargado" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
           }
         }
       },

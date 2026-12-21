@@ -1,6 +1,6 @@
 import type {
   AgotarRequest, AsignacionActiva, Componente, ComponentesAgrupados, DetalleEdicion, EditarReparacionRequest, FilaReparacion,
-  GuardarFilaRequest, InsertarCompletaRequest, SolicitudAsignacion,
+  GuardarFilaRequest, InsertarCompletaRequest, PantallaRotaVista, SolicitudAsignacion,
 } from '@/shared/api/client'
 import { PREFIJO_CHASIS, PREFIJO_TAPA, PREFIJOS_CON_COLOR, leerSku, mismoColor } from '../lib/colores'
 import { MODELOS_ORDENADOS, extraerModelo, modelosDisponibles } from '../lib/modelos'
@@ -15,8 +15,6 @@ export type ModoFormulario = 'nuevo' | 'glass' | 'editar'
 export type Categoria = 'R' | 'G'
 /** Marca «Pantalla rota» del formulario de glass (spec 2026-12-21-captura-taller). */
 export type PantallaRota = 'GLASS' | 'ABRIR'
-/** Lo que devuelve GET /api/reparaciones/{idRep}/pantalla-rota. Provisional: se sustituye por el tipo generado del contrato. */
-export type PantallaRotaVista = { pantallaRota: PantallaRota | null; editable: boolean; idTecCargado: number | null }
 
 /** Marca "✓ Guardada": vive solo en el borrador. */
 export type Guardada = { idRep: string; fecha: string } // fecha 'dd/MM HH:mm' local del navegador

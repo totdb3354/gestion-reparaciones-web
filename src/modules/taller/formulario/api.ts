@@ -1,12 +1,12 @@
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import {
-  api, type AgotarRequest, type AsignacionActiva, type EditarReparacionRequest, type GuardarFilaRequest, type InsertarCompletaRequest,
+  api, type AgotarRequest, type AsignacionActiva, type EditarReparacionRequest, type GuardarFilaRequest, type InsertarCompletaRequest, type PantallaRotaVista,
 } from '@/shared/api/client'
 import { CLAVE_FICHA_MOVIL, CLAVE_POR_PASAR_NSYS, CLAVE_RASTRO_MOVIL, CLAVE_STOCK_TELEFONOS } from '@/shared/api/nsys'
 import { MSG_NO_ENCONTRADO, NoEncontradoError, PermisoError } from '@/shared/api/errors'
 import { CLAVE_CONTADORES, claveAsignaciones, claveHistorial } from '../api'
-import type { DatosEditar, DatosNuevo } from './estado'
+import type { DatosEditar, DatosNuevo, PantallaRota } from './estado'
 
 export const claveCargaNuevo = (idAsignacion: string) => ['formulario', 'nuevo', idAsignacion] as const
 export const claveCargaEditar = (idRep: string) => ['formulario', 'editar', idRep] as const
@@ -85,7 +85,11 @@ export async function cargarEditar(idRep: string): Promise<DatosEditar> {
       .then((r) => r.data ?? [])
       .catch((): string[] => []),
   ])
-  return { modo: 'editar', idRep, detalle, agrupados, yaReparados, accionesYaReparadas }
+  // Solo glass: la marca «Pantalla rota» de su asignación, en silencio (si falla, la línea no sale).
+  const pantallaRota: PantallaRotaVista | undefined = categoria === 'G'
+    ? await api.GET('/api/reparaciones/{idRep}/pantalla-rota', { params: { path: { idRep } } }).then((r) => r.data).catch(() => undefined)
+    : undefined
+  return { modo: 'editar', idRep, detalle, agrupados, yaReparados, accionesYaReparadas, pantallaRota }
 }
 
 // Una carga por apertura del formulario: no se comparte ni se reutiliza (gcTime 0: reabrir vuelve a pedirlo todo, una vez
@@ -147,6 +151,26 @@ export function useEditarReparacion(): UseMutationResult<void, unknown, { idRep:
   return useMutation<void, unknown, { idRep: string; cuerpo: EditarReparacionRequest; clave: string }>({
     mutationFn: async ({ idRep, cuerpo, clave }) => {
       await api.PUT('/api/reparaciones/{idRep}', { params: { path: { idRep }, header: { 'Idempotency-Key': clave } }, body: cuerpo })
+    },
+    meta: { silenciarError: true },
+  })
+}
+
+/** «Pantalla rota» de la asignación de glass, desde «Terminar asignación» (antes de agotados y `completa`). Idempotente. */
+export function useMarcarPantallaRotaAsignacion(): UseMutationResult<void, unknown, { idAsignacion: string; valor: PantallaRota | null }> {
+  return useMutation<void, unknown, { idAsignacion: string; valor: PantallaRota | null }>({
+    mutationFn: async ({ idAsignacion, valor }) => {
+      await api.PATCH('/api/reparaciones/asignaciones/{idRep}/pantalla-rota', { params: { path: { idRep: idAsignacion } }, body: { pantallaRota: valor } })
+    },
+    meta: { silenciarError: true },
+  })
+}
+
+/** «Pantalla rota» de un glass terminado (G…), desde «Guardar cambios» de la edición. Idempotente. */
+export function useEditarPantallaRota(): UseMutationResult<void, unknown, { idRep: string; valor: PantallaRota | null }> {
+  return useMutation<void, unknown, { idRep: string; valor: PantallaRota | null }>({
+    mutationFn: async ({ idRep, valor }) => {
+      await api.PATCH('/api/reparaciones/{idRep}/pantalla-rota', { params: { path: { idRep } }, body: { pantallaRota: valor } })
     },
     meta: { silenciarError: true },
   })
