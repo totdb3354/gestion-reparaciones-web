@@ -17,7 +17,7 @@ type Barra = { ambitoId: string; media: boolean; porCategoria: Record<string, nu
 type Grupo = { tecnicos: { idTec: number; nombre: string }[] }
 let tec: Sesion | null = null
 let adm: Sesion | null = null
-let pulidoAntes: number | null = null
+let pulidoTocado = false // se pone antes del PUT: el afterAll lo devuelve al valor del ERP (y quita la marca A_MANO)
 let papelAntes: { idUsu: number; papel: string } | null = null
 
 async function sesion(playwright: { request: { newContext: (o: { baseURL: string }) => Promise<APIRequestContext> } }, baseURL: string, usuario: string, password: string): Promise<Sesion> {
@@ -51,9 +51,10 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
 
 test.afterAll(async () => {
   try {
-    if (adm && pulidoAntes != null) {
-      const r = await adm.ctx.put('/api/valores-dificultad', { headers: adm.headers, data: [{ clave: 'pulido', puntos: pulidoAntes }] })
-      expect.soft(r.status(), 'limpieza: valor del pulido').toBe(200)
+    if (adm && pulidoTocado) {
+      // PUT /api/valores-dificultad deja las claves que calcula el ERP «a mano»: se quita la marca (vuelve el valor del ERP).
+      const r = await adm.ctx.put('/api/rendimiento/puntos-fila', { headers: adm.headers, data: [{ clave: 'pulido', puntos: null }] })
+      expect.soft(r.status(), 'limpieza: quitar «pulido» a mano').toBe(204)
     }
     if (adm && papelAntes) {
       const r = await adm.ctx.put(`/api/usuarios/${papelAntes.idUsu}/papel-estadistica`, { headers: adm.headers, data: { papel: papelAntes.papel } })
@@ -93,15 +94,18 @@ test('el admin ve las cuatro pestañas', async ({ page }) => {
 
 test('cambiar un valor de puntos recalcula al momento', async () => {
   credenciales('ADMIN_USER', 'ADMIN_PASS')
-  const valores = (await (await adm!.ctx.get('/api/valores-dificultad', { headers: adm!.headers })).json()) as { clave: string; puntos: number }[]
-  const actual = valores.find((v) => v.clave === 'pulido')?.puntos
-  if (actual == null) throw new Error('No hay valor «pulido» en /api/valores-dificultad')
+  const tabla = (await (await adm!.ctx.get('/api/rendimiento/puntos-fila', { headers: adm!.headers })).json()) as
+    { filas: { clave: string; puntos: number; puntosErp: number | null; aMano: boolean }[] }
+  const fila = tabla.filas.find((f) => f.clave === 'pulido')
+  if (!fila) throw new Error('No hay fila «pulido» en /api/rendimiento/puntos-fila')
+  test.skip(fila.aMano || fila.puntosErp == null, '«pulido» ya está a mano o sin valor del ERP: no se toca lo que no es suyo')
+  const actual = fila.puntos
   // Las barras de «De dónde salen los puntos»; la categoría del pulido se llama «Pulido».
   const pulidos = async () => ((await (await adm!.ctx.get('/api/estadisticas/productividad?periodo=ult6m', { headers: adm!.headers })).json()) as
     { composicion: Barra[] }).composicion.map((b) => b.porCategoria['Pulido'] ?? 0)
   const antes = await pulidos()
   test.skip(!antes.some((p) => p > 0), 'No hay pulidos en los últimos 6 meses de preprod: nada que recalcular')
-  pulidoAntes = actual
+  pulidoTocado = true
   expect((await adm!.ctx.put('/api/valores-dificultad', { headers: adm!.headers, data: [{ clave: 'pulido', puntos: actual + 0.25 }] })).status()).toBe(200)
   const despues = await pulidos()
   expect(despues).not.toEqual(antes)
@@ -115,9 +119,11 @@ test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) =
   expect(e.grupos.length).toBe(1)
   expect(e.grupos[0].id).toBe('grupo:taller')
   expect(e.grupos[0].nombre).toBe('Taller')
+  expect(e.grupos[0].tecnicos.length, 'hay técnicos en «Taller»').toBeGreaterThan(0)
   expect(e.grupos[0].tecnicos.every((t) => t.papel === 'TALLER'), 'en «Taller», solo papel TALLER').toBe(true)
   expect(e.apoyo.every((t) => t.papel === 'APOYO'), 'en el apoyo, solo papel APOYO').toBe(true)
   const m = (await (await adm!.ctx.get('/api/estadisticas/metodo', { headers: adm!.headers })).json()) as { objetivos: { grupo: string }[] }
+  expect(m.objetivos.length, 'hay objetivos').toBeGreaterThan(0)
   expect(m.objetivos.every((o) => o.grupo === 'taller'), 'todos los objetivos son del grupo taller').toBe(true)
 
   const admin = credenciales('ADMIN_USER', 'ADMIN_PASS')

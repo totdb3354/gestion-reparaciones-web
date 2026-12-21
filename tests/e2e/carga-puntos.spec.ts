@@ -333,6 +333,7 @@ test('fijar a mano un valor y quitarlo', async () => {
   }
   const antes = await leer()
   test.skip(antes.pantalla.aMano, '«pantalla» ya está puesta a mano: no se toca lo que no es suyo')
+  test.skip(antes.pantalla.puntosErp == null, '«pantalla» aún no tiene valor del ERP al que volver (primera vuelta sin hacer)')
 
   pantallaAMano = true // antes del PUT: quitarla si ya no está a mano no cambia nada
   const fijar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave: 'pantalla', puntos: 1.234 }] })
