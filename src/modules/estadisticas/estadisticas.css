@@ -1,0 +1,25 @@
+/* Estadísticas › Rendimiento con el aspecto de la herramienta «Calidad del taller» (prototipo aprobado el 19/12/2026,
+   docs/superpowers/specs/assets/2026-12-19-estadisticas-aspecto-html-prototipo.html). Solo dentro de `.est`: el resto
+   del ERP no cambia. La letra Archivo va con la web (@fontsource-variable/archivo), sin pedirla a Google. */
+.est {
+  --est-paper: #edefea;
+  --est-panel: #e3e7e0;
+  --est-ink: #1c2321;
+  --est-slate: #5f6b66;
+  --est-rule: #c6cdc4;
+  --est-amber: #b87412;
+  --est-alarm: #a5352c;
+  --est-teal: #2f6a5c;
+  --est-good: #d6e8df;
+  --est-bad: #f1d8d3;
+  --est-focus: #1f5fbf;
+  background: var(--est-paper);
+  color: var(--est-ink);
+  font-family: 'Archivo Variable', system-ui, 'Segoe UI', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.est :focus-visible {
+  outline: 3px solid var(--est-focus);
+  outline-offset: 2px;
+}
