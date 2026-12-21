@@ -4,6 +4,14 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.17.1] - 2026-12-21 — Móvil: fechas a 16 px y el panel de carga minimizado
+
+- En el móvil, los campos de fecha «Desde» / «Hasta» (detalle del IMEI, Historial, Historial de pulidos, Compras y Logs) van a
+  16 px y con alto de dedo: el iPhone ya no amplía la página al tocarlos.
+- El panel «Carga de técnicos», en un móvil que aún no lo ha tocado nunca, sale **minimizado** (la pastilla abajo a la
+  derecha) en vez de abierto tapando media pantalla. Lo que cada uno elija después se recuerda como siempre.
+- En el ordenador no cambia nada.
+
 ## [1.17.0] - 2026-12-21 — Móvil: Pedidos de teléfonos
 
 - En el móvil (pantallas de menos de 768 px), **Pedidos de teléfonos** es una lista de **tarjetas**, una por móvil pedido: su

@@ -1,4 +1,5 @@
 import { ANCLA_DE_FABRICA, anclaValida, type Ancla } from './anclaPanel'
+import { esMovil } from './movil'
 import { crearStore, crearStoreLeido, useStore } from './store'
 
 /**
@@ -17,6 +18,10 @@ export const CLAVE_PANEL_CARGA = 'panelCarga'
 /** De fábrica: abierto, en Pedidos, arriba a la derecha a 16 px. */
 export const PANEL_DE_FABRICA: PanelCarga = { estado: 'abierto', alcance: 'pedidos', ancla: ANCLA_DE_FABRICA }
 
+/** El estado de fábrica según dónde se abre la web (1.17.1): en el móvil (menos de 768 px), minimizado, porque abierto va abajo a todo el
+ *  ancho y tapa media pantalla; en el ordenador, abierto. Solo cuando el navegador no tiene nada guardado (o lo guardado no vale). */
+const estadoDeFabrica = (): EstadoPanelCarga => (esMovil() ? 'minimizado' : PANEL_DE_FABRICA.estado)
+
 /** Lo guardado, campo a campo: lo que no se pueda leer o no tenga forma válida se queda en lo de fábrica. */
 function leerGuardado(): unknown {
   try {
@@ -32,7 +37,7 @@ export function leerPanelCarga(): PanelCarga {
   const estado = o.estado
   const alcance = o.alcance
   return {
-    estado: estado === 'abierto' || estado === 'minimizado' || estado === 'cerrado' ? estado : PANEL_DE_FABRICA.estado,
+    estado: estado === 'abierto' || estado === 'minimizado' || estado === 'cerrado' ? estado : estadoDeFabrica(),
     alcance: alcance === 'pedidos' || alcance === 'total' ? alcance : PANEL_DE_FABRICA.alcance,
     ancla: anclaValida(o.ancla) ?? PANEL_DE_FABRICA.ancla,
   }

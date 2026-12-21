@@ -13,4 +13,12 @@ describe('RangoFechas (calco de Desde:/Hasta: + DatePicker)', () => {
     await userEvent.type(desde, '2026-09-01')
     expect(onChange).toHaveBeenLastCalledWith('2026-09-01', '2026-09-16')
   })
+
+  it('en el móvil, letra de 16 px y alto de dedo (iOS no amplía); en el ordenador, las clases de siempre (1.17.1)', () => {
+    render(<RangoFechas desde="" hasta="" onChange={() => {}} />)
+    for (const campo of [screen.getByLabelText('Desde:'), screen.getByLabelText('Hasta:')]) {
+      expect(campo).toHaveClass('h-10', 'w-[130px]', 'text-[12px]')
+      expect(campo).toHaveClass('max-md:h-11', 'max-md:w-[150px]', 'max-md:text-base')
+    }
+  })
 })

@@ -1,11 +1,12 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CLAVE_PANEL_CARGA, PANEL_DE_FABRICA, abrirPanelCarga, cambiarAlcancePanelCarga, cerrarPanelCarga,
   leerPanelCarga, minimizarPanelCarga, moverPanelCarga, panelCarga, pedirFiltroPorTecnico, recibirFiltroPorTecnico,
   usePanelCarga,
 } from './panelCarga'
 import { reiniciarStores } from './store'
+import { simularMovil } from '@/test/movil'
 
 const guardado = () => JSON.parse(localStorage.getItem(CLAVE_PANEL_CARGA) ?? 'null')
 
@@ -38,6 +39,29 @@ describe('leerPanelCarga', () => {
     } finally {
       espia.mockRestore()
     }
+  })
+})
+
+describe('leerPanelCarga en el móvil (1.17.1)', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('sin nada guardado: minimizado (la pastilla), no abierto', () => {
+    simularMovil()
+    expect(leerPanelCarga()).toEqual({ ...PANEL_DE_FABRICA, estado: 'minimizado' })
+  })
+
+  it('lo guardado manda también en el móvil: si lo abrió, abierto', () => {
+    simularMovil()
+    localStorage.setItem(CLAVE_PANEL_CARGA, JSON.stringify({ estado: 'abierto' }))
+    expect(leerPanelCarga().estado).toBe('abierto')
+  })
+
+  it('un estado roto cae a minimizado en el móvil y a abierto en el ordenador', () => {
+    localStorage.setItem(CLAVE_PANEL_CARGA, JSON.stringify({ estado: 'flotando' }))
+    simularMovil()
+    expect(leerPanelCarga().estado).toBe('minimizado')
+    simularMovil(false)
+    expect(leerPanelCarga().estado).toBe('abierto')
   })
 })
 

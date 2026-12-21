@@ -112,7 +112,7 @@ function respuestaPedidos(metodo: string, url: URL, filas: PedidosFalsos['filas'
 
 export async function prepararApiFalsa(
   page: Page,
-  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; stock?: StockFalso; pedidos?: PedidosFalsos; color?: string } = {},
+  opciones: { /** null: el navegador no tiene nada guardado del panel (lo de fábrica). */ panel?: 'abierto' | 'minimizado' | 'cerrado' | null; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; stock?: StockFalso; pedidos?: PedidosFalsos; color?: string } = {},
 ) {
   const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario, stock, pedidos, color } = opciones
   const datosSesion = color === undefined ? SESIONES[sesion] : { ...SESIONES[sesion], color }
@@ -122,7 +122,7 @@ export async function prepararApiFalsa(
   await page.addInitScript(([panel, plegada, datosSesion]) => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
     localStorage.setItem('fsgr.latido', String(Date.now()))
-    localStorage.setItem('panelCarga', JSON.stringify({ estado: panel }))
+    if (panel !== null) localStorage.setItem('panelCarga', JSON.stringify({ estado: panel }))
     localStorage.setItem('columnaLateral.plegada', plegada ? 'si' : 'no')
   }, [panel, plegada, datosSesion] as const)
   await page.route((u) => u.pathname.startsWith('/api/'), (route) => {
