@@ -4,6 +4,26 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.18.0] - Sin publicar — Carga por puntos y Estadísticas con un solo equipo
+
+- El panel **Carga de técnicos** cuenta **puntos** en vez de asignaciones. La barra verde son los puntos de lo que cada uno
+  ya ha hecho hoy, con la valoración v7. La de arriba son los puntos estimados de lo que tiene asignado y sin cerrar. El
+  100 % es el nivel propio de cada técnico: sus últimos 6 meses, escalado a su horario de hoy.
+- Rol nuevo **Rendimiento**. Ve **Estadísticas › Carga por puntos**, con el nivel y el **objetivo del mes** de cada técnico,
+  la comparación con la semana y el mes anteriores, y las dos tablas de puntos (por tipo de asignación y por fila). En
+  **Gestión › Usuarios** solo ve el reloj ⏱ de cada técnico.
+- Las tablas de puntos las calcula el ERP. El valor calculado sale en gris; el que se pone a mano sale en negro, con una «×»
+  para volver al del ERP.
+- **Días que no viene**: en el reloj ⏱ de Gestión › Usuarios se marcan días enteros. Ese día el técnico sale atenuado y abajo
+  en el panel como «Ausente», y la glass automática no le asigna nada. Si registra una reparación ese día, la marca de hoy
+  se quita sola.
+- **Estadísticas con un solo equipo.** Rendimiento del taller ya no separa Reparación y Cristal: todos están en **Taller**.
+  La escala de glass, marco y láser se iguala cada mes para que un día de glass valga lo mismo que uno de reparación. Quien
+  está en **Apoyo** queda fuera de las cifras del equipo, pero lo que hace suma en lo que genera el taller.
+- En Gestión › Usuarios, la columna **Grupo** (Taller / Apoyo) solo la cambia el administrador. «Cambiar roles» ya no lleva
+  el grupo.
+- Menú de Estadísticas: «Rendimiento» (la pantalla del taller, solo administrador) y «Carga por puntos».
+
 ## [1.17.1] - 2026-12-21 — Móvil: fechas a 16 px y el panel de carga minimizado
 
 - En el móvil, los campos de fecha «Desde» / «Hasta» (detalle del IMEI, Historial, Historial de pulidos, Compras y Logs) van a
