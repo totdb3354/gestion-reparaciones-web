@@ -14,6 +14,7 @@ export type EscenarioFormulario = {
   detalle?: DetalleEdicion
   yaReparados?: number[]
   acciones?: string[]
+  pantallaRota?: { pantallaRota: 'GLASS' | 'ABRIR' | null; editable: boolean; idTecCargado: number | null }
 }
 
 /** Registro de las escrituras recibidas, en orden, para comprobar orden y cuerpos. */
@@ -48,6 +49,8 @@ function construir(escenario: EscenarioFormulario, llamadas: LlamadaRegistrada[]
     http.get('*/api/reparaciones/imei/:imei', () => HttpResponse.json(escenario.reparacionesImei ?? [])),
     http.get('*/api/telefonos/:imei/modelo', () => HttpResponse.json({ value: escenario.modeloTelefono ?? '' })),
     http.get('*/api/reparaciones/:idRep/borrador', () => HttpResponse.json({ contenido: escenario.borrador ?? null })),
+    http.get('*/api/reparaciones/:idRep/pantalla-rota', () =>
+      HttpResponse.json(escenario.pantallaRota ?? { pantallaRota: null, editable: false, idTecCargado: null })),
     http.get('*/api/reparaciones/:idRep/detalle-edicion', () => HttpResponse.json(escenario.detalle ?? detalleEdicion())),
     // ── Escrituras con éxito ──
     http.post('*/api/reparaciones/completa', async ({ request }) => {
@@ -69,6 +72,14 @@ function construir(escenario: EscenarioFormulario, llamadas: LlamadaRegistrada[]
     http.delete('*/api/reparaciones/:idRep/borrador', async ({ request }) => {
       await anotar(request)
       return new HttpResponse(null, { status: 200 })
+    }),
+    http.patch('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ request }) => {
+      await anotar(request)
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.patch('*/api/reparaciones/:idRep/pantalla-rota', async ({ request }) => {
+      await anotar(request)
+      return new HttpResponse(null, { status: 204 })
     }),
     http.put('*/api/reparaciones/:idRep', async ({ request }) => {
       await anotar(request)

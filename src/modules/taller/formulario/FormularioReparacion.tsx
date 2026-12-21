@@ -14,6 +14,7 @@ import { DialogoSalirSinGuardar } from './DialogoSalirSinGuardar'
 import { estadoInicial, filaVisible, filasVisibles, hayCambiosSinGuardar, reducir, textoConflicto, tituloPestana, type DatosEditar, type DatosNuevo } from './estado'
 import { FilaComponente } from './FilaComponente'
 import { OtrasAcciones } from './OtrasAcciones'
+import { PantallaRota } from './PantallaRota'
 import { SubFilaAgotado } from './SubFilaAgotado'
 import { useBorrador } from './useBorrador'
 import { VistaMovilFormulario } from './VistaMovilFormulario'
@@ -185,6 +186,7 @@ function FormularioCargado({ carga, onCerrar }: { carga: CargaFormulario; onCerr
             ) : (
               <p className="py-10 text-center text-[13px] text-azul-gris">Selecciona un modelo de iPhone para continuar</p>
             )}
+            <PantallaRota estado={estado} dispatch={dispatch} />
             <OtrasAcciones estado={estado} dispatch={dispatch} onGuardarAccion={guardado.guardarAccion} />
           </div>
           <ZonaGuardar estado={estado} onPulsar={guardado.pulsarGuardar} />
