@@ -1,7 +1,7 @@
 import type { ReparacionResumen } from '@/shared/api/client'
 import { SIN_CLIENTE, pasaCliente, pasaImeis, pasaTecnico, pasaTipo, type TipoPendiente } from '../lib/filtros'
 import { imeisValidos } from '@/shared/lib/filtroImei'
-import { tipoDe, type TipoTrabajo } from '@/shared/lib/tipoTrabajo'
+import { TIPO_TRABAJO, tipoDe, type TipoTrabajo } from '@/shared/lib/tipoTrabajo'
 
 // Re-exportado por comodidad de los consumidores (Tasks 6-9); la definición sigue viviendo en lib/filtros.
 export { SIN_CLIENTE }
@@ -21,6 +21,19 @@ export type EstadoFiltros = {
 }
 
 export const FILTROS_VACIOS: EstadoFiltros = { imei: '', tecnicos: [], clientes: [], tipos: [], estados: [] }
+
+// Opciones de "Tipo" y "Estado": las usan la barra de filtros del escritorio y la hoja Filtros del móvil.
+export const OPCIONES_TIPO: { clave: TipoTrabajo; etiqueta: string }[] = (Object.keys(TIPO_TRABAJO) as TipoTrabajo[]).map((t) => ({
+  clave: t,
+  etiqueta: TIPO_TRABAJO[t].etiqueta,
+}))
+
+/** Las tres casillas de "Estado" del JavaFX; mismos textos que las de Pendientes del técnico. */
+export const OPCIONES_ESTADO: { clave: EstadoAsignacion; etiqueta: string }[] = [
+  { clave: 'SOLICITUD', etiqueta: 'Solicitudes pieza' },
+  { clave: 'INCIDENCIA', etiqueta: 'Incidencias' },
+  { clave: 'ASIGNACION', etiqueta: 'Asignaciones' },
+]
 
 /**
  * Calco de poblarFiltroCliente del JavaFX (`if (clientesConocidos.add(c)) clientesFiltro.add(c)`): un cliente que aparece
