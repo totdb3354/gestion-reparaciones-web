@@ -18,7 +18,7 @@ import { HorarioDialog } from './HorarioDialog'
 import { DialogoPasswordTemporal } from './DialogoPasswordTemporal'
 import { mensajeInline } from './errores'
 import {
-  MSG_ERROR_CARGA, MSG_ERROR_COMPROBAR, MSG_ERROR_ELIMINAR, MSG_ERROR_ESTADO, MSG_ERROR_PAPEL, MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER,
+  MSG_ERROR_CARGA, MSG_ERROR_COMPROBAR, MSG_ERROR_ELIMINAR, MSG_ERROR_ESTADO, MSG_ERROR_GRUPO, MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER,
   TEXTO_VACIO_TABLA, TITULO_ELIMINAR, TITULO_NO_ELIMINAR, TITULO_RESTABLECER, textoEliminar, textoNoEliminar, textoRestablecer,
 } from './textos'
 import { cuerpoAlta, duplicadosEnVivo, validarAlta, type DatosAlta } from './validacion'
@@ -111,9 +111,9 @@ export function UsuariosPage() {
     () => columnasUsuarios({
       onCambiarRoles: (u) => { setError(null); setACambiarRoles(u) },
       onHorario: (u) => { setError(null); setAHorario(u) },
-      onCambiarPapel: (u, papel) => {
+      onCambiarGrupo: (u, grupo) => {
         setError(null)
-        mutarPapel({ idUsu: u.idUsu, papel }, { onError: () => setError(MSG_ERROR_PAPEL) })
+        mutarPapel({ idUsu: u.idUsu, papel: grupo }, { onError: () => setError(MSG_ERROR_GRUPO) })
       },
       onToggle: alternarActivo,
       onEliminar: (u) => { void pedirEliminar(u) },

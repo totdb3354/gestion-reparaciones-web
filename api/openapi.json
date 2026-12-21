@@ -6558,7 +6558,8 @@
         "type" : "object",
         "properties" : {
           "papel" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "TALLER", "APOYO" ]
           }
         }
       },
@@ -9347,7 +9348,7 @@
           "papelEstadistica" : {
             "type" : "string",
             "nullable" : true,
-            "enum" : [ "REPARACION", "CRISTAL", "POSVENTA", "APOYO", "NO_CUENTA" ]
+            "enum" : [ "TALLER", "APOYO" ]
           },
           "horarioDesde" : {
             "type" : "string",

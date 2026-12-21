@@ -5,7 +5,7 @@ import { RequiereAccesoPedidos } from '@/modules/almacen/rutas'
 import { StockPage } from '@/modules/almacen/stock/StockPage'
 import { EstadisticasPage } from '@/modules/estadisticas/EstadisticasPage'
 import { RendimientoPage } from '@/modules/estadisticas/rendimiento/RendimientoPage'
-import { RedirigirADia, RequiereAdminEstadisticas, RequiereRendimiento } from '@/modules/estadisticas/rutas'
+import { EntradaEstadisticas, RequiereAdminEstadisticas, RequiereRendimiento } from '@/modules/estadisticas/rutas'
 import { ClientesPage } from '@/modules/gestion/clientes/ClientesPage'
 import { LogsPage } from '@/modules/gestion/logs/LogsPage'
 import { RequiereAdmin, RequiereAdminORendimiento } from '@/modules/gestion/rutas'
@@ -104,13 +104,12 @@ export const router = createBrowserRouter([
             element: <RequiereRendimiento />,
             children: [{ path: '/estadisticas/rendimiento', element: <RendimientoPage /> }],
           },
+          // /estadisticas lleva a cada uno a la suya: el admin a la 1.15.0 y quien solo tiene RENDIMIENTO a la carga por puntos.
+          { path: '/estadisticas', element: <EntradaEstadisticas /> },
           {
             // 1.15.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
             element: <RequiereAdminEstadisticas />,
-            children: [
-              { path: '/estadisticas', element: <RedirigirADia /> },
-              { path: '/estadisticas/:pestana', element: <EstadisticasPage /> },
-            ],
+            children: [{ path: '/estadisticas/:pestana', element: <EstadisticasPage /> }],
           },
           { path: '/clientes', element: <ClientesPage /> },
           {

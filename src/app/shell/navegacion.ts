@@ -23,7 +23,9 @@ export function gruposNav(sesion: Sesion | null): GrupoNav[] {
   if (telefonos.length > 0) grupos.splice(2, 0, { id: 'telefonos', titulo: 'Teléfonos', enlaces: telefonos })
   const estadisticas: Enlace[] = []
   // 1.15.0: Estadísticas › Rendimiento enseña el rendimiento de cada persona: solo para el admin (spec D3).
-  if (tiene(sesion, 'ADMIN')) estadisticas.push({ to: '/estadisticas', label: 'Rendimiento', icono: ChartColumn })
+  // Sin `end` (sus pestañas son /estadisticas/dia, /equipo…), pero no se enciende en la carga por puntos, que cuelga de él.
+  if (tiene(sesion, 'ADMIN'))
+    estadisticas.push({ to: '/estadisticas', label: 'Rendimiento', icono: ChartColumn, excepto: ['/estadisticas/rendimiento'] })
   if (tiene(sesion, 'RENDIMIENTO')) estadisticas.push({ to: '/estadisticas/rendimiento', label: 'Carga por puntos', icono: Gauge })
   if (estadisticas.length > 0) {
     grupos.splice(grupos.findIndex((g) => g.id === 'clientes'), 0, { id: 'estadisticas', titulo: 'Estadísticas', enlaces: estadisticas })

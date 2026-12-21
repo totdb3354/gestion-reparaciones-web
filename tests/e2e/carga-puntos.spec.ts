@@ -356,7 +356,7 @@ test('la vista: cuatro pestañas', async ({ page }) => {
   await entrar(page, usuario, clave)
   // Desde la 1.15.0, /estadisticas es la pantalla del admin (va a /estadisticas/dia); la de la carga por puntos tiene su ruta.
   await page.goto('/estadisticas/rendimiento')
-  await expect(page.getByRole('heading', { name: 'Rendimiento', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Carga por puntos', exact: true })).toBeVisible()
 
   await expect(page.getByRole('table', { name: 'Equipo' })).toBeVisible()
   await expect(page.getByText(/puntos al día este mes/)).toBeVisible()

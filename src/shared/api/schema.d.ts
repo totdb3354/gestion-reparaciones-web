@@ -3105,7 +3105,8 @@ export interface components {
             roles: string[];
         };
         UsuariosPapelRequest: {
-            papel: string;
+            /** @enum {string} */
+            papel: "TALLER" | "APOYO";
         };
         DiaHorario: {
             /** Format: int32 */
@@ -4077,7 +4078,7 @@ export interface components {
             idTec: number | null;
             esGlass: boolean | null;
             /** @enum {string|null} */
-            papelEstadistica: "REPARACION" | "CRISTAL" | "POSVENTA" | "APOYO" | "NO_CUENTA" | null;
+            papelEstadistica: "TALLER" | "APOYO" | null;
             /** Format: date */
             horarioDesde: string | null;
             horarioDias: components["schemas"]["DiaHorario"][] | null;

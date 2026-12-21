@@ -56,19 +56,16 @@ export function PestanaDia({ fecha, hoyIso }: { fecha?: string; hoyIso?: string 
       <Tabla etiqueta="Quién hizo qué ese día" cabeceras={['Técnico', 'Teléfonos', 'Puntos', 'Puntos/jornada', `Sus ${diasPlural(iso)}`, 'Horas extra']}>
         {d.grupos.map((g) => (
           <FilasGrupo key={g.id} nombre={g.nombre} columnas={6}>
-            {g.tecnicos.map((t) => {
-              const sinRitmo = t.papel === 'POSVENTA'
-              return (
-                <tr key={t.idTec}>
-                  <Celda>{t.nombre}{sinRitmo && <Pill>posventa</Pill>}</Celda>
-                  <CeldaNum>{telefonosConExtra(t.kpi)}</CeldaNum>
-                  <CeldaNum>{puntosConExtra(t.kpi)}</CeldaNum>
-                  <CeldaNum>{sinRitmo ? '–' : ritmo(t.kpi, min)}</CeldaNum>
-                  <CeldaNum className="text-(--est-slate)">{sinRitmo ? '–' : fmt(t.referencia?.puntosPorJornada)}</CeldaNum>
-                  <CeldaNum>{t.kpi.horasExtra ? `${fmt(t.kpi.horasExtra)} h` : '–'}</CeldaNum>
-                </tr>
-              )
-            })}
+            {g.tecnicos.map((t) => (
+              <tr key={t.idTec}>
+                <Celda>{t.nombre}</Celda>
+                <CeldaNum>{telefonosConExtra(t.kpi)}</CeldaNum>
+                <CeldaNum>{puntosConExtra(t.kpi)}</CeldaNum>
+                <CeldaNum>{ritmo(t.kpi, min)}</CeldaNum>
+                <CeldaNum className="text-(--est-slate)">{fmt(t.referencia?.puntosPorJornada)}</CeldaNum>
+                <CeldaNum>{t.kpi.horasExtra ? `${fmt(t.kpi.horasExtra)} h` : '–'}</CeldaNum>
+              </tr>
+            ))}
           </FilasGrupo>
         ))}
         {d.apoyo.length > 0 && (

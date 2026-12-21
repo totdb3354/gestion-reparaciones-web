@@ -51,18 +51,17 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
         {e.grupos.map((g) => (
           <GrupoFilas key={g.id} nombre={g.nombre}>
             {g.tecnicos.map((f) => {
-              const sinRitmo = f.papel === 'POSVENTA'
               const poco = f.kpi.jornadas < min
-              const textoObj = sinRitmo ? 'sin objetivo de ritmo' : !f.objetivo ? 'sin datos suficientes' : poco ? 'pocas jornadas' : f.cumple == null ? 'sin datos suficientes' : f.cumple ? 'cumple' : 'no cumple'
+              const textoObj = !f.objetivo ? 'sin datos suficientes' : poco ? 'pocas jornadas' : f.cumple == null ? 'sin datos suficientes' : f.cumple ? 'cumple' : 'no cumple'
               // Sin objetivo, sin color; por debajo del volumen mínimo hay guion y tampoco color.
-              const colorCelda = !sinRitmo && !poco && f.objetivo && (f.color === 'bueno' || f.color === 'malo') ? CLASE_COLOR[f.color] : undefined
+              const colorCelda = !poco && f.objetivo && (f.color === 'bueno' || f.color === 'malo') ? CLASE_COLOR[f.color] : undefined
               return (
                 <tr key={f.idTec}>
-                  <Celda>{f.nombre}{sinRitmo && <Pill>posventa</Pill>}</Celda>
+                  <Celda>{f.nombre}</Celda>
                   <CeldaNum>{telefonosConExtra(f.kpi)}</CeldaNum>
                   <CeldaNum className={colorCelda}>
                     {ritmo(f.kpi, min)}
-                    {!sinRitmo && f.objetivo && <span className="block text-[11.5px] leading-tight font-medium text-(--est-slate)">obj. {fmt(f.objetivo.objetivo)}</span>}
+                    {f.objetivo && <span className="block text-[11.5px] leading-tight font-medium text-(--est-slate)">obj. {fmt(f.objetivo.objetivo)}</span>}
                   </CeldaNum>
                   <CeldaNum>{f.tendencia ? <Chispa valores={f.tendencia} /> : '–'}</CeldaNum>
                   <CeldaNum className="text-(--est-slate)">{textoObj}</CeldaNum>
@@ -70,7 +69,7 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
               )
             })}
             <tr className={FILA_MEDIA}>
-              <Celda>Todo el grupo</Celda><CeldaNum>{telefonosConExtra(g.total)}</CeldaNum><CeldaNum>{ritmo(g.total, min)}</CeldaNum>
+              <Celda>Todo el equipo</Celda><CeldaNum>{telefonosConExtra(g.total)}</CeldaNum><CeldaNum>{ritmo(g.total, min)}</CeldaNum>
               <CeldaNum>{g.tendencia ? <Chispa valores={g.tendencia} /> : '–'}</CeldaNum><CeldaNum>{null}</CeldaNum>
             </tr>
           </GrupoFilas>
@@ -87,7 +86,7 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
       <Nota>
         Teléfonos: en total (entre paréntesis, los de horas extra); puntos por jornada, solo horario normal. <b>Verde</b>: cumple su objetivo.{' '}
         <b>Rojo</b>: va claramente peor que su propio nivel de los últimos 6 meses (puntos por jornada un 15 % por debajo). Sin color: entre los dos.
-        El objetivo se recalcula cada día (en Datos y método, el de cada uno). La posventa no tiene objetivo de ritmo y no entra en «Todo el grupo».
+        El objetivo se recalcula cada día (en Datos y método, el de cada uno). El apoyo no tiene objetivo de ritmo y no entra en «Todo el equipo».
         Con menos de {fmt(min, min % 1 ? 1 : 0)} jornadas en el periodo, guion.
       </Nota>
       <Desplegable titulo="Evolución por técnico">

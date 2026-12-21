@@ -26,6 +26,8 @@ describe('Rendimiento', () => {
   it('cuatro pestañas; «Técnicos» por defecto y la elegida en la URL', async () => {
     const user = userEvent.setup()
     renderConProviders(<RendimientoPage />, { sesion: SESION_RENDIMIENTO, ruta: '/estadisticas/rendimiento' })
+    // El título dice lo mismo que el menú (la de la 1.15.0 es «Rendimiento del taller»).
+    expect(screen.getByRole('heading', { level: 1, name: 'Carga por puntos' })).toBeInTheDocument()
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab')
     expect(tabs.map((t) => t.textContent)).toEqual(['Técnicos', 'Puntos por fila', 'Estimación por asignación', 'Objetivos'])
     expect(screen.getByRole('tab', { name: 'Técnicos' })).toHaveAttribute('aria-selected', 'true')

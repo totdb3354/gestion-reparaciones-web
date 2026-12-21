@@ -55,6 +55,8 @@ describe('grupos de la columna lateral (0.9.14)', () => {
       ['Rendimiento', '/estadisticas'],
       ['Carga por puntos', '/estadisticas/rendimiento'],
     ])
+    // «Rendimiento» (/estadisticas, con sus pestañas /estadisticas/dia…) no se enciende en la carga por puntos.
+    expect(gruposNav(SESION_ADMIN).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => e.excepto)).toEqual([['/estadisticas/rendimiento'], undefined])
     expect(gruposNav(SESION_RENDIMIENTO).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([['Carga por puntos', '/estadisticas/rendimiento']])
     expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes', 'gestion'])
   })

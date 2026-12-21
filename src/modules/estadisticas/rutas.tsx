@@ -31,7 +31,23 @@ export function RequiereAdminEstadisticas() {
   return <Outlet />
 }
 
-/** /estadisticas (o una pestaña desconocida) -> /estadisticas/dia, conservando el periodo y el día de la dirección. */
+/** /estadisticas: el admin va a la 1.15.0 (/estadisticas/dia, con el periodo de la dirección); quien solo tiene
+ *  RENDIMIENTO, a la carga por puntos (sus favoritos de antes del merge); los demás, aviso y /reparaciones. */
+export function EntradaEstadisticas() {
+  const { sesion } = useSession()
+  const { search } = useLocation()
+  const { mostrarError } = useAlerta()
+  const admin = tiene(sesion, 'ADMIN')
+  const rendimiento = tiene(sesion, 'RENDIMIENTO')
+  useEffect(() => {
+    if (!admin && !rendimiento) mostrarError(MSG_SIN_PERMISOS)
+  }, [admin, rendimiento, mostrarError])
+  if (admin) return <Navigate to={{ pathname: '/estadisticas/dia', search }} replace />
+  if (rendimiento) return <Navigate to="/estadisticas/rendimiento" replace />
+  return <Navigate to="/reparaciones" replace />
+}
+
+/** Una pestaña desconocida de la 1.15.0 -> /estadisticas/dia, conservando el periodo y el día de la dirección. */
 export function RedirigirADia() {
   const { search } = useLocation()
   return <Navigate to={{ pathname: '/estadisticas/dia', search }} replace />

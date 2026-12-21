@@ -5,7 +5,7 @@ import { credenciales } from './credenciales.ts'
  * Estadísticas › Rendimiento (1.15.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
  * ESCRIBE y lo deja como estaba (afterAll):
  * - con ADMIN_USER sube 0,25 el valor del pulido y comprueba que las estadísticas se recalculan al momento;
- * - pone a E2E_TEC_PRUEBA el papel APOYO y comprueba que sale de su grupo y entra en el apoyo.
+ * - pone a E2E_TEC_PRUEBA en el grupo Apoyo y comprueba que sale del equipo (Taller) y entra en el apoyo.
  * Con E2E_USER comprueba que un técnico recibe 403.
  */
 test.describe.configure({ mode: 'serial' })
@@ -107,7 +107,7 @@ test('cambiar un valor de puntos recalcula al momento', async () => {
   expect(despues).not.toEqual(antes)
 })
 
-test('el papel APOYO saca al técnico de su grupo', async () => {
+test('el grupo Apoyo saca al técnico del equipo', async () => {
   credenciales('E2E_USER', 'E2E_PASS')
   credenciales('ADMIN_USER', 'ADMIN_PASS')
   const nombreTec = process.env.E2E_TEC_PRUEBA
@@ -117,7 +117,7 @@ test('el papel APOYO saca al técnico de su grupo', async () => {
   if (!idTec) throw new Error(`No hay un técnico activo llamado «${nombreTec}»`)
   const usuarios = (await (await adm!.ctx.get('/api/usuarios', { headers: adm!.headers })).json()) as { idUsu: number; idTec: number | null; papelEstadistica: string | null }[]
   const u = usuarios.find((x) => x.idTec === idTec)
-  if (!u?.papelEstadistica) throw new Error(`«${nombreTec}» no tiene papel en estadísticas (¿falta el rol Técnico?)`)
+  if (!u?.papelEstadistica) throw new Error(`«${nombreTec}» no tiene grupo (¿falta el rol Técnico?)`)
   papelAntes = { idUsu: u.idUsu, papel: u.papelEstadistica }
   expect((await adm!.ctx.put(`/api/usuarios/${u.idUsu}/papel-estadistica`, { headers: adm!.headers, data: { papel: 'APOYO' } })).status()).toBe(204)
   const e = (await (await adm!.ctx.get('/api/estadisticas/equipo?periodo=ult6m', { headers: adm!.headers })).json()) as

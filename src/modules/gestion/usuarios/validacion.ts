@@ -24,13 +24,6 @@ export const ETIQUETA_GRUPO: Record<Grupo, string> = {
   TALLER: 'Taller', APOYO: 'Apoyo',
 }
 
-/** PUENTE hasta que las estadísticas de la 1.15.0 pasen a un solo equipo: Tecnico.PAPEL_ESTADISTICA guarda aún sus cinco
- *  papeles y el grupo sale de ellos, como en el servidor (rendimiento.Grupo): reparación y cristal son el Taller; apoyo,
- *  posventa y «no cuenta», Apoyo. Sin papel (null), Taller. Esa tarea deja la columna en TALLER/APOYO y borra esto. */
-export function grupoDePapel(papel: string | null | undefined): Grupo {
-  return papel == null || papel === 'TALLER' || papel === 'REPARACION' || papel === 'CRISTAL' ? 'TALLER' : 'APOYO'
-}
-
 /** Ordenados como ROLES_PANTALLA y sin roles que la pantalla no marca. */
 export function rolesDePantalla(roles: readonly string[]): RolPantalla[] {
   return ROLES_PANTALLA.filter((r) => roles.includes(r))

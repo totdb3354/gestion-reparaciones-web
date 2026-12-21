@@ -10,7 +10,7 @@ import { DiasNoViene } from './DiasNoViene'
 
 const TEC: UsuarioVista = {
   idUsu: 5, nombre: 'Técnico A', nombreUsuario: 'tec-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false,
-  papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null,
+  papelEstadistica: 'TALLER', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null,
 }
 const FINES_DE_SEMANA_DIC = ['05', '06', '12', '13', '19', '20', '26', '27'].map((d) => `2026-12-${d}`)
 const DICIEMBRE: CalendarioAusencias = {

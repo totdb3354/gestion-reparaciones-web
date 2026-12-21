@@ -33,7 +33,7 @@ export function RendimientoPage() {
       <header className="flex flex-col gap-3 px-4 pt-6 pb-3 md:px-12 md:pt-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <h1 className="text-[18px] font-bold text-azul-medio">Rendimiento</h1>
+            <h1 className="text-[18px] font-bold text-azul-medio">Carga por puntos</h1>
             {actual === 'tecnicos' && vista.data && <p className="text-[12px] text-azul-gris">Datos hasta ayer, {diaMes(vista.data.hasta)}</p>}
           </div>
           <button
