@@ -24,13 +24,13 @@ export function DialogoObservacionFila({ abierto, tipo, inicial, onGuardar, onCa
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           rows={5}
-          className="w-full resize-none rounded border border-gris-borde bg-superficie p-2 text-[13px] whitespace-pre-wrap"
+          className="w-full resize-none rounded border border-gris-borde bg-superficie p-2 text-[13px] whitespace-pre-wrap max-md:text-[16px]"
         />
-        <Button onClick={() => onGuardar(texto)} className="h-auto w-full rounded bg-fila-reparado-ico py-2 text-[12px] text-superficie hover:bg-fila-reparado-ico/90">
+        <Button onClick={() => onGuardar(texto)} className="h-auto w-full rounded bg-fila-reparado-ico py-2 text-[12px] text-superficie hover:bg-fila-reparado-ico/90 max-md:min-h-11">
           Guardar
         </Button>
         <DialogFooter>
-          <Button variant="outline" onClick={onCancelar}>Cancelar</Button>
+          <Button variant="outline" className="max-md:min-h-11" onClick={onCancelar}>Cancelar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

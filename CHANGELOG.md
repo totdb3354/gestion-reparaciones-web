@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.14.0] - 2026-12-21 — Móvil: el formulario de reparación
+
+- En el móvil (pantallas de menos de 768 px), el formulario de reparación (el de «Añadir reparación» y «Añadir glass» desde
+  Pendientes, y el de «Editar» desde el Historial y los IMEIs) es una **lista de componentes**: cada uno en una línea con su
+  cantidad, la marca de la pieza y su estado. Al tocar una línea se abre ahí mismo con «+ Nueva» / «↺ Reutilizada» (o
+  «Solicitar pieza»), el SKU, el stock con su previsión, − y +, la observación y «✓ Guardar fila».
+- La cabecera (IMEI, ✕ y modelo) queda arriba y «Terminar asignación» / «Guardar cambios» abajo, fijos. Los campos de texto van
+  a 16 px para que el iPhone no haga zoom.
+- Las opciones de la lista de los combos de modelo y SKU miden 44 px de alto en el móvil, para tocarlas con el dedo.
+- En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye el formulario abierto).
+
 ## [1.13.1] - 2026-12-21 — Color de la cuenta: el fondo también
 
 - El fondo gris de las pantallas (detrás de las tablas, y en los diálogos grandes de Pedidos y de asignar trabajos) toma un
