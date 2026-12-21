@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import type { Blocker } from 'react-router'
 import type { ReparacionResumen } from '@/shared/api/client'
 import { useClientes } from '@/shared/api/clientes'
@@ -62,14 +62,17 @@ export function AsignarTrabajosDialog({ tabla, onCerrar, onInteraccion }: Props)
   // Atrás del navegador con IMEIs en las colas: el bloqueo que para la navegación hasta que se confirme o cancele.
   const [bloqueo, setBloqueo] = useState<Blocker | null>(null)
   // Móvil (spec 2026-12-21): por pasos, lista → detalle de un IMEI → lista. En un detalle, Atrás vuelve a la lista en vez de
-  // preguntar «Descartar».
+  // preguntar «Descartar». Se decide al recibir el bloqueo de GuardiaAtras y ese bloqueo no se guarda: react-router aplica
+  // `reset()` en una transición y `volver()` es una actualización normal, así que guardarlo dejaría un render «ya en la lista»
+  // con el bloqueo aún en «blocked» que montaría el «Descartar» un instante. El bloqueo nuevo («unblocked») llega después.
   const movil = useEsMovil()
   const pasos = usePasoMovil(estado)
   const { volver } = pasos
   const enDetalleMovil = movil && pasos.paso.tipo !== 'lista'
-  useEffect(() => {
-    if (bloqueo?.state === 'blocked' && enDetalleMovil) { bloqueo.reset(); volver() }
-  }, [bloqueo, enDetalleMovil, volver])
+  const recibirBloqueo = useCallback((b: Blocker | null) => {
+    if (b?.state === 'blocked' && enDetalleMovil) { b.reset(); volver(); return }
+    setBloqueo(b)
+  }, [enDetalleMovil, volver])
   const atrasBloqueado = bloqueo?.state === 'blocked' && !enDetalleMovil
   const { mostrarError, mostrarAviso } = useAlerta()
   const barra = resumenBarra(estado)
@@ -141,7 +144,7 @@ export function AsignarTrabajosDialog({ tabla, onCerrar, onInteraccion }: Props)
               : <PanelRicoMovil {...panel} detalle={pasos.paso.tipo === 'detalle-rico'} onAbrir={pasos.abrirRico} onVolver={volver} />
           ) : estado.pestana === 'PULIDO' ? <PanelPulido {...panel} /> : <PanelRico {...panel} />}
           {(!movil || pasos.paso.tipo === 'lista') && (
-            <div className="flex items-center gap-3 border-t border-borde-input pt-3.5 max-md:sticky max-md:bottom-0 max-md:-mx-3 max-md:bg-fondo-vista max-md:px-3 max-md:pb-3">
+            <div data-barra-inferior className="flex items-center gap-3 border-t border-borde-input pt-3.5 max-md:sticky max-md:bottom-0 max-md:-mx-3 max-md:bg-fondo-vista max-md:px-3 max-md:pb-3">
               <span className="text-[12px] font-bold text-azul-gris">{barra.texto}</span>
               <div className="flex-1" />
               <button type="button" disabled={!barra.guardarHabilitado || guardando} onClick={() => void guardar()}
@@ -152,7 +155,7 @@ export function AsignarTrabajosDialog({ tabla, onCerrar, onInteraccion }: Props)
           )}
         </DialogContent>
       </Dialog>
-      {total > 0 && <GuardiaAtras activa={!guardando} onBloqueo={setBloqueo} />}
+      {total > 0 && <GuardiaAtras activa={!guardando} onBloqueo={recibirBloqueo} />}
       <ConfirmDialog abierto={descartar || atrasBloqueado} titulo="Descartar" descripcion={`Se descartarán los ${total} IMEIs escaneados.`}
         textoAccion="Descartar"
         onConfirmar={() => {

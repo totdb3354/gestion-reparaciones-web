@@ -10,6 +10,16 @@ export type PasoMovil = { tipo: 'lista' } | { tipo: 'detalle-rico' } | { tipo: '
 export function usePasoMovil(estado: EstadoModal) {
   const [listaPara, setListaPara] = useState<number | null>(null)
   const [pulido, setPulido] = useState<number | null>(null)
+  // Valor anterior guardado en el estado (patrón de React para «ajustar el estado cuando cambia una prop», sin efecto):
+  // - Cambia la entrada en curso (escanear uno nuevo, tocar una fila, «Asignar →» que carga la siguiente roja): el «← Lista»
+  //   de antes ya no vale, si no la siguiente roja no se abriría cuando fuera justo la que se dejó con «← Lista».
+  // - Cambia la pestaña: Pulido vuelve a la lista, como Reparación y Glass (cambiarPestana deja `actual` a null).
+  const [antes, setAntes] = useState({ actual: estado.actual, pestana: estado.pestana })
+  if (estado.actual !== antes.actual || estado.pestana !== antes.pestana) {
+    setAntes({ actual: estado.actual, pestana: estado.pestana })
+    if (estado.actual !== antes.actual) setListaPara(null)
+    if (estado.pestana !== antes.pestana) setPulido(null)
+  }
   let paso: PasoMovil = { tipo: 'lista' }
   if (estado.pestana === 'PULIDO') {
     if (pulido !== null && estado.pulido.some((f) => f.seq === pulido)) paso = { tipo: 'detalle-pulido', seq: pulido }

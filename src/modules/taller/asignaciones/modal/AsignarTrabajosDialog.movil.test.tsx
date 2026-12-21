@@ -62,6 +62,43 @@ describe('«Asignar trabajos» en el móvil, por pasos', () => {
     expect(screen.queryByTestId('imei-en-curso')).toBeNull()
   })
 
+  it('tras «← Lista» y un IMEI nuevo, «Asignar →» abre la siguiente roja aunque fuera la que se dejó con «← Lista»', async () => {
+    abrir()
+    await userEvent.click(screen.getByPlaceholderText('Escanea o escribe el IMEI (15 dígitos)...'))
+    await userEvent.paste('111111111111111 222222222222222')
+    await screen.findByText(/Pendiente de asignar \(2\)/)
+    await userEvent.click(screen.getByText('222222222222222'))
+    expect(await screen.findByTestId('imei-en-curso')).toHaveTextContent('222222222222222')
+    await userEvent.click(screen.getByRole('button', { name: '← Lista' }))
+    await escribir('333333333333333')
+    expect(await screen.findByTestId('imei-en-curso')).toHaveTextContent('333333333333333')
+    await userEvent.click(await screen.findByLabelText(/^Técnico A/))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Asignar →' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Asignar →' }))
+    expect(await screen.findByTestId('imei-en-curso')).toHaveTextContent('222222222222222')
+  })
+
+  it('en Pulido, cambiar de pestaña y volver deja la lista (no reabre el detalle)', async () => {
+    abrir()
+    await userEvent.click(screen.getByRole('button', { name: /^Pulido/ }))
+    await escribir('333333333333333')
+    await userEvent.click(screen.getByText('333333333333333'))
+    await screen.findByTestId('imei-pulido')
+    await userEvent.click(screen.getByRole('button', { name: /^Reparación/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^Pulido/ }))
+    expect(screen.queryByTestId('imei-pulido')).toBeNull()
+    expect(screen.getByText('333333333333333')).toBeInTheDocument()
+  })
+
+  it('la barra de abajo de la lista lleva data-barra-inferior y el comentario del pulido 16 px', async () => {
+    abrir()
+    expect(screen.getByRole('button', { name: /^Guardar \(/ }).closest('[data-barra-inferior]')).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /^Pulido/ }))
+    await escribir('333333333333333')
+    await userEvent.click(screen.getByText('333333333333333'))
+    expect(await screen.findByRole('textbox', { name: 'Comentario del pulido' })).toHaveClass('max-md:text-base')
+  })
+
   it('en Pulido, escanear NO abre el detalle; tocar la fila sí', async () => {
     abrir()
     await userEvent.click(screen.getByRole('button', { name: /^Pulido/ }))
@@ -90,8 +127,15 @@ describe('«Asignar trabajos» en el móvil, por pasos', () => {
     await act(async () => { await router.navigate('/asignar') })
     await userEvent.type(await screen.findByPlaceholderText('Escanea o escribe el IMEI (15 dígitos)...'), '111111111111111')
     await screen.findByTestId('imei-en-curso')
+    // Ni un instante: el «Descartar» no debe montarse aunque sea en un solo commit (el reset del bloqueo va en una transición).
+    let descartarVisto = false
+    const vigia = new MutationObserver(() => { if (document.body.textContent?.includes('Se descartarán')) descartarVisto = true })
+    vigia.observe(document.body, { childList: true, subtree: true, characterData: true })
     await act(async () => { await router.navigate(-1) })
     await waitFor(() => expect(screen.queryByTestId('imei-en-curso')).toBeNull())
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) })
+    vigia.disconnect()
+    expect(descartarVisto).toBe(false)
     expect(screen.queryByText(/Se descartarán/)).toBeNull()
     expect(router.state.location.pathname).toBe('/asignar')
     expect(screen.getByText(/Pendiente de asignar \(1\)/)).toBeInTheDocument()

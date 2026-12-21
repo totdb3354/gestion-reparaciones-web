@@ -40,7 +40,7 @@ export function DetallePulido({ estado, dispatch, tecnicos, carga, clientes, ult
         <span className={ETIQUETA}>Comentario</span>
         <textarea aria-label="Comentario del pulido" rows={2} placeholder="Instrucciones para el técnico..." value={sel?.comentario ?? ''}
           onChange={(ev) => dispatch({ tipo: 'PULIDO_COMENTARIO', texto: ev.target.value })}
-          className="rounded border border-borde-input bg-white p-2 text-[13px] text-azul-medio" />
+          className="rounded border border-borde-input bg-white p-2 text-[13px] text-azul-medio max-md:text-base" />
       </div>
     </fieldset>
   )
