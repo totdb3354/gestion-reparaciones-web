@@ -2,6 +2,7 @@ import type { Dispatch } from 'react'
 import type { Cliente, FilaCarga, Tecnico } from '@/shared/api/client'
 import { CampoAutocompletar } from '@/shared/ui/CampoAutocompletar'
 import { ComboNavy } from '@/shared/ui/ComboNavy'
+import { useEsMovil } from '@/shared/lib/movil'
 import { LineaNoNsys } from './MarcaNoNsys'
 import { noEstaEnNsys } from './estado/derivados'
 import { opcionesCliente, refDeClave, valorCliente } from './opcionesCliente'
@@ -18,6 +19,7 @@ const ETIQUETA = 'text-[12px] font-bold text-azul-gris'
 
 /** Detalle del IMEI de pulido seleccionado (técnico, cliente, comentario); se aplica al momento. */
 export function DetallePulido({ estado, dispatch, tecnicos, carga, clientes, ultimoItems }: Props) {
+  const movil = useEsMovil()
   const opcionesTec = opcionesTecnicoPulido(tecnicos, carga)
   const sel = estado.pulido.find((f) => f.seq === estado.pulidoSel)
   // Activos más el que ya tenga la fila seleccionada (un inactivo de BD se muestra, D6); helper compartido con DetalleEntrada.
@@ -30,7 +32,7 @@ export function DetallePulido({ estado, dispatch, tecnicos, carga, clientes, ult
         {sel && noEstaEnNsys(estado, sel.imei) && <LineaNoNsys ultimoItems={ultimoItems} />}
         <span className={ETIQUETA}>Técnico</span>
         <ComboNavy aria-label="Técnico del pulido" valor={sel?.idTec == null ? null : String(sel.idTec)} opciones={opcionesTec}
-          onChange={(v) => dispatch({ tipo: 'PULIDO_TECNICO', idTec: Number(v) })} textoVacio="" ancho="full" disabled={!sel} />
+          onChange={(v) => dispatch({ tipo: 'PULIDO_TECNICO', idTec: Number(v) })} textoVacio="" ancho="full" grande={movil} disabled={!sel} />
         <span className={ETIQUETA}>Cliente (opcional)</span>
         <CampoAutocompletar aria-label="Cliente" placeholder="Escribe cliente..." opciones={opciones}
           valor={valorCliente(sel ? { idCli: sel.idCli, sinCliente: sel.sinCliente } : null)}

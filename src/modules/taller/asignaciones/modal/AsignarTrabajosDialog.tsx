@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { GuardiaAtras } from '@/shared/ui/GuardiaAtras'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { useAvisoAlSalir } from '@/shared/lib/useAvisoAlSalir'
+import { useEsMovil } from '@/shared/lib/movil'
 import { cn } from '@/shared/lib/utils'
 import { useTecnicos } from '../../api'
 import { crearClavesIdempotencia } from '@/shared/lib/clavesIdempotencia'
@@ -17,6 +18,9 @@ import { useGuardarLote } from './api'
 import { construirLote } from './lote'
 import { PanelPulido } from './PanelPulido'
 import { PanelRico } from './PanelRico'
+import { PanelPulidoMovil } from './movil/PanelPulidoMovil'
+import { PanelRicoMovil } from './movil/PanelRicoMovil'
+import { usePasoMovil } from './movil/usePasoMovil'
 import { useEfectosModal } from './useEfectosModal'
 import { contadorPestana, resumenBarra, totalEscaneados } from './estado/derivados'
 import { reducir } from './estado/reductor'
@@ -57,7 +61,16 @@ export function AsignarTrabajosDialog({ tabla, onCerrar, onInteraccion }: Props)
   const [descartar, setDescartar] = useState(false)
   // Atrás del navegador con IMEIs en las colas: el bloqueo que para la navegación hasta que se confirme o cancele.
   const [bloqueo, setBloqueo] = useState<Blocker | null>(null)
-  const atrasBloqueado = bloqueo?.state === 'blocked'
+  // Móvil (spec 2026-12-21): por pasos, lista → detalle de un IMEI → lista. En un detalle, Atrás vuelve a la lista en vez de
+  // preguntar «Descartar».
+  const movil = useEsMovil()
+  const pasos = usePasoMovil(estado)
+  const { volver } = pasos
+  const enDetalleMovil = movil && pasos.paso.tipo !== 'lista'
+  useEffect(() => {
+    if (bloqueo?.state === 'blocked' && enDetalleMovil) { bloqueo.reset(); volver() }
+  }, [bloqueo, enDetalleMovil, volver])
+  const atrasBloqueado = bloqueo?.state === 'blocked' && !enDetalleMovil
   const { mostrarError, mostrarAviso } = useAlerta()
   const barra = resumenBarra(estado)
   const guardando = guardarLote.isPending
@@ -122,15 +135,21 @@ export function AsignarTrabajosDialog({ tabla, onCerrar, onInteraccion }: Props)
               <button type="button" aria-label="Cerrar aviso" onClick={() => dispatch({ tipo: 'CERRAR_AVISO_PREDICCION' })}>✕</button>
             </div>
           )}
-          {estado.pestana === 'PULIDO' ? <PanelPulido {...panel} /> : <PanelRico {...panel} />}
-          <div className="flex items-center gap-3 border-t border-borde-input pt-3.5">
-            <span className="text-[12px] font-bold text-azul-gris">{barra.texto}</span>
-            <div className="flex-1" />
-            <button type="button" disabled={!barra.guardarHabilitado || guardando} onClick={() => void guardar()}
-              className="rounded-md bg-azul-medio px-[22px] py-[11px] text-[14px] font-bold text-superficie disabled:opacity-50">
-              {guardando ? 'Guardando…' : `Guardar (${barra.n})`}
-            </button>
-          </div>
+          {movil ? (
+            estado.pestana === 'PULIDO'
+              ? <PanelPulidoMovil {...panel} detalle={pasos.paso.tipo === 'detalle-pulido' ? pasos.paso.seq : null} onAbrir={pasos.abrirPulido} onVolver={volver} />
+              : <PanelRicoMovil {...panel} detalle={pasos.paso.tipo === 'detalle-rico'} onAbrir={pasos.abrirRico} onVolver={volver} />
+          ) : estado.pestana === 'PULIDO' ? <PanelPulido {...panel} /> : <PanelRico {...panel} />}
+          {(!movil || pasos.paso.tipo === 'lista') && (
+            <div className="flex items-center gap-3 border-t border-borde-input pt-3.5 max-md:sticky max-md:bottom-0 max-md:-mx-3 max-md:bg-fondo-vista max-md:px-3 max-md:pb-3">
+              <span className="text-[12px] font-bold text-azul-gris">{barra.texto}</span>
+              <div className="flex-1" />
+              <button type="button" disabled={!barra.guardarHabilitado || guardando} onClick={() => void guardar()}
+                className="rounded-md bg-azul-medio px-[22px] py-[11px] text-[14px] font-bold text-superficie disabled:opacity-50 max-md:h-12">
+                {guardando ? 'Guardando…' : `Guardar (${barra.n})`}
+              </button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
       {total > 0 && <GuardiaAtras activa={!guardando} onBloqueo={setBloqueo} />}
