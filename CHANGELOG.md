@@ -4,6 +4,14 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.13.1] - 2026-12-21 — Color de la cuenta: el fondo también
+
+- El fondo gris de las pantallas (detrás de las tablas, y en los diálogos grandes de Pedidos y de asignar trabajos) toma un
+  gris claro del color de la cuenta: verde, petróleo, granate, berenjena o grafito. Antes era el gris azulado del azul marino
+  para todos y desentonaba con los demás colores.
+- En azul marino (y sin color elegido) el fondo es el de siempre. El fondo de Gestión, el del login y el de los diálogos
+  pequeños no cambian.
+
 ## [1.13.0] - 2026-12-19 — Color de la cuenta
 
 - Cada persona elige el color de su cuenta en «Hola, …» › «Color de la cuenta»: azul marino, verde bosque, petróleo,
