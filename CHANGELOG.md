@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.15.0] - Sin publicar — Estadísticas › Rendimiento del taller
+## [1.15.0] - 2026-12-21 — Estadísticas › Rendimiento del taller
 
 - Nueva pantalla **Estadísticas › Rendimiento del taller**, solo para administradores, con los datos del ERP desde el
   11/06/2026. Cuatro pestañas:
