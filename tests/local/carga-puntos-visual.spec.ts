@@ -228,6 +228,19 @@ for (const { ancho, alto, movil } of ANCHOS) {
       })
     }
 
+    test('Cambiar roles: tres casillas y sin selector de grupo (el grupo es la columna de la lista)', async ({ page }) => {
+      await preparar(page, 'admin')
+      await page.goto('/gestion/usuarios')
+      await esperarCarga(page)
+      await page.getByRole('row', { name: /^Técnico 4/ }).getByRole('button', { name: 'Cambiar roles' }).click()
+      const dialogo = page.getByRole('dialog', { name: 'Cambiar roles' })
+      await expect(dialogo).toBeVisible()
+      await expect(dialogo.getByRole('checkbox')).toHaveCount(3)
+      await expect(dialogo.getByText(/Grupo/)).toHaveCount(0)
+      if (movil) await sinDesbordeLateral(page)
+      await captura(page, `cp-cambiar-roles-${ancho}.png`)
+    })
+
     test('tooltip del horario abierto', async ({ page }) => {
       await preparar(page, 'admin')
       await page.goto('/gestion/usuarios')

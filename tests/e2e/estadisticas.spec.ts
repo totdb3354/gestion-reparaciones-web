@@ -107,6 +107,32 @@ test('cambiar un valor de puntos recalcula al momento', async () => {
   expect(despues).not.toEqual(antes)
 })
 
+test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) => {
+  // Solo lee. Desde la entrega de la carga por puntos, la 1.15.0 tiene un único grupo (Taller) y el apoyo aparte.
+  credenciales('ADMIN_USER', 'ADMIN_PASS')
+  const e = (await (await adm!.ctx.get('/api/estadisticas/equipo?periodo=ult7&agrupacion=semana', { headers: adm!.headers })).json()) as
+    { grupos: { id: string; nombre: string; tecnicos: { papel: string }[] }[]; apoyo: { papel: string }[] }
+  expect(e.grupos.length).toBe(1)
+  expect(e.grupos[0].id).toBe('grupo:taller')
+  expect(e.grupos[0].nombre).toBe('Taller')
+  expect(e.grupos[0].tecnicos.every((t) => t.papel === 'TALLER'), 'en «Taller», solo papel TALLER').toBe(true)
+  expect(e.apoyo.every((t) => t.papel === 'APOYO'), 'en el apoyo, solo papel APOYO').toBe(true)
+  const m = (await (await adm!.ctx.get('/api/estadisticas/metodo', { headers: adm!.headers })).json()) as { objetivos: { grupo: string }[] }
+  expect(m.objetivos.every((o) => o.grupo === 'taller'), 'todos los objetivos son del grupo taller').toBe(true)
+
+  const admin = credenciales('ADMIN_USER', 'ADMIN_PASS')
+  await page.goto('/login')
+  await page.getByPlaceholder('Usuario').fill(admin.usuario)
+  await page.getByPlaceholder('Contraseña').fill(admin.clave)
+  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
+  await expect(page.getByText('FSGR:')).toBeVisible()
+  await page.goto('/estadisticas/equipo')
+  await expect(page.getByRole('table', { name: 'Cada técnico, frente a su objetivo' })).toBeVisible()
+  await expect(page.getByText('Taller', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/Línea de cristal/)).toHaveCount(0)
+  await expect(page.getByText(/posventa/i)).toHaveCount(0)
+})
+
 test('el grupo Apoyo saca al técnico del equipo', async () => {
   credenciales('E2E_USER', 'E2E_PASS')
   credenciales('ADMIN_USER', 'ADMIN_PASS')
@@ -118,10 +144,12 @@ test('el grupo Apoyo saca al técnico del equipo', async () => {
   const usuarios = (await (await adm!.ctx.get('/api/usuarios', { headers: adm!.headers })).json()) as { idUsu: number; idTec: number | null; papelEstadistica: string | null }[]
   const u = usuarios.find((x) => x.idTec === idTec)
   if (!u?.papelEstadistica) throw new Error(`«${nombreTec}» no tiene grupo (¿falta el rol Técnico?)`)
+  // El afterAll devuelve el papel que leyó aquí (TALLER o APOYO): la prueba no lo supone.
   papelAntes = { idUsu: u.idUsu, papel: u.papelEstadistica }
   expect((await adm!.ctx.put(`/api/usuarios/${u.idUsu}/papel-estadistica`, { headers: adm!.headers, data: { papel: 'APOYO' } })).status()).toBe(204)
   const e = (await (await adm!.ctx.get('/api/estadisticas/equipo?periodo=ult6m', { headers: adm!.headers })).json()) as
     { grupos: Grupo[]; apoyo: { idTec: number }[] }
+  // sale del equipo
   expect(e.grupos.flatMap((g) => g.tecnicos).some((t) => t.idTec === idTec)).toBe(false)
   expect(e.apoyo.some((t) => t.idTec === idTec)).toBe(true)
 })

@@ -372,4 +372,13 @@ test('la vista: cuatro pestañas', async ({ page }) => {
 
   await page.getByRole('tab', { name: 'Objetivos' }).click()
   await expect(page.getByRole('table', { name: 'Vista previa de objetivos' })).toBeVisible()
+
+  // Con ADMIN, /estadisticas lleva a la 1.15.0 y en el menú solo «Carga por puntos» está activo en esta ruta.
+  await page.goto('/estadisticas')
+  await expect(page).toHaveURL(/\/estadisticas\/dia$/)
+  await expect(page.getByRole('heading', { name: 'Rendimiento del taller' })).toBeVisible()
+  await page.goto('/estadisticas/rendimiento')
+  const menu = page.getByRole('navigation', { name: 'Sub-navegación' })
+  await expect(menu.getByRole('link', { name: 'Carga por puntos' })).toHaveAttribute('aria-current', 'page')
+  await expect(menu.getByRole('link', { name: 'Rendimiento', exact: true })).not.toHaveAttribute('aria-current')
 })
