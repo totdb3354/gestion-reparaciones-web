@@ -179,6 +179,20 @@ describe('SessionProvider: contraseña temporal entregada por el administrador',
     expect(ctx.actual!.sesion?.passwordTemporal).toBe(false)
   })
 
+  it('el login guarda el color de la cuenta que envía el servidor', async () => {
+    server.use(http.post('*/api/auth/login', () => HttpResponse.json({ ...TECNICO, color: 'granate' })))
+    const ctx = montar({ sesion: null })
+    await act(() => ctx.actual!.login('tecnico1', 'clave'))
+    expect(leerSesion()?.color).toBe('granate')
+  })
+
+  it('un servidor sin color deja la sesión sin la propiedad color', async () => {
+    server.use(http.post('*/api/auth/login', () => HttpResponse.json({ ...TECNICO, color: null })))
+    const ctx = montar({ sesion: null })
+    await act(() => ctx.actual!.login('tecnico1', 'clave'))
+    expect(leerSesion()).not.toHaveProperty('color')
+  })
+
   it('al cambiar la contraseña la marca se apaga, con el mismo token (las otras pestañas no recargan)', () => {
     const ctx = montar({ sesion: { ...TECNICO, passwordTemporal: true } })
     act(() => ctx.actual!.olvidarPasswordTemporal())
@@ -215,4 +229,47 @@ describe('SessionProvider: contraseña temporal entregada por el administrador',
     expect(leerSesion()?.token).toBe(TECNICO.token)
   })
 
+})
+
+describe('SessionProvider: el color de la cuenta', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset.tema
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('con una sesion con color, la pagina lo toma al montar', () => {
+    montar({ sesion: { ...TECNICO, color: 'verde' } })
+    expect(document.documentElement.dataset.tema).toBe('verde')
+  })
+
+  it('una sesion sin color deja la pagina en azul (sin atributo)', () => {
+    montar({ sesion: TECNICO })
+    expect(document.documentElement.dataset.tema).toBeUndefined()
+  })
+
+  it('cambiarColor aplica el color, lo guarda y conserva el token', () => {
+    const ctx = montar({ sesion: { ...TECNICO, color: 'verde' } })
+    act(() => ctx.actual!.cambiarColor('granate'))
+    expect(document.documentElement.dataset.tema).toBe('granate')
+    expect(leerSesion()?.color).toBe('granate')
+    expect(leerSesion()?.token).toBe(TECNICO.token)
+  })
+
+  it('cerrar sesion devuelve la pagina a azul', () => {
+    const ctx = montar({ sesion: { ...TECNICO, color: 'verde' } })
+    expect(document.documentElement.dataset.tema).toBe('verde')
+    act(() => ctx.actual!.logout())
+    expect(document.documentElement.dataset.tema).toBeUndefined()
+  })
+
+  it('el color cambiado en otra pestana se sigue sin recargar', () => {
+    const replace = vi.fn()
+    vi.stubGlobal('location', { ...window.location, replace })
+    const sesion: Sesion = { ...TECNICO, color: 'verde' }
+    montar({ sesion })
+    cambioEnOtraPestana('fsgr.sesion', () => escribirDesdeOtraPestana({ ...sesion, color: 'petroleo' }))
+    expect(document.documentElement.dataset.tema).toBe('petroleo')
+    expect(replace).not.toHaveBeenCalled()
+  })
 })

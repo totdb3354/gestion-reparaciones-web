@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.15.0] - 2026-12-18 — Móvil: Stock de teléfonos y el detalle del IMEI
+## [1.16.0] - 2026-12-18 — Móvil: Stock de teléfonos y el detalle del IMEI
 
 - En el móvil (pantallas de menos de 768 px), **Stock de teléfonos** va por pasos: la lista de modelos (con sus capacidades y el
   reparto listos / taller / revisión) y, al tocar uno, ese modelo con sus pestañas, la tabla color × grado (la columna del color
@@ -17,7 +17,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Los campos de texto de las ventanas de descartar, «Pegar varios» e incidencia van a 16 px en el móvil (el iPhone no hace zoom).
 - En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Stock de teléfonos con datos y el detalle del IMEI).
 
-## [1.13.0] - 2026-12-18 — Móvil: el formulario de reparación
+## [1.14.0] - 2026-12-18 — Móvil: el formulario de reparación
 
 - En el móvil (pantallas de menos de 768 px), el formulario de reparación (el de «Añadir reparación» y «Añadir glass» desde
   Pendientes, y el de «Editar» desde el Historial y los IMEIs) es una **lista de componentes**: cada uno en una línea con su
@@ -27,6 +27,15 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   a 16 px para que el iPhone no haga zoom.
 - Las opciones de la lista de los combos de modelo y SKU miden 44 px de alto en el móvil, para tocarlas con el dedo.
 - En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye el formulario abierto).
+
+## [1.13.0] - 2026-12-19 — Color de la cuenta
+
+- Cada persona elige el color de su cuenta en «Hola, …» › «Color de la cuenta»: azul marino, verde bosque, petróleo,
+  granate, berenjena o grafito. Cambia la barra, la pestaña activa de la columna, los botones y la fila seleccionada; los
+  colores de estado de las filas no cambian. Sirve para distinguir cuentas en un PC compartido.
+- Se guarda en la cuenta (servidor): sale igual en cualquier PC y en el móvil. Sin elegir, azul. El login siempre es azul.
+- Servidor: columna `Usuario.COLOR` (`sql/migracion-color-cuenta.sql`, va antes del servidor), `color` en el login y
+  `PUT /api/usuarios/yo/color`.
 
 ## [1.12.0] - 2026-12-17 — Listas: aviso «Sin actualizar» en la etiqueta del pie
 

@@ -1,0 +1,53 @@
+/* Color de la cuenta (spec 2026-12-18-color-cuenta). Cada bloque redefine solo los tokens de marca de tokens.css y
+   globals.css; el azul no tiene bloque (sin data-tema la página es la de siempre). Ids: shared/tema/colores.ts.
+   :root[data-tema] gana a :root (más específico) y a @theme (capa theme). */
+:root[data-tema='verde'] {
+  --color-azul-noche: #1E3B2F;
+  --color-azul-noche-hover: #28493B;
+  --color-fila-selected-brd: #4A6B5A;
+  --color-seleccion-suave: #E8F2EC;
+  --color-texto-accion: #3F7A5C;
+  --primary: #1E3B2F;
+  --accent-foreground: #1E3B2F;
+  --ring: #4A6B5A;
+}
+:root[data-tema='petroleo'] {
+  --color-azul-noche: #0E3A40;
+  --color-azul-noche-hover: #174850;
+  --color-fila-selected-brd: #3F6B70;
+  --color-seleccion-suave: #E4F1F2;
+  --color-texto-accion: #2F7A82;
+  --primary: #0E3A40;
+  --accent-foreground: #0E3A40;
+  --ring: #3F6B70;
+}
+:root[data-tema='granate'] {
+  --color-azul-noche: #4A1E2A;
+  --color-azul-noche-hover: #5A2835;
+  --color-fila-selected-brd: #7A4A56;
+  --color-seleccion-suave: #F6EBEE;
+  --color-texto-accion: #8E4A5A;
+  --primary: #4A1E2A;
+  --accent-foreground: #4A1E2A;
+  --ring: #7A4A56;
+}
+:root[data-tema='berenjena'] {
+  --color-azul-noche: #33213F;
+  --color-azul-noche-hover: #402B4E;
+  --color-fila-selected-brd: #5E4A6E;
+  --color-seleccion-suave: #EFE9F5;
+  --color-texto-accion: #6E4F8E;
+  --primary: #33213F;
+  --accent-foreground: #33213F;
+  --ring: #5E4A6E;
+}
+:root[data-tema='grafito'] {
+  --color-azul-noche: #2A2E35;
+  --color-azul-noche-hover: #363B43;
+  --color-fila-selected-brd: #5A606A;
+  --color-seleccion-suave: #ECEEF1;
+  --color-texto-accion: #5A6676;
+  --primary: #2A2E35;
+  --accent-foreground: #2A2E35;
+  --ring: #5A606A;
+}
