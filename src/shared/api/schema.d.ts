@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/yo/color": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["cambiarColor"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/telefonos/{imei}/revision-logistica": {
         parameters: {
             query?: never;
@@ -2965,6 +2981,9 @@ export interface components {
             taller: boolean;
             dias: components["schemas"]["DiaHorario"][];
         };
+        UsuarioColorRequest: {
+            color: string;
+        };
         TelefonoRevisionLogisticaRequest: {
             revisado: boolean;
             /** Format: date-time */
@@ -3641,6 +3660,7 @@ export interface components {
             passwordTemporal: boolean;
             nombre: string;
             roles: string[];
+            color: string | null;
         };
         AuthEvaluarPasswordRequest: {
             password: string;
@@ -5278,6 +5298,35 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cambiarColor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuarioColorRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

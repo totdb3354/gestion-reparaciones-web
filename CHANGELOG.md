@@ -30,8 +30,17 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   ponerle «Cristal» a mano.
 - El apartado «Estadísticas» vacío del menú desaparece para quien no es administrador: ya no sale en el menú ni se puede
   abrir por la dirección.
-- En el móvil, las pestañas pasan a un desplegable, las tarjetas se ponen una debajo de otra y las tablas se desplazan dentro
-  de su marco. En el ordenador, el resto de pantallas no cambia.
+- En el móvil, las tarjetas se ponen una debajo de otra y las tablas se desplazan dentro de su marco. En el ordenador, el
+  resto de pantallas no cambia.
+
+## [1.13.0] - 2026-12-19 — Color de la cuenta
+
+- Cada persona elige el color de su cuenta en «Hola, …» › «Color de la cuenta»: azul marino, verde bosque, petróleo,
+  granate, berenjena o grafito. Cambia la barra, la pestaña activa de la columna, los botones y la fila seleccionada; los
+  colores de estado de las filas no cambian. Sirve para distinguir cuentas en un PC compartido.
+- Se guarda en la cuenta (servidor): sale igual en cualquier PC y en el móvil. Sin elegir, azul. El login siempre es azul.
+- Servidor: columna `Usuario.COLOR` (`sql/migracion-color-cuenta.sql`, va antes del servidor), `color` en el login y
+  `PUT /api/usuarios/yo/color`.
 
 ## [1.12.0] - 2026-12-17 — Listas: aviso «Sin actualizar» en la etiqueta del pie
 

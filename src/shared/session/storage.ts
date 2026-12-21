@@ -7,6 +7,9 @@ export type Sesion = {
   roles?: string[]
   /** 1.4.0: nombre visible de la persona. */
   nombre?: string
+  /** Color de la cuenta (spec 2026-12-18-color-cuenta): uno de `COLORES_CUENTA`; null o ausente = azul. Una sesión guardada
+   *  por una versión anterior no lo trae. */
+  color?: string | null
   idTec: number | null
   token: string
   /** La contraseña con la que se ha entrado la entregó el administrador: hay que cambiarla antes de usar la aplicación. */

@@ -214,6 +214,30 @@
         }
       }
     },
+    "/api/usuarios/yo/color" : {
+      "put" : {
+        "tags" : [ "usuario-controller" ],
+        "operationId" : "cambiarColor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UsuarioColorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/telefonos/{imei}/revision-logistica" : {
       "put" : {
         "tags" : [ "telefono-controller" ],
@@ -6202,6 +6226,15 @@
           }
         }
       },
+      "UsuarioColorRequest" : {
+        "required" : [ "color" ],
+        "type" : "object",
+        "properties" : {
+          "color" : {
+            "type" : "string"
+          }
+        }
+      },
       "TelefonoRevisionLogisticaRequest" : {
         "required" : [ "revisado", "updatedAt" ],
         "type" : "object",
@@ -8122,7 +8155,7 @@
         }
       },
       "LoginResponse" : {
-        "required" : [ "idTec", "idUsu", "nombre", "nombreUsuario", "passwordTemporal", "rol", "roles", "token" ],
+        "required" : [ "color", "idTec", "idUsu", "nombre", "nombreUsuario", "passwordTemporal", "rol", "roles", "token" ],
         "type" : "object",
         "properties" : {
           "idUsu" : {
@@ -8154,6 +8187,10 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "color" : {
+            "type" : "string",
+            "nullable" : true
           }
         }
       },
