@@ -6,7 +6,7 @@ import { MenuCopiarCelda } from '@/shared/ui/MenuCopiarCelda'
 // El texto que copia cada columna es el mismo que en Pendientes del técnico y las columnas comparten id
 // (Task 7), así que se reutiliza su cálculo en vez de duplicar la tabla de la hoja de contrato §6.
 import { textoCeldaPendiente } from '../pendientes/textoCelda'
-import { useChasis, useUrgente } from './api'
+import { useInterruptoresAsignacion } from './escriturasConDeshacer'
 import { tipoDe } from './filtros'
 import type { AccionReversible } from './useAccionConDeshacer'
 
@@ -34,8 +34,7 @@ type Props = {
  * escriben con vuelta atrás (D2) en vez de a pelo.
  */
 export function MenuAsignacion({ fila, celda, soloLectura, ejecutar, onEditarComentario, onEditarModelo, onEditarCliente, onInteraccion }: Props) {
-  const urgente = useUrgente()
-  const chasis = useChasis()
+  const { alternarUrgente, alternarChasis } = useInterruptoresAsignacion(ejecutar)
   const tipo = tipoDe(fila.idRep)
   const esRep = tipo === 'REPARACION'
   const esPulido = tipo === 'PULIDO'
@@ -47,28 +46,6 @@ export function MenuAsignacion({ fila, celda, soloLectura, ejecutar, onEditarCom
     return () => onInteraccion(false)
   }, [onInteraccion])
 
-  function alternarUrgente() {
-    const nuevo = !fila.urgente
-    // El servidor propaga el urgente a todas las asignaciones abiertas del IMEI (una A… y su AG… hermana cambian a la
-    // vez), así que el aviso nombra el teléfono y no la fila: el usuario ve cambiar dos filas y el texto debe decir
-    // por qué. La inversa deshace las dos, porque es la misma escritura con el valor contrario. El chasis no se
-    // propaga (el servidor actualiza solo esa fila) y por eso su aviso sí nombra la fila.
-    ejecutar({
-      texto: nuevo ? `IMEI ${fila.imei} marcado como urgente` : `IMEI ${fila.imei} ya no es urgente`,
-      hacer: () => urgente.mutateAsync({ idRep: fila.idRep, urgente: nuevo }),
-      deshacer: () => urgente.mutateAsync({ idRep: fila.idRep, urgente: !nuevo }),
-    })
-  }
-
-  function alternarChasis() {
-    const nuevo = !fila.esChasis
-    ejecutar({
-      texto: nuevo ? `${fila.idRep} marcada como chasis` : `${fila.idRep} ya no es chasis`,
-      hacer: () => chasis.mutateAsync({ idRep: fila.idRep, esChasis: nuevo }),
-      deshacer: () => chasis.mutateAsync({ idRep: fila.idRep, esChasis: !nuevo }),
-    })
-  }
-
   return (
     <>
       <MenuCopiarCelda texto={textoCeldaPendiente(fila, celda.columnaId)} celda={celda} />
@@ -79,8 +56,8 @@ export function MenuAsignacion({ fila, celda, soloLectura, ejecutar, onEditarCom
           {esPulido && <ContextMenuItem onSelect={() => onEditarModelo(fila)}>Editar modelo</ContextMenuItem>}
           <ContextMenuItem onSelect={() => onEditarCliente(fila)}>Editar cliente</ContextMenuItem>
           {/* Los dos interruptores van después de los "Editar…", como en el JavaFX. */}
-          {!esPulido && <ContextMenuItem onSelect={alternarUrgente}>{fila.urgente ? 'Quitar urgente' : 'Marcar urgente'}</ContextMenuItem>}
-          {esRep && <ContextMenuItem onSelect={alternarChasis}>{fila.esChasis ? 'Quitar chasis' : 'Marcar chasis'}</ContextMenuItem>}
+          {!esPulido && <ContextMenuItem onSelect={() => alternarUrgente(fila)}>{fila.urgente ? 'Quitar urgente' : 'Marcar urgente'}</ContextMenuItem>}
+          {esRep && <ContextMenuItem onSelect={() => alternarChasis(fila)}>{fila.esChasis ? 'Quitar chasis' : 'Marcar chasis'}</ContextMenuItem>}
         </>
       )}
     </>

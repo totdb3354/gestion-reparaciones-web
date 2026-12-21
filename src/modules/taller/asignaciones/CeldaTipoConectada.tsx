@@ -1,10 +1,8 @@
-import { useQueryClient } from '@tanstack/react-query'
 import type { ReparacionResumen } from '@/shared/api/client'
 import { TIPO_TRABAJO, tipoDe } from '@/shared/lib/tipoTrabajo'
 import { ComboNavy } from '@/shared/ui/ComboNavy'
-import { useAlerta } from '@/shared/ui/AlertaProvider'
-import { CLAVE_ASIGNACIONES_TODAS, useCambiarTipo } from './api'
-import { ETIQUETA_DESTINO, motivoNoCambiaTipo, type TipoCambiable } from './cambioTipo'
+import { motivoNoCambiaTipo, type TipoCambiable } from './cambioTipo'
+import { useCambiarTipoConDeshacer } from './escriturasConDeshacer'
 import type { AccionReversible } from './useAccionConDeshacer'
 
 /** Ancho del desplegable: el de la celda Técnico (columna 110 menos el padding de la celda). */
@@ -25,34 +23,9 @@ export function CeldaTipoConectada({ fila, ejecutar, onInteraccion, onCambiado }
    *  deja seleccionada y a la vista, porque el ID cambia y la fila se pierde de vista. */
   onCambiado?: (idNuevo: string) => void
 }) {
-  const cambiar = useCambiarTipo()
-  const qc = useQueryClient()
-  const { mostrarError } = useAlerta()
+  const cambiar = useCambiarTipoConDeshacer({ ejecutar, onCambiado })
   const actual = tipoDe(fila.idRep) as TipoCambiable
   const motivo = motivoNoCambiaTipo(fila)
-
-  function alElegir(destino: TipoCambiable) {
-    const origen = actual
-    let idNuevo = ''
-    ejecutar({
-      texto: () => `${fila.idRep} pasada a ${ETIQUETA_DESTINO[destino]}: ahora es ${idNuevo}`,
-      hacer: async () => {
-        idNuevo = await cambiar.mutateAsync({ fila, tipo: destino })
-        onCambiado?.(idNuevo)
-      },
-      deshacer: async () => {
-        // La fila nueva, con el updatedAt que le puso el servidor: `fila` es la de antes y su ID ya no existe.
-        await qc.refetchQueries({ queryKey: CLAVE_ASIGNACIONES_TODAS })
-        const nueva = qc.getQueryData<ReparacionResumen[]>(CLAVE_ASIGNACIONES_TODAS)?.find((f) => f.idRep === idNuevo)
-        if (!nueva) {
-          mostrarError(`No se ha podido deshacer: ${idNuevo} ya no está en la lista. Recarga la tabla y revísalo a mano.`)
-          return
-        }
-        const idVuelta = await cambiar.mutateAsync({ fila: nueva, tipo: origen })
-        onCambiado?.(idVuelta)
-      },
-    })
-  }
 
   return (
     <div className="flex flex-col items-start gap-px">
@@ -64,7 +37,7 @@ export function CeldaTipoConectada({ fila, ejecutar, onInteraccion, onCambiado }
           clase: TIPO_TRABAJO[t].clases,
           apagada: t !== actual && motivo !== null,
         }))}
-        onChange={(v) => alElegir(v as TipoCambiable)}
+        onChange={(v) => cambiar(fila, v as TipoCambiable)}
         onOpenChange={onInteraccion}
         textoVacio={TIPO_TRABAJO[actual].etiqueta}
         ancho={ANCHO_COMBO}
