@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{idUsu}/papel-estadistica": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["cambiarPapel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios/{idUsu}/horario/{desde}": {
         parameters: {
             query?: never;
@@ -1106,38 +1122,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["activar"];
-        trace?: never;
-    };
-    "/api/usuarios/tecnicos/{idTec}/incluir-estadisticas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["incluirEstadisticas"];
-        trace?: never;
-    };
-    "/api/usuarios/tecnicos/{idTec}/excluir-estadisticas": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["excluirEstadisticas"];
         trace?: never;
     };
     "/api/usuarios/tecnicos/{idTec}/desactivar": {
@@ -2388,22 +2372,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/reparaciones/estadisticas/puntos": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getEstadisticasPuntos"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/reparaciones/carga-tecnicos": {
         parameters: {
             query?: never;
@@ -2692,6 +2660,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/estadisticas/productividad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["productividad"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estadisticas/periodos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["periodos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estadisticas/metodo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["metodo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estadisticas/equipo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["equipo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/estadisticas/dia": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dia"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/compras/cantidad-en-camino/{idCom}": {
         parameters: {
             query?: never;
@@ -2911,6 +2959,9 @@ export interface components {
         };
         UsuariosCambiarRolesRequest: {
             roles: string[];
+        };
+        UsuariosPapelRequest: {
+            papel: string;
         };
         DiaHorario: {
             /** Format: int32 */
@@ -3836,7 +3887,8 @@ export interface components {
             /** Format: int32 */
             idTec: number | null;
             esGlass: boolean | null;
-            esEstadistica: boolean | null;
+            /** @enum {string|null} */
+            papelEstadistica: "REPARACION" | "CRISTAL" | "POSVENTA" | "APOYO" | "NO_CUENTA" | null;
             /** Format: date */
             horarioDesde: string | null;
             horarioDias: components["schemas"]["DiaHorario"][] | null;
@@ -3964,7 +4016,6 @@ export interface components {
             idTec: number;
             nombre: string;
             activo: boolean;
-            esEstadistica: boolean;
             esGlass: boolean;
         };
         AvisoReserva: {
@@ -4471,32 +4522,6 @@ export interface components {
             color: string | null;
             esEsim: boolean;
         };
-        PuntoEstadisticaPuntos: {
-            nombreTecnico: string;
-            periodo: string;
-            /** Format: double */
-            puntos: number;
-            /** Format: double */
-            puntosNormales: number;
-            /** Format: double */
-            puntosGlass: number;
-            /** Format: double */
-            puntosPulidos: number;
-            /** Format: int32 */
-            getnNormales: number;
-            /** Format: int32 */
-            getnGlass: number;
-            /** Format: int32 */
-            getnPulidos: number;
-            /** Format: int32 */
-            getnSinPiezas: number;
-            /** Format: int32 */
-            getnImeis: number;
-            /** Format: double */
-            puntosJornada: number;
-            /** Format: int32 */
-            getnImeisJornada: number;
-        };
         CargaTecnicosRespuesta: {
             pedidos: components["schemas"]["CargaTecnicosRespuestaFilaCarga"][];
             total: components["schemas"]["CargaTecnicosRespuestaFilaCarga"][];
@@ -4646,6 +4671,295 @@ export interface components {
         SseEmitter: {
             /** Format: int64 */
             timeout: number;
+        };
+        BarraPuntos: {
+            ambitoId: string;
+            nombre: string;
+            media: boolean;
+            /** Format: double */
+            total: number;
+            porCategoria: {
+                [key: string]: number;
+            };
+        };
+        ControlDatos: {
+            estado: string;
+            control: string;
+            valor: string;
+            umbral: string;
+            detalle: string;
+        };
+        EstEvolucion: {
+            agrupacion: string;
+            etiquetas: string[];
+            series: components["schemas"]["EstSerie"][];
+        };
+        EstFestivo: {
+            /** Format: date */
+            fecha: string;
+            nombre: string;
+        };
+        EstFilaTecnico: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            papel: string;
+            kpi: components["schemas"]["KpiEstadisticas"];
+            referencia: components["schemas"]["KpiEstadisticas"] | null;
+            objetivo: components["schemas"]["EstObjetivo"] | null;
+            color: string | null;
+            cumple: boolean | null;
+            tendencia: (number | null)[] | null;
+        };
+        EstGrupo: {
+            id: string;
+            nombre: string;
+            tecnicos: components["schemas"]["EstFilaTecnico"][];
+            total: components["schemas"]["KpiEstadisticas"];
+            referencia: components["schemas"]["KpiEstadisticas"];
+            tendencia: (number | null)[] | null;
+        };
+        EstHorasExtra: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            apoyo: boolean;
+            kpi: components["schemas"]["KpiEstadisticas"];
+        };
+        EstObjetivo: {
+            /** Format: double */
+            nivel: number;
+            /** Format: double */
+            resto: number;
+            /** Format: double */
+            objetivo: number;
+            mantener: boolean;
+        };
+        EstPeriodo: {
+            id: string;
+            tipo: string;
+            etiqueta: string;
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
+            enCurso: boolean;
+            incompleto: boolean;
+            festivos: components["schemas"]["EstFestivo"][];
+            /** Format: int32 */
+            laborables: number;
+            /** Format: double */
+            minJornadas: number;
+        };
+        EstProductividad: {
+            periodo: components["schemas"]["EstPeriodo"];
+            anterior: components["schemas"]["EstPeriodo"] | null;
+            calculadoA: string;
+            taller: components["schemas"]["KpiEstadisticas"];
+            tallerAnterior: components["schemas"]["KpiEstadisticas"] | null;
+            taller6m: components["schemas"]["KpiEstadisticas"];
+            grupos: components["schemas"]["EstGrupo"][];
+            composicion: components["schemas"]["BarraPuntos"][];
+            horasExtra: components["schemas"]["EstHorasExtra"][];
+            ritmo: components["schemas"]["RitmoDia"];
+            evolucionRitmo: components["schemas"]["EstEvolucion"];
+            revisar: components["schemas"]["ControlDatos"][];
+        };
+        EstSerie: {
+            nombre: string;
+            valores: (number | null)[];
+        };
+        FilaRitmo: {
+            /** Format: int32 */
+            idTec: number | null;
+            nombre: string;
+            fiable: boolean;
+            motivo: string | null;
+            /** Format: double */
+            manana: number | null;
+            /** Format: double */
+            mediodia: number | null;
+            /** Format: double */
+            tarde: number | null;
+            /** Format: double */
+            tardeFrenteManana: number | null;
+            /** Format: int32 */
+            dias: number;
+        };
+        FranjaRitmo: {
+            hora: string;
+            /** Format: double */
+            puntosPorHora: number;
+            /** Format: double */
+            horasPresencia: number;
+        };
+        KpiEstadisticas: {
+            /** Format: int32 */
+            telefonos: number;
+            /** Format: int32 */
+            telefonosTotal: number;
+            /** Format: int32 */
+            telefonosSoloExtra: number;
+            /** Format: int32 */
+            telefonosExtra: number;
+            /** Format: int32 */
+            telefonosApoyo: number;
+            /** Format: double */
+            jornadas: number;
+            /** Format: double */
+            horasOrdinarias: number;
+            /** Format: double */
+            puntos: number;
+            /** Format: double */
+            puntosExtra: number;
+            /** Format: double */
+            horasExtra: number;
+            /** Format: int32 */
+            tecnicosConExtra: number;
+            /** Format: int32 */
+            diasTrabajados: number;
+            /** Format: int32 */
+            diasConTrabajo: number;
+            /** Format: int32 */
+            diasConExtra: number;
+            /** Format: double */
+            telPorJornada: number | null;
+            /** Format: double */
+            puntosPorTelefono: number | null;
+            /** Format: double */
+            puntosPorJornada: number | null;
+            /** Format: double */
+            puntosPorHora: number | null;
+            /** Format: double */
+            puntosPorHoraExtra: number | null;
+            /** Format: double */
+            pctPuntosExtra: number | null;
+        };
+        MesRitmo: {
+            mes: string;
+            /** Format: double */
+            manana: number | null;
+            /** Format: double */
+            tarde: number | null;
+            /** Format: double */
+            tardeFrenteManana: number | null;
+            /** Format: int32 */
+            dias: number;
+        };
+        RitmoDia: {
+            curva: components["schemas"]["FranjaRitmo"][];
+            taller: components["schemas"]["FilaRitmo"];
+            tecnicos: components["schemas"]["FilaRitmo"][];
+            meses: components["schemas"]["MesRitmo"][];
+            ultimaTaller: components["schemas"]["UltimaHoraRitmo"];
+            ultimaTecnicos: components["schemas"]["UltimaHoraRitmo"][];
+        };
+        UltimaHoraRitmo: {
+            /** Format: int32 */
+            idTec: number | null;
+            nombre: string;
+            ultimaMediana: string | null;
+            /** Format: double */
+            pctSinCierreDesde1700: number | null;
+            /** Format: double */
+            pctSinCierreDesde1730: number | null;
+            /** Format: double */
+            puntosHora1718: number | null;
+            /** Format: double */
+            puntosHora173018: number | null;
+            /** Format: double */
+            frenteManana: number | null;
+            /** Format: int32 */
+            dias: number;
+        };
+        EstPeriodos: {
+            dias: components["schemas"]["EstPeriodo"][];
+            otros: components["schemas"]["EstPeriodo"][];
+            calculadoA: string;
+        };
+        EstFilaObjetivo: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            grupo: string;
+            papel: string;
+            objetivo: components["schemas"]["EstObjetivo"] | null;
+        };
+        EstMetodo: {
+            calculadoA: string;
+            /** Format: date */
+            datosDesde: string;
+            ultimoCierre: string | null;
+            controles: components["schemas"]["ControlDatos"][];
+            objetivos: components["schemas"]["EstFilaObjetivo"][];
+            calibracion: components["schemas"]["FilaCalibracion"][];
+            anotacion: components["schemas"]["FilaAnotacion"][];
+            proximosFestivos: components["schemas"]["EstFestivo"][];
+        };
+        FilaAnotacion: {
+            ambitoId: string;
+            nombre: string;
+            media: boolean;
+            /** Format: int32 */
+            telefonos: number;
+            /** Format: double */
+            lineasPorTelefono: number | null;
+            /** Format: double */
+            pctTareaComentada: number | null;
+            /** Format: double */
+            pctLavado: number | null;
+            /** Format: double */
+            lavadoFrenteEsperado: number | null;
+            /** Format: double */
+            abrirCerrarPor100: number | null;
+            /** Format: double */
+            pctOtroSinComentario: number | null;
+        };
+        FilaCalibracion: {
+            tarea: string;
+            /** Format: double */
+            puntos: number;
+            /** Format: double */
+            estandarMin: number | null;
+            /** Format: double */
+            medidoMin: number | null;
+            /** Format: double */
+            desviacionPct: number | null;
+            base: string | null;
+            porUnidades: boolean;
+        };
+        EstEquipo: {
+            periodo: components["schemas"]["EstPeriodo"];
+            anterior: components["schemas"]["EstPeriodo"] | null;
+            calculadoA: string;
+            taller: components["schemas"]["KpiEstadisticas"];
+            tallerAnterior: components["schemas"]["KpiEstadisticas"] | null;
+            taller6m: components["schemas"]["KpiEstadisticas"];
+            destacable: components["schemas"]["FraseDestacable"][];
+            grupos: components["schemas"]["EstGrupo"][];
+            apoyo: components["schemas"]["EstFilaTecnico"][];
+            evolucion: components["schemas"]["EstEvolucion"];
+            revisar: components["schemas"]["ControlDatos"][];
+        };
+        FraseDestacable: {
+            tono: string;
+            nombre: string | null;
+            texto: string;
+        };
+        EstDia: {
+            dia: components["schemas"]["EstPeriodo"];
+            hoy: boolean;
+            hasta: string | null;
+            calculadoA: string;
+            /** Format: int32 */
+            diasReferencia: number;
+            taller: components["schemas"]["KpiEstadisticas"];
+            referencia: components["schemas"]["KpiEstadisticas"];
+            grupos: components["schemas"]["EstGrupo"][];
+            apoyo: components["schemas"]["EstFilaTecnico"][];
+            sinTrabajo: string[];
+            festivosDespues: components["schemas"]["EstFestivo"][];
+            revisar: components["schemas"]["ControlDatos"][];
         };
         CompraComponente: {
             /** Format: int32 */
@@ -4863,6 +5177,44 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cambiarPapel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsuariosPapelRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7344,46 +7696,6 @@ export interface operations {
             };
         };
     };
-    incluirEstadisticas: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                idTec: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    excluirEstadisticas: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                idTec: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     desactivarTecnico: {
         parameters: {
             query?: never;
@@ -9319,30 +9631,6 @@ export interface operations {
             };
         };
     };
-    getEstadisticasPuntos: {
-        parameters: {
-            query: {
-                granularidad: string;
-                desde: string;
-                hasta: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PuntoEstadisticaPuntos"][];
-                };
-            };
-        };
-    };
     getCargaTecnicos: {
         parameters: {
             query?: never;
@@ -9746,6 +10034,149 @@ export interface operations {
                 content: {
                     "text/event-stream": components["schemas"]["SseEmitter"];
                 };
+            };
+        };
+    };
+    productividad: {
+        parameters: {
+            query: {
+                periodo: string;
+                agrupacion?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstProductividad"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    periodos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstPeriodos"];
+                };
+            };
+        };
+    };
+    metodo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstMetodo"];
+                };
+            };
+        };
+    };
+    equipo: {
+        parameters: {
+            query: {
+                periodo: string;
+                agrupacion?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstEquipo"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dia: {
+        parameters: {
+            query?: {
+                fecha?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EstDia"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

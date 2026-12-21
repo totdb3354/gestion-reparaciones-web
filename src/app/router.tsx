@@ -3,6 +3,8 @@ import { PedidosPage, RedirigirPedidosOtros } from '@/modules/almacen/pedidos/Pe
 import { ProveedoresPage } from '@/modules/almacen/proveedores/ProveedoresPage'
 import { RequiereAccesoPedidos } from '@/modules/almacen/rutas'
 import { StockPage } from '@/modules/almacen/stock/StockPage'
+import { EstadisticasPage } from '@/modules/estadisticas/EstadisticasPage'
+import { RedirigirADia, RequiereAdminEstadisticas } from '@/modules/estadisticas/rutas'
 import { ClientesPage } from '@/modules/gestion/clientes/ClientesPage'
 import { LogsPage } from '@/modules/gestion/logs/LogsPage'
 import { RequiereAdmin } from '@/modules/gestion/rutas'
@@ -24,7 +26,6 @@ import { LoginPage } from './login/LoginPage'
 import { RequireSesion, RUTA_CAMBIO_OBLIGATORIO } from './session/RequireSesion'
 import { AppLayout } from './shell/AppLayout'
 import { ErrorRuta } from './shell/ErrorRuta'
-import { PendienteDeMigrar } from './shell/PendienteDeMigrar'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -96,7 +97,14 @@ export const router = createBrowserRouter([
               { path: '/telefonos/pedidos', element: <PedidosTelefonosPage /> },
             ],
           },
-          { path: '/estadisticas/*', element: <PendienteDeMigrar nombre="Estadísticas" /> },
+          {
+            // 1.15.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
+            element: <RequiereAdminEstadisticas />,
+            children: [
+              { path: '/estadisticas', element: <RedirigirADia /> },
+              { path: '/estadisticas/:pestana', element: <EstadisticasPage /> },
+            ],
+          },
           { path: '/clientes', element: <ClientesPage /> },
           {
             // Solo ADMIN (spec 6): TECNICO y SUPERTECNICO por URL reciben el aviso genérico y vuelven a /reparaciones.

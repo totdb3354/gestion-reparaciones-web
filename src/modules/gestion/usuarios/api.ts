@@ -131,3 +131,21 @@ export function useBorrarPeriodo(): UseMutationResult<void, Error, { idUsu: numb
     onSuccess: recargar,
   })
 }
+
+/** 1.15.0: cambia el papel en estadísticas. El servidor lo apunta en el Log y recalcula las estadísticas, así que además
+ *  de la lista se recargan las consultas de Estadísticas (prefijo ['estadisticas']). */
+export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: string }> {
+  const recargar = useRecargaUsuarios()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ idUsu, papel }: { idUsu: number; papel: string }) => {
+      await api.PUT('/api/usuarios/{idUsu}/papel-estadistica', { params: { path: { idUsu } }, body: { papel } })
+    },
+    meta: { silenciarError: true },
+    onSuccess: () => {
+      recargar()
+      // Literal: un módulo no importa de otro (CLAVE_ESTADISTICAS vive en modules/estadisticas/api).
+      void qc.invalidateQueries({ queryKey: ['estadisticas'] })
+    },
+  })
+}
