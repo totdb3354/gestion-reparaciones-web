@@ -381,14 +381,15 @@ describe('estado del formulario (3): cuerpos de las llamadas', () => {
         filas: [{ idCom: 161, cantidad: 0, reutilizado: false, observacion: 'Limpieza de altavoz', prefijo: 'otro', ...FILA_VACIA }],
         imei: IMEI, idTec: 4, idRepAnterior: null, idAsignacion: null, categoria: null,
       },
+      pantallaRota: null,
     })
     // sin cambios no hay nada que enviar; la fila editada nunca va en completa
-    expect(planGuardarCambios(estadoInicial(datosEditar()))).toEqual({ editarAccion: null, editarFila: null, completaFilas: null, completaAcciones: null })
+    expect(planGuardarCambios(estadoInicial(datosEditar()))).toEqual({ editarAccion: null, editarFila: null, completaFilas: null, completaAcciones: null, pantallaRota: null })
     // acción editada: paso 0 con nNuevas 0 y sin Reutilizado; su línea no se reenvía como acción nueva
     const accion = reducir(estadoInicial(datosEditarAccion()), { tipo: 'ESCRIBIR_ACCION', id: 1, texto: ' Limpieza de altavoz y micrófono ' })
     expect(planGuardarCambios(accion)).toEqual({
       editarAccion: { idComNuevo: 161, esReutilizadoNuevo: false, observacionNueva: 'Limpieza de altavoz y micrófono', nNuevas: 0, updatedAt: '2026-09-16T07:02:00' },
-      editarFila: null, completaFilas: null, completaAcciones: null,
+      editarFila: null, completaFilas: null, completaAcciones: null, pantallaRota: null,
     })
     // edición de una G…: categoria 'G' en los dos completa
     const glass = aplicar(estadoInicial(datosEditar({ idRep: 'G20260916_7', detalle: detalleEdicion({ idCom: 141, idTec: 6 }) })),
@@ -401,7 +402,7 @@ describe('estado del formulario (3): cuerpos de las llamadas', () => {
     const yaReparadas = estadoInicial(datosEditar({ accionesYaReparadas: ['Limpieza de altavoz'] }))
     expect(planGuardarCambios(yaReparadas).completaAcciones).toBeNull()
     // fuera de edición no hay plan
-    expect(planGuardarCambios(conModelo('13'))).toEqual({ editarAccion: null, editarFila: null, completaFilas: null, completaAcciones: null })
+    expect(planGuardarCambios(conModelo('13'))).toEqual({ editarAccion: null, editarFila: null, completaFilas: null, completaAcciones: null, pantallaRota: null })
   })
 })
 

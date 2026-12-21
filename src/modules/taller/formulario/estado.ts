@@ -13,6 +13,10 @@ import { PREFIJO_OTRO, nombreTipo, prefijosDeFila } from '../lib/piezas'
 
 export type ModoFormulario = 'nuevo' | 'glass' | 'editar'
 export type Categoria = 'R' | 'G'
+/** Marca «Pantalla rota» del formulario de glass (spec 2026-12-21-captura-taller). */
+export type PantallaRota = 'GLASS' | 'ABRIR'
+/** Lo que devuelve GET /api/reparaciones/{idRep}/pantalla-rota. Provisional: se sustituye por el tipo generado del contrato. */
+export type PantallaRotaVista = { pantallaRota: PantallaRota | null; editable: boolean; idTecCargado: number | null }
 
 /** Marca "✓ Guardada": vive solo en el borrador. */
 export type Guardada = { idRep: string; fecha: string } // fecha 'dd/MM HH:mm' local del navegador
@@ -103,6 +107,11 @@ export type EstadoFormulario = {
   /** El IMEI tiene una asignación de glass (AG) abierta: el teléfono sigue en glass y aún no toca cerrarlo; el atajo
    *  «+ Cerrar» espera a que la glass se complete o se elimine. false en edición y en glass. */
   glassAbiertaEnImei: boolean
+  /** «Pantalla rota» (spec 2026-12-21-captura-taller): solo en glass y en la edición de una G… con su asignación. */
+  pantallaRota: PantallaRota | null
+  /** La de partida en edición (null en nuevo y glass): un cambio respecto a ella es un cambio sin guardar. */
+  pantallaRotaOriginal: PantallaRota | null
+  pantallaRotaVisible: boolean
   siguienteIdAccion: number
   edicion: EdicionEstado | null
   guardado: GuardadoEstado
@@ -135,6 +144,8 @@ export type DatosEditar = {
   agrupados: ComponentesAgrupados
   yaReparados: number[]
   accionesYaReparadas: string[]
+  /** Marca del glass editado (solo G…); sin el campo o con `editable: false`, la línea no sale. */
+  pantallaRota?: PantallaRotaVista
 }
 
 export type AccionFormulario =
@@ -171,6 +182,7 @@ export type AccionFormulario =
   // borrador
   | { tipo: 'REEMPLAZAR'; estado: EstadoFormulario } // resultado de aplicarBorrador; no sube revision
   | { tipo: 'DESBLOQUEAR_BORRADAS'; idsExistentes: string[] } // filas/acciones guardadas cuyo idRep ya no existe
+  | { tipo: 'MARCAR_PANTALLA_ROTA'; valor: PantallaRota } // el mismo valor que ya está la quita
 
 // ───────────────────────────── Filas: construcción ─────────────────────────────
 
@@ -265,6 +277,9 @@ function estadoBase(d: DatosBase): EstadoFormulario {
     otros: [],
     accionesImei: [],
     glassAbiertaEnImei: false,
+    pantallaRota: null,
+    pantallaRotaOriginal: null,
+    pantallaRotaVisible: d.modo === 'glass',
     siguienteIdAccion: 1,
     edicion: null,
     guardado: { clics: 0, textoConfirmacion: false, enCurso: false },
@@ -453,6 +468,9 @@ function inicialEditar(datos: DatosEditar): EstadoFormulario {
     filas,
     otros,
     siguienteIdAccion: otros.length + 1,
+    pantallaRota: glass && datos.pantallaRota?.editable ? (datos.pantallaRota.pantallaRota ?? null) : null,
+    pantallaRotaOriginal: glass && datos.pantallaRota?.editable ? (datos.pantallaRota.pantallaRota ?? null) : null,
+    pantallaRotaVisible: glass && datos.pantallaRota?.editable === true,
     edicion: {
       idRep: datos.idRep,
       tipo: esAccion ? 'accion' : 'pieza',
@@ -993,6 +1011,9 @@ export function reducir(estado: EstadoFormulario, accion: AccionFormulario): Est
       return accion.estado
     case 'DESBLOQUEAR_BORRADAS':
       return desbloquearBorradas(estado, accion.idsExistentes)
+    case 'MARCAR_PANTALLA_ROTA':
+      if (!estado.pantallaRotaVisible || estado.guardado.enCurso) return estado
+      return { ...estado, pantallaRota: estado.pantallaRota === accion.valor ? null : accion.valor, revision: estado.revision + 1 }
     default:
       return estado
   }
@@ -1198,6 +1219,7 @@ function filasNuevasEnEdicion(e: EstadoFormulario): FilaEstado[] {
 function zonaVisibleEnEdicion(e: EstadoFormulario): boolean {
   if (filaEditadaInvalida(e) || accionEditadaInvalida(e)) return false
   return (
+    (e.pantallaRotaVisible && e.pantallaRota !== e.pantallaRotaOriginal) ||
     hayCambioEnFilaEditada(e) || hayCambioEnAccionEditada(e) || filasNuevasEnEdicion(e).length > 0 || accionesPendientes(e).length > 0 ||
     e.filas.some((f) => f.rol === 'normal' && (filaElegidaSinSku(f) || filaNuevaSinStock(f)))
   )
@@ -1308,18 +1330,25 @@ export function planTerminar(e: EstadoFormulario, idTecSesion: number): PlanTerm
   }
 }
 
+/** Lo que «Terminar asignación» manda a PATCH …/asignaciones/{id}/pantalla-rota antes de los agotados y de `completa`:
+ *  solo en glass y solo si hay marca (sin marca no se llama). */
+export function pantallaRotaAlTerminar(e: EstadoFormulario): PantallaRota | null {
+  return e.modo === 'glass' && e.pantallaRotaVisible ? e.pantallaRota : null
+}
+
 export type PlanGuardarCambios = {
   editarAccion: EditarReparacionRequest | null // paso 0
   editarFila: EditarReparacionRequest | null // paso 1
   completaFilas: InsertarCompletaRequest | null // paso 2
   completaAcciones: InsertarCompletaRequest | null // paso 3
+  pantallaRota: { valor: PantallaRota | null } | null // paso 4: PATCH …/{idRep}/pantalla-rota
 }
 
 /** "Guardar cambios", en orden. Las filas y acciones nuevas conservan el técnico ORIGINAL de la reparación editada y van
  *  sin idAsignacion ni idRepAnterior; `categoria` es 'G' solo si se edita una G…. */
 export function planGuardarCambios(e: EstadoFormulario): PlanGuardarCambios {
   const edicion = e.edicion
-  if (e.modo !== 'editar' || edicion === null) return { editarAccion: null, editarFila: null, completaFilas: null, completaAcciones: null }
+  if (e.modo !== 'editar' || edicion === null) return { editarAccion: null, editarFila: null, completaFilas: null, completaAcciones: null, pantallaRota: null }
   const completa = (filas: FilaReparacion[]): InsertarCompletaRequest | null =>
     filas.length === 0
       ? null
@@ -1356,5 +1385,6 @@ export function planGuardarCambios(e: EstadoFormulario): PlanGuardarCambios {
         : null,
     completaFilas: completa(filasNuevasEnEdicion(e).map(filaDeCuerpo)),
     completaAcciones: completa(filasDeAcciones(e)),
+    pantallaRota: e.pantallaRotaVisible && e.pantallaRota !== e.pantallaRotaOriginal ? { valor: e.pantallaRota } : null,
   }
 }

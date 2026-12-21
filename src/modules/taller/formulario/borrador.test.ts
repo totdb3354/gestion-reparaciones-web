@@ -261,3 +261,23 @@ describe('borrador: la elección se deduce al recuperarlo (0.9.19)', () => {
     expect(capturar(e).filas).toEqual([])
   })
 })
+
+describe('borrador · pantalla rota', () => {
+  const glass = () => estadoInicial({
+    modo: 'glass', idAsignacion: 'AG20261221_1', imei: '355400000000222', agrupados: agrupados(), solicitudes: [],
+    incidencia: null, modeloTelefono: '13',
+  })
+
+  it('una marca sola ya es borrador, y se recupera al abrir', () => {
+    const marcado = reducir(glass(), { tipo: 'MARCAR_PANTALLA_ROTA', valor: 'GLASS' })
+    const json = serializar(marcado)
+    expect(json).not.toBeNull()
+    const leido = leerBorrador(json)
+    expect(leido?.pantallaRota).toBe('GLASS')
+    expect(aplicarBorrador(glass(), leido!).pantallaRota).toBe('GLASS')
+  })
+
+  it('un valor que no es GLASS ni ABRIR se ignora', () => {
+    expect(leerBorrador('{"filas":[],"otros":[],"pantallaRota":"OTRA"}')).toBeNull()
+  })
+})
