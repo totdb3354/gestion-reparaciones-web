@@ -1,4 +1,4 @@
-import { ChartColumn, ScrollText, UserCog, Users } from 'lucide-react'
+import { ChartColumn, Gauge, ScrollText, UserCog, Users } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
 import { SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC } from '@/test/render'
 import { gruposNav } from './navegacion'
@@ -22,6 +22,10 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     expect(grupos[2].enlaces.map((e) => [e.label, e.to])).toEqual([['Stock de teléfonos', '/telefonos/stock'], ['Pedidos', '/telefonos/pedidos']])
   })
 
+  it('admin: Estadísticas justo antes de Clientes (1.15.0)', () => {
+    expect(gruposNav(SESION_ADMIN).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'telefonos', 'estadisticas', 'clientes', 'gestion'])
+  })
+
   it('admin: Gestión al final con Usuarios y Logs', () => {
     const grupos = gruposNav(SESION_ADMIN)
     expect(grupos[0].enlaces.map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
@@ -33,20 +37,25 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     ])
   })
 
-  it('Rendimiento, Listado, Usuarios y Logs llevan sus iconos', () => {
+  it('Rendimiento, Carga por puntos, Listado, Usuarios y Logs llevan sus iconos', () => {
     const enlaces = gruposNav(SESION_RENDIMIENTO).concat(gruposNav(SESION_ADMIN)).flatMap((g) => g.enlaces)
     const de = (label: string) => enlaces.find((e) => e.label === label)
-    expect([de('Rendimiento')?.to, de('Rendimiento')?.icono]).toEqual(['/estadisticas/rendimiento', ChartColumn])
+    expect([de('Rendimiento')?.to, de('Rendimiento')?.icono]).toEqual(['/estadisticas', ChartColumn])
+    expect([de('Carga por puntos')?.to, de('Carga por puntos')?.icono]).toEqual(['/estadisticas/rendimiento', Gauge])
     expect([de('Listado')?.to, de('Listado')?.icono]).toEqual(['/clientes', Users])
     expect(de('Usuarios')?.icono).toBe(UserCog)
     expect(de('Logs')?.icono).toBe(ScrollText)
   })
 
-  it('Estadísticas solo con RENDIMIENTO: el admin sí, el supertécnico y el técnico no, entre Teléfonos y Clientes', () => {
+  it('Estadísticas con RENDIMIENTO o ADMIN: el admin las dos pestañas, RENDIMIENTO solo la carga por puntos; el supertécnico y el técnico no', () => {
     expect(gruposNav(SESION_SUPER).some((g) => g.id === 'estadisticas')).toBe(false)
     expect(gruposNav(SESION_TEC).some((g) => g.id === 'estadisticas')).toBe(false)
     expect(gruposNav(SESION_ADMIN).some((g) => g.id === 'estadisticas')).toBe(true)
-    expect(gruposNav(SESION_RENDIMIENTO).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([['Rendimiento', '/estadisticas/rendimiento']])
+    expect(gruposNav(SESION_ADMIN).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([
+      ['Rendimiento', '/estadisticas'],
+      ['Carga por puntos', '/estadisticas/rendimiento'],
+    ])
+    expect(gruposNav(SESION_RENDIMIENTO).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([['Carga por puntos', '/estadisticas/rendimiento']])
     expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes', 'gestion'])
   })
 

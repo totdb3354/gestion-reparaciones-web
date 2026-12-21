@@ -82,7 +82,7 @@ describe('columna lateral por grupos', () => {
     }
   })
 
-  it('el shell la coloca junto al contenido en todas las vistas, también en Estadísticas', () => {
+  it('el shell la coloca junto al contenido en todas las vistas, también en Clientes', () => {
     renderConProviders(<AppLayout />, { sesion: SESION_TEC, ruta: '/clientes' })
     expect(screen.getByRole('navigation', { name: 'Sub-navegación' })).toBeInTheDocument()
   })

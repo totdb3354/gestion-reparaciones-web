@@ -354,8 +354,8 @@ test('fijar a mano un valor y quitarlo', async () => {
 test('la vista: cuatro pestañas', async ({ page }) => {
   const { usuario, clave } = credenciales('ADMIN_USER', 'ADMIN_PASS')
   await entrar(page, usuario, clave)
-  await page.goto('/estadisticas')
-  await expect(page).toHaveURL(/\/estadisticas\/rendimiento/)
+  // Desde la 1.15.0, /estadisticas es la pantalla del admin (va a /estadisticas/dia); la de la carga por puntos tiene su ruta.
+  await page.goto('/estadisticas/rendimiento')
   await expect(page.getByRole('heading', { name: 'Rendimiento', exact: true })).toBeVisible()
 
   await expect(page.getByRole('table', { name: 'Equipo' })).toBeVisible()

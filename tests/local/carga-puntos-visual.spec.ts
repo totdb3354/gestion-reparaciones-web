@@ -34,7 +34,7 @@ const SEMANA_8_30_14_30 = [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30',
 const usuario = (idUsu: number, nombre: string, roles: string[], extra: Record<string, unknown> = {}) => ({
   idUsu, nombre, nombreUsuario: nombre.toLowerCase().replace(/[^a-z0-9]/g, ''), roles, activo: true,
   idTec: roles.includes('TECNICO') ? idUsu - 10 : null, esGlass: roles.includes('TECNICO') ? false : null,
-  esEstadistica: roles.includes('TECNICO') ? true : null, papelEstadistica: roles.includes('TECNICO') ? 'TALLER' : null,
+  papelEstadistica: roles.includes('TECNICO') ? 'REPARACION' : null,
   horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null, ...extra,
 })
 const USUARIOS = [

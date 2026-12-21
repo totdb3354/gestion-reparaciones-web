@@ -240,3 +240,36 @@ describe('siguienteAbiertoOMismo (el guardia de cambiarAbierto)', () => {
     expect(siguienteAbiertoOMismo(true, true, true)).toBe(false)
   })
 })
+
+describe('ComboNavy · grande (móvil, 1.12.0)', () => {
+  const opciones = [{ valor: '13', etiqueta: 'iPhone 13' }]
+  it('sin `grande`, el disparador sigue a 27 px y con su letra', () => {
+    render(<ComboNavy aria-label="Modelo" valor="13" opciones={opciones} onChange={() => {}} textoVacio="—" ancho="full" />)
+    const boton = screen.getByRole('combobox', { name: 'Modelo' })
+    expect(boton).toHaveClass('h-[27px]', 'text-[12px]')
+    expect(boton).not.toHaveClass('h-11')
+  })
+  it('con `grande`, 44 px de alto y 14 px de letra', () => {
+    render(<ComboNavy aria-label="Modelo" valor="13" opciones={opciones} onChange={() => {}} textoVacio="—" ancho="full" grande />)
+    const boton = screen.getByRole('combobox', { name: 'Modelo' })
+    expect(boton).toHaveClass('h-11', 'text-[14px]')
+    expect(boton).not.toHaveClass('h-[27px]')
+    expect(boton).not.toHaveClass('text-[12px]')
+  })
+  it('con `grande`, las opciones de la lista miden 44 px (h-11, 14 px) y la altura de la lista cuenta con ellas', async () => {
+    render(<ComboNavy aria-label="Modelo" valor="13" opciones={opciones} onChange={() => {}} textoVacio="—" ancho="full" grande visibles={8} />)
+    await userEvent.click(screen.getByRole('combobox', { name: 'Modelo' }))
+    const opcion = screen.getByRole('button', { name: 'iPhone 13' })
+    expect(opcion).toHaveClass('h-11', 'text-[14px]')
+    expect(opcion).not.toHaveClass('h-7')
+    expect(screen.getByRole('listbox', { name: 'Modelo' })).toHaveStyle({ maxHeight: `${8 * 44 + 8}px` })
+  })
+  it('sin `grande`, las opciones siguen a 28 px (h-7) y la lista igual que siempre', async () => {
+    render(<ComboNavy aria-label="Modelo" valor="13" opciones={opciones} onChange={() => {}} textoVacio="—" ancho="full" visibles={8} />)
+    await userEvent.click(screen.getByRole('combobox', { name: 'Modelo' }))
+    const opcion = screen.getByRole('button', { name: 'iPhone 13' })
+    expect(opcion).toHaveClass('h-7', 'text-[12px]')
+    expect(opcion).not.toHaveClass('h-11')
+    expect(screen.getByRole('listbox', { name: 'Modelo' })).toHaveStyle({ maxHeight: `${8 * 28 + 8}px` })
+  })
+})

@@ -3,8 +3,9 @@ import { PedidosPage, RedirigirPedidosOtros } from '@/modules/almacen/pedidos/Pe
 import { ProveedoresPage } from '@/modules/almacen/proveedores/ProveedoresPage'
 import { RequiereAccesoPedidos } from '@/modules/almacen/rutas'
 import { StockPage } from '@/modules/almacen/stock/StockPage'
+import { EstadisticasPage } from '@/modules/estadisticas/EstadisticasPage'
 import { RendimientoPage } from '@/modules/estadisticas/rendimiento/RendimientoPage'
-import { RequiereRendimiento } from '@/modules/estadisticas/rutas'
+import { RedirigirADia, RequiereAdminEstadisticas, RequiereRendimiento } from '@/modules/estadisticas/rutas'
 import { ClientesPage } from '@/modules/gestion/clientes/ClientesPage'
 import { LogsPage } from '@/modules/gestion/logs/LogsPage'
 import { RequiereAdmin, RequiereAdminORendimiento } from '@/modules/gestion/rutas'
@@ -98,12 +99,17 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            // Carga por puntos (spec 2026-12-17 §12.2): solo RENDIMIENTO; el resto, por URL, recibe el aviso y vuelve.
+            // Carga por puntos (spec 2026-12-17 §12.2): solo RENDIMIENTO; el resto, por URL, recibe el aviso y vuelve. Ruta
+            // fija: gana a la /estadisticas/:pestana de la 1.15.0 (la de abajo), que tiene sus propias redirecciones.
             element: <RequiereRendimiento />,
+            children: [{ path: '/estadisticas/rendimiento', element: <RendimientoPage /> }],
+          },
+          {
+            // 1.15.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
+            element: <RequiereAdminEstadisticas />,
             children: [
-              { path: '/estadisticas/rendimiento', element: <RendimientoPage /> },
-              { path: '/estadisticas/*', element: <Navigate to="/estadisticas/rendimiento" replace /> },
-              { path: '/estadisticas', element: <Navigate to="/estadisticas/rendimiento" replace /> },
+              { path: '/estadisticas', element: <RedirigirADia /> },
+              { path: '/estadisticas/:pestana', element: <EstadisticasPage /> },
             ],
           },
           { path: '/clientes', element: <ClientesPage /> },

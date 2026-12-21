@@ -303,6 +303,30 @@
         }
       }
     },
+    "/api/usuarios/yo/color" : {
+      "put" : {
+        "tags" : [ "usuario-controller" ],
+        "operationId" : "cambiarColor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UsuarioColorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/telefonos/{imei}/revision-logistica" : {
       "put" : {
         "tags" : [ "telefono-controller" ],
@@ -3077,46 +3101,6 @@
           },
           "409" : {
             "description" : "Conflict"
-          }
-        }
-      }
-    },
-    "/api/usuarios/tecnicos/{idTec}/incluir-estadisticas" : {
-      "patch" : {
-        "tags" : [ "usuario-controller" ],
-        "operationId" : "incluirEstadisticas",
-        "parameters" : [ {
-          "name" : "idTec",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/usuarios/tecnicos/{idTec}/excluir-estadisticas" : {
-      "patch" : {
-        "tags" : [ "usuario-controller" ],
-        "operationId" : "excluirEstadisticas",
-        "parameters" : [ {
-          "name" : "idTec",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
           }
         }
       }
@@ -6082,6 +6066,152 @@
         }
       }
     },
+    "/api/estadisticas/productividad" : {
+      "get" : {
+        "tags" : [ "estadisticas-controller" ],
+        "operationId" : "productividad",
+        "parameters" : [ {
+          "name" : "periodo",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "agrupacion",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "semana"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EstProductividad"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        }
+      }
+    },
+    "/api/estadisticas/periodos" : {
+      "get" : {
+        "tags" : [ "estadisticas-controller" ],
+        "operationId" : "periodos",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EstPeriodos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estadisticas/metodo" : {
+      "get" : {
+        "tags" : [ "estadisticas-controller" ],
+        "operationId" : "metodo",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EstMetodo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estadisticas/equipo" : {
+      "get" : {
+        "tags" : [ "estadisticas-controller" ],
+        "operationId" : "equipo",
+        "parameters" : [ {
+          "name" : "periodo",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "agrupacion",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "semana"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EstEquipo"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        }
+      }
+    },
+    "/api/estadisticas/dia" : {
+      "get" : {
+        "tags" : [ "estadisticas-controller" ],
+        "operationId" : "dia",
+        "parameters" : [ {
+          "name" : "fecha",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EstDia"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        }
+      }
+    },
     "/api/compras/cantidad-en-camino/{idCom}" : {
       "get" : {
         "tags" : [ "compra-controller" ],
@@ -6510,6 +6640,15 @@
               "format" : "date",
               "nullable" : true
             }
+          }
+        }
+      },
+      "UsuarioColorRequest" : {
+        "required" : [ "color" ],
+        "type" : "object",
+        "properties" : {
+          "color" : {
+            "type" : "string"
           }
         }
       },
@@ -8538,7 +8677,7 @@
         }
       },
       "LoginResponse" : {
-        "required" : [ "idTec", "idUsu", "nombre", "nombreUsuario", "passwordTemporal", "rol", "roles", "token" ],
+        "required" : [ "color", "idTec", "idUsu", "nombre", "nombreUsuario", "passwordTemporal", "rol", "roles", "token" ],
         "type" : "object",
         "properties" : {
           "idUsu" : {
@@ -8570,6 +8709,10 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "color" : {
+            "type" : "string",
+            "nullable" : true
           }
         }
       },
@@ -9170,7 +9313,7 @@
         }
       },
       "UsuarioVista" : {
-        "required" : [ "activo", "ausenciaDesde", "ausenciaHasta", "ausenteHoy", "esEstadistica", "esGlass", "horarioDesde", "horarioDias", "idTec", "idUsu", "nombre", "nombreUsuario", "papelEstadistica", "roles" ],
+        "required" : [ "activo", "ausenciaDesde", "ausenciaHasta", "ausenteHoy", "esGlass", "horarioDesde", "horarioDias", "idTec", "idUsu", "nombre", "nombreUsuario", "papelEstadistica", "roles" ],
         "type" : "object",
         "properties" : {
           "idUsu" : {
@@ -9201,14 +9344,10 @@
             "type" : "boolean",
             "nullable" : true
           },
-          "esEstadistica" : {
-            "type" : "boolean",
-            "nullable" : true
-          },
           "papelEstadistica" : {
             "type" : "string",
             "nullable" : true,
-            "enum" : [ "TALLER", "APOYO" ]
+            "enum" : [ "REPARACION", "CRISTAL", "POSVENTA", "APOYO", "NO_CUENTA" ]
           },
           "horarioDesde" : {
             "type" : "string",
@@ -9611,7 +9750,7 @@
         }
       },
       "Tecnico" : {
-        "required" : [ "activo", "esEstadistica", "esGlass", "idTec", "nombre" ],
+        "required" : [ "activo", "esGlass", "idTec", "nombre" ],
         "type" : "object",
         "properties" : {
           "idTec" : {
@@ -9622,9 +9761,6 @@
             "type" : "string"
           },
           "activo" : {
-            "type" : "boolean"
-          },
-          "esEstadistica" : {
             "type" : "boolean"
           },
           "esGlass" : {
@@ -12121,6 +12257,902 @@
           "timeout" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "BarraPuntos" : {
+        "required" : [ "ambitoId", "media", "nombre", "porCategoria", "total" ],
+        "type" : "object",
+        "properties" : {
+          "ambitoId" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "media" : {
+            "type" : "boolean"
+          },
+          "total" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "porCategoria" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "number",
+              "format" : "double"
+            }
+          }
+        }
+      },
+      "ControlDatos" : {
+        "required" : [ "control", "detalle", "estado", "umbral", "valor" ],
+        "type" : "object",
+        "properties" : {
+          "estado" : {
+            "type" : "string"
+          },
+          "control" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "string"
+          },
+          "umbral" : {
+            "type" : "string"
+          },
+          "detalle" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EstEvolucion" : {
+        "required" : [ "agrupacion", "etiquetas", "series" ],
+        "type" : "object",
+        "properties" : {
+          "agrupacion" : {
+            "type" : "string"
+          },
+          "etiquetas" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "series" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstSerie"
+            }
+          }
+        }
+      },
+      "EstFestivo" : {
+        "required" : [ "fecha", "nombre" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nombre" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EstFilaTecnico" : {
+        "required" : [ "color", "cumple", "idTec", "kpi", "nombre", "objetivo", "papel", "referencia", "tendencia" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "papel" : {
+            "type" : "string"
+          },
+          "kpi" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "referencia" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/KpiEstadisticas"
+            } ]
+          },
+          "objetivo" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/EstObjetivo"
+            } ]
+          },
+          "color" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "cumple" : {
+            "type" : "boolean",
+            "nullable" : true
+          },
+          "tendencia" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "type" : "number",
+              "format" : "double",
+              "nullable" : true
+            }
+          }
+        }
+      },
+      "EstGrupo" : {
+        "required" : [ "id", "nombre", "referencia", "tecnicos", "tendencia", "total" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "tecnicos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstFilaTecnico"
+            }
+          },
+          "total" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "referencia" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "tendencia" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "type" : "number",
+              "format" : "double",
+              "nullable" : true
+            }
+          }
+        }
+      },
+      "EstHorasExtra" : {
+        "required" : [ "apoyo", "idTec", "kpi", "nombre" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "apoyo" : {
+            "type" : "boolean"
+          },
+          "kpi" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          }
+        }
+      },
+      "EstObjetivo" : {
+        "required" : [ "mantener", "nivel", "objetivo", "resto" ],
+        "type" : "object",
+        "properties" : {
+          "nivel" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "resto" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "objetivo" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "mantener" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "EstPeriodo" : {
+        "required" : [ "desde", "enCurso", "etiqueta", "festivos", "hasta", "id", "incompleto", "laborables", "minJornadas", "tipo" ],
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "tipo" : {
+            "type" : "string"
+          },
+          "etiqueta" : {
+            "type" : "string"
+          },
+          "desde" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "hasta" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "enCurso" : {
+            "type" : "boolean"
+          },
+          "incompleto" : {
+            "type" : "boolean"
+          },
+          "festivos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstFestivo"
+            }
+          },
+          "laborables" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minJornadas" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "EstProductividad" : {
+        "required" : [ "anterior", "calculadoA", "composicion", "evolucionRitmo", "grupos", "horasExtra", "periodo", "revisar", "ritmo", "taller", "taller6m", "tallerAnterior" ],
+        "type" : "object",
+        "properties" : {
+          "periodo" : {
+            "$ref" : "#/components/schemas/EstPeriodo"
+          },
+          "anterior" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/EstPeriodo"
+            } ]
+          },
+          "calculadoA" : {
+            "type" : "string"
+          },
+          "taller" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "tallerAnterior" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/KpiEstadisticas"
+            } ]
+          },
+          "taller6m" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "grupos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstGrupo"
+            }
+          },
+          "composicion" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BarraPuntos"
+            }
+          },
+          "horasExtra" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstHorasExtra"
+            }
+          },
+          "ritmo" : {
+            "$ref" : "#/components/schemas/RitmoDia"
+          },
+          "evolucionRitmo" : {
+            "$ref" : "#/components/schemas/EstEvolucion"
+          },
+          "revisar" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ControlDatos"
+            }
+          }
+        }
+      },
+      "EstSerie" : {
+        "required" : [ "nombre", "valores" ],
+        "type" : "object",
+        "properties" : {
+          "nombre" : {
+            "type" : "string"
+          },
+          "valores" : {
+            "type" : "array",
+            "items" : {
+              "type" : "number",
+              "format" : "double",
+              "nullable" : true
+            }
+          }
+        }
+      },
+      "FilaRitmo" : {
+        "required" : [ "dias", "fiable", "idTec", "manana", "mediodia", "motivo", "nombre", "tarde", "tardeFrenteManana" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "fiable" : {
+            "type" : "boolean"
+          },
+          "motivo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "manana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "mediodia" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "tarde" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "tardeFrenteManana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "dias" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "FranjaRitmo" : {
+        "required" : [ "hora", "horasPresencia", "puntosPorHora" ],
+        "type" : "object",
+        "properties" : {
+          "hora" : {
+            "type" : "string"
+          },
+          "puntosPorHora" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "horasPresencia" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "KpiEstadisticas" : {
+        "required" : [ "diasConExtra", "diasConTrabajo", "diasTrabajados", "horasExtra", "horasOrdinarias", "jornadas", "pctPuntosExtra", "puntos", "puntosExtra", "puntosPorHora", "puntosPorHoraExtra", "puntosPorJornada", "puntosPorTelefono", "tecnicosConExtra", "telPorJornada", "telefonos", "telefonosApoyo", "telefonosExtra", "telefonosSoloExtra", "telefonosTotal" ],
+        "type" : "object",
+        "properties" : {
+          "telefonos" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "telefonosTotal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "telefonosSoloExtra" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "telefonosExtra" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "telefonosApoyo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "jornadas" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "horasOrdinarias" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "puntosExtra" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "horasExtra" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "tecnicosConExtra" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "diasTrabajados" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "diasConTrabajo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "diasConExtra" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "telPorJornada" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "puntosPorTelefono" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "puntosPorJornada" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "puntosPorHora" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "puntosPorHoraExtra" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "pctPuntosExtra" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          }
+        }
+      },
+      "MesRitmo" : {
+        "required" : [ "dias", "manana", "mes", "tarde", "tardeFrenteManana" ],
+        "type" : "object",
+        "properties" : {
+          "mes" : {
+            "type" : "string"
+          },
+          "manana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "tarde" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "tardeFrenteManana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "dias" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "RitmoDia" : {
+        "required" : [ "curva", "meses", "taller", "tecnicos", "ultimaTaller", "ultimaTecnicos" ],
+        "type" : "object",
+        "properties" : {
+          "curva" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FranjaRitmo"
+            }
+          },
+          "taller" : {
+            "$ref" : "#/components/schemas/FilaRitmo"
+          },
+          "tecnicos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FilaRitmo"
+            }
+          },
+          "meses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MesRitmo"
+            }
+          },
+          "ultimaTaller" : {
+            "$ref" : "#/components/schemas/UltimaHoraRitmo"
+          },
+          "ultimaTecnicos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UltimaHoraRitmo"
+            }
+          }
+        }
+      },
+      "UltimaHoraRitmo" : {
+        "required" : [ "dias", "frenteManana", "idTec", "nombre", "pctSinCierreDesde1700", "pctSinCierreDesde1730", "puntosHora1718", "puntosHora173018", "ultimaMediana" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "ultimaMediana" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "pctSinCierreDesde1700" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "pctSinCierreDesde1730" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "puntosHora1718" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "puntosHora173018" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "frenteManana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "dias" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "EstPeriodos" : {
+        "required" : [ "calculadoA", "dias", "otros" ],
+        "type" : "object",
+        "properties" : {
+          "dias" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstPeriodo"
+            }
+          },
+          "otros" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstPeriodo"
+            }
+          },
+          "calculadoA" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EstFilaObjetivo" : {
+        "required" : [ "grupo", "idTec", "nombre", "objetivo", "papel" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "grupo" : {
+            "type" : "string"
+          },
+          "papel" : {
+            "type" : "string"
+          },
+          "objetivo" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/EstObjetivo"
+            } ]
+          }
+        }
+      },
+      "EstMetodo" : {
+        "required" : [ "anotacion", "calculadoA", "calibracion", "controles", "datosDesde", "objetivos", "proximosFestivos", "ultimoCierre" ],
+        "type" : "object",
+        "properties" : {
+          "calculadoA" : {
+            "type" : "string"
+          },
+          "datosDesde" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "ultimoCierre" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "controles" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ControlDatos"
+            }
+          },
+          "objetivos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstFilaObjetivo"
+            }
+          },
+          "calibracion" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FilaCalibracion"
+            }
+          },
+          "anotacion" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FilaAnotacion"
+            }
+          },
+          "proximosFestivos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstFestivo"
+            }
+          }
+        }
+      },
+      "FilaAnotacion" : {
+        "required" : [ "abrirCerrarPor100", "ambitoId", "lavadoFrenteEsperado", "lineasPorTelefono", "media", "nombre", "pctLavado", "pctOtroSinComentario", "pctTareaComentada", "telefonos" ],
+        "type" : "object",
+        "properties" : {
+          "ambitoId" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "media" : {
+            "type" : "boolean"
+          },
+          "telefonos" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lineasPorTelefono" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "pctTareaComentada" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "pctLavado" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "lavadoFrenteEsperado" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "abrirCerrarPor100" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "pctOtroSinComentario" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          }
+        }
+      },
+      "FilaCalibracion" : {
+        "required" : [ "base", "desviacionPct", "estandarMin", "medidoMin", "porUnidades", "puntos", "tarea" ],
+        "type" : "object",
+        "properties" : {
+          "tarea" : {
+            "type" : "string"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "estandarMin" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "medidoMin" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "desviacionPct" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "base" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "porUnidades" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "EstEquipo" : {
+        "required" : [ "anterior", "apoyo", "calculadoA", "destacable", "evolucion", "grupos", "periodo", "revisar", "taller", "taller6m", "tallerAnterior" ],
+        "type" : "object",
+        "properties" : {
+          "periodo" : {
+            "$ref" : "#/components/schemas/EstPeriodo"
+          },
+          "anterior" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/EstPeriodo"
+            } ]
+          },
+          "calculadoA" : {
+            "type" : "string"
+          },
+          "taller" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "tallerAnterior" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/KpiEstadisticas"
+            } ]
+          },
+          "taller6m" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "destacable" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FraseDestacable"
+            }
+          },
+          "grupos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstGrupo"
+            }
+          },
+          "apoyo" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstFilaTecnico"
+            }
+          },
+          "evolucion" : {
+            "$ref" : "#/components/schemas/EstEvolucion"
+          },
+          "revisar" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ControlDatos"
+            }
+          }
+        }
+      },
+      "FraseDestacable" : {
+        "required" : [ "nombre", "texto", "tono" ],
+        "type" : "object",
+        "properties" : {
+          "tono" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "texto" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EstDia" : {
+        "required" : [ "apoyo", "calculadoA", "dia", "diasReferencia", "festivosDespues", "grupos", "hasta", "hoy", "referencia", "revisar", "sinTrabajo", "taller" ],
+        "type" : "object",
+        "properties" : {
+          "dia" : {
+            "$ref" : "#/components/schemas/EstPeriodo"
+          },
+          "hoy" : {
+            "type" : "boolean"
+          },
+          "hasta" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "calculadoA" : {
+            "type" : "string"
+          },
+          "diasReferencia" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "taller" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "referencia" : {
+            "$ref" : "#/components/schemas/KpiEstadisticas"
+          },
+          "grupos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstGrupo"
+            }
+          },
+          "apoyo" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstFilaTecnico"
+            }
+          },
+          "sinTrabajo" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "festivosDespues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EstFestivo"
+            }
+          },
+          "revisar" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ControlDatos"
+            }
           }
         }
       },

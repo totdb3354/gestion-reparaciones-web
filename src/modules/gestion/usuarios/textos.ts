@@ -41,3 +41,8 @@ export const TITULO_ROLES = 'Cambiar roles'
 
 /** Días que no viene (carga por puntos, spec 2026-12-17 §17). */
 export const MSG_ERROR_AUSENCIAS = 'No se pudieron guardar los días.'
+/** 1.15.0: papel de cada técnico en Estadísticas › Rendimiento (spec §4.6). */
+export const PAPELES: [string, string][] = [
+  ['REPARACION', 'Reparación'], ['CRISTAL', 'Línea de cristal'], ['POSVENTA', 'Posventa'], ['APOYO', 'Apoyo'], ['NO_CUENTA', 'No cuenta'],
+]
+export const MSG_ERROR_PAPEL = 'No se pudo cambiar el papel en estadísticas.'

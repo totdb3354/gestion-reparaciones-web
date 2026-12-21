@@ -76,12 +76,15 @@ export function useMarcarAutoPedido(): UseMutationResult<unknown, unknown, Marca
     onMutate: async ({ idCom, autoPedido }: MarcaAutoPedido) => {
       await qc.cancelQueries({ queryKey: CLAVE_COMPONENTES_GESTIONADOS })
       const antes = qc.getQueryData<Componente[]>(CLAVE_COMPONENTES_GESTIONADOS)
+      // `updatedAt`: el pintado no es un refresco del servidor; sin esto la etiqueta del pie diría «Actualizado <ahora>».
       qc.setQueryData<Componente[]>(CLAVE_COMPONENTES_GESTIONADOS, (ls) =>
-        ls?.map((c) => (c.idCom === idCom || c.idComMaster === idCom ? { ...c, autoPedido } : c)))
+        ls?.map((c) => (c.idCom === idCom || c.idComMaster === idCom ? { ...c, autoPedido } : c)),
+      { updatedAt: qc.getQueryState(CLAVE_COMPONENTES_GESTIONADOS)?.dataUpdatedAt })
       return { antes }
     },
     onError: (_e, _v, contexto) => {
-      if (contexto?.antes !== undefined) qc.setQueryData(CLAVE_COMPONENTES_GESTIONADOS, contexto.antes)
+      if (contexto?.antes !== undefined)
+        qc.setQueryData(CLAVE_COMPONENTES_GESTIONADOS, contexto.antes, { updatedAt: qc.getQueryState(CLAVE_COMPONENTES_GESTIONADOS)?.dataUpdatedAt })
     },
     onSettled: recargar,
   })

@@ -5,6 +5,7 @@ import { esErrorGestionadoGlobalmente, mensajeDeError } from '@/shared/api/error
 import { useSession } from '@/shared/session/SessionProvider'
 import { conEntorno } from '@/shared/lib/entorno'
 import { useAvisoAlSalir } from '@/shared/lib/useAvisoAlSalir'
+import { useEsMovil } from '@/shared/lib/movil'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { useCargaEditar, useCargaNuevo, useRecargarAlCerrar } from './api'
@@ -15,6 +16,7 @@ import { FilaComponente } from './FilaComponente'
 import { OtrasAcciones } from './OtrasAcciones'
 import { SubFilaAgotado } from './SubFilaAgotado'
 import { useBorrador } from './useBorrador'
+import { VistaMovilFormulario } from './VistaMovilFormulario'
 import { useGuardado } from './useGuardado'
 import { ZonaGuardar } from './ZonaGuardar'
 
@@ -36,6 +38,9 @@ const COLUMNAS = [
   { texto: 'Pieza', clase: 'w-[140px]' },
   { texto: 'Observación', clase: 'w-[250px]' },
 ] as const
+
+/** Móvil: el diálogo a toda la pantalla (sin los 48 px de margen ni el ancho mínimo de la tabla) y sin desplazarse de lado. */
+const CLASES_DIALOGO_MOVIL = 'flex h-dvh max-h-dvh w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-fondo-vista p-0'
 
 /** El formulario de reparación como diálogo modal sobre la lista. La URL lo gobierna: quien lo monta (formulario/rutas.tsx)
  *  decide a dónde se vuelve en `onCerrar`. Sin hooks aquí: cada modo tiene su cargador (el flujo nuevo y el de glass comparten
@@ -109,6 +114,7 @@ function GuardiaAtras({ volcarAhora }: { volcarAhora: () => Promise<void> }) {
 
 function FormularioCargado({ carga, onCerrar }: { carga: CargaFormulario; onCerrar: () => void }) {
   const { sesion } = useSession()
+  const movil = useEsMovil()
   const [estado, dispatch] = useReducer(reducir, carga.datos, estadoInicial)
   const titulo = tituloPestana(estado)
   // En edición no hay asignación propia ni activas: textoConflicto([], …) da null y la banda no se pinta.
@@ -153,9 +159,12 @@ function FormularioCargado({ carga, onCerrar }: { carga: CargaFormulario; onCerr
         aria-describedby={undefined}
         showCloseButton={false}
         onInteractOutside={(e) => e.preventDefault()}
-        className="flex h-[calc(100vh-48px)] max-h-[calc(100vh-48px)] w-[calc(100vw-48px)] max-w-none flex-col gap-0 overflow-x-auto overflow-y-hidden rounded-none border-0 bg-fondo-vista p-0"
+        className={movil ? CLASES_DIALOGO_MOVIL : 'flex h-[calc(100vh-48px)] max-h-[calc(100vh-48px)] w-[calc(100vw-48px)] max-w-none flex-col gap-0 overflow-x-auto overflow-y-hidden rounded-none border-0 bg-fondo-vista p-0'}
       >
         <DialogTitle className="sr-only">{titulo}</DialogTitle>
+        {movil ? (
+          <VistaMovilFormulario estado={estado} dispatch={dispatch} conflicto={conflicto} onCerrar={cerrar} onGuardarFila={guardado.guardarFila} onGuardarAccion={guardado.guardarAccion} onPulsarGuardar={guardado.pulsarGuardar} />
+        ) : (
         <div data-testid="formulario-marco" className="flex min-h-0 min-w-[1030px] flex-1 flex-col">
           <CabeceraFormulario estado={estado} conflicto={conflicto} dispatch={dispatch} onCerrar={cerrar} />
           <div className="flex border-b border-form-cabecera-brd bg-form-cabecera-bg">
@@ -180,6 +189,7 @@ function FormularioCargado({ carga, onCerrar }: { carga: CargaFormulario; onCerr
           </div>
           <ZonaGuardar estado={estado} onPulsar={guardado.pulsarGuardar} />
         </div>
+        )}
         {estado.modo === 'editar' ? <GuardiaSalida hayCambios={hayCambiosSinGuardar(estado)} salidaLibre={salidaLibre} /> : <GuardiaAtras volcarAhora={volcarAhora} />}
       </DialogContent>
     </Dialog>

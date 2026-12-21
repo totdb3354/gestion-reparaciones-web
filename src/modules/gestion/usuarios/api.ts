@@ -4,7 +4,7 @@ import { api, type CalendarioAusencias, type DiaHorario, type PeriodoHorario } f
 import { CLAVE_TECNICOS_LITERAL, CLAVE_USUARIOS } from '../api'
 import { rangoMes } from './ausencias'
 import { MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER } from './textos'
-import type { CuerpoAlta, Papel, RolPantalla } from './validacion'
+import type { CuerpoAlta, RolPantalla } from './validacion'
 
 /** Tras una escritura con éxito (spec 6, §7): la tabla de esta página (['usuarios', …]) y los combos y listas de técnicos
  *  del resto de la web (['tecnicos', …]): dar o quitar Técnico cambia a quién se le puede asignar trabajo. */
@@ -133,16 +133,22 @@ export function useBorrarPeriodo(): UseMutationResult<void, Error, { idUsu: numb
   })
 }
 
-/** Grupo del técnico en Rendimiento (carga por puntos, spec 2026-12-17 §9.3). El servidor rehace el nivel y el objetivo
- *  del mes en curso. */
-export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: Papel }> {
+/** 1.15.0: cambia el papel en estadísticas. El servidor lo apunta en el Log y recalcula las estadísticas, así que además
+ *  de la lista se recargan las consultas de Estadísticas (prefijo ['estadisticas']). El selector de grupo de «Cambiar roles»
+ *  (carga por puntos, spec 2026-12-17 §9.3) usa el mismo PUT con TALLER o APOYO; el servidor rehace también el mes del rendimiento. */
+export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: string }> {
   const recargar = useRecargaUsuarios()
+  const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ idUsu, papel }: { idUsu: number; papel: Papel }) => {
+    mutationFn: async ({ idUsu, papel }: { idUsu: number; papel: string }) => {
       await api.PUT('/api/usuarios/{idUsu}/papel-estadistica', { params: { path: { idUsu } }, body: { papel } })
     },
     meta: { silenciarError: true },
-    onSuccess: recargar,
+    onSuccess: () => {
+      recargar()
+      // Literal: un módulo no importa de otro (CLAVE_ESTADISTICAS vive en modules/estadisticas/api).
+      void qc.invalidateQueries({ queryKey: ['estadisticas'] })
+    },
   })
 }
 

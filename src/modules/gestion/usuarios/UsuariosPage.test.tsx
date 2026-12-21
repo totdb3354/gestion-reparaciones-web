@@ -12,8 +12,8 @@ import { UsuariosPage } from './UsuariosPage'
 import { MSG_RENDIMIENTO_CON_TECNICO, MSG_TECNICO_CON_RENDIMIENTO } from './validacion'
 
 const usuarios: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, esEstadistica: true, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
 ]
 const cargas = { n: 0 }
 
@@ -96,7 +96,7 @@ describe('UsuariosPage', () => {
     expect(container.querySelector('table')!).toHaveClass('w-full')
     const cols = container.querySelectorAll('col')
     expect(cols[0]).toHaveStyle({ width: '160px' })
-    expect(cols[4].style.width).toBe('')
+    expect(cols[5].style.width).toBe('')
   })
   it('pinta la lista del servidor en su orden, con una etiqueta por rol y sin ordenación por cabecera', async () => {
     const { container } = montar()
@@ -245,6 +245,27 @@ describe('UsuariosPage', () => {
     expect(b).toBe(a)
     expect(c).not.toBe(a)
     expect(d).not.toBe(c)
+  })
+  it('papel en estadísticas: envía el papel elegido y recarga la lista', async () => {
+    const cuerpos: { ruta: string; cuerpo: unknown }[] = []
+    server.use(http.put('*/api/usuarios/:idUsu/papel-estadistica', async ({ request }) => {
+      cuerpos.push({ ruta: new URL(request.url).pathname, cuerpo: await request.json() })
+      return new HttpResponse(null, { status: 204 })
+    }))
+    montar()
+    await screen.findByText('Persona A')
+    await userEvent.selectOptions(within(fila('Persona A')).getByRole('combobox', { name: 'Papel en estadísticas de Persona A' }), 'Apoyo')
+    await waitFor(() => expect(cargas.n).toBe(2))
+    expect(cuerpos).toEqual([{ ruta: '/api/usuarios/11/papel-estadistica', cuerpo: { papel: 'APOYO' } }])
+    expect(linea()).toBeEmptyDOMElement()
+  })
+  it('papel en estadísticas con error: texto inline y sin recarga', async () => {
+    server.use(http.put('*/api/usuarios/:idUsu/papel-estadistica', () => new HttpResponse('boom', { status: 400 })))
+    montar()
+    await screen.findByText('Persona A')
+    await userEvent.selectOptions(within(fila('Persona A')).getByRole('combobox', { name: 'Papel en estadísticas de Persona A' }), 'Apoyo')
+    expect(await screen.findByText('No se pudo cambiar el papel en estadísticas.')).toBe(linea())
+    expect(cargas.n).toBe(1)
   })
   it('candado sin confirmación: desactiva al activo, activa al inactivo y recarga tras cada uno', async () => {
     const rutas: string[] = []
@@ -495,7 +516,7 @@ describe('UsuariosPage · Cambiar roles', () => {
     expect(screen.getByRole('dialog', { name: 'Cambiar roles' })).toBeInTheDocument()
     expect(cargas.n).toBe(1)
   })
-  const conGrupo = (papel: string | null = 'TALLER') => server.use(http.get('*/api/usuarios', () =>
+  const conGrupo = (papel: UsuarioVista['papelEstadistica'] = 'REPARACION') => server.use(http.get('*/api/usuarios', () =>
     HttpResponse.json([{ ...usuarios[0], papelEstadistica: papel }, usuarios[1]])))
 
   it('Rendimiento desactivada con Técnico marcado, con el motivo; y al revés', async () => {
@@ -536,6 +557,29 @@ describe('UsuariosPage · Cambiar roles', () => {
     expect(rutas).toEqual(['/api/usuarios/11/papel-estadistica'])
     expect(cuerpo).toEqual({ papel: 'APOYO' })
   })
+  it.each([
+    ['CRISTAL', 'TALLER'], ['NO_CUENTA', 'APOYO'], ['POSVENTA', 'APOYO'], ['APOYO', 'APOYO'],
+  ] as const)('puente con los papeles de la 1.15.0: %s sale como grupo %s y sin cambiarlo no se guarda nada', async (papel, grupo) => {
+    conGrupo(papel)
+    montar()
+    const dlg = await abrirRoles('Persona A')
+    expect(within(dlg).getByRole('combobox', { name: 'Grupo' })).toHaveValue(grupo)
+    expect(within(dlg).getByRole('button', { name: 'Guardar' })).toBeDisabled()
+  })
+  it('puente: pasar a Taller a quien no cuenta manda TALLER (el servidor lo deja en reparación)', async () => {
+    conGrupo('NO_CUENTA')
+    let cuerpo: unknown = null
+    server.use(http.put('*/api/usuarios/:idUsu/papel-estadistica', async ({ request }) => {
+      cuerpo = await request.json()
+      return new HttpResponse(null, { status: 204 })
+    }))
+    montar()
+    const dlg = await abrirRoles('Persona A')
+    await userEvent.selectOptions(within(dlg).getByRole('combobox', { name: 'Grupo' }), 'TALLER')
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cambiar roles' })).not.toBeInTheDocument())
+    expect(cuerpo).toEqual({ papel: 'TALLER' })
+  })
   it('sin Técnico no hay grupo', async () => {
     server.use(http.get('*/api/usuarios', () =>
       HttpResponse.json([{ ...usuarios[0], roles: ['LOGISTICA'], idTec: null, papelEstadistica: null }, usuarios[1]])))
@@ -560,15 +604,15 @@ describe('UsuariosPage · Cambiar roles', () => {
 describe('UsuariosPage · RENDIMIENTO y etiquetas', () => {
   const ejemplo: UsuarioVista[] = [
     {
-      idUsu: 31, nombre: 'Técnico A', nombreUsuario: 'tec-a', roles: ['TECNICO'], activo: true, idTec: 41, esGlass: false, esEstadistica: true,
-      papelEstadistica: 'TALLER', horarioDesde: '2026-09-01',
+      idUsu: 31, nombre: 'Técnico A', nombreUsuario: 'tec-a', roles: ['TECNICO'], activo: true, idTec: 41, esGlass: false,
+      papelEstadistica: 'REPARACION', horarioDesde: '2026-09-01',
       horarioDias: [
         { dia: 1, entrada: '08:30', salida: '14:30' }, { dia: 2, entrada: '08:30', salida: '14:30' },
         { dia: 3, entrada: '08:30', salida: '13:00' }, { dia: 4, entrada: '10:00', salida: '14:30' },
       ],
       ausenteHoy: true, ausenciaDesde: '2026-12-18', ausenciaHasta: '2026-12-18',
     },
-    { idUsu: 32, nombre: 'Logística A', nombreUsuario: 'log-a', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, esEstadistica: null, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+    { idUsu: 32, nombre: 'Logística A', nombreUsuario: 'log-a', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
   ]
   const pedidas: string[] = []
   const apuntar = ({ request }: { request: Request }) => { pedidas.push(`${request.method} ${new URL(request.url).pathname}`) }

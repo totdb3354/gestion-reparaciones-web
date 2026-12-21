@@ -29,6 +29,8 @@ type Props = {
   /** Ancho en px, o `'full'` para llenar el ancho del contenedor (`w-full`; JavaFX: `setMaxWidth(Double.MAX_VALUE)`). */
   ancho: number | 'full'
   tamanoTexto?: 11 | 12
+  /** Móvil: disparador de 44 px de alto y 14 px de letra (solo aspecto «navy»). */
+  grande?: boolean
   /** Filas visibles de la lista antes de desplazar (8 en el combo de SKU). */
   visibles?: number
   disabled?: boolean
@@ -47,6 +49,8 @@ type Props = {
 }
 
 const ALTO_OPCION_PX = 28
+/** Móvil (`grande`): filas de 44 px, el mínimo táctil. */
+const ALTO_OPCION_GRANDE_PX = 44
 const ALTO_TITULO_PX = 22
 const RELLENO_LISTA_PX = 8
 const CLASE_TEXTO: Record<11 | 12, string> = { 11: 'text-[11px]', 12: 'text-[12px]' }
@@ -73,7 +77,7 @@ function MuestraColor({ color, sobreOscuro = false }: { color: string | null; so
 /** Combo navy de selección única (modelo y SKU del formulario): píldora navy con la etiqueta de la opción elegida y lista
  *  blanca con la opción activa en navy. `clase` colorea el texto de una opción (SKU por stock) en la lista y en el botón. El
  *  color no se mezcla con `cn`: se elige una clase u otra, para no depender de cómo resuelva tailwind-merge dos `text-*`. */
-export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamanoTexto = 12, visibles, disabled = false, onOpenChange, aspecto = 'navy', pie, 'aria-label': etiquetaAccesible }: Props) {
+export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamanoTexto = 12, grande = false, visibles, disabled = false, onOpenChange, aspecto = 'navy', pie, 'aria-label': etiquetaAccesible }: Props) {
   const [abierto, setAbierto] = useState(false)
   const boton = aspecto === 'boton'
   const tipo = aspecto === 'tipo'
@@ -130,6 +134,7 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
               : 'flex h-[27px] shrink-0 items-center justify-between gap-1 rounded-3xl bg-azul-noche px-3 font-bold hover:bg-azul-noche-hover disabled:cursor-default disabled:opacity-60 disabled:hover:bg-azul-noche',
           ancho === 'full' && 'w-full',
           tamano,
+          grande && !boton && !tipo && 'h-11 text-[14px]',
           // Con aspecto «botón» el texto va siempre en azul noche (arriba): la clase de la opción solo colorea la píldora navy.
           !boton && (actual?.clase || 'text-texto-nav-activo'),
         )}
@@ -144,7 +149,7 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
         <ul
           role="listbox"
           aria-label={etiquetaAccesible}
-          style={visibles !== undefined ? { maxHeight: visibles * ALTO_OPCION_PX + titulos * ALTO_TITULO_PX + RELLENO_LISTA_PX } : undefined}
+          style={visibles !== undefined ? { maxHeight: visibles * (grande ? ALTO_OPCION_GRANDE_PX : ALTO_OPCION_PX) + titulos * ALTO_TITULO_PX + RELLENO_LISTA_PX } : undefined}
           className={cn('overflow-auto py-1', visibles === undefined && 'max-h-72')}
         >
           {opciones.map((o, i) => {
@@ -171,6 +176,7 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
                     className={cn(
                       'mx-1 flex h-7 w-[calc(100%-8px)] items-center gap-1.5 rounded-lg px-3 text-left font-bold',
                       tamano,
+                      grande && 'h-11 text-[14px]',
                       activa
                         ? 'bg-azul-noche text-superficie'
                         : o.apagada

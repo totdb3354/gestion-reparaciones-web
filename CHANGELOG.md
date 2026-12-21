@@ -4,6 +4,85 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.15.0] - 2026-12-21 — Estadísticas › Rendimiento del taller
+
+- Nueva pantalla **Estadísticas › Rendimiento del taller**, solo para administradores, con los datos del ERP desde el
+  11/06/2026. Cuatro pestañas:
+  - **Hoy / Ayer**: lo que se ha reparado cada día (a elegir entre los últimos días con trabajo), teléfonos y puntos por
+    jornada, quién hizo qué y las horas extra aparte. «Hoy» cuenta solo la parte de la jornada que ha pasado.
+  - **Equipo**: cada técnico frente a su objetivo, con semáforo, tendencia y lo más destacable; por semanas, bloques de dos
+    semanas, meses o los últimos 6 meses.
+  - **Productividad**: teléfonos y puntos por jornada, de dónde salen los puntos de cada técnico (por tipo de trabajo),
+    rendimiento a lo largo del día, horas extra y evolución del ritmo.
+  - **Datos y método**: de dónde salen los datos, controles que pasan, objetivo de cada técnico, calibración de los puntos y
+    calendario de festivos.
+- Con el **aspecto de la herramienta «Calidad del taller»** que se usaba hasta ahora: fondo color papel, letra Archivo
+  (va con la web), títulos grandes, tarjetas grises y pestañas subrayadas. El periodo está arriba a la izquierda y se
+  queda fijo al bajar, y los datos a revisar salen en una línea («Hay 2 datos a revisar») con el botón a Datos y método.
+  En el móvil, las pestañas se deslizan de lado. El resto del ERP no cambia.
+- **Los puntos de cada trabajo se editan ahí mismo** («Cuánto vale cada trabajo»). Al guardar, el cambio queda en el Log y
+  se recalcula todo el histórico, para que las semanas sigan siendo comparables.
+- Con muy pocas jornadas en el periodo no se da cifra de ritmo (un guion, nunca un 0).
+- En **Gestión › Usuarios** hay una columna nueva, **«Papel en estadísticas»** (Reparación, Cristal, Posventa, Apoyo o No
+  cuenta), que se cambia desde la misma fila y decide con quién se compara cada técnico.
+  Al actualizar, cada técnico empieza con Cristal si tenía la glass automática, No cuenta si estaba fuera de las estadísticas
+  y Reparación el resto. Después, la glass automática ya no cambia el papel: a quien pase a la línea de cristal hay que
+  ponerle «Cristal» a mano.
+- El apartado «Estadísticas» vacío del menú desaparece para quien no es administrador: ya no sale en el menú ni se puede
+  abrir por la dirección.
+- En el móvil, las tarjetas se ponen una debajo de otra y las tablas se desplazan dentro de su marco. En el ordenador, el
+  resto de pantallas no cambia.
+
+## [1.14.0] - 2026-12-21 — Móvil: el formulario de reparación
+
+- En el móvil (pantallas de menos de 768 px), el formulario de reparación (el de «Añadir reparación» y «Añadir glass» desde
+  Pendientes, y el de «Editar» desde el Historial y los IMEIs) es una **lista de componentes**: cada uno en una línea con su
+  cantidad, la marca de la pieza y su estado. Al tocar una línea se abre ahí mismo con «+ Nueva» / «↺ Reutilizada» (o
+  «Solicitar pieza»), el SKU, el stock con su previsión, − y +, la observación y «✓ Guardar fila».
+- La cabecera (IMEI, ✕ y modelo) queda arriba y «Terminar asignación» / «Guardar cambios» abajo, fijos. Los campos de texto van
+  a 16 px para que el iPhone no haga zoom.
+- Las opciones de la lista de los combos de modelo y SKU miden 44 px de alto en el móvil, para tocarlas con el dedo.
+- En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye el formulario abierto).
+
+## [1.13.1] - 2026-12-21 — Color de la cuenta: el fondo también
+
+- El fondo gris de las pantallas (detrás de las tablas, y en los diálogos grandes de Pedidos y de asignar trabajos) toma un
+  gris claro del color de la cuenta: verde, petróleo, granate, berenjena o grafito. Antes era el gris azulado del azul marino
+  para todos y desentonaba con los demás colores.
+- En azul marino (y sin color elegido) el fondo es el de siempre. El fondo de Gestión, el del login y el de los diálogos
+  pequeños no cambian.
+
+## [1.13.0] - 2026-12-19 — Color de la cuenta
+
+- Cada persona elige el color de su cuenta en «Hola, …» › «Color de la cuenta»: azul marino, verde bosque, petróleo,
+  granate, berenjena o grafito. Cambia la barra, la pestaña activa de la columna, los botones y la fila seleccionada; los
+  colores de estado de las filas no cambian. Sirve para distinguir cuentas en un PC compartido.
+- Se guarda en la cuenta (servidor): sale igual en cualquier PC y en el móvil. Sin elegir, azul. El login siempre es azul.
+- Servidor: columna `Usuario.COLOR` (`sql/migracion-color-cuenta.sql`, va antes del servidor), `color` en el login y
+  `PUT /api/usuarios/yo/color`.
+
+## [1.12.0] - 2026-12-17 — Listas: aviso «Sin actualizar» en la etiqueta del pie
+
+- Cuando el último refresco de una lista falla, la etiqueta del pie deja de decir «Actualizado 10:42» y pasa a ámbar:
+  **«⚠ Sin actualizar desde 10:42 · pulsa para reintentar»**. La hora es la del último refresco bueno y se queda parada
+  mientras siga fallando; si es de otro día, lleva la fecha («desde 16/12 18:05»), también si la pestaña se queda abierta
+  con el aviso toda la noche. Al pulsarla recarga como siempre, y en cuanto un refresco sale bien vuelve sola a
+  «Actualizado». El aviso es de esa lista: no depende del banner de conexión.
+- Si el PC se queda **sin red del todo** (cable fuera, Wi-Fi caído), la etiqueta no pasa a ámbar: lo avisa el banner
+  «Sin conexión con el servidor», y la lista se vuelve a pedir sola al volver la red.
+- Marcar «Auto» en Stock o cambiar de técnico en Asignaciones con el aviso puesto lo quita hasta la siguiente recarga, pero
+  la hora sigue siendo la del último refresco bueno.
+- Va en las 8 pantallas con etiqueta: Pendientes (Reparaciones, Glass y Pulidos), Asignaciones, Historial (y el de pulidos),
+  Stock actual, Proveedores y Pedidos (en Pedidos, si falla cualquiera de sus dos listas).
+- El lector de pantalla lo anuncia una vez («Lista sin actualizar desde las 10:42.»); los refrescos normales no se leen.
+- **Un reintento antes de avisar:** si una lista no llega por un corte (red, tiempo de espera o error del servidor), se
+  vuelve a pedir una vez, un segundo después, antes de darla por fallida. Un paquete perdido ya no cuenta como fallo. Los
+  demás errores no se reintentan, y las escrituras (guardar, asignar…) tampoco. El diálogo «Sin conexión con el servidor» de
+  la carga inicial sigue saliendo una sola vez, tras el reintento. Si el servidor no contesta en absoluto, el aviso puede
+  tardar hasta ~31 s (dos esperas de 15 s).
+- En el ordenador, el estado normal de la etiqueta no cambia. En el móvil, el aviso cabe a 390 px y, si no cabe, baja de
+  línea sin desbordar.
+
 ## [1.11.2] - 2026-12-17 — Stock de teléfonos: el grado «N/A» de NSYS es n/a
 
 - NSYS tiene desde el 17/12 un grado **«N/A»** creado a mano, además del «n/a» de siempre. En **Stock de teléfonos** los dos

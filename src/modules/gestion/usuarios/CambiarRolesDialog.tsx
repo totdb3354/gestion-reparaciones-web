@@ -7,7 +7,7 @@ import { CasillasRoles } from './CasillasRoles'
 import { EtiquetasRoles } from './EtiquetasRoles'
 import { mensajeInline } from './errores'
 import { MSG_ERROR_ROLES, TITULO_ROLES } from './textos'
-import { ETIQUETA_PAPEL, PAPELES, rolesDePantalla, type Papel, type RolPantalla } from './validacion'
+import { ETIQUETA_GRUPO, GRUPOS, grupoDePapel, rolesDePantalla, type Grupo, type RolPantalla } from './validacion'
 
 type Props = {
   /** La persona a la que se le cambian los roles, o null con el diálogo cerrado. */
@@ -34,8 +34,10 @@ function Contenido({ usuario, onCerrar }: { usuario: UsuarioVista; onCerrar: () 
   const [roles, setRoles] = useState<RolPantalla[]>(antes)
   const [error, setError] = useState<string | null>(null)
   const cambiar = useCambiarRoles()
-  const papelAntes = (usuario.papelEstadistica ?? 'TALLER') as Papel
-  const [papel, setPapel] = useState<Papel>(papelAntes)
+  // El grupo sale del papel de la 1.15.0 (grupoDePapel); solo se manda si cambia, así que abrir y guardar sin tocarlo no
+  // pisa el papel (un «no cuenta» sigue siéndolo).
+  const papelAntes = grupoDePapel(usuario.papelEstadistica)
+  const [papel, setPapel] = useState<Grupo>(papelAntes)
   const cambiarPapel = useCambiarPapel()
   // El grupo es de la ficha de técnico: solo si ya era técnico y lo sigue siendo (al darle Técnico, se elige después).
   const conGrupo = usuario.idTec != null && antes.includes('TECNICO') && roles.includes('TECNICO')
@@ -66,10 +68,10 @@ function Contenido({ usuario, onCerrar }: { usuario: UsuarioVista; onCerrar: () 
             aria-label="Grupo"
             value={papel}
             disabled={ocupado}
-            onChange={(e) => { setPapel(e.target.value as Papel); setError(null) }}
+            onChange={(e) => { setPapel(e.target.value as Grupo); setError(null) }}
             className="rounded border border-borde px-2 py-1 text-[12px]"
           >
-            {PAPELES.map((p) => <option key={p} value={p}>{ETIQUETA_PAPEL[p]}</option>)}
+            {GRUPOS.map((p) => <option key={p} value={p}>{ETIQUETA_GRUPO[p]}</option>)}
           </select>
           <span className="text-[11px] font-normal text-azul-gris max-md:hidden">Apoyo: no cuenta en el rendimiento del equipo, sí en lo que genera el taller</span>
         </label>

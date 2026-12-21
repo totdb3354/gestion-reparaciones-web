@@ -5,42 +5,18 @@ import { PREFIJO_CHASIS, PREFIJOS_CON_COLOR } from '../lib/colores'
 import { DialogoObservacionFila } from './DialogoObservacionFila'
 import { DialogoSolicitarPieza } from './DialogoSolicitarPieza'
 import {
-  botonDerecho, botonNueva, chasisResaltados, filaEditadaInvalida, filaSinSku, marcaPieza, muestraEleccion, previsionStock,
+  botonDerecho, botonNueva, chasisResaltados, filaEditadaInvalida, marcaPieza, muestraEleccion, previsionStock,
   reutilizadaJuntoASolicitud, stockDe,
-  type AccionFormulario, type BotonDerecho, type EstadoFormulario, type FilaEstado, type MarcaPieza, type PrevisionStock,
+  type AccionFormulario, type BotonDerecho, type EstadoFormulario, type FilaEstado,
 } from './estado'
 import { TEXTO_SIN_COLOR, opcionesSku } from './opcionesSku'
+import { CLASES_ESTADO, CLASES_MARCA, COLOR_TENDENCIA, TEXTO_MARCA, estadoDeFila } from './presentacionFila'
 
 type Props = { estado: EstadoFormulario; fila: FilaEstado; dispatch: Dispatch<AccionFormulario>; onGuardarFila: (prefijo: string) => void; children?: ReactNode }
-
-type EstadoFila = 'normal' | 'guardada' | 'editada' | 'yaReparado' | 'sinSku'
-
-/** Fondo y borde inferior por estado (valor de data-estado). */
-const CLASES_ESTADO: Record<EstadoFila, string> = {
-  normal: 'bg-fondo-input border-form-fila-brd',
-  sinSku: 'bg-fondo-input border-form-fila-brd opacity-40',
-  guardada: 'bg-form-guardada-bg border-fila-reparado-brd',
-  editada: 'bg-fila-edicion-bg border-fila-edicion-brd',
-  yaReparado: 'bg-fila-reparado-bg border-fila-reparado-brd',
-}
-
-/** El orden reconcilia con `botonDerecho` (estado.ts): una fila "ya reparada" se pinta así aunque su tipo no tenga SKU
- *  para el modelo elegido (opciones vacías) — la reparación es de OTRO modelo del mismo tipo, no de este. */
-function estadoDeFila(fila: FilaEstado): EstadoFila {
-  if (fila.rol === 'yaReparado') return 'yaReparado'
-  if (fila.guardada !== null) return 'guardada'
-  if (filaSinSku(fila)) return 'sinSku'
-  if (fila.rol === 'editada') return 'editada'
-  return 'normal'
-}
 
 /** Etiqueta deshabilitada del botón derecho ("✓ Guardada …", "⚠ En camino", "✓ Recibido"): 11 px, radio 0, padding 4 10, con sus
  *  colores aunque esté disabled. */
 const CLASE_ETIQUETA = 'h-[27px] rounded-none px-2.5 py-1 text-[11px]'
-
-/** Previsión de stock ("5 → 4"): de la fila editada y, desde la 0.9.19, de una Nueva sin guardar. Rojo si baja, verde si
- *  sube, gris si queda igual. */
-const COLOR_TENDENCIA: Record<PrevisionStock['tendencia'], string> = { baja: 'text-rojo-cancelar', sube: 'text-verde-ok', igual: 'text-azul-gris' }
 
 function BotonDerechoFila({ boton, prefijo, onGuardarFila }: { boton: BotonDerecho; prefijo: string; onGuardarFila: (prefijo: string) => void }) {
   const testid = `boton-derecho-${prefijo}`
@@ -116,13 +92,6 @@ function CeldaEleccion({ estado, fila, dispatch, inerte, onSolicitar }: {
     </div>
   )
 }
-
-const CLASES_MARCA: Record<MarcaPieza['tipo'], string> = {
-  nueva: 'bg-tipo-reparacion-bg text-tipo-reparacion-text',
-  reutilizada: 'bg-recibido-bg text-recibido-text',
-  solicitada: 'bg-form-agotado-bg text-form-agotado-text',
-}
-const TEXTO_MARCA: Record<MarcaPieza['tipo'], string> = { nueva: '+ Nueva', reutilizada: '↺ Reutilizada', solicitada: 'Solicitada' }
 
 /** Columna «Pieza» (0.9.19; antes la casilla «Reutilizado»): la marca de la elección con su «×», o el «↺ Reutilizada» de una
  *  solicitud guardada pendiente. */

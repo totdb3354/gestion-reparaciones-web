@@ -20,9 +20,9 @@ export function SubFilaAgotado({ estado, fila, dispatch }: Props) {
     <div
       data-testid={`subfila-${prefijo}`}
       data-variante={sub.tipo}
-      className={cn('flex items-center gap-2.5 py-1 pr-2 pl-[70px]', sub.tipo === 'confirmada' ? 'bg-recibido-bg' : 'bg-form-agotado-bg')}
+      className={cn('flex items-center gap-2.5 py-1 pr-2 pl-[70px] max-md:flex-col max-md:items-start max-md:rounded-md max-md:px-2.5 max-md:py-2 max-md:pl-2.5', sub.tipo === 'confirmada' ? 'bg-recibido-bg' : 'bg-form-agotado-bg')}
     >
-      <span className={cn('text-[11px] whitespace-pre-wrap', sub.tipo === 'confirmada' ? 'font-bold text-recibido-text' : 'text-form-agotado-text')}>
+      <span className={cn('text-[11px] whitespace-pre-wrap max-md:text-[12.5px]', sub.tipo === 'confirmada' ? 'font-bold text-recibido-text' : 'text-form-agotado-text')}>
         {sub.tipo === 'confirmada' ? sub.texto : sub.tipo === 'limite' ? TEXTO_LIMITE : TEXTO_SIN_STOCK}
       </span>
       {sub.tipo === 'confirmada' ? (
@@ -31,12 +31,12 @@ export function SubFilaAgotado({ estado, fila, dispatch }: Props) {
           aria-label={`Editar descripción de solicitud de ${tipo}`}
           disabled={!sub.lapizHabilitado}
           onClick={() => setDialogo('descripcion')}
-          className={cn('bg-transparent px-1 py-0.5', sub.lapizHabilitado ? 'cursor-pointer' : 'cursor-default')}
+          className={cn('bg-transparent px-1 py-0.5 max-md:flex max-md:size-11 max-md:items-center max-md:justify-center', sub.lapizHabilitado ? 'cursor-pointer' : 'cursor-default')}
         >
           <img src="/editar.png" alt="" className="h-4 w-4" />
         </button>
       ) : (
-        <button type="button" onClick={() => setDialogo('solicitar')} className="cursor-pointer rounded bg-ambar px-2.5 py-1 text-[11px] text-superficie">
+        <button type="button" onClick={() => setDialogo('solicitar')} className="cursor-pointer rounded bg-ambar px-2.5 py-1 text-[11px] text-superficie max-md:h-11 max-md:text-[13px]">
           {sub.tipo === 'limite' ? 'Solicitar y descontar stock' : 'Solicitar pieza'}
         </button>
       )}
