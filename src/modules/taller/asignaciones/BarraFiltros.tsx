@@ -5,13 +5,13 @@ import { FiltroImei } from '@/shared/ui/FiltroImei'
 import { MultiSelect } from '@/shared/ui/MultiSelect'
 import { FILTROS_VACIOS, type EstadoAsignacion, type EstadoFiltros, type TipoTrabajo } from './filtros'
 
-const OPCIONES_TIPO: { clave: TipoTrabajo; etiqueta: string }[] = (Object.keys(TIPO_TRABAJO) as TipoTrabajo[]).map((t) => ({
+export const OPCIONES_TIPO: { clave: TipoTrabajo; etiqueta: string }[] = (Object.keys(TIPO_TRABAJO) as TipoTrabajo[]).map((t) => ({
   clave: t,
   etiqueta: TIPO_TRABAJO[t].etiqueta,
 }))
 
 /** Las tres casillas de "Estado" del JavaFX; mismos textos que las de Pendientes del técnico. */
-const OPCIONES_ESTADO: { clave: EstadoAsignacion; etiqueta: string }[] = [
+export const OPCIONES_ESTADO: { clave: EstadoAsignacion; etiqueta: string }[] = [
   { clave: 'SOLICITUD', etiqueta: 'Solicitudes pieza' },
   { clave: 'INCIDENCIA', etiqueta: 'Incidencias' },
   { clave: 'ASIGNACION', etiqueta: 'Asignaciones' },

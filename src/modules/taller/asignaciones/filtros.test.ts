@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ReparacionResumen } from '@/shared/api/client'
-import { FILTROS_VACIOS, SIN_CLIENTE, aplicarFiltros, incorporarClientesNuevos } from './filtros'
+import { FILTROS_VACIOS, SIN_CLIENTE, aplicarFiltros, contarFiltros, incorporarClientesNuevos } from './filtros'
 
 const fila = (p: Partial<ReparacionResumen>) =>
   ({ idRep: 'A1', imei: '000000000000001', idTec: 1, cliente: null, esSolicitud: 0, esIncidencia: false, ...p }) as unknown as ReparacionResumen
@@ -87,5 +87,13 @@ describe('incorporarClientesNuevos (calco de poblarFiltroCliente)', () => {
   it('un cliente conocido que desaparece y vuelve no se vuelve a marcar', () => {
     const f = { ...FILTROS_VACIOS, clientes: [SIN_CLIENTE] }
     expect(incorporarClientesNuevos(f, [SIN_CLIENTE, 'CLI_A'], [SIN_CLIENTE, 'CLI_A'])).toBeNull()
+  })
+})
+
+describe('contarFiltros', () => {
+  it('cuenta cada filtro puesto una vez', () => {
+    expect(contarFiltros(FILTROS_VACIOS)).toBe(0)
+    expect(contarFiltros({ imei: '3500', tecnicos: [1, 2], clientes: ['X'], tipos: ['GLASS'], estados: ['INCIDENCIA'] })).toBe(5)
+    expect(contarFiltros({ ...FILTROS_VACIOS, imei: '   ' })).toBe(0)
   })
 })

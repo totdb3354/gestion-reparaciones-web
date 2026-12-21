@@ -82,3 +82,8 @@ export function aplicarFiltros(filas: ReparacionResumen[], f: EstadoFiltros): Re
       pasaTipo(r, estados),
   )
 }
+
+/** Cuántos filtros hay puestos (el «Filtros (n)» del móvil). Clientes vacío = todos = sin filtro. */
+export function contarFiltros(f: EstadoFiltros): number {
+  return (f.imei.trim() ? 1 : 0) + (f.tecnicos.length > 0 ? 1 : 0) + (f.clientes.length > 0 ? 1 : 0) + (f.tipos.length > 0 ? 1 : 0) + (f.estados.length > 0 ? 1 : 0)
+}
