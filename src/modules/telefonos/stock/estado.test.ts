@@ -51,4 +51,8 @@ describe('estado de «Qué revisar» (spec 0.9.25 §10.14)', () => {
     expect(buscar(aMano, '35000000000010 ')).toEqual({ ...aMano, buscar: '35000000000010 ' })
     expect(buscar(aMano, '000101').elegido).toEqual({ revisar: 'iPhone 15 Pro|256GB|Titanio natural', subir: null })
   })
+
+  it('el paso del móvil empieza en la lista de modelos', () => {
+    expect(estadoStockTelefonos.get().pasoMovil).toBe('modelos')
+  })
 })

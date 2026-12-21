@@ -23,7 +23,7 @@ export function BuscadorImei({ onElegir, onPegarVarios, palabras }: { onElegir: 
     onElegir(imeiSn)
   }
   return (
-    <div className="relative" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setAbierto(false) }}>
+    <div className="relative max-md:min-w-0 max-md:flex-1" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setAbierto(false) }}>
       <input type="search" onFocus={() => setAbierto(true)} aria-label={palabras ? 'Buscar IMEI, modelo o SKU en Qué revisar' : 'Buscar IMEI en todos los móviles'}
         placeholder={palabras ? 'Buscar IMEI, modelo o SKU…' : 'Buscar IMEI en todos los móviles…'} value={texto}
         onChange={(e) => {
@@ -46,14 +46,14 @@ export function BuscadorImei({ onElegir, onPegarVarios, palabras }: { onElegir: 
             if (exacto) elegir(exacto.imeiSn)
           }
         }}
-        className="h-9 w-[240px] rounded border border-borde-input bg-superficie px-2.5 text-[12px] text-azul-medio" />
+        className="h-9 w-[240px] rounded border border-borde-input bg-superficie px-2.5 text-[12px] text-azul-medio max-md:h-11 max-md:w-full max-md:text-base" />
       {abierto && limpio.length >= 4 && (
-        <ul aria-label="Móviles encontrados" className="absolute top-10 left-0 z-20 w-[440px] rounded-lg border border-pill-borde bg-superficie p-1 shadow-lg">
+        <ul aria-label="Móviles encontrados" className="absolute top-10 left-0 max-md:top-12 z-20 w-[440px] rounded-lg border border-pill-borde bg-superficie p-1 shadow-lg max-md:w-full">
           {encontrados.length === 0 && !isFetching && <li className="px-2.5 py-1.5 text-[12px] text-azul-gris">Ningún móvil con ese IMEI</li>}
           {encontrados.map((m) => (
             <li key={m.imeiSn}>
               <button type="button" onClick={() => elegir(m.imeiSn)}
-                className="w-full cursor-pointer rounded px-2.5 py-1.5 text-left text-[12px] text-azul-medio hover:bg-seleccion-suave">
+                className="w-full cursor-pointer rounded px-2.5 py-1.5 text-left text-[12px] text-azul-medio hover:bg-seleccion-suave max-md:min-h-11">
                 {`${m.imeiSn} · ${descripcionMovil(nombreMovilNsys(m), m.capacidad)}`}
                 {m.color && <>{' '}<MarcaTaller enLinea nsys={m.colorNsys}>{m.color}</MarcaTaller></>}
                 {` · ${textoBuscado(m)}`}

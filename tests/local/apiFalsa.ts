@@ -1,4 +1,6 @@
 import { expect, type Page } from '@playwright/test'
+import type { StockFalso } from './stockFalso'
+import type { PedidosFalsos } from './pedidosFalsos'
 
 // API falsa para las pruebas visuales y del móvil (datos inventados). Dos grupos:
 //  - Lo que pide el armazón en segundo plano, en TODAS las pantallas (avisos de la campana, badges del menú, indicador NSYS,
@@ -68,12 +70,54 @@ function respuestaFormulario(metodo: string, ruta: string, f: FormularioFalso): 
   return null
 }
 
+/** Respuestas de Stock de teléfonos y del detalle de un IMEI. `null` = no es de aquí. La ficha es la misma para cualquier IMEI. */
+function respuestaStock(metodo: string, ruta: string, s: StockFalso): { json: unknown } | null {
+  if (metodo === 'GET') {
+    if (ruta === '/api/stock-telefonos') return { json: s.moviles }
+    if (ruta === '/api/stock-telefonos/por-pasar/tarjetas') return { json: s.tarjetas }
+    if (/^\/api\/stock-telefonos\/\d{6,}\/rastro$/.test(ruta)) return { json: [] }
+    if (/^\/api\/stock-telefonos\/\d{6,}$/.test(ruta)) return { json: s.ficha }
+    if (ruta === '/api/reparaciones/historial') return { json: s.trabajos.reparaciones }
+    if (ruta === '/api/glass/historial') return { json: s.trabajos.glass }
+    if (ruta === '/api/pulidos/historial') return { json: s.trabajos.pulidos }
+    if (ruta === '/api/tecnicos' || ruta === '/api/tecnicos/activos') return { json: [] }
+  }
+  if ((metodo === 'PUT' || metodo === 'DELETE' || metodo === 'POST') && ruta.startsWith('/api/stock-telefonos/por-pasar/')) return { json: {} }
+  return null
+}
+
+/** Respuestas de Pedidos de teléfonos. `null` = no es de aquí. Las filas se copian por página: lo que se guarda (IMEI, marca, «falta
+ *  por enviar», validación) cambia la copia y se ve al recargar la lista, como en el servidor. La vista del Simulador va vacía. */
+function respuestaPedidos(metodo: string, url: URL, filas: PedidosFalsos['filas'], p: PedidosFalsos, cuerpo: () => Record<string, unknown> | null): { json: unknown } | null {
+  const ruta = url.pathname
+  if (metodo === 'GET') {
+    if (ruta === '/api/pedidos/filas') return { json: { filas: url.searchParams.get('vista') === 'simulador' ? [] : filas, hayMas: false } }
+    if (ruta === '/api/pedidos/fuentes') return { json: [{ fuente: 'SHIPPYPRO', ultimaBuena: '2026-12-14T09:50:00', resultado: 'OK', filas: filas.length, skuDesconocidos: null, motivo: null, nivel: 'OK', aviso: null }] }
+    if (ruta === '/api/pedidos/asociaciones') return { json: { canales: [] } }
+    if (/^\/api\/pedidos\/filas\/\d+\/recomendados$/.test(ruta)) return { json: p.recomendados }
+    if (/^\/api\/pedidos\/filas\/\d+\/cambios$/.test(ruta)) return { json: [] }
+  }
+  const m = /^\/api\/pedidos\/filas\/(\d+)\/(imei|marca|falta-enviar|validacion)$/.exec(ruta)
+  if (metodo === 'PUT' && m) {
+    const f = filas.find((x) => x.idFila === Number(m[1]))
+    if (!f) return null
+    const c = cuerpo() ?? {}
+    if (m[2] === 'imei') Object.assign(f, { imei: c.imei ?? null, imeiReservado: null, nivel: c.imei ? 'OK' : null })
+    if (m[2] === 'marca') Object.assign(f, { marca: c.marca ?? null, marcaNota: c.marca ? (c.nota ?? null) : null, marcaEn: c.marca ? '2026-12-14T10:00:00' : null, marcaPor: c.marca ? 'admin' : null })
+    if (m[2] === 'falta-enviar') Object.assign(f, { faltaEnviarEn: c.falta ? '2026-12-14T10:00:00' : null })
+    return { json: f }
+  }
+  return null
+}
+
 export async function prepararApiFalsa(
   page: Page,
-  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; color?: string } = {},
+  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; stock?: StockFalso; pedidos?: PedidosFalsos; color?: string } = {},
 ) {
-  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario, color } = opciones
+  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario, stock, pedidos, color } = opciones
   const datosSesion = color === undefined ? SESIONES[sesion] : { ...SESIONES[sesion], color }
+  // Copia por página (las escrituras de una prueba no pasan a la siguiente).
+  const filasPedidos = pedidos ? structuredClone(pedidos.filas) : []
   await page.clock.setFixedTime(HORA_FIJA)
   await page.addInitScript(([panel, plegada, datosSesion]) => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
@@ -87,6 +131,14 @@ export async function prepararApiFalsa(
     if (formulario) {
       const r = respuestaFormulario(route.request().method(), ruta, formulario)
       if (r) return route.fulfill({ status: r.status ?? 200, json: r.json })
+    }
+    if (stock) {
+      const r = respuestaStock(route.request().method(), ruta, stock)
+      if (r) return route.fulfill({ json: r.json })
+    }
+    if (pedidos) {
+      const r = respuestaPedidos(route.request().method(), url, filasPedidos, pedidos, () => route.request().postDataJSON() as Record<string, unknown> | null)
+      if (r) return route.fulfill({ json: r.json })
     }
     // Las listas de Pendientes: el técnico las pide sin `?tecnico=`; el supertécnico, con su `?tecnico=`. Sin `?tecnico=`, para el
     // supertécnico son las del armazón (badges del menú), que siguen vacías.

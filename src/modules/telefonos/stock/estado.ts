@@ -32,12 +32,15 @@ export type EstadoStock = {
   /** 0.9.28: la columna por la que se ordena la tabla de móviles (una para la tabla, no por modelo); vacío, el orden de siempre. */
   ordenMoviles: SortingState
   queRevisar: EstadoQueRevisar
+  /** Móvil (spec «Stock de teléfonos en el móvil»): el paso de «Móviles», la lista de modelos o un modelo. El escritorio no lo lee. */
+  pasoMovil: 'modelos' | 'modelo'
 }
 
 export const estadoStockTelefonos = crearStore<EstadoStock>({
   verNoCuenta: false, verReservados: false, textoModelo: '', elegido: null, capacidad: null, sim: null, filtrosDe: { clave: null, filtros: FILTROS_VACIOS, sku: null },
   vista: 'moviles', ordenMoviles: [],
   queRevisar: { tarjeta: 'revisar', elegido: { revisar: null, subir: null }, buscar: '', orden: { revisar: null, subir: null } },
+  pasoMovil: 'modelos',
 })
 
 /** La clave de los filtros: el modelo y su pestaña («Todas» = cadena vacía). */

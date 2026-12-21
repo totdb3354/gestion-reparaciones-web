@@ -55,7 +55,7 @@ export function EditorMarca({ fila, onHecho }: { fila: FilaVista; onHecho?: () =
     <div role="group" aria-label="Marca de la fila" className="mt-2 border-t border-form-fila-brd pt-2">
       <select aria-label="Marca" value={marca} disabled={ocupado}
         onChange={(e) => { const nueva = e.target.value; setMarca(nueva); guardar(nueva, nota) }}
-        className="h-7 w-full min-w-0 rounded-md border border-borde-input bg-superficie px-1.5 text-[12px] disabled:opacity-60">
+        className="h-7 w-full min-w-0 rounded-md border border-borde-input bg-superficie px-1.5 text-[12px] disabled:opacity-60 max-md:h-11 max-md:text-base">
         <option value="">Sin marca</option>
         {MARCAS_DESPLEGABLE.map((m) => <option key={m.valor} value={m.valor}>{m.texto}</option>)}
         {fila.marca && !MARCAS.some((m) => m.valor === fila.marca) && <option value={fila.marca}>{fila.marca}</option>}
@@ -65,7 +65,7 @@ export function EditorMarca({ fila, onHecho }: { fila: FilaVista; onHecho?: () =
         onChange={(e) => setNota(e.target.value)}
         onBlur={guardarNota}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); guardarNota() } }}
-        className="mt-1.5 h-7 w-full rounded-md border border-borde-input px-2 text-[12px] disabled:opacity-60" />
+        className="mt-1.5 h-7 w-full rounded-md border border-borde-input px-2 text-[12px] disabled:opacity-60 max-md:h-11 max-md:text-base" />
     </div>
   )
 }

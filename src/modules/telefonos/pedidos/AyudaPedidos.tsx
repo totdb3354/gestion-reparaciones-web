@@ -25,7 +25,7 @@ export function AyudaPedidos() {
   return (
     <Popover>
       <PopoverTrigger aria-label="Ayuda de Pedidos" title="Cómo se lee esta tabla"
-        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-borde-input bg-superficie text-[12px] font-bold text-azul-gris hover:border-[#9db8e8] hover:bg-seleccion-suave">?</PopoverTrigger>
+        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-full border border-borde-input bg-superficie text-[12px] font-bold text-azul-gris hover:border-[#9db8e8] hover:bg-seleccion-suave max-md:size-11">?</PopoverTrigger>
       <PopoverContent align="start" aria-label="Cómo se lee esta tabla" className="max-h-[calc(100vh-80px)] w-[540px] max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-fila-sep bg-superficie p-3 text-[12px] shadow-md">
         <h2 className="mb-2 text-[13px] font-bold text-azul-medio">Cómo se lee esta tabla</h2>
         <ul className="flex flex-col gap-1.5">

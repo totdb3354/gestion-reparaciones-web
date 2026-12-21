@@ -9,7 +9,7 @@ const OPCIONES: { valor: Periodo; texto: string }[] = [
   { valor: 'todo', texto: 'Todo' },
   { valor: 'rango', texto: 'Rango…' },
 ]
-const CLASE = 'h-8 rounded-md border border-borde-input bg-superficie px-2 text-[12px] text-azul-medio'
+const CLASE = 'h-8 rounded-md border border-borde-input bg-superficie px-2 text-[12px] text-azul-medio max-md:h-11 max-md:text-base'
 
 type Props = {
   periodo: Periodo

@@ -40,7 +40,7 @@ export function BotonValidarSku({ fila }: { fila: FilaVista }) {
   }
   return (
     <button type="button" disabled={poner.isPending} onClick={pulsar}
-      className="mt-1.5 h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold disabled:cursor-default disabled:opacity-60">
+      className="mt-1.5 h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold disabled:cursor-default disabled:opacity-60 max-md:h-11 max-md:px-4 max-md:text-[14px]">
       {validada ? 'Quitar validación' : 'Validar SKU'}
     </button>
   )

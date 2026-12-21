@@ -1,6 +1,7 @@
 import type { SortingState } from '@tanstack/react-table'
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useEsMovil } from '@/shared/lib/movil'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
 import { BotonSecundario } from '@/shared/ui/Botones'
@@ -28,6 +29,9 @@ import { PorPasarNsys } from './PorPasarNsys'
 import { listaRevisar, listaSubir, totalQueRevisar } from './queRevisar'
 import { VistaQueRevisar } from './VistaQueRevisar'
 import { BandaNsys, PildoraNsys } from './PildoraNsys'
+import { InterruptoresStock, type PropsInterruptores } from './InterruptoresStock'
+import { MovilesMovil, type Paso } from './MovilesMovil'
+import { ordenarComoTabla } from './ordenMoviles'
 
 const PIE = '"Quién lo tiene" sale de las asignaciones abiertas del ERP, al momento; la caja, de la última exportación de NSYS. Pasa el ratón por encima para ver desde cuándo. El IMEI abre el detalle del móvil. Los reservados salen de Pedidos: el ERP los apartó para un pedido sin IMEI; si logística pica otro, el reservado vuelve a stock solo.'
 
@@ -38,11 +42,12 @@ const PIE = '"Quién lo tiene" sale de las asignaciones abiertas del ERP, al mom
  *  abiertas del ERP. Un móvil abre su detalle de IMEIs, con la ficha de NSYS y el rastro. */
 export function StockTelefonosPage() {
   const navigate = useNavigate()
+  const movil = useEsMovil()
   const stock = useStockTelefonos()
   // «Quién lo tiene» se calcula a la hora de la carga (dataUpdatedAt): el sondeo de 60 s lo vuelve a calcular.
   const moviles = useMemo(() => preparar(stock.data ?? [], stock.dataUpdatedAt), [stock.data, stock.dataUpdatedAt])
   const sinCargar = stock.isError && !stock.data
-  const [{ verNoCuenta, verReservados, textoModelo, elegido, capacidad: capacidadElegida, sim: simElegida, filtrosDe, vista, queRevisar, ordenMoviles }, setEstado] = useStore(estadoStockTelefonos)
+  const [{ verNoCuenta, verReservados, textoModelo, elegido, capacidad: capacidadElegida, sim: simElegida, filtrosDe, vista, queRevisar, ordenMoviles, pasoMovil }, setEstado] = useStore(estadoStockTelefonos)
   // 0.9.22 (spec «plantillas NSYS» §3): las tarjetas, para su pestaña y lo pendiente.
   const porPasar = usePorPasarTarjetas()
   const nPorPasar = totalPendientes(porPasar.data)
@@ -103,52 +108,58 @@ export function StockTelefonosPage() {
   // un orden por ella no cuenta.
   const orden = useMemo(() => (capacidad === null ? ordenMoviles : ordenMoviles.filter((o) => o.id !== 'capacidad')), [ordenMoviles, capacidad])
   const cambiarOrden = useCallback((o: SortingState) => setEstado((e) => ({ ...e, ordenMoviles: o })), [setEstado])
+  // Móvil: el paso de «Móviles», las tarjetas en el orden de la tabla y los interruptores (en el paso Modelos y en la hoja «Filtros»).
+  const setPaso = (p: Paso) => setEstado((e) => ({ ...e, pasoMovil: p }))
+  const filasMovil = useMemo(() => ordenarComoTabla(filas, orden), [filas, orden])
+  const interruptores: PropsInterruptores = {
+    verNoCuenta, verReservados, nReservados,
+    onNoCuenta: () => setEstado((e) => ({ ...e, verNoCuenta: !e.verNoCuenta })),
+    onReservados: () => setEstado((e) => ({ ...e, verReservados: !e.verReservados })),
+  }
+  const buscadorModelo = (
+    <BuscadorModelo lista={lista} moviles={moviles} texto={textoModelo} sugerencias={sugerencias}
+      onTexto={(t) => setEstado((e) => ({ ...e, textoModelo: t }))} onAbrir={(d) => { abrirModelo(d); if (movil) setPaso('modelo') }} />
+  )
+  const sinModelo = modelo ? null : sinCargar ? 'No se pudo cargar el stock de teléfonos.' : stock.data ? 'No hay móviles en stock.' : null
   return (
-    <div className="flex h-[calc(100vh-var(--spacing-navbar))] flex-col p-10 max-[1500px]:p-5">
+    <div className="flex h-[calc(100vh-var(--spacing-navbar))] flex-col p-10 max-[1500px]:p-5 max-md:h-auto max-md:p-3">
       <div className="mb-2 flex shrink-0 flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold text-azul-medio">Stock de teléfonos</h1>
+        <h1 className="text-2xl font-bold text-azul-medio max-md:text-[19px]">Stock de teléfonos</h1>
         {!sinCargar && <PildoraContador texto={`${enStock} ${enStock === 1 ? 'móvil' : 'móviles'} en stock`} />}
         <PildoraNsys />
-        <div role="group" aria-label="Vista" className="ml-auto flex overflow-hidden rounded-lg border border-borde-input">
+        <div role="group" aria-label="Vista" className="ml-auto flex overflow-hidden rounded-lg border border-borde-input max-md:ml-0 max-md:grid max-md:w-full max-md:grid-cols-3">
           {([['moviles', 'Móviles'], ['por-pasar', 'Por pasar a NSYS'], ['que-revisar', 'Qué revisar']] as const).map(([v, texto]) => (
             <button key={v} type="button" aria-pressed={vista === v} onClick={() => setEstado((e) => ({ ...e, vista: v }))}
-              className={cn('cursor-pointer border-r border-borde-input px-3.5 py-1 text-[12px] font-semibold last:border-r-0',
+              className={cn('cursor-pointer border-r border-borde-input px-3.5 py-1 text-[12px] font-semibold last:border-r-0 max-md:min-h-11 max-md:px-1 max-md:text-[13px] max-md:leading-tight',
                 vista === v ? 'bg-azul-noche text-superficie' : 'bg-superficie text-azul-medio hover:bg-seleccion-suave')}>
               {texto}
-              {v === 'por-pasar' && <>{' '}<span className={vista === v ? 'text-superficie' : 'text-taller-text'}>{`(${nPorPasar})`}</span></>}
-              {v === 'que-revisar' && stock.data && <>{' '}<span className={vista === v ? 'text-superficie' : 'text-taller-text'}>{`(${nQueRevisar})`}</span></>}
+              {v === 'por-pasar' && <>{' '}<span className={cn(vista === v ? 'text-superficie' : 'text-taller-text', 'max-md:block')}>{`(${nPorPasar})`}</span></>}
+              {v === 'que-revisar' && stock.data && <>{' '}<span className={cn(vista === v ? 'text-superficie' : 'text-taller-text', 'max-md:block')}>{`(${nQueRevisar})`}</span></>}
             </button>
           ))}
         </div>
       </div>
       <BandaNsys />
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-4">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-4 max-md:flex-nowrap max-md:gap-2">
         {/* Si se escribe un IMEI mientras el stock carga, no se elige nada después: la búsqueda solo elige con las listas ya cargadas. */}
         <BuscadorImei onElegir={abrir} onPegarVarios={setVarios}
           palabras={vista === 'que-revisar' ? { texto: queRevisar.buscar, onTexto: (t) => setEstado((e) => ({ ...e, queRevisar: buscarQueRevisar(e.queRevisar, t, { revisar, subir }) })) } : undefined} />
-        <BotonSecundario onClick={() => setVarios('')}>Pegar varios IMEIs</BotonSecundario>
-        <button type="button" role="switch" aria-checked={verNoCuenta} onClick={() => setEstado((e) => ({ ...e, verNoCuenta: !e.verNoCuenta }))}
-          className="flex cursor-pointer items-center gap-2 text-[12px] font-bold text-azul-medio">
-          <span className={cn('relative h-[18px] w-[34px] rounded-full transition-colors', verNoCuenta ? 'bg-verde-ok' : 'bg-pill-borde')}>
-            <span className={cn('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-superficie transition-[left]', verNoCuenta ? 'left-[18px]' : 'left-[2px]')} />
-          </span>
-          Ver también lo que no cuenta como stock
-        </button>
-        <button type="button" role="switch" aria-checked={verReservados} onClick={() => setEstado((e) => ({ ...e, verReservados: !e.verReservados }))}
-          className="flex cursor-pointer items-center gap-2 text-[12px] font-bold text-azul-medio">
-          <span className={cn('relative h-[18px] w-[34px] rounded-full transition-colors', verReservados ? 'bg-[#1565C0]' : 'bg-pill-borde')}>
-            <span className={cn('absolute top-[2px] h-[14px] w-[14px] rounded-full bg-superficie transition-[left]', verReservados ? 'left-[18px]' : 'left-[2px]')} />
-          </span>
-          Ver reservados <span className="font-semibold text-[#1565C0]">({nReservados})</span>
-        </button>
+        <BotonSecundario onClick={() => setVarios('')} className="max-md:h-11 max-md:shrink-0">{movil ? 'Pegar varios' : 'Pegar varios IMEIs'}</BotonSecundario>
+        {!movil && <InterruptoresStock {...interruptores} />}
       </div>
       {vista === 'por-pasar' ? <PorPasarNsys tarjetas={porPasar.data ?? null} cargando={porPasar.isPending} error={porPasar.isError && !porPasar.data} onAbrirImei={abrir} />
-        : vista === 'que-revisar' ? <VistaQueRevisar revisar={revisar} subir={subir} cargando={stock.isPending} error={sinCargar} onAbrirImei={abrir} /> : (
+        : vista === 'que-revisar' ? <VistaQueRevisar revisar={revisar} subir={subir} cargando={stock.isPending} error={sinCargar} onAbrirImei={abrir} /> : movil ? (
+          <MovilesMovil paso={pasoMovil} onPaso={setPaso} modelos={visibles} buscador={buscadorModelo} elegido={modelo?.clave ?? null}
+            interruptores={interruptores} onAbrirModelo={(m, c) => abrirModelo({ modelo: m, capacidad: c, sku: null })}
+            modelo={modelo} capacidad={capacidad} pestanas={pestanas} pestanasDeSim={pestanasDeSim} sim={sim} onElegirSim={elegirSim}
+            sku={sku} onQuitarSku={() => cambiarFiltros(filtros, null)} delModelo={delModelo} filtros={filtros}
+            onCambiarFiltros={(f) => cambiarFiltros(f, sku)} activos={activos} onQuitarFiltros={() => cambiarFiltros(FILTROS_VACIOS, null)}
+            filas={filasMovil} orden={orden} onOrden={cambiarOrden} onAbrirImei={abrir} mensaje={sinModelo} pie={PIE} />
+        ) : (
       <div className="grid min-h-0 flex-1 grid-cols-[270px_1fr] gap-3 max-[1500px]:grid-cols-[230px_1fr]">
         <ListaModelos modelos={visibles} elegido={modelo?.clave ?? null} capacidad={capacidad}
           onAbrir={(m, c) => abrirModelo({ modelo: m, capacidad: c, sku: null })}
-          buscador={<BuscadorModelo lista={lista} moviles={moviles} texto={textoModelo} sugerencias={sugerencias}
-            onTexto={(t) => setEstado((e) => ({ ...e, textoModelo: t }))} onAbrir={abrirModelo} />} />
+          buscador={buscadorModelo} />
         <section aria-label="Móviles del modelo" className="flex min-h-0 min-w-0 flex-col gap-2 rounded-md bg-superficie p-3">
           {modelo && (
             <>
