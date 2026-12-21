@@ -95,6 +95,8 @@ function ZonaImei({ fila, vistas }: { fila: FilaVista; vistas: FilaVista[] }) {
       <>
         {/* `onCerrar` deja de editar: tras un 409 se ven los datos con el IMEI recargado y «Cambiar IMEI» abre un campo nuevo (con el
             `imeiAnterior` de ahora). Al guardar bien manda `onGuardado`; con una lectura no válida el campo sigue (por `noValido`). */}
+        {fila.imei && <p className="m-0 mb-1.5 text-[13px] text-azul-gris">Ahora: <span data-imei-actual className="font-mono">{fila.imei}</span></p>}
+        {fila.imeiReservado && <p className="m-0 mb-1.5 text-[13px] text-azul-gris">Reservado: <span data-reservado className="font-mono">{fila.imeiReservado}</span></p>}
         <CampoImeiMovil key={fila.idFila} fila={fila} fallo={fallo} noValido={noValido} onCerrar={() => setEditando(false)}
           onGuardado={() => { setGuardado(true); setEditando(false) }} />
         {fila.imei && !fallo && !noValido && (

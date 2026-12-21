@@ -171,6 +171,58 @@ describe('Detalle de la fila en el móvil', () => {
     await waitFor(() => expect(puts).toEqual([{ id: '1', imei: BUENO }]))
   })
 
+  it('un 409 de IMEI duplicado: el texto del servidor sale bajo el campo y en el aviso, el campo sigue abierto y «Guardar» con otro valor manda otro PUT', async () => {
+    const DUP = 'Este IMEI ya está en el pedido W-9'
+    const NUEVO = '350000000000048'
+    const cuerpos: { imei: string | null }[] = []
+    server.use(http.put('*/api/pedidos/filas/:id/imei', async ({ request }) => {
+      const c = await request.json() as { imei: string | null }
+      cuerpos.push(c)
+      if (cuerpos.length === 1) return HttpResponse.json({ message: DUP }, { status: 409 })
+      return HttpResponse.json({ ...filas[0], imei: c.imei })
+    }))
+    abrir(1)
+    const d = await detalle()
+    await userEvent.type(within(d).getByRole('textbox', { name: 'IMEI' }), BUENO)
+    // Sale dos veces: debajo del campo y en el aviso de arriba («Pedido W-1: …»).
+    expect(await within(d).findAllByText(new RegExp(DUP))).toHaveLength(2)
+    expect(within(d).getByRole('alert')).toHaveTextContent(`Pedido W-1: ${DUP}`)
+    const campo = within(d).getByRole('textbox', { name: 'IMEI' })
+    expect(cuerpos).toHaveLength(1)
+    const guardar = within(d).getByRole('button', { name: 'Guardar' })
+    await userEvent.clear(campo)
+    await userEvent.type(campo, NUEVO)
+    await userEvent.click(guardar)
+    await waitFor(() => expect(cuerpos.length).toBeGreaterThanOrEqual(2))
+    expect(cuerpos.at(-1)).toMatchObject({ imei: NUEVO })
+  })
+
+  it('con IMEI y el campo abierto («Cambiar IMEI»): arriba sigue «Ahora: …» con el IMEI guardado', async () => {
+    abrir(2)
+    const d = await detalle()
+    await userEvent.click(within(d).getByRole('button', { name: 'Cambiar IMEI' }))
+    expect(within(d).getByRole('textbox', { name: 'IMEI' })).toBeInTheDocument()
+    expect(within(d).getByText(/Ahora:/)).toHaveTextContent('Ahora: 350000000000022')
+  })
+
+  it('fila editable con reserva: el campo lleva encima «Reservado: …»', async () => {
+    filas.push(fila({ idFila: 6, pedido: 'W-6', fecha: '2026-11-23', imeiReservado: '350000000000030' }))
+    abrir(6)
+    const d = await detalle()
+    expect(within(d).getByRole('textbox', { name: 'IMEI' })).toBeInTheDocument()
+    expect(within(d).getByText(/Reservado:/)).toHaveTextContent('Reservado: 350000000000030')
+  })
+
+  it('están los botones del panel: «Falta por enviar», «Cancelar móvil», «Marca» y el historial', async () => {
+    filas.push(fila({ idFila: 7, canal: 'DISTRIBUIDORES', plataforma: 'Cliente Web A', pedido: 'W-7', fecha: '2026-11-23', estado: 'ENVIADA', envioFecha: '2026-11-09T10:30:00', tieneEtiqueta: true }))
+    abrir(7)
+    const d = await detalle()
+    expect(within(d).getByRole('button', { name: 'Falta por enviar' })).toBeInTheDocument()
+    expect(within(d).getByRole('button', { name: 'Cancelar móvil' })).toBeInTheDocument()
+    expect(within(d).getByRole('combobox', { name: 'Marca' })).toBeInTheDocument()
+    expect(within(d).getByRole('heading', { name: 'Historial' })).toBeInTheDocument()
+  })
+
   it('con ?fila= de una fila que no está, vuelve a la lista', async () => {
     renderConProviders(<><PedidosPage /><SondaUrl /></>, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos?fila=999', patron: '/telefonos/pedidos' })
     expect(await screen.findByRole('article', { name: 'Pedido W-1' })).toBeInTheDocument()

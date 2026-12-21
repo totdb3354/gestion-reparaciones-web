@@ -66,6 +66,7 @@ test('2.000 filas: se pintan pocas tarjetas, empieza al final y se llega a la pr
   const lista = page.getByRole('region', { name: 'Lista de pedidos' })
   await expect(lista.getByRole('article').first()).toBeVisible()
   expect(await lista.getByRole('article').count()).toBeLessThan(60)
+  await expect(lista.getByRole('article', { name: `Pedido ${muchos.filas.at(-1)!.pedido}` })).toBeInViewport()
   await lista.evaluate((el) => { el.scrollTop = 0 })
   await expect(lista.getByRole('article', { name: `Pedido ${muchos.filas[0].pedido}` })).toBeVisible()
 })
