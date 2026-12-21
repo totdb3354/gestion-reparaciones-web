@@ -19,11 +19,14 @@ import { claseFilaAsignacion, crearColumnas } from './columnas'
 import { contarTecnicosPorImei } from './conteoTecnicos'
 import { CABECERAS_ASIGNACIONES, filaAsignacionCsv, NOMBRE_CSV_ASIGNACIONES } from './csv'
 import { useEditores } from './editores/useEditores'
-import { aplicarFiltros, FILTROS_VACIOS, incorporarClientesNuevos, type EstadoFiltros } from './filtros'
+import { aplicarFiltros, contarFiltros, FILTROS_VACIOS, incorporarClientesNuevos, type EstadoFiltros } from './filtros'
 import { MenuAsignacion } from './MenuAsignacion'
+import { AsignacionesMovil } from './movil/AsignacionesMovil'
+import { HojaFiltrosAsignaciones } from './movil/HojaFiltrosAsignaciones'
 import { AsignarTrabajosDialog } from './modal/AsignarTrabajosDialog'
 import { TecnicosGlassDialog } from './TecnicosGlassDialog'
 import { useAccionConDeshacer } from './useAccionConDeshacer'
+import { useEsMovil } from '@/shared/lib/movil'
 import { useInteraccionesAbiertas } from '@/shared/lib/useInteraccionesAbiertas'
 import { abrirPanelCarga, recibirFiltroPorTecnico } from '@/shared/lib/panelCarga'
 
@@ -70,6 +73,15 @@ export function AsignacionesPage() {
   // El modal "Asignar trabajos" se monta solo mientras está abierto: cada apertura empieza con el estado vacío y
   // sus consultas (técnicos, carga, clientes) solo se piden entonces. Congela el sondeo como las otras ventanas.
   const [asignando, setAsignando] = useState(false)
+  // Móvil (< 768 px): cabecera, hoja «Filtros» y tarjetas en lugar de la barra y la tabla. La hoja de filtros congela el sondeo
+  // como el diálogo de borrar.
+  const movil = useEsMovil()
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
+  useEffect(() => {
+    if (!filtrosAbiertos) return
+    marcar(true)
+    return () => marcar(false)
+  }, [filtrosAbiertos, marcar])
   const borrarAsignacion = useBorrarAsignacion()
   useEffect(() => {
     if (!aBorrar) return
@@ -111,7 +123,24 @@ export function AsignacionesPage() {
   )
 
   return (
-    <div className="p-10">
+    <div className="p-10 max-md:p-3">
+      {movil ? (
+        <>
+          <div className="mb-3 flex items-center gap-2">
+            <h1 className="text-[17px] font-bold text-azul-medio">Asignaciones pendientes</h1>
+            <PildoraContador texto={etiquetaContador(visibles.length, 'asignación', 'asignaciones', TOPE_CONTADOR)} />
+          </div>
+          <div className="mb-3 flex flex-wrap gap-2">
+            {!soloLectura && <BotonPrimario className="h-11 flex-1" onClick={() => setAsignando(true)}>Asignar</BotonPrimario>}
+            <BotonSecundario className="h-11" onClick={() => setFiltrosAbiertos(true)}>{contarFiltros(filtros) > 0 ? `Filtros (${contarFiltros(filtros)})` : 'Filtros'}</BotonSecundario>
+            <BotonSecundario className="h-11" onClick={() => setGlassAbierto(true)}>Técnicos de glass</BotonSecundario>
+            <BotonSecundario className="h-11" onClick={abrirPanelCarga}>Carga</BotonSecundario>
+          </div>
+          <HojaFiltrosAsignaciones abierta={filtrosAbiertos} onCerrar={() => setFiltrosAbiertos(false)} valor={filtros} onCambio={setFiltros}
+            tecnicos={tecnicos} clientes={clientes} nVisibles={visibles.length} />
+        </>
+      ) : (
+        <>
       {/* Calco del único HBox del FXML, que lleva la fila entera: título · pastilla del contador · hueco elástico
           (el `Region HBox.hgrow="ALWAYS"`, aquí el `ml-auto` del primer botón) · "Técnicos de glass" · "Carga
           técnicos". El `spacing="12"` del HBox es el `gap-3`. `flex-wrap` para que en pantallas estrechas los
@@ -133,28 +162,36 @@ export function AsignacionesPage() {
           <BotonPrimario onClick={() => setAsignando(true)}>Asignar</BotonPrimario>
         </div>
       )}
-      <DataTable
-        columns={columnas}
-        data={visibles}
-        vacio="No hay asignaciones pendientes"
-        ajuste="estirar"
-        getRowId={(r) => r.idRep}
-        seleccionada={seleccionada}
-        onSeleccionar={setSeleccionada}
-        filaClase={claseFilaAsignacion}
-        menuFila={(fila, celda) => (
-          <MenuAsignacion
-            fila={fila}
-            celda={celda}
-            soloLectura={soloLectura}
-            ejecutar={ejecutar}
-            onEditarComentario={editarComentario}
-            onEditarModelo={editarModelo}
-            onEditarCliente={editarCliente}
-            onInteraccion={marcar}
-          />
-        )}
-      />
+        </>
+      )}
+      {movil ? (
+        <AsignacionesMovil filas={visibles} hoy={hoy} asignadosPorImei={asignadosPorImei} soloLectura={soloLectura} tecnicos={tecnicos}
+          seleccionada={seleccionada} onSeleccionar={setSeleccionada} ejecutar={ejecutar} onInteraccion={marcar} onBorrar={setABorrar}
+          onTipoCambiado={setSeleccionada} editores={{ editarComentario, editarModelo, editarCliente }} />
+      ) : (
+        <DataTable
+          columns={columnas}
+          data={visibles}
+          vacio="No hay asignaciones pendientes"
+          ajuste="estirar"
+          getRowId={(r) => r.idRep}
+          seleccionada={seleccionada}
+          onSeleccionar={setSeleccionada}
+          filaClase={claseFilaAsignacion}
+          menuFila={(fila, celda) => (
+            <MenuAsignacion
+              fila={fila}
+              celda={celda}
+              soloLectura={soloLectura}
+              ejecutar={ejecutar}
+              onEditarComentario={editarComentario}
+              onEditarModelo={editarModelo}
+              onEditarCliente={editarCliente}
+              onInteraccion={marcar}
+            />
+          )}
+        />
+      )}
       <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} />
       {/* Calco literal de ConfirmDialog.mostrar (PendientesSuperTecnicoController:596-600): sin motivo, a diferencia
           del borrado con justificación de useAccionesTrabajo. La rama de qué endpoint usar vive en
