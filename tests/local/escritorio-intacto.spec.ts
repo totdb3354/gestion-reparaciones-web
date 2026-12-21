@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { esperarCarga, prepararApiFalsa } from './apiFalsa'
 import { PENDIENTES } from './pendientesFalsos'
+import { FORMULARIO, RUTA_FORMULARIO } from './formularioFalso'
 
 // Prueba visual de ESCRITORIO (spec 2026-12-14 «Móvil, fase 0»): lo del móvil va con `max-md:`, así que por encima de 768 px no puede
 // cambiar ni un píxel. Compara con capturas de referencia sacadas de la versión anterior, con 0 píxeles de diferencia.
@@ -110,6 +111,22 @@ for (const ancho of ANCHOS) {
       await page.goto('/reparaciones/pendientes/pulidos')
       await expect(page.getByRole('row').nth(1)).toBeVisible()
       await comparar(page, `pendientes-pulidos-super-${ancho}.png`)
+    })
+
+    test('formulario de reparación abierto con filas (técnico)', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES, formulario: FORMULARIO })
+      await page.goto(RUTA_FORMULARIO)
+      await expect(page.getByTestId('fila-bat')).toBeVisible()
+      await comparar(page, `formulario-nuevo-${ancho}.png`)
+    })
+
+    test('formulario de reparación con una pieza elegida (zona de guardar)', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES, formulario: FORMULARIO })
+      await page.goto(RUTA_FORMULARIO)
+      await page.getByRole('button', { name: 'Nueva Batería' }).click()
+      await page.getByRole('button', { name: 'Sumar Batería' }).click()
+      await expect(page.getByTestId('zona-guardar')).toBeVisible()
+      await comparar(page, `formulario-eleccion-${ancho}.png`)
     })
   })
 }

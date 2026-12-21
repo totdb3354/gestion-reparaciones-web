@@ -1,6 +1,8 @@
 /* Color de la cuenta (spec 2026-12-18-color-cuenta). Cada bloque redefine solo los tokens de marca de tokens.css y
    globals.css; el azul no tiene bloque (sin data-tema la página es la de siempre). Ids: shared/tema/colores.ts.
-   :root[data-tema] gana a :root (más específico) y a @theme (capa theme). */
+   :root[data-tema] gana a :root (más específico) y a @theme (capa theme).
+   1.13.1 (spec 2026-12-21-fondo-tema): cada bloque trae también el fondo de las pantallas (fondo-vista), el gris de hoy con
+   el matiz de su color; el azul se queda en #DDE1E7. */
 :root[data-tema='verde'] {
   --color-azul-noche: #1E3B2F;
   --color-azul-noche-hover: #28493B;
@@ -10,6 +12,7 @@
   --primary: #1E3B2F;
   --accent-foreground: #1E3B2F;
   --ring: #4A6B5A;
+  --color-fondo-vista: #D9EBE4;
 }
 :root[data-tema='petroleo'] {
   --color-azul-noche: #0E3A40;
@@ -20,6 +23,7 @@
   --primary: #0E3A40;
   --accent-foreground: #0E3A40;
   --ring: #3F6B70;
+  --color-fondo-vista: #D9E9EB;
 }
 :root[data-tema='granate'] {
   --color-azul-noche: #4A1E2A;
@@ -30,6 +34,7 @@
   --primary: #4A1E2A;
   --accent-foreground: #4A1E2A;
   --ring: #7A4A56;
+  --color-fondo-vista: #EBD9DE;
 }
 :root[data-tema='berenjena'] {
   --color-azul-noche: #33213F;
@@ -40,6 +45,7 @@
   --primary: #33213F;
   --accent-foreground: #33213F;
   --ring: #5E4A6E;
+  --color-fondo-vista: #E4D9EB;
 }
 :root[data-tema='grafito'] {
   --color-azul-noche: #2A2E35;
@@ -50,4 +56,5 @@
   --primary: #2A2E35;
   --accent-foreground: #2A2E35;
   --ring: #5A606A;
+  --color-fondo-vista: #DCDFE4;
 }

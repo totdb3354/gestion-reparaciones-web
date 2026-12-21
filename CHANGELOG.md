@@ -33,6 +33,25 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - En el móvil, las tarjetas se ponen una debajo de otra y las tablas se desplazan dentro de su marco. En el ordenador, el
   resto de pantallas no cambia.
 
+## [1.14.0] - 2026-12-21 — Móvil: el formulario de reparación
+
+- En el móvil (pantallas de menos de 768 px), el formulario de reparación (el de «Añadir reparación» y «Añadir glass» desde
+  Pendientes, y el de «Editar» desde el Historial y los IMEIs) es una **lista de componentes**: cada uno en una línea con su
+  cantidad, la marca de la pieza y su estado. Al tocar una línea se abre ahí mismo con «+ Nueva» / «↺ Reutilizada» (o
+  «Solicitar pieza»), el SKU, el stock con su previsión, − y +, la observación y «✓ Guardar fila».
+- La cabecera (IMEI, ✕ y modelo) queda arriba y «Terminar asignación» / «Guardar cambios» abajo, fijos. Los campos de texto van
+  a 16 px para que el iPhone no haga zoom.
+- Las opciones de la lista de los combos de modelo y SKU miden 44 px de alto en el móvil, para tocarlas con el dedo.
+- En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye el formulario abierto).
+
+## [1.13.1] - 2026-12-21 — Color de la cuenta: el fondo también
+
+- El fondo gris de las pantallas (detrás de las tablas, y en los diálogos grandes de Pedidos y de asignar trabajos) toma un
+  gris claro del color de la cuenta: verde, petróleo, granate, berenjena o grafito. Antes era el gris azulado del azul marino
+  para todos y desentonaba con los demás colores.
+- En azul marino (y sin color elegido) el fondo es el de siempre. El fondo de Gestión, el del login y el de los diálogos
+  pequeños no cambian.
+
 ## [1.13.0] - 2026-12-19 — Color de la cuenta
 
 - Cada persona elige el color de su cuenta en «Hola, …» › «Color de la cuenta»: azul marino, verde bosque, petróleo,

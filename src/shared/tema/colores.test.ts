@@ -51,4 +51,19 @@ describe('colores de la cuenta', () => {
       else expect(css).toMatch(bloque)
     }
   })
+
+  it('1.13.1: cada color menos el azul trae su fondo de pantalla (fondo-vista); el azul se queda en el de siempre', () => {
+    const FONDOS: Record<string, string> = {
+      verde: '#D9EBE4',
+      petroleo: '#D9E9EB',
+      granate: '#EBD9DE',
+      berenjena: '#E4D9EB',
+      grafito: '#DCDFE4',
+    }
+    for (const [id, fondo] of Object.entries(FONDOS)) {
+      expect(fondo).not.toBe('#DDE1E7')
+      expect(css).toMatch(new RegExp(`:root\\[data-tema='${id}'\\]\\s*\\{[^}]*--color-fondo-vista:\\s*${fondo}`, 'i'))
+    }
+    expect(Object.keys(FONDOS)).toEqual(COLORES_CUENTA.map((c) => c.id).filter((id) => id !== 'azul'))
+  })
 })
