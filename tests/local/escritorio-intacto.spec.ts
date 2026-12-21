@@ -4,6 +4,7 @@ import { PENDIENTES } from './pendientesFalsos'
 import { FORMULARIO, RUTA_FORMULARIO } from './formularioFalso'
 import { IMEI_DETALLE, STOCK_FALSO } from './stockFalso'
 import { PEDIDOS_FALSOS } from './pedidosFalsos'
+import { ASIGNACIONES_FALSAS, IMEIS_NUEVOS } from './asignacionesFalsas'
 
 // Prueba visual de ESCRITORIO (spec 2026-12-14 «Móvil, fase 0»): lo del móvil va con `max-md:`, así que por encima de 768 px no puede
 // cambiar ni un píxel. Compara con capturas de referencia sacadas de la versión anterior, con 0 píxeles de diferencia.
@@ -193,6 +194,51 @@ for (const ancho of ANCHOS) {
       await page.getByRole('button', { name: 'Ver recomendados' }).click()
       await expect(page.getByLabel('Recomendados').getByRole('button').nth(2)).toBeVisible()
       await comparar(page, `pedidos-recomendados-${ancho}.png`)
+    })
+
+    test('asignaciones con filas', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', asignaciones: ASIGNACIONES_FALSAS })
+      await page.goto('/reparaciones/asignaciones')
+      await esperarCarga(page)
+      await expect(page.getByRole('row').nth(5)).toBeVisible()
+      await comparar(page, `asignaciones-filas-${ancho}.png`)
+    })
+
+    test('asignar trabajos con una verde y una roja', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', asignaciones: ASIGNACIONES_FALSAS })
+      await page.goto('/reparaciones/asignaciones')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: 'Asignar', exact: true }).click()
+      const campo = page.getByPlaceholder('Escanea o escribe el IMEI (15 dígitos)...')
+      await campo.fill(IMEIS_NUEVOS[0])
+      await expect(page.getByTestId('imei-en-curso')).toHaveText(IMEIS_NUEVOS[0])
+      await expect(page.getByText('Buscando…')).toHaveCount(0)
+      await page.getByLabel('Técnico A').check()
+      await page.getByRole('button', { name: 'Asignar →' }).click()
+      await campo.fill(IMEIS_NUEVOS[1])
+      await expect(page.getByTestId('imei-en-curso')).toHaveText(IMEIS_NUEVOS[1])
+      await expect(page.getByText('Buscando…')).toHaveCount(0)
+      await comparar(page, `asignar-trabajos-${ancho}.png`)
+    })
+
+    test('asignar trabajos: pulido con un IMEI', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', asignaciones: ASIGNACIONES_FALSAS })
+      await page.goto('/reparaciones/asignaciones')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: 'Asignar', exact: true }).click()
+      await page.getByRole('button', { name: /^Pulido/ }).click()
+      await page.getByPlaceholder('Escanea o escribe el IMEI (15 dígitos)...').fill(IMEIS_NUEVOS[2])
+      await expect(page.getByTestId('imei-pulido')).toHaveText(IMEIS_NUEVOS[2])
+      await comparar(page, `asignar-pulido-${ancho}.png`)
+    })
+
+    test('técnicos de glass abierto', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'super', asignaciones: ASIGNACIONES_FALSAS })
+      await page.goto('/reparaciones/asignaciones')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: 'Técnicos de glass' }).click()
+      await expect(page.getByRole('dialog', { name: 'Técnicos de glass' }).getByLabel('Técnico D')).toBeVisible()
+      await comparar(page, `tecnicos-glass-${ancho}.png`)
     })
   })
 }
