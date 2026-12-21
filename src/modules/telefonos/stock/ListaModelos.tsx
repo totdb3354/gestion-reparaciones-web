@@ -35,22 +35,22 @@ export function ListaModelos({ modelos, elegido, capacidad, buscador, onAbrir }:
         {modelos.map((g) => {
           const activo = g.clave === elegido
           return (
-            <li key={g.clave} ref={activo ? filaElegida : undefined} className={cn('relative border-b border-fila-sep px-3 pt-1.5 pb-2.5', activo && 'bg-seleccion-suave')}>
+            <li key={g.clave} ref={activo ? filaElegida : undefined} className={cn('relative border-b border-fila-sep px-3 pt-1.5 pb-2.5 max-md:pb-3', activo && 'bg-seleccion-suave')}>
               <button type="button" aria-label={`${g.clave}: ${g.total} en stock`} aria-pressed={activo && capacidad === null} onClick={() => onAbrir(g.clave, null)}
-                className="flex w-full cursor-pointer items-baseline text-left">
-                <span className="text-[13px] font-bold text-azul-medio">{g.clave}</span>
+                className="flex w-full cursor-pointer items-baseline text-left max-md:min-h-11 max-md:items-center">
+                <span className="text-[13px] font-bold text-azul-medio max-md:text-[15px]">{g.clave}</span>
                 {g.reservados > 0 && (
                   <span title={`${g.reservados} ${g.reservados === 1 ? 'reservado' : 'reservados'} para pedidos (no cuentan)`}
                     className="ml-1.5 rounded-md bg-[#E3F2FD] px-1 text-[10.5px] font-bold text-[#1565C0]">+{g.reservados} res.</span>
                 )}
                 <span className="ml-auto text-[15px] font-extrabold text-azul-noche">{g.total}</span>
               </button>
-              <div className="mt-1 flex flex-wrap gap-1">
+              <div className="mt-1 flex flex-wrap gap-1 max-md:gap-1.5">
                 {g.capacidades.filter((c) => c.stock > 0).map((c) => {
                   const on = activo && capacidad === c.capacidad
                   return (
                     <button key={c.capacidad} type="button" aria-label={`${g.clave} ${c.capacidad}: ${c.stock}`} aria-pressed={on} onClick={() => onAbrir(g.clave, c.capacidad)}
-                      className={cn('group cursor-pointer rounded-md border px-1.5 py-px text-[11.5px] font-semibold whitespace-nowrap',
+                      className={cn('group cursor-pointer rounded-md border px-1.5 py-px text-[11.5px] font-semibold whitespace-nowrap max-md:min-h-11 max-md:min-w-11 max-md:px-2.5 max-md:text-[13px]',
                         on ? 'border-azul-noche bg-azul-noche text-superficie' : 'border-pill-borde bg-pill-bg text-azul-medio hover:border-azul-noche hover:bg-azul-noche hover:text-superficie')}>
                       {capacidadCorta(c.capacidad)}
                       <span className={cn('ml-1', on ? 'text-[#c9d3e6]' : 'text-azul-gris group-hover:text-[#c9d3e6]')}>{c.stock}</span>

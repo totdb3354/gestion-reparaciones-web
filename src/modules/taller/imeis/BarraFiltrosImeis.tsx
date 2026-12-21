@@ -31,7 +31,7 @@ export function BarraFiltrosImeis({ modo, opcionesCliente = [] }: Props) {
   // (con "Cerradas" desmarcada) nunca se da; con sus dos casillas marcadas dice "2 filtros".
   const textoTodasInc = maestro ? undefined : 'Todas'
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-3">
+    <div className="mb-2 flex flex-wrap items-center gap-3 max-md:flex-col max-md:items-stretch max-md:gap-2">
       {maestro && <FiltroImei valor={f.imei} onChange={(imei) => setF({ ...f, imei })} />}
       <MultiSelect opciones={tecnicos} clave={(t) => String(t.idTec)} etiqueta={(t) => t.nombre} seleccion={new Set([...f.tecnicos].map(String))}
         onChange={(s) => setF({ ...f, tecnicos: new Set([...s].map(Number)) })} textoVacio="Técnico" textoPlural={(n) => `${n} técnicos`} className="min-w-[130px]" />
@@ -42,7 +42,7 @@ export function BarraFiltrosImeis({ modo, opcionesCliente = [] }: Props) {
       <RangoFechas desde={f.desde} hasta={f.hasta} onChange={(desde, hasta) => setF({ ...f, desde, hasta })} />
       <MultiSelect opciones={opcionesInc} clave={(o) => o.clave} etiqueta={(o) => o.etiqueta} seleccion={incidencias as Set<string>}
         onChange={(s) => setF({ ...f, incidencias: s as Set<EstadoIncidencia> })} textoVacio="Incidencias" textoPlural={(n) => `${n} filtros`} textoTodas={textoTodasInc} className="min-w-[130px]" />
-      <BotonSecundario onClick={() => setF(FILTROS_IMEIS_VACIOS)}>Limpiar filtros</BotonSecundario>
+      <BotonSecundario onClick={() => setF(FILTROS_IMEIS_VACIOS)} className="max-md:h-11">Limpiar filtros</BotonSecundario>
     </div>
   )
 }

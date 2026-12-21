@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useId, useRef } from 'react'
 import { elegirDestino } from '@/shared/lib/descargas'
+import { useEsMovil } from '@/shared/lib/movil'
 import { useStore } from '@/shared/lib/store'
 import { clasesUbicacion } from '@/shared/lib/telefonoNsys'
 import { cn } from '@/shared/lib/utils'
@@ -31,7 +32,7 @@ const NUM = cn(CELDA, 'text-right whitespace-nowrap tabular-nums')
 const TABLA = 'w-auto min-w-[560px] border-collapse text-[12.5px] text-azul-medio'
 const GRIS = 'ml-1 text-[11px] text-azul-gris'
 const SUAVE = 'text-texto-suave'
-const PRIMARIO = 'h-[26px] cursor-pointer rounded-lg bg-azul-noche px-2.5 text-[12px] font-semibold whitespace-nowrap text-superficie hover:bg-azul-noche-hover disabled:cursor-not-allowed disabled:opacity-40'
+const PRIMARIO = 'h-[26px] cursor-pointer rounded-lg bg-azul-noche px-2.5 text-[12px] font-semibold whitespace-nowrap text-superficie hover:bg-azul-noche-hover disabled:cursor-not-allowed disabled:opacity-40 max-md:h-11 max-md:w-full max-md:text-[14px]'
 const CAMBIA_GRADO = 'inline-block rounded border border-tipo-reparacion-bg bg-tipo-reparacion-bg px-1.5 font-bold text-tipo-reparacion-text'
 /** La raya azul de la fila elegida, en su primera celda: con el fondo de selección (el del ratón encima, en firme), para que no se
  *  confunda con la que tiene el ratón encima. */
@@ -58,12 +59,15 @@ export function VistaQueRevisar({ revisar, subir, cargando, error, onAbrirImei }
   const [{ queRevisar }, setEstado] = useStore(estadoStockTelefonos)
   const elegida = queRevisar.tarjeta
   const idPanel = useId()
+  const movil = useEsMovil()
   const setElegida = (tarjeta: TarjetaQR) => setEstado((e) => ({ ...e, queRevisar: { ...e.queRevisar, tarjeta } }))
   // Lo elegido es de cada tarjeta y vive en el estado de la página: sigue al volver del detalle del IMEI, al cambiar de tarjeta
-  // y cuando el sondeo trae el stock nuevo. Volver a pulsar el elegido no lo quita.
-  const elegir = (clave: string) => setEstado((e) => ({
-    ...e, queRevisar: { ...e.queRevisar, elegido: { ...e.queRevisar.elegido, [e.queRevisar.tarjeta]: clave } },
-  }))
+  // y cuando el sondeo trae el stock nuevo. En el escritorio, volver a pulsar el elegido no lo quita; en el móvil, lo cierra.
+  const elegir = (clave: string) => setEstado((e) => {
+    const actual = e.queRevisar.elegido[e.queRevisar.tarjeta]
+    const nuevo = movil && actual === clave ? null : clave
+    return { ...e, queRevisar: { ...e.queRevisar, elegido: { ...e.queRevisar.elegido, [e.queRevisar.tarjeta]: nuevo } } }
+  })
   const cifras: Record<TarjetaQR, Cifra> = { revisar: cifraRevisar(revisar), subir: cifraSubir(subir) }
   // La caja de arriba (spec §3.6) filtra las tablas y el Excel; las tarjetas siguen con todo.
   const palabras = palabrasClave(queRevisar.buscar)
@@ -106,13 +110,13 @@ export function VistaQueRevisar({ revisar, subir, cargando, error, onAbrirImei }
   }
   return (
     <section aria-label="Qué revisar" className="flex min-h-0 flex-1 flex-col gap-2.5 rounded-md bg-superficie p-3">
-      <div className="grid shrink-0 grid-cols-[repeat(2,minmax(0,340px))] gap-2.5">
+      <div className="grid shrink-0 grid-cols-[repeat(2,minmax(0,340px))] gap-2.5 max-md:grid-cols-2 max-md:gap-2">
         {TARJETAS_QR.map((t) => (
           <article key={t} aria-label={NOMBRE_QR[t]} onClick={() => setElegida(t)}
             className={cn('flex cursor-pointer flex-col gap-1.5 rounded-lg border-[1.5px] border-t-4 bg-superficie px-3 py-2.5', BORDE[t],
               elegida === t ? 'border-x-azul-noche border-b-azul-noche shadow-[0_0_0_2px_rgba(7,26,58,0.12)]' : 'border-x-fila-sep border-b-fila-sep hover:border-x-borde-input hover:border-b-borde-input')}>
             <button type="button" aria-pressed={elegida === t} onClick={() => setElegida(t)}
-              className="cursor-pointer self-start text-left text-[13px] font-bold text-azul-medio">{NOMBRE_QR[t]}</button>
+              className="cursor-pointer self-start text-left text-[13px] font-bold text-azul-medio max-md:min-h-9">{NOMBRE_QR[t]}</button>
             <p className="text-[26px] leading-none font-extrabold text-azul-noche">
               {cifras[t].grupos}{' '}<small className="text-[12px] font-semibold text-azul-gris">{textoCifra(cifras[t])}</small>
             </p>
@@ -122,13 +126,35 @@ export function VistaQueRevisar({ revisar, subir, cargando, error, onAbrirImei }
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2.5">
         <p className="max-w-[880px] text-[11.5px] leading-snug text-azul-gris">{AYUDA_QR[elegida]}</p>
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3 max-md:ml-0 max-md:w-full max-md:flex-col max-md:items-stretch max-md:gap-2">
           <button type="button" disabled={nExcel === 0 || descargar.isPending} title={nExcel === 0 ? SIN_PENDIENTE : undefined}
             onClick={() => void bajar()} className={PRIMARIO}>
             {`⬇ Descargar Excel${nExcel > 0 ? ` (${nExcel})` : ''}`}
           </button>
+          {movil && <OrdenMovil columnas={elegida === 'revisar' ? COLUMNAS_REVISAR : COLUMNAS_SUBIR} orden={queRevisar.orden[elegida]} onOrden={ordenar} />}
         </div>
       </div>
+      {movil ? (
+        mensaje !== null ? <p className="p-4 text-[13px] text-azul-gris">{mensaje}</p> : (
+          <section aria-label={NOMBRE_QR[elegida]} className="flex flex-col gap-2">
+            {elegida === 'revisar'
+              ? bloquesRevisar(visiblesRevisar).map((b) => (
+                <div key={b.titulo} className="flex flex-col gap-2">
+                  <h3 className="mt-1 text-[13px] font-bold text-azul-noche">{b.titulo}</h3>
+                  {b.grupos.map((g) => (
+                    <TarjetaGrupo key={g.clave} g={g} abierto={detalle?.g.clave === g.clave} gris={g.pendientes === 0} grado={gradoRevisar}
+                      cifras={<>Sin grado: <Cuenta n={g.pendientes} tecnico={g.conTecnico} /></>} palabras={palabras} onElegir={elegir} onAbrirImei={onAbrirImei} />
+                  ))}
+                </div>
+              ))
+              : visiblesSubir.map((g) => (
+                <TarjetaGrupo key={g.clave} g={g} abierto={detalle?.g.clave === g.clave} gris={!pendienteSubir(g)} grado={gradoSubir}
+                  cifras={<>B: <Cuenta n={g.b} tecnico={g.bTecnico} />{' · '}B100: <Cuenta n={g.b100} tecnico={g.b100Tecnico} /></>}
+                  palabras={palabras} onElegir={elegir} onAbrirImei={onAbrirImei} />
+              ))}
+          </section>
+        )
+      ) : (
       <div className={COLUMNAS}>
         <div className={cn(LISTA, mensaje === null && 'xl:flex-initial')}>
           {mensaje !== null ? <p className="p-4 text-[12px] text-azul-gris">{mensaje}</p>
@@ -140,6 +166,7 @@ export function VistaQueRevisar({ revisar, subir, cargando, error, onAbrirImei }
             nuevo (la clave) para que empiece arriba y no donde se quedó el anterior. */}
         {mensaje === null && <Panel key={detalle?.g.clave ?? ''} id={idPanel} detalle={detalle} palabras={palabras} onAbrirImei={onAbrirImei} />}
       </div>
+      )}
       {/* Región viva siempre montada y fuera del <Panel key>: el título del panel se remonta en cada elección y una región que nace
           con su texto no se anuncia. Esta conserva el nodo y solo cambia el texto. */}
       <p className="sr-only" aria-live="polite" data-testid="anuncio-panel">{mensaje === null && detalle !== null ? tituloPanel(detalle) : ''}</p>
@@ -293,5 +320,63 @@ function Moviles({ g, palabras, grado, onAbrirImei }: { g: GrupoBase; palabras: 
         </tbody>
       </table>
     </div>
+  )
+}
+
+/** «Ordenar» del móvil (no hay cabeceras que pulsar): las mismas columnas y el mismo `queRevisar.orden` de la tarjeta, cada una en su
+ *  primer sentido (los números, de mayor a menor). */
+function OrdenMovil({ columnas, orden, onOrden }: {
+  columnas: readonly { nombre: string; descPrimero?: boolean }[]; orden: OrdenQR | null; onOrden: (orden: OrdenQR | null) => void
+}) {
+  return (
+    <label className="flex items-center gap-2 text-[13px] font-semibold text-azul-medio">
+      Ordenar:
+      <select aria-label="Ordenar" value={orden?.columna ?? ''}
+        onChange={(e) => {
+          const c = columnas.find((x) => x.nombre === e.target.value)
+          onOrden(c ? { columna: c.nombre, desc: c.descPrimero ?? false } : null)
+        }}
+        className="h-11 min-w-0 flex-1 rounded-md border border-borde-input bg-superficie px-2 text-base text-azul-medio">
+        <option value="">El de siempre</option>
+        {columnas.map((c) => <option key={c.nombre} value={c.nombre}>{c.nombre}</option>)}
+      </select>
+    </label>
+  )
+}
+
+/** Un modelo-color en el móvil (spec «Stock de teléfonos en el móvil»): su descripción y su cuenta; tocarlo lo elige (lo mismo que la
+ *  fila del escritorio) y abre debajo sus móviles (lo del panel), cada uno una línea de 44 px que abre el IMEI. */
+function TarjetaGrupo({ g, abierto, gris, grado, cifras, palabras, onElegir, onAbrirImei }: {
+  g: GrupoBase; abierto: boolean; gris: boolean; grado: (m: Movil) => ReactNode; cifras: ReactNode; palabras: readonly string[]
+  onElegir: (clave: string) => void; onAbrirImei: (imeiSn: string) => void
+}) {
+  const id = useId()
+  return (
+    <article aria-label={descripcion(g)} className={cn('rounded-[10px] border bg-superficie text-azul-medio', abierto ? 'border-azul-noche' : 'border-fila-sep', gris && SUAVE)}>
+      <button type="button" aria-expanded={abierto} aria-controls={abierto ? id : undefined} onClick={() => onElegir(g.clave)}
+        className="flex min-h-11 w-full cursor-pointer items-center gap-2 px-3 py-2 text-left">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px] font-bold text-azul-noche">{descripcion(g)}</span>
+          <span className="block text-[12.5px]">{cifras}</span>
+        </span>
+        <span aria-hidden className="text-azul-gris">{abierto ? '▾' : '▸'}</span>
+      </button>
+      {abierto && (
+        <ul id={id} aria-label={`Móviles de ${descripcion(g)}`} className="border-t border-fila-sep">
+          {g.moviles.map((m) => (
+            <li key={`${m.imeiSn}|${m.lote}`} className={cn('border-b border-fila-sep last:border-b-0', conTecnico(m) && SUAVE, imeiBuscado(m, palabras) && 'bg-amarillo/40')}>
+              <button type="button" aria-label={`Abrir ${m.imeiSn}`} onClick={() => onAbrirImei(m.imeiSn)}
+                className="flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1.5 text-left text-[13px]">
+                <span className="font-mono font-bold text-azul-noche">{m.imeiSn}</span>
+                {grado(m)}
+                <span className={cn(CLASES_PILDORA, clasesUbicacion(m.ubicacion))}>{m.ubicacion ?? '—'}</span>
+                <span className="text-azul-gris tabular-nums">{m.dias == null ? '—' : `${m.dias} ${m.dias === 1 ? 'día' : 'días'}`}</span>
+                <span className="basis-full"><CeldaQuien quien={m.quien} /></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </article>
   )
 }

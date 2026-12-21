@@ -4,6 +4,19 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.16.0] - 2026-12-21 — Móvil: Stock de teléfonos y el detalle del IMEI
+
+- En el móvil (pantallas de menos de 768 px), **Stock de teléfonos** va por pasos: la lista de modelos (con sus capacidades y el
+  reparto listos / taller / revisión) y, al tocar uno, ese modelo con sus pestañas, la tabla color × grado (la columna del color
+  fija), una hoja «Filtros» (lo que se ve, color, grado, batería, ubicación, técnico y el orden) y sus móviles en tarjetas.
+- **Por pasar a NSYS** y **Qué revisar** también: las tarjetas de arriba se deslizan, cada fila es una tarjeta con sus datos y sus
+  botones (Hecho, Deshacer, Ignorar, Descartar, Revisado, Copiar IMEIs), y en «Qué revisar» cada modelo-color se abre con sus
+  móviles. Las descargas de Excel van a Descargas.
+- **El detalle del IMEI**: la ficha de NSYS en columna y los trabajos en tarjetas, con «⋯» para las mismas acciones que el clic
+  derecho y «Copiar Id».
+- Los campos de texto de las ventanas de descartar, «Pegar varios» e incidencia van a 16 px en el móvil (el iPhone no hace zoom).
+- En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Stock de teléfonos con datos y el detalle del IMEI).
+
 ## [1.15.0] - 2026-12-21 — Estadísticas › Rendimiento del taller
 
 - Nueva pantalla **Estadísticas › Rendimiento del taller**, solo para administradores, con los datos del ERP desde el
