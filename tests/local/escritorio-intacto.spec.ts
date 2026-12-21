@@ -3,6 +3,7 @@ import { esperarCarga, prepararApiFalsa } from './apiFalsa'
 import { PENDIENTES } from './pendientesFalsos'
 import { FORMULARIO, RUTA_FORMULARIO } from './formularioFalso'
 import { IMEI_DETALLE, STOCK_FALSO } from './stockFalso'
+import { PEDIDOS_FALSOS } from './pedidosFalsos'
 
 // Prueba visual de ESCRITORIO (spec 2026-12-14 «Móvil, fase 0»): lo del móvil va con `max-md:`, así que por encima de 768 px no puede
 // cambiar ni un píxel. Compara con capturas de referencia sacadas de la versión anterior, con 0 píxeles de diferencia.
@@ -165,6 +166,33 @@ for (const ancho of ANCHOS) {
       await expect(page.getByRole('region', { name: 'Ficha de NSYS' })).toBeVisible()
       await expect(page.getByRole('row').nth(3)).toBeVisible()
       await comparar(page, `imei-detalle-${ancho}.png`)
+    })
+
+    test('pedidos con datos: la tabla', async ({ page }) => {
+      await prepararApiFalsa(page, { pedidos: PEDIDOS_FALSOS })
+      await page.goto('/telefonos/pedidos')
+      await esperarCarga(page)
+      await expect(page.getByRole('region', { name: 'Tabla de pedidos' }).getByRole('row').nth(8)).toBeVisible()
+      await comparar(page, `pedidos-tabla-${ancho}.png`)
+    })
+
+    test('pedidos con datos: el panel de una fila', async ({ page }) => {
+      await prepararApiFalsa(page, { pedidos: PEDIDOS_FALSOS })
+      await page.goto('/telefonos/pedidos')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: 'W-1003' }).click()
+      await expect(page.getByRole('region', { name: 'Detalle del pedido' }).getByText('Nadie ha puesto IMEI todavía.')).toBeVisible()
+      await comparar(page, `pedidos-panel-${ancho}.png`)
+    })
+
+    test('pedidos con datos: la celda del IMEI con los recomendados', async ({ page }) => {
+      await prepararApiFalsa(page, { pedidos: PEDIDOS_FALSOS })
+      await page.goto('/telefonos/pedidos')
+      await esperarCarga(page)
+      await page.getByRole('row', { name: /W-1008/ }).getByRole('button', { name: 'pulsa para poner el IMEI…' }).click()
+      await page.getByRole('button', { name: 'Ver recomendados' }).click()
+      await expect(page.getByLabel('Recomendados').getByRole('button').nth(2)).toBeVisible()
+      await comparar(page, `pedidos-recomendados-${ancho}.png`)
     })
   })
 }

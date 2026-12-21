@@ -8,8 +8,8 @@ import { MAX_NOTA } from './EditorMarca'
 import { estadoPedidos } from './estado'
 import { pedidoVisible, textoMarca } from './filas'
 
-const BOTON = 'h-7 cursor-pointer rounded-md border bg-superficie px-2.5 text-[12px] font-semibold disabled:cursor-default disabled:opacity-60'
-const BOTON_DIALOGO = 'h-8 cursor-pointer rounded-md border px-3 text-[12.5px] font-semibold disabled:cursor-default disabled:opacity-60'
+const BOTON = 'h-7 cursor-pointer rounded-md border bg-superficie px-2.5 text-[12px] font-semibold disabled:cursor-default disabled:opacity-60 max-md:h-11 max-md:px-4 max-md:text-[14px]'
+const BOTON_DIALOGO = 'h-8 cursor-pointer rounded-md border px-3 text-[12.5px] font-semibold disabled:cursor-default disabled:opacity-60 max-md:h-11'
 
 /** Guarda la marca CANCELADO (o la quita) con la misma clave de idempotencia al reintentar. Un fallo deja el aviso arriba de la tabla
  *  como el editor de marcas (un 409, con el mensaje del servidor: otra persona cambió la marca o el IMEI ya está en otro pedido). */
@@ -81,7 +81,7 @@ export function BotonCancelarMovil({ fila }: { fila: FilaVista }) {
         {fila.marca && <p className="m-0 mb-1.5 text-azul-gris">Sustituye a la marca «{textoMarca(fila.marca)}».</p>}
         <input aria-label="Nota de la cancelación" placeholder="Nota (opcional): motivo de la cancelación" autoComplete="off"
           maxLength={MAX_NOTA} value={nota} onChange={(e) => setNota(e.target.value)}
-          className="mt-1 h-8 w-full rounded-md border border-borde-input px-2 text-[12.5px]" />
+          className="mt-1 h-8 w-full rounded-md border border-borde-input px-2 text-[12.5px] max-md:h-11 max-md:text-base" />
       </Confirmacion>
     </>
   )

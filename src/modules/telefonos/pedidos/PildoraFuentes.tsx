@@ -41,7 +41,7 @@ export function PildoraFuentes() {
   const items = nsys?.ultimaExportacion ? horaItems(nsys.ultimaExportacion) : null
   return (
     <Popover>
-      <PopoverTrigger aria-label={`Fuentes: ${visible}`} className="ml-auto cursor-pointer rounded-full">
+      <PopoverTrigger aria-label={`Fuentes: ${visible}`} className="ml-auto cursor-pointer rounded-full max-md:inline-flex max-md:min-h-11 max-md:items-center">
         <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px]', CLASES[nivelPildora] ?? CLASES.OK)}>
           <span aria-hidden className={cn('h-2 w-2 rounded-full', PUNTO[nivelPildora] ?? PUNTO.OK)} />
           {visible}
