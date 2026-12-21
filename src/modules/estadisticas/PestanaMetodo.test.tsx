@@ -46,6 +46,13 @@ describe('Datos y método (1.15.0)', () => {
     expect(screen.getByText('Cómo se calcula cada dato (glosario)')).toBeInTheDocument()
   })
 
+  it('avisa de que guardar marca a mano los valores del ERP y dónde devolverlos', async () => {
+    server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
+    renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
+    const nota = (await screen.findByText(/Guardar aquí marca como «puesto a mano»/)).closest('div,p') as HTMLElement
+    expect(nota).toHaveTextContent('devolver uno al valor del ERP, usa la × en Estadísticas › Carga por puntos › Puntos por fila')
+  })
+
   it('un solo grupo Taller; no sale «Línea de cristal» ni «Reparación (batería…)»', async () => {
     server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
     renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
