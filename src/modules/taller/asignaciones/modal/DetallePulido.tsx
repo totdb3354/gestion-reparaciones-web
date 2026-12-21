@@ -2,10 +2,10 @@ import type { Dispatch } from 'react'
 import type { Cliente, FilaCarga, Tecnico } from '@/shared/api/client'
 import { CampoAutocompletar } from '@/shared/ui/CampoAutocompletar'
 import { ComboNavy } from '@/shared/ui/ComboNavy'
-import { formatearPct, pctTotal } from '../carga'
 import { LineaNoNsys } from './MarcaNoNsys'
 import { noEstaEnNsys } from './estado/derivados'
 import { opcionesCliente, refDeClave, valorCliente } from './opcionesCliente'
+import { opcionesTecnicoPulido } from './opcionesTecnico'
 import type { Accion, EstadoModal } from './estado/tipos'
 
 type Props = {
@@ -15,15 +15,6 @@ type Props = {
 }
 
 const ETIQUETA = 'text-[12px] font-bold text-azul-gris'
-
-/** Opciones del combo de técnico del pulido: «Nombre (P%)». Las usan el combo de arriba y el del detalle. */
-// eslint-disable-next-line react-refresh/only-export-components -- función compartida con PanelPulido, que la usa en su combo de arriba (brief de la tarea)
-export function opcionesTecnicoPulido(tecnicos: Tecnico[], carga: FilaCarga[]) {
-  return tecnicos.map((t) => {
-    const f = carga.find((x) => x.idTec === t.idTec)
-    return { valor: String(t.idTec), etiqueta: `${t.nombre} (P${formatearPct(f ? pctTotal(f) : 0)})` }
-  })
-}
 
 /** Detalle del IMEI de pulido seleccionado (técnico, cliente, comentario); se aplica al momento. */
 export function DetallePulido({ estado, dispatch, tecnicos, carga, clientes, ultimoItems }: Props) {

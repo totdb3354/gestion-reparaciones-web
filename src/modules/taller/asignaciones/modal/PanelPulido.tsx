@@ -6,7 +6,8 @@ import { CampoEscaneo } from './CampoEscaneo'
 import { MensajeEscaneo } from './MensajeEscaneo'
 import { MarcaNoNsys } from './MarcaNoNsys'
 import { noEstaEnNsys } from './estado/derivados'
-import { DetallePulido, opcionesTecnicoPulido } from './DetallePulido'
+import { DetallePulido } from './DetallePulido'
+import { opcionesTecnicoPulido } from './opcionesTecnico'
 import type { Accion, EstadoModal, FilaPulido } from './estado/tipos'
 
 type Props = {
