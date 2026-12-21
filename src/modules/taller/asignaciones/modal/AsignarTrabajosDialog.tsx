@@ -91,20 +91,20 @@ export function AsignarTrabajosDialog({ tabla, onCerrar, onInteraccion }: Props)
   return (
     <>
       <Dialog open onOpenChange={(abierto) => { if (!abierto) pedirCierre() }}>
-        <DialogContent className="max-h-[calc(100vh-24px)] w-[calc(100vw-32px)] max-w-[720px] overflow-y-auto bg-fondo-vista p-[26px]">
+        <DialogContent className="max-h-[calc(100vh-24px)] w-[calc(100vw-32px)] max-w-[720px] overflow-y-auto bg-fondo-vista p-[26px] max-md:p-3">
           <DialogTitle className="text-[20px] font-bold text-azul-medio">Asignar trabajos</DialogTitle>
           <DialogDescription className="text-[11px] text-azul-gris">
             Elige el tipo, escanea IMEIs y configúralos. Los técnicos se mantienen entre IMEIs. Se guardan todos al final.
           </DialogDescription>
           {/* toggle-pill del JavaFX: las clases que llevaba el toggle Pedidos | Total de la ventana de carga (el panel de la 0.9.20 usa ToggleAlcance, más pequeño) */}
-          <div className="inline-flex" role="group" aria-label="Tipo de trabajo">
+          <div className="inline-flex max-md:flex max-md:w-full" role="group" aria-label="Tipo de trabajo">
             {PESTANAS.map(({ p, etiqueta }, i) => {
               const c = contadorPestana(estado, p)
               const activa = estado.pestana === p
               return (
                 <button key={p} type="button" aria-pressed={activa}
                   onClick={() => dispatch({ tipo: 'CAMBIAR_PESTANA', pestana: p })}
-                  className={cn('flex items-center gap-1.5 border border-pill-borde px-3.5 py-[5px] text-[12px] font-bold',
+                  className={cn('flex items-center gap-1.5 border border-pill-borde px-3.5 py-[5px] text-[12px] font-bold max-md:min-h-11 max-md:flex-1 max-md:justify-center max-md:text-[14px]',
                     i === 0 ? 'rounded-l-3xl' : '-ml-px', i === PESTANAS.length - 1 && 'rounded-r-3xl',
                     activa ? 'border-azul-noche bg-azul-noche text-superficie' : 'bg-pill-bg text-azul-gris hover:bg-azul-medio/8')}>
                   {etiqueta}

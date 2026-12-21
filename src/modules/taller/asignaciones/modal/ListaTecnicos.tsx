@@ -28,17 +28,17 @@ export function ListaTecnicos({ tecnicos, carga, marcados, ocupados, marcarGlass
           </span>
         )}
       </div>
-      <div className="max-h-[150px] overflow-y-auto rounded border border-borde-input bg-white p-2">
+      <div className="max-h-[150px] overflow-y-auto rounded border border-borde-input bg-white p-2 max-md:max-h-none">
         {tecnicos.map((t) => {
           const fila = carga.find((f) => f.idTec === t.idTec)
           const total = fila ? pctTotal(fila) : 0
           const ocupado = ocupados.has(t.idTec)
           const id = `tec-${t.idTec}`
           return (
-            <div key={t.idTec} className="flex items-center gap-2 py-[3px]">
+            <div key={t.idTec} className="flex items-center gap-2 py-[3px] max-md:min-h-11">
               <Checkbox id={id} checked={marcados.includes(t.idTec) && !ocupado} disabled={ocupado}
                 onCheckedChange={(v) => onMarcar(t.idTec, v === true)} />
-              <label htmlFor={id} className={cn('flex items-center gap-1 text-[12px]', ocupado && 'opacity-50')}>
+              <label htmlFor={id} className={cn('flex items-center gap-1 text-[12px] max-md:min-h-11 max-md:flex-1 max-md:text-[15px]', ocupado && 'opacity-50')}>
                 <span className="text-azul-medio">{t.nombre}</span>
                 <span className="text-[9px] text-carga-pedidos">●</span>
                 <span className={cn('font-bold', CLASE_TEXTO_NIVEL[nivelCarga(total)])}>{formatearPct(total)}</span>

@@ -101,11 +101,11 @@ export function TecnicosGlassDialog({ abierto, soloLectura, onCerrar, onInteracc
           <DialogTitle className="text-[14px] font-bold text-azul-medio">Técnicos de glass</DialogTitle>
           <DialogDescription className="text-[13px] text-azul-medio">{SUBTITULO}</DialogDescription>
         </DialogHeader>
-        <div className="flex max-h-[360px] flex-col gap-1.5 overflow-y-auto">
+        <div className="flex max-h-[360px] flex-col gap-1.5 overflow-y-auto max-md:max-h-none">
           {tecnicos.map((t) => {
             const id = `tecnico-glass-${t.idTec}`
             return (
-              <label key={t.idTec} htmlFor={id} className="flex w-fit items-center gap-2 text-[13px] text-azul-medio">
+              <label key={t.idTec} htmlFor={id} className="flex w-fit items-center gap-2 text-[13px] text-azul-medio max-md:min-h-11 max-md:w-full max-md:text-[15px]">
                 <Checkbox
                   id={id}
                   aria-label={t.nombre}

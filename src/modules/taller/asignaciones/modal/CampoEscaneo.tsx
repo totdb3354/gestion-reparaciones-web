@@ -26,10 +26,11 @@ export function CampoEscaneo({ etiqueta, onImei, onPegado, autoFocus, onTeclear 
       <input
         value={texto}
         autoFocus={autoFocus}
+        inputMode="numeric"
         placeholder="Escanea o escribe el IMEI (15 dígitos)..."
         onChange={(ev) => entregar(ev.target.value.replace(/\D/g, ''))}
         onKeyDown={(ev) => { if (ev.key === 'Enter' && texto.length === 15) entregar(texto) }}
-        className="rounded border border-borde-input bg-white p-[11px] text-[14px] text-azul-medio"
+        className="rounded border border-borde-input bg-white p-[11px] text-[14px] text-azul-medio max-md:min-h-11 max-md:text-base"
       />
     </label>
   )

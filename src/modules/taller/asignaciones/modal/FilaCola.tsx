@@ -20,7 +20,7 @@ export function FilaCola({ e, nombresTecnicos, seleccionada, onCargar, onQuitar,
   return (
     <div
       onClick={onCargar}
-      className={cn('flex cursor-pointer items-center gap-2 border-b border-pill-buscando-bg py-[7px] pr-[9px]',
+      className={cn('flex cursor-pointer items-center gap-2 border-b border-pill-buscando-bg py-[7px] pr-[9px] max-md:min-h-14',
         seleccionada ? 'border-l-4 border-l-azul-medio bg-seleccion-suave pl-[5px]' : 'pl-[9px]')}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-[3px] overflow-hidden">
@@ -49,7 +49,7 @@ export function FilaCola({ e, nombresTecnicos, seleccionada, onCargar, onQuitar,
         type="button"
         aria-label={`Quitar ${e.imei}`}
         onClick={(ev) => { ev.stopPropagation(); onQuitar() }}
-        className="shrink-0 px-1 text-[12px] text-cola-quitar hover:text-cola-roja"
+        className="shrink-0 px-1 text-[12px] text-cola-quitar hover:text-cola-roja max-md:flex max-md:size-11 max-md:items-center max-md:justify-center max-md:text-[16px]"
       >
         ✕
       </button>
