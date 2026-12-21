@@ -52,6 +52,23 @@ export type DiaHorario = components['schemas']['DiaHorario']
 export type PeriodoHorario = components['schemas']['PeriodoHorario']
 export type LogActividad = components['schemas']['LogActividad']
 
+// Estadísticas › Rendimiento (1.15.0)
+export type KpiEst = components['schemas']['KpiEstadisticas']
+export type EstPeriodo = components['schemas']['EstPeriodo']
+export type EstPeriodos = components['schemas']['EstPeriodos']
+export type EstFilaTecnico = components['schemas']['EstFilaTecnico']
+export type EstGrupo = components['schemas']['EstGrupo']
+export type EstEvolucion = components['schemas']['EstEvolucion']
+export type EstDia = components['schemas']['EstDia']
+export type EstEquipo = components['schemas']['EstEquipo']
+export type EstProductividad = components['schemas']['EstProductividad']
+export type EstMetodo = components['schemas']['EstMetodo']
+export type ControlDatos = components['schemas']['ControlDatos']
+export type BarraPuntos = components['schemas']['BarraPuntos']
+export type RitmoDia = components['schemas']['RitmoDia']
+export type FraseDestacable = components['schemas']['FraseDestacable']
+export type ValorDificultad = components['schemas']['ValorDificultad']
+
 /** Formulario de reparación y campana (sub-proyecto 2). `ComponentesAgrupados` es la respuesta de
  *  GET /api/componentes/agrupados: prefijo del tipo → sus componentes, en el orden de claves del servidor. */
 export type Componente = components['schemas']['Componente']

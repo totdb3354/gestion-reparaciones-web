@@ -3,12 +3,39 @@ import { ComboNavy } from '@/shared/ui/ComboNavy'
 import { traducirModelo } from '../lib/modelos'
 import { etiquetaImei, type AccionFormulario, type EstadoFormulario } from './estado'
 
-type Props = { estado: EstadoFormulario; conflicto: string | null; dispatch: Dispatch<AccionFormulario>; onCerrar: () => void }
+type Props = { estado: EstadoFormulario; conflicto: string | null; dispatch: Dispatch<AccionFormulario>; onCerrar: () => void; movil?: boolean }
 
 /** Barra superior (etiqueta IMEI, "Filtrar por modelo:", combo y ✕) y, debajo, las bandas de aviso. No decide nada: el texto
  *  del conflicto llega calculado (`textoConflicto`) y la incidencia es la del estado. whitespace-pre conserva los dobles
  *  espacios de la etiqueta en edición. */
-export function CabeceraFormulario({ estado, conflicto, dispatch, onCerrar }: Props) {
+export function CabeceraFormulario({ estado, conflicto, dispatch, onCerrar, movil }: Props) {
+  if (movil) {
+    return (
+      <>
+        <div className="bg-form-barra-bg px-3 pt-2 pb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 text-[14px] font-bold whitespace-pre-wrap text-azul-medio">{etiquetaImei(estado)}</span>
+            <button type="button" aria-label="Cerrar formulario" onClick={onCerrar} className="size-11 shrink-0 cursor-pointer text-[20px] leading-none font-bold text-azul-gris">
+              ✕
+            </button>
+          </div>
+          <div className="mt-1.5">
+            <ComboNavy
+              aria-label="Filtrar por modelo"
+              valor={estado.modelo}
+              opciones={estado.modelos.map((m) => ({ valor: m, etiqueta: traducirModelo(m) }))}
+              onChange={(modelo) => dispatch({ tipo: 'CAMBIAR_MODELO', modelo })}
+              textoVacio="— Selecciona modelo —"
+              ancho="full"
+              grande
+              disabled={estado.modeloBloqueado}
+            />
+          </div>
+        </div>
+        <Bandas estado={estado} conflicto={conflicto} />
+      </>
+    )
+  }
   return (
     <>
       <div className="flex items-center gap-4 bg-form-barra-bg px-4 py-2.5">
@@ -28,6 +55,15 @@ export function CabeceraFormulario({ estado, conflicto, dispatch, onCerrar }: Pr
           ✕
         </button>
       </div>
+      <Bandas estado={estado} conflicto={conflicto} />
+    </>
+  )
+}
+
+/** Las tres bandas de aviso (conflicto, incidencia, borrador): las mismas en escritorio y en móvil. */
+function Bandas({ estado, conflicto }: { estado: EstadoFormulario; conflicto: string | null }) {
+  return (
+    <>
       {conflicto !== null && (
         <div data-testid="banda-conflicto" className="bg-aviso-conflicto-bg px-4 py-[5px] text-[12px] font-bold text-aviso-conflicto-text">
           {conflicto}

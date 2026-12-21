@@ -47,21 +47,47 @@ const LISTA_PENDIENTES: Record<string, keyof PendientesFalsos> = {
   '/api/pulidos/asignaciones': 'pulidos',
 }
 
+export type FormularioFalso = { asignacion: unknown; agrupados: unknown; modelo: string }
+
+/** Respuestas de la carga y del guardado del formulario de reparación (flujo nuevo). `null` = no es del formulario. */
+function respuestaFormulario(metodo: string, ruta: string, f: FormularioFalso): { status?: number; json: unknown } | null {
+  if (metodo === 'GET') {
+    if (ruta === '/api/componentes/agrupados') return { json: f.agrupados }
+    if (/^\/api\/reparaciones\/asignaciones\/[^/]+\/solicitudes$/.test(ruta)) return { json: [] }
+    if (/^\/api\/reparaciones\/asignaciones\/[^/]+$/.test(ruta)) return { json: f.asignacion }
+    if (/^\/api\/reparaciones\/imei\/[^/]+\/incidencia-activa$/.test(ruta)) return { json: { value: null } }
+    if (/^\/api\/reparaciones\/imei\/[^/]+\/asignaciones-activas$/.test(ruta)) return { json: [] }
+    if (/^\/api\/reparaciones\/imei\/[^/]+\/acciones$/.test(ruta)) return { json: [] }
+    if (/^\/api\/telefonos\/[^/]+\/modelo$/.test(ruta)) return { json: { value: f.modelo } }
+    if (/^\/api\/reparaciones\/[^/]+\/borrador$/.test(ruta)) return { json: { contenido: null } }
+  }
+  if ((metodo === 'PUT' || metodo === 'DELETE') && /^\/api\/reparaciones\/[^/]+\/borrador$/.test(ruta)) return { json: {} }
+  if (metodo === 'POST' && /^\/api\/reparaciones\/[^/]+\/filas$/.test(ruta)) return { status: 201, json: { value: 'R20261215_9' } }
+  if (metodo === 'POST' && /^\/api\/reparaciones\/[^/]+\/agotar-componente$/.test(ruta)) return { status: 201, json: {} }
+  if (metodo === 'POST' && ruta === '/api/reparaciones/completa') return { status: 201, json: {} }
+  return null
+}
+
 export async function prepararApiFalsa(
   page: Page,
-  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos } = {},
+  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; color?: string } = {},
 ) {
-  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes } = opciones
+  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario, color } = opciones
+  const datosSesion = color === undefined ? SESIONES[sesion] : { ...SESIONES[sesion], color }
   await page.clock.setFixedTime(HORA_FIJA)
   await page.addInitScript(([panel, plegada, datosSesion]) => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
     localStorage.setItem('fsgr.latido', String(Date.now()))
     localStorage.setItem('panelCarga', JSON.stringify({ estado: panel }))
     localStorage.setItem('columnaLateral.plegada', plegada ? 'si' : 'no')
-  }, [panel, plegada, SESIONES[sesion]] as const)
+  }, [panel, plegada, datosSesion] as const)
   await page.route((u) => u.pathname.startsWith('/api/'), (route) => {
     const url = new URL(route.request().url())
     const ruta = url.pathname
+    if (formulario) {
+      const r = respuestaFormulario(route.request().method(), ruta, formulario)
+      if (r) return route.fulfill({ status: r.status ?? 200, json: r.json })
+    }
     // Las listas de Pendientes: el técnico las pide sin `?tecnico=`; el supertécnico, con su `?tecnico=`. Sin `?tecnico=`, para el
     // supertécnico son las del armazón (badges del menú), que siguen vacías.
     const lista = LISTA_PENDIENTES[ruta]
@@ -71,6 +97,7 @@ export async function prepararApiFalsa(
     if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: CARGA })
     if (ruta === '/api/stock-telefonos/estado' && nsys === 'SIN_DATOS') return route.fulfill({ json: { ultimaExportacion: null, nivel: 'SIN_DATOS', ultimoFallo: null, motivoFallo: null } })
     if (Object.hasOwn(DEL_ARMAZON, ruta)) return route.fulfill({ json: DEL_ARMAZON[ruta] })
+    if (ruta === '/api/usuarios/yo/color' && route.request().method() === 'PUT') return route.fulfill({ status: 204 })
     return route.fulfill({ status: 404, json: {} })
   })
 }

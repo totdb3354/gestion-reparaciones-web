@@ -1,6 +1,7 @@
 import type { MovilBuscado, MovilStock } from '@/shared/api/client'
 import { MODELOS_ORDENADOS } from '@/shared/lib/modelos'
 import { CAJA_LISTOS, diaNsys, esCajaDeTaller, nombreModeloNsys } from '@/shared/lib/telefonoNsys'
+import { esNa } from './grado'
 import { lineasAviso, partesAviso, type AvisoFila } from '../pedidos/filas'
 import { CON_DESCUADRE, quienLoTiene, SIN_ASIGNAR, type Quien } from './quien'
 
@@ -101,9 +102,10 @@ export const ORDEN_GRADOS: readonly string[] = ['A+', 'A', 'A-', 'B+', 'B', 'B-'
 /** Las opciones del filtro «Técnico» que no son un técnico: van al final, tras una línea. */
 const ESPECIALES_TECNICO: readonly string[] = [SIN_ASIGNAR, CON_DESCUADRE]
 
-/** Añade «Quién lo tiene» a cada móvil. `ahora`: milisegundos de la carga (`dataUpdatedAt`), para el límite del descuadre. */
+/** Añade «Quién lo tiene» a cada móvil. `ahora`: milisegundos de la carga (`dataUpdatedAt`), para el límite del descuadre.
+ *  El «N/A» de NSYS (con cualquier mayúscula o espacio) queda como «n/a», para que filtro, tabla y orden lo vean como uno (1.11.2). */
 export function preparar(moviles: MovilStock[], ahora: number): Movil[] {
-  return moviles.map((m) => ({ ...m, quien: quienLoTiene(m, ahora) }))
+  return moviles.map((m) => ({ ...m, grado: esNa(m.grado) ? 'n/a' : m.grado, quien: quienLoTiene(m, ahora) }))
 }
 
 /** El modelo de la columna lateral («iPhone 13 Pro»): el código del ERP traducido o, si no, el del maestro. */
