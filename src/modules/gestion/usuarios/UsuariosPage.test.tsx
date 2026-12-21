@@ -10,8 +10,8 @@ import { server } from '@/test/server'
 import { UsuariosPage } from './UsuariosPage'
 
 const usuarios: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, horarioDesde: null, horarioDias: null },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, esEstadistica: true, horarioDesde: null, horarioDias: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null },
 ]
 const cargas = { n: 0 }
 
@@ -90,7 +90,7 @@ describe('UsuariosPage', () => {
     expect(container.querySelector('table')!).toHaveClass('w-full')
     const cols = container.querySelectorAll('col')
     expect(cols[0]).toHaveStyle({ width: '160px' })
-    expect(cols[4].style.width).toBe('')
+    expect(cols[5].style.width).toBe('')
   })
   it('pinta la lista del servidor en su orden, con una etiqueta por rol y sin ordenación por cabecera', async () => {
     const { container } = montar()
@@ -239,6 +239,27 @@ describe('UsuariosPage', () => {
     expect(b).toBe(a)
     expect(c).not.toBe(a)
     expect(d).not.toBe(c)
+  })
+  it('papel en estadísticas: envía el papel elegido y recarga la lista', async () => {
+    const cuerpos: { ruta: string; cuerpo: unknown }[] = []
+    server.use(http.put('*/api/usuarios/:idUsu/papel-estadistica', async ({ request }) => {
+      cuerpos.push({ ruta: new URL(request.url).pathname, cuerpo: await request.json() })
+      return new HttpResponse(null, { status: 204 })
+    }))
+    montar()
+    await screen.findByText('Persona A')
+    await userEvent.selectOptions(within(fila('Persona A')).getByRole('combobox', { name: 'Papel en estadísticas de Persona A' }), 'Apoyo')
+    await waitFor(() => expect(cargas.n).toBe(2))
+    expect(cuerpos).toEqual([{ ruta: '/api/usuarios/11/papel-estadistica', cuerpo: { papel: 'APOYO' } }])
+    expect(linea()).toBeEmptyDOMElement()
+  })
+  it('papel en estadísticas con error: texto inline y sin recarga', async () => {
+    server.use(http.put('*/api/usuarios/:idUsu/papel-estadistica', () => new HttpResponse('boom', { status: 400 })))
+    montar()
+    await screen.findByText('Persona A')
+    await userEvent.selectOptions(within(fila('Persona A')).getByRole('combobox', { name: 'Papel en estadísticas de Persona A' }), 'Apoyo')
+    expect(await screen.findByText('No se pudo cambiar el papel en estadísticas.')).toBe(linea())
+    expect(cargas.n).toBe(1)
   })
   it('candado sin confirmación: desactiva al activo, activa al inactivo y recarga tras cada uno', async () => {
     const rutas: string[] = []

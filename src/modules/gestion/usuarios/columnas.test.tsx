@@ -6,9 +6,9 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { columnasUsuarios } from './columnas'
 
 const usuarios: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, esEstadistica: true, horarioDesde: '2026-09-01', horarioDias: [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' })) },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, esEstadistica: true, horarioDesde: null, horarioDias: null },
-  { idUsu: 13, nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, esEstadistica: null, horarioDesde: null, horarioDias: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: '2026-09-01', horarioDias: [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' })) },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null },
+  { idUsu: 13, nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, papelEstadistica: null, horarioDesde: null, horarioDias: null },
 ]
 
 function montar({ conRestablecer = true }: { conRestablecer?: boolean } = {}) {
@@ -17,29 +17,41 @@ function montar({ conRestablecer = true }: { conRestablecer?: boolean } = {}) {
   const onEliminar = vi.fn()
   const onRestablecer = vi.fn()
   const onHorario = vi.fn()
-  const columnas = columnasUsuarios({ onCambiarRoles, onHorario, onToggle, onEliminar, onRestablecer: conRestablecer ? onRestablecer : null })
+  const onCambiarPapel = vi.fn()
+  const columnas = columnasUsuarios({ onCambiarRoles, onHorario, onCambiarPapel, onToggle, onEliminar, onRestablecer: conRestablecer ? onRestablecer : null })
   const r = render(<DataTable columns={columnas} data={usuarios} vacio="No hay contenido en la tabla" getRowId={(u) => String(u.idUsu)} />)
-  return { ...r, onCambiarRoles, onHorario, onToggle, onEliminar, onRestablecer }
+  return { ...r, onCambiarRoles, onHorario, onCambiarPapel, onToggle, onEliminar, onRestablecer }
 }
 const celdas = (container: HTMLElement, columna: string) => Array.from(container.querySelectorAll(`[data-columna="${columna}"]`)).map((c) => c.textContent)
 const fila = (nombre: string) => screen.getByRole('row', { name: new RegExp(`^${nombre}`) })
 
 /** Calco de RegisterController.configurarTabla (:97-186) y RegisterView.fxml :105-109, con Roles (1.4.0). */
 describe('columnas de usuarios', () => {
+  it('papel en estadísticas: desplegable con el papel actual; elegir otro avisa; sin rol Técnico no hay desplegable', async () => {
+    const { onCambiarPapel } = montar()
+    const combo = within(fila('Persona A')).getByRole('combobox', { name: 'Papel en estadísticas de Persona A' })
+    expect(combo).toHaveDisplayValue('Reparación')
+    await userEvent.selectOptions(combo, 'Posventa')
+    expect(onCambiarPapel).toHaveBeenCalledWith(usuarios[0], 'POSVENTA')
+    const c = within(fila('Persona C'))
+    expect(c.getByText('sin rol Técnico')).toBeInTheDocument()
+    expect(c.queryByRole('combobox')).not.toBeInTheDocument()
+  })
   it('Nombre, Usuario, Roles, Estado y una de acciones sin cabecera', () => {
     const { container } = montar()
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nombre', 'Usuario', 'Roles', 'Estado', ''])
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nombre', 'Usuario', 'Roles', 'Papel en estadísticas', 'Estado', ''])
     const cols = container.querySelectorAll('col')
     expect(cols[0]).toHaveStyle({ width: '160px' })
     expect(cols[1]).toHaveStyle({ width: '130px' })
     expect(cols[2]).toHaveStyle({ width: '170px' })
-    expect(cols[3]).toHaveStyle({ width: '90px' })
+    expect(cols[3]).toHaveStyle({ width: '150px' })
+    expect(cols[4]).toHaveStyle({ width: '90px' })
   })
   it('con ajuste "ultima" (el de la página) la de acciones absorbe el sobrante (FLEX_LAST_COLUMN) con los iconos centrados', () => {
-    const { container } = render(<DataTable columns={columnasUsuarios({ onCambiarRoles: vi.fn(), onHorario: vi.fn(), onToggle: vi.fn(), onEliminar: vi.fn(), onRestablecer: vi.fn() })} data={usuarios}
+    const { container } = render(<DataTable columns={columnasUsuarios({ onCambiarRoles: vi.fn(), onHorario: vi.fn(), onCambiarPapel: vi.fn(), onToggle: vi.fn(), onEliminar: vi.fn(), onRestablecer: vi.fn() })} data={usuarios}
       vacio="" getRowId={(u) => String(u.idUsu)} ajuste="ultima" />)
     const cols = container.querySelectorAll('col')
-    expect(cols[4].style.width).toBe('')
+    expect(cols[5].style.width).toBe('')
     const celda = container.querySelector('[data-columna="acciones"]')!
     expect(celda.firstElementChild).toHaveClass('flex', 'justify-center')
   })
