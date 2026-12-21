@@ -37,7 +37,7 @@ export function ProveedoresPage() {
   const [dialogo, setDialogo] = useState<Dialogo>(null)
   // Texto de un 422 del servidor para el diálogo de alta o edición abierto (spec §8): se pinta dentro, que sigue abierto.
   const [errorServidor, setErrorServidor] = useState<string | null>(null)
-  const { data = [], dataUpdatedAt, refetch } = useProveedoresComponentes({ activo: !hayAlguna })
+  const { data = [], dataUpdatedAt, isRefetchError, refetch } = useProveedoresComponentes({ activo: !hayAlguna })
   const crear = useCrearProveedor()
   // Clave de reintento del alta: la misma mientras el nombre no cambie; nueva tras un alta correcta.
   const [claves] = useState(() => crearClavesIdempotencia())
@@ -90,7 +90,7 @@ export function ProveedoresPage() {
           <MenuProveedor p={p} onToggle={(x) => setActivo.mutate({ idProv: x.idProv, activo: !x.activo })} onEditar={(x) => setDialogo({ tipo: 'editar', p: x })} onPiezas={(x) => setDialogo({ tipo: 'piezas', p: x })} onBorrar={(x) => setDialogo({ tipo: 'borrar', p: x })} onInteraccion={marcar} />
         ) : undefined}
       />
-      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} onRecargar={() => refetch({ throwOnError: true })} />
+      <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} />
       <NuevoProveedorDialog
         abierto={dialogo?.tipo === 'nuevo'}
         enviando={crear.isPending}

@@ -350,3 +350,22 @@ describe('1.5.0: SIM física / eSIM', () => {
     expect(pestanasCapacidad(todos, false, false)).toEqual(pestanasCapacidad(todos, false, false, null))
   })
 })
+
+describe('1.11.2: el grado «N/A» de NSYS (creado a mano el 17/12) es el mismo n/a de siempre', () => {
+  const viejo = visto({ imeiSn: '350000000000091', color: 'Azul', grado: 'n/a', ubicacion: 'En revisión' })
+  const nuevo = visto({ imeiSn: '350000000000092', color: 'Azul', grado: 'N/A', ubicacion: 'En revisión' })
+  const conEspacios = visto({ imeiSn: '350000000000093', color: 'Azul', grado: ' N/a ', ubicacion: 'En revisión' })
+
+  it('al preparar, cualquier n/a (mayúsculas o espacios) queda como «n/a»; lo demás no se toca', () => {
+    expect([viejo, nuevo, conEspacios].map((m) => m.grado)).toEqual(['n/a', 'n/a', 'n/a'])
+    expect(visto({ grado: 'A-' }).grado).toBe('A-')
+    expect(visto({ grado: '' }).grado).toBe('')
+  })
+
+  it('una sola opción «n/a» en el filtro y una sola columna en la tabla color × grado', () => {
+    expect(opciones([viejo, nuevo, conEspacios], 'grado', FILTROS_VACIOS).map((o) => o.valor)).toEqual(['n/a'])
+    const m = matriz([viejo, nuevo, conEspacios], FILTROS_VACIOS)
+    expect(m.grados).toEqual(['n/a'])
+    expect(m.porGrado.get('n/a')).toBe(3)
+  })
+})

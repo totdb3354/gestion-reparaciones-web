@@ -28,14 +28,26 @@ function avisarSinConexion(error: ConexionError) {
   emitirError(mensajeSinConexion(error))
 }
 
+/** Reintentos de una consulta antes de darla por fallida (spec aviso «Sin actualizar», decisión del 17/12): uno. */
+export const REINTENTOS_CONSULTA = 1
+
+/** `retry` de las consultas en producción: un paquete perdido no debe contar como fallo. Solo un corte (`ConexionError`:
+ *  red, timeout de 15 s, 5xx) merece otro intento; un 4xx es la respuesta del servidor y repetir daría lo mismo. TanStack
+ *  pasa los fallos que ya lleva (0 en el primero) y espera 1 s antes del reintento. Los reintentos van dentro del mismo
+ *  fetch: el estado de error, `errorUpdateCount` y `QueryCache.onError` llegan una sola vez, al agotarlos. */
+export function reintentarConsulta(fallos: number, error: unknown): boolean {
+  return error instanceof ConexionError && fallos < REINTENTOS_CONSULTA
+}
+
 /** Único QueryClient de la app: producción y tests comparten configuración y política de errores para que
- *  los tests ejerciten lo que corre en producción. Los tests solo pueden tocar `retry`. */
+ *  los tests ejerciten lo que corre en producción. Los tests solo pueden tocar `retry` (`false` apaga también el
+ *  reintento de las consultas). Sin opciones = producción: consultas con `reintentarConsulta`, mutaciones sin reintento
+ *  (las escrituras las protege la Idempotency-Key y quien decide repetirlas es el usuario). */
 export function crearQueryClient(opciones: { retry?: boolean } = {}): QueryClient {
-  const retry = opciones.retry ?? false
   const qc: QueryClient = new QueryClient({
     defaultOptions: {
-      queries: { retry, refetchOnWindowFocus: true, staleTime: 0 },
-      mutations: { retry },
+      queries: { retry: opciones.retry ?? reintentarConsulta, refetchOnWindowFocus: true, staleTime: 0 },
+      mutations: { retry: opciones.retry ?? false },
     },
     queryCache: new QueryCache({
       onError(error, query) {

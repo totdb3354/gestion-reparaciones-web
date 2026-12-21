@@ -70,16 +70,17 @@ function respuestaFormulario(metodo: string, ruta: string, f: FormularioFalso): 
 
 export async function prepararApiFalsa(
   page: Page,
-  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso } = {},
+  opciones: { panel?: 'abierto' | 'minimizado' | 'cerrado'; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; color?: string } = {},
 ) {
-  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario } = opciones
+  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario, color } = opciones
+  const datosSesion = color === undefined ? SESIONES[sesion] : { ...SESIONES[sesion], color }
   await page.clock.setFixedTime(HORA_FIJA)
   await page.addInitScript(([panel, plegada, datosSesion]) => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
     localStorage.setItem('fsgr.latido', String(Date.now()))
     localStorage.setItem('panelCarga', JSON.stringify({ estado: panel }))
     localStorage.setItem('columnaLateral.plegada', plegada ? 'si' : 'no')
-  }, [panel, plegada, SESIONES[sesion]] as const)
+  }, [panel, plegada, datosSesion] as const)
   await page.route((u) => u.pathname.startsWith('/api/'), (route) => {
     const url = new URL(route.request().url())
     const ruta = url.pathname
@@ -96,6 +97,7 @@ export async function prepararApiFalsa(
     if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: CARGA })
     if (ruta === '/api/stock-telefonos/estado' && nsys === 'SIN_DATOS') return route.fulfill({ json: { ultimaExportacion: null, nivel: 'SIN_DATOS', ultimoFallo: null, motivoFallo: null } })
     if (Object.hasOwn(DEL_ARMAZON, ruta)) return route.fulfill({ json: DEL_ARMAZON[ruta] })
+    if (ruta === '/api/usuarios/yo/color' && route.request().method() === 'PUT') return route.fulfill({ status: 204 })
     return route.fulfill({ status: 404, json: {} })
   })
 }
