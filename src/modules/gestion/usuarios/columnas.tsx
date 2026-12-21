@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { CalendarX, Clock, KeyRound, UserCog } from 'lucide-react'
 import type { UsuarioVista } from '@/shared/api/client'
+import { ComboNavy } from '@/shared/ui/ComboNavy'
 import { chipAusencia } from './ausencias'
 import { BadgeEstadoUsuario } from './BadgeEstadoUsuario'
 import { ChipHorario } from './ChipHorario'
@@ -11,6 +12,9 @@ import { ETIQUETA_GRUPO, GRUPOS, type Grupo } from './validacion'
 /** prefWidth de RegisterView.fxml :105-109, con la columna Roles (1.4.0) en el hueco de la de Rol. La de acciones es la
  *  última: absorbe el sobrante (CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN), con `ajuste="ultima"` desde la 0.8.0. */
 export const ANCHOS_USUARIOS = { nombre: 160, usuario: 130, roles: 170, grupo: 110, estado: 90, acciones: 160 } as const
+
+/** Ancho del desplegable de Grupo: la columna (110) menos el padding de la celda, como el de Técnico en Asignaciones. */
+const ANCHO_COMBO_GRUPO = 96
 
 type Acciones = {
   onCambiarRoles: (u: UsuarioVista) => void
@@ -67,11 +71,15 @@ export function columnasUsuarios({ onCambiarRoles, onHorario, onCambiarGrupo, on
         // RENDIMIENTO sin ADMIN lo ve pero no lo cambia (el PUT es solo del admin, spec §9.3).
         if (soloHorario) return ETIQUETA_GRUPO[u.papelEstadistica]
         return (
-          <select aria-label={`Grupo de ${u.nombre}`} value={u.papelEstadistica}
-            className="h-7 max-w-full rounded-md border border-borde-input bg-white px-1.5 text-[12.5px]"
-            onChange={(e) => onCambiarGrupo(u, e.target.value as Grupo)}>
-            {GRUPOS.map((g) => <option key={g} value={g}>{ETIQUETA_GRUPO[g]}</option>)}
-          </select>
+          <ComboNavy
+            valor={u.papelEstadistica}
+            opciones={GRUPOS.map((g) => ({ valor: g, etiqueta: ETIQUETA_GRUPO[g] }))}
+            onChange={(g) => onCambiarGrupo(u, g as Grupo)}
+            textoVacio={ETIQUETA_GRUPO[u.papelEstadistica]}
+            ancho={ANCHO_COMBO_GRUPO}
+            tamanoTexto={11}
+            aria-label={`Grupo de ${u.nombre}`}
+          />
         )
       },
     },

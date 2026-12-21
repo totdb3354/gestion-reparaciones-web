@@ -35,13 +35,29 @@ describe('columnas de usuarios', () => {
   it('grupo: desplegable Taller/Apoyo con el actual; elegir otro avisa; sin rol Técnico no hay desplegable', async () => {
     const { onCambiarGrupo } = montar()
     const combo = within(fila('Persona A')).getByRole('combobox', { name: 'Grupo de Persona A' })
-    expect(combo).toHaveDisplayValue('Taller')
-    expect(within(combo).getAllByRole('option').map((o) => o.textContent)).toEqual(['Taller', 'Apoyo'])
-    await userEvent.selectOptions(combo, 'Apoyo')
+    // El desplegable del ERP (ComboNavy, como el Técnico de Asignaciones): el botón enseña el grupo actual.
+    expect(combo).toHaveTextContent('Taller')
+    await userEvent.click(combo)
+    expect(within(screen.getByRole('listbox', { name: 'Grupo de Persona A' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Taller', 'Apoyo'])
+    await userEvent.click(screen.getByRole('button', { name: 'Apoyo' }))
+    expect(onCambiarGrupo).toHaveBeenCalledTimes(1)
     expect(onCambiarGrupo).toHaveBeenCalledWith(usuarios[0], 'APOYO')
     const c = within(fila('Persona C'))
     expect(c.getByText('sin rol Técnico')).toBeInTheDocument()
     expect(c.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('grupo: elegir el que ya está puesto no avisa; con el teclado se abre y se elige', async () => {
+    const { onCambiarGrupo } = montar()
+    const combo = within(fila('Persona A')).getByRole('combobox', { name: 'Grupo de Persona A' })
+    await userEvent.click(combo)
+    await userEvent.click(screen.getByRole('button', { name: 'Taller' }))
+    expect(onCambiarGrupo).not.toHaveBeenCalled()
+    combo.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.tab()
+    await userEvent.keyboard('{Enter}')
+    expect(onCambiarGrupo).toHaveBeenCalledWith(usuarios[0], 'APOYO')
   })
 
   it('una sola columna de grupo, «Grupo»; con soloHorario se lee y no se cambia', () => {
