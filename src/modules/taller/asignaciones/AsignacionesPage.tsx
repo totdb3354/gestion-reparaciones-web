@@ -77,11 +77,14 @@ export function AsignacionesPage() {
   // como el diálogo de borrar.
   const movil = useEsMovil()
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
+  // Solo congela mientras la hoja se ve: si la pantalla pasa a escritorio con la hoja abierta (girar una tablet),
+  // la hoja se desmonta y el sondeo tiene que volver.
+  const hojaFiltrosVisible = movil && filtrosAbiertos
   useEffect(() => {
-    if (!filtrosAbiertos) return
+    if (!hojaFiltrosVisible) return
     marcar(true)
     return () => marcar(false)
-  }, [filtrosAbiertos, marcar])
+  }, [hojaFiltrosVisible, marcar])
   const borrarAsignacion = useBorrarAsignacion()
   useEffect(() => {
     if (!aBorrar) return
