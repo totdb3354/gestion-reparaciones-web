@@ -38,7 +38,10 @@ async function comparar(page: Page, captura: string) {
 }
 
 for (const ancho of ANCHOS) {
-  test.describe(`escritorio a ${ancho} px`, () => {
+  const filaConModelo = (page: import('@playwright/test').Page, imei: string) =>
+  page.locator('div').filter({ has: page.locator('span.font-mono', { hasText: imei }) }).filter({ hasText: /iPhone 13/ }).first()
+
+test.describe(`escritorio a ${ancho} px`, () => {
     test.use({ viewport: { width: ancho, height: 900 } })
 
     for (const ruta of RUTAS) {
@@ -212,11 +215,15 @@ for (const ancho of ANCHOS) {
       const campo = page.getByPlaceholder('Escanea o escribe el IMEI (15 dígitos)...')
       await campo.fill(IMEIS_NUEVOS[0])
       await expect(page.getByTestId('imei-en-curso')).toHaveText(IMEIS_NUEVOS[0])
+      // la consulta ha terminado cuando la fila del IMEI enseña ya el modelo (el falso responde «13»)
+      await expect(filaConModelo(page, IMEIS_NUEVOS[0])).toBeVisible()
       await expect(page.getByText('Buscando…')).toHaveCount(0)
       await page.getByLabel('Técnico A').check()
       await page.getByRole('button', { name: 'Asignar →' }).click()
       await campo.fill(IMEIS_NUEVOS[1])
       await expect(page.getByTestId('imei-en-curso')).toHaveText(IMEIS_NUEVOS[1])
+      // la consulta ha terminado cuando la fila del IMEI enseña ya el modelo (el falso responde «13»)
+      await expect(filaConModelo(page, IMEIS_NUEVOS[1])).toBeVisible()
       await expect(page.getByText('Buscando…')).toHaveCount(0)
       await comparar(page, `asignar-trabajos-${ancho}.png`)
     })

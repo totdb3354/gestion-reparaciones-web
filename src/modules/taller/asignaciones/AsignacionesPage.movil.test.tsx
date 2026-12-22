@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -11,8 +11,9 @@ import { AsignacionesPage } from './AsignacionesPage'
 const reparacion = resumen({ idRep: 'A20260916_1', imei: '000000000000001', cliente: null, idTec: 4, nombreTecnico: 'Técnico A' })
 const pulido = resumen({ idRep: 'AP20260916_3', imei: '000000000000003', cliente: 'CLIENTE A', idTec: 4, nombreTecnico: 'Técnico A' })
 
+let ancho: ReturnType<typeof simularMovil>
 beforeEach(() => {
-  simularMovil()
+  ancho = simularMovil()
   server.use(
     http.get('*/api/reparaciones/asignaciones', () => HttpResponse.json([reparacion])),
     http.get('*/api/glass/asignaciones', () => HttpResponse.json([])),
@@ -62,5 +63,16 @@ describe('Asignaciones en el móvil', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ver 1 asignación' }))
     expect(screen.getByRole('button', { name: 'Filtros (1)' })).toBeInTheDocument()
     expect(screen.queryByRole('article', { name: 'Asignación A20260916_1' })).toBeNull()
+  })
+
+  it('la hoja de filtros no reaparece sola al volver al móvil tras pasar a escritorio', async () => {
+    abrir()
+    await screen.findByRole('article', { name: 'Asignación A20260916_1' })
+    await userEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    expect(screen.getByRole('button', { name: 'Ver 2 asignaciones' })).toBeInTheDocument()
+    act(() => ancho.cambiar(false))
+    act(() => ancho.cambiar(true))
+    await screen.findByRole('article', { name: 'Asignación A20260916_1' })
+    expect(screen.queryByRole('button', { name: /^Ver \d+ asignaci/ })).toBeNull()
   })
 })

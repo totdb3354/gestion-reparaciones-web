@@ -80,6 +80,13 @@ export function AsignacionesPage() {
   // Solo congela mientras la hoja se ve: si la pantalla pasa a escritorio con la hoja abierta (girar una tablet),
   // la hoja se desmonta y el sondeo tiene que volver.
   const hojaFiltrosVisible = movil && filtrosAbiertos
+  // Si la pantalla pasa a escritorio con la hoja abierta, se cierra: al volver al móvil no debe reaparecer sola.
+  // Patrón «ajustar el estado durante el render» (sin useEffect + setState).
+  const [movilAnterior, setMovilAnterior] = useState(movil)
+  if (movilAnterior !== movil) {
+    setMovilAnterior(movil)
+    if (!movil) setFiltrosAbiertos(false)
+  }
   useEffect(() => {
     if (!hojaFiltrosVisible) return
     marcar(true)

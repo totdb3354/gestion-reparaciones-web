@@ -60,7 +60,7 @@ export function useReasignarConDeshacer({ tecnicos, ejecutar }: {
       deshacer: async () => {
         const filaConfirmada = await filaParaDeshacer(fila, idTecNuevo)
         if (!filaConfirmada) {
-          mostrarError(`No se ha podido deshacer la reasignación de ${fila.idRep}: no se ha confirmado el cambio en el servidor. Recarga la tabla y revísalo a mano.`)
+          mostrarError(`No se ha podido deshacer la reasignación de ${fila.idRep}: no se ha confirmado el cambio en el servidor. Recarga la lista y revísalo a mano.`)
           return
         }
         await reasignar.mutateAsync({ fila: filaConfirmada, idTec: idTecAnterior })
@@ -93,7 +93,7 @@ export function useCambiarTipoConDeshacer({ ejecutar, onCambiado }: {
         await qc.refetchQueries({ queryKey: CLAVE_ASIGNACIONES_TODAS })
         const nueva = qc.getQueryData<ReparacionResumen[]>(CLAVE_ASIGNACIONES_TODAS)?.find((f) => f.idRep === idNuevo)
         if (!nueva) {
-          mostrarError(`No se ha podido deshacer: ${idNuevo} ya no está en la lista. Recarga la tabla y revísalo a mano.`)
+          mostrarError(`No se ha podido deshacer: ${idNuevo} ya no está en la lista. Recarga la lista y revísalo a mano.`)
           return
         }
         const idVuelta = await cambiar.mutateAsync({ fila: nueva, tipo: origen })

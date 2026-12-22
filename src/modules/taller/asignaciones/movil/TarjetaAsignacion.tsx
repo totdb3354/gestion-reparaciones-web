@@ -1,5 +1,4 @@
 import type { ReparacionResumen } from '@/shared/api/client'
-import { FMT_FECHA_ASIGNACION, formatear } from '@/shared/lib/fechas'
 import { cn } from '@/shared/lib/utils'
 import { BadgesEstadoPendiente } from '../../componentes/BadgesEstadoPendiente'
 import { descripcionTrabajo } from '../../lib/modelos'
@@ -41,7 +40,7 @@ export function TarjetaAsignacion({ fila, hoy, asignados, soloLectura, seleccion
       <BadgesEstadoPendiente rep={fila} hoy={hoy} className="mt-2 flex-row flex-wrap gap-1.5" />
       {fila.cliente && <p className="mt-1.5 text-[12px] text-azul-gris">{`Cliente: ${fila.cliente}`}</p>}
       {fila.comentarioAsignacion && <p className="mt-1.5 rounded-md bg-pill-bg px-2 py-1 text-[12px] whitespace-pre-wrap text-[#444]">{fila.comentarioAsignacion}</p>}
-      <p className="mt-1.5 text-[11.5px] text-texto-sub">{`${formatear(fila.fechaAsig, FMT_FECHA_ASIGNACION)} · por ${fila.nombreTecnicoAsigna ?? '—'}`}</p>
+      <p className="mt-1.5 text-[11.5px] text-texto-sub">{`por ${fila.nombreTecnicoAsigna ?? '—'}`}</p>
     </article>
   )
 }

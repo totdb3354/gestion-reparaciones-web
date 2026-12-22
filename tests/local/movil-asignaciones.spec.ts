@@ -6,6 +6,7 @@ import { ASIGNACIONES_FALSAS, IMEIS_NUEVOS } from './asignacionesFalsas'
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
 const sobra = (page: import('@playwright/test').Page) => page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)
+const sobraDialogo = (page: import('@playwright/test').Page) => page.getByRole('dialog').evaluate((d) => d.scrollWidth - d.clientWidth)
 const campo = (page: import('@playwright/test').Page) => page.getByPlaceholder('Escanea o escribe el IMEI (15 dígitos)...')
 
 test.beforeEach(async ({ page }) => {
@@ -86,4 +87,21 @@ test('Técnicos de glass: filas de 44 px', async ({ page }) => {
   const fila = page.getByRole('dialog').locator('label', { hasText: 'Técnico D' })
   // el diálogo entra con una animación de escala: se espera a que termine para medir
   await expect.poll(async () => Math.round((await fila.boundingBox())!.height)).toBeGreaterThanOrEqual(44)
+})
+
+test('«Asignar trabajos»: el diálogo no se desborda de lado, ni en la lista ni en el detalle', async ({ page }) => {
+  await page.getByRole('button', { name: 'Asignar', exact: true }).tap()
+  await campo(page).fill(IMEIS_NUEVOS[0])
+  await expect(page.getByTestId('imei-en-curso')).toHaveText(IMEIS_NUEVOS[0])
+  expect(await sobraDialogo(page)).toBeLessThanOrEqual(1) // paso de la lista
+  await page.getByLabel(/^Técnico A/).check()
+  await page.getByRole('button', { name: 'Asignar →' }).tap()
+  await campo(page).fill(IMEIS_NUEVOS[1])
+  await expect(page.getByTestId('imei-en-curso')).toHaveText(IMEIS_NUEVOS[1])
+  expect(await sobraDialogo(page)).toBeLessThanOrEqual(1) // paso de detalle de reparación
+  await page.getByRole('button', { name: /^Pulido/ }).tap()
+  await campo(page).fill(IMEIS_NUEVOS[2])
+  await page.getByText(IMEIS_NUEVOS[2]).tap()
+  await expect(page.getByTestId('imei-pulido')).toHaveText(IMEIS_NUEVOS[2])
+  expect(await sobraDialogo(page)).toBeLessThanOrEqual(1) // detalle de pulido (min-w-[280px])
 })
