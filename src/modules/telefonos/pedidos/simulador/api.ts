@@ -18,7 +18,7 @@ export function useListaPedidosVenta({ cerrados }: { cerrados: boolean }): UseQu
   const clave = [...CLAVE_VENTAS, 'pedidos', cerrados]
   const estado = qc.getQueryState<ListaPedidosVenta | null>(clave)
   const probada = !!estado && estado.dataUpdatedAt > 0
-  const escribir = estado?.data?.estado.escribir === true
+  const escribir = estado?.data?.estado?.escribir === true // una respuesta con otra forma cuenta como apagada
   return useQuery({
     queryKey: clave,
     queryFn: async ({ signal }) => (await api.GET('/api/ventas/simulador/pedidos', { params: { query: { cerrados } }, signal })).data ?? null,

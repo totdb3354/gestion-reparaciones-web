@@ -199,4 +199,21 @@ describe('api de la vista Simulador', () => {
     await waitFor(() => expect(qc.getQueryData<ListaPedidosVenta>(clave)?.pedidos[0].lineas[0].fila.imei).toBeNull())
     expect(qc.getQueryData<ListaPedidosVenta>(clave)?.pedidos[0].lineas[0].ok).toBe(false)
   })
+
+  it.each([['{}', {}], ['[]', []]])('picar un IMEI con una lista de ventas con otra forma (%s) no falla: la fila se guarda y se ve', async (_n, cuerpo) => {
+    guardarSesion(SESION_SUPER)
+    const qc = crearQueryClient({ retry: false })
+    const claveVentas = [...CLAVE_VENTAS, 'pedidos', false]
+    qc.setQueryData(claveVentas, cuerpo)
+    const claveFilas = [...CLAVE_FILAS, 'lista', 'x']
+    const fila = P6605.lineas[1].fila
+    qc.setQueryData(claveFilas, { filas: [fila], hayMas: false })
+    server.use(http.put('*/api/pedidos/filas/:id/imei', () => HttpResponse.json({ ...fila, imei: '350000000000077' })))
+    const r = renderHook(() => usePonerImei(), {
+      wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}><SessionProvider>{children}</SessionProvider></QueryClientProvider>,
+    })
+    await r.result.current.mutateAsync({ idFila: fila.idFila, imei: '350000000000077', imeiAnterior: '', clave: 'k2' })
+    expect(qc.getQueryData<{ filas: { imei: string | null }[] }>(claveFilas)?.filas[0].imei).toBe('350000000000077')
+    expect(qc.getQueryData(claveVentas)).toEqual(cuerpo)
+  })
 })

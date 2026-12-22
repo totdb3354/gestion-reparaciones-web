@@ -17,8 +17,8 @@ const faltaImei = (l: LineaVentaVista): boolean => !l.fila.imei && l.fila.marca 
 /** Móviles del pedido sin IMEI (los complementos no son líneas: no cuentan; las por quitar de la hoja, tampoco). */
 export const pendientes = (p: PedidoVentaVista): number => p.lineas.filter(faltaImei).length
 
-/** Móviles del pedido. */
-export const moviles = (p: PedidoVentaVista): number => p.lineas.length
+/** Móviles del pedido (sin los que se están quitando de la hoja). */
+export const moviles = (p: PedidoVentaVista): number => p.lineas.filter((l) => !l.porBorrar).length
 
 /** El aviso de precio va en contra (por debajo de la tarifa): lleva un signo menos. */
 export const enContra = (aviso: string | null): boolean => !!aviso && /[−-]/.test(aviso)
@@ -102,7 +102,7 @@ export function textoLectura(e: EstadoVolcadoVista, ahora: Date = new Date()): s
 /** El número del selector «Simulador (n)» con la fase 2: móviles sin IMEI de los pedidos sin facturar. Sin lista, undefined. */
 export function pendientesSimulador(lista: ListaPedidosVenta | null | undefined): number | undefined {
   if (!lista) return undefined
-  return lista.pedidos.filter((p) => !p.facturado).reduce((n, p) => n + pendientes(p), 0)
+  return (lista.pedidos ?? []).filter((p) => !p.facturado).reduce((n, p) => n + pendientes(p), 0)
 }
 
 /** Los clientes de los pedidos, sin repetir y por orden alfabético (el desplegable «Cliente»). */

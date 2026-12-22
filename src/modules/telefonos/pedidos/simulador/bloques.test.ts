@@ -47,9 +47,10 @@ describe('bloques del Simulador: pedidos del ERP (entrega 2)', () => {
     expect(editable(pedidoVenta({ origen: 'ERP', editable: false }))).toBe(false)
   })
 
-  it('pendientes no cuenta las líneas por quitar de la hoja', () => {
+  it('pendientes y móviles no cuentan las líneas por quitar de la hoja', () => {
     // 603 y 604 sin IMEI; la 605 también, pero se está quitando.
     expect(pendientes(P6606)).toBe(2)
+    expect(moviles(P6606)).toBe(4)
   })
 
   it('una línea por quitar de la hoja no está «sin stock» ni cuenta como aviso', () => {

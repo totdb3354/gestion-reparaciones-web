@@ -320,9 +320,10 @@ async function escribirFila(qc: QueryClient, fila: FilaVista, apunte: (previa: F
   qc.setQueriesData<ListaFilas>({ queryKey: [...CLAVE_FILAS, 'lista'] },
     (l) => (l ? { ...l, filas: l.filas.map((f) => (f.idFila === fila.idFila ? fila : f)) } : l))
   // Simulador fase 2: los bloques por pedido de venta enseñan también la fila (el IMEI picado) al momento. Sin IMEI no hay OK: el
-  // servidor quita los dos a la vez (la hoja nunca queda con OK y la L vacía).
+  // servidor quita los dos a la vez (la hoja nunca queda con OK y la L vacía). Una respuesta con otra forma (sin `pedidos`) se deja
+  // como está: no debe impedir guardar el IMEI.
   qc.setQueriesData<ListaPedidosVenta | null>({ queryKey: [...CLAVE_VENTAS, 'pedidos'] },
-    (l) => (l ? { ...l, pedidos: l.pedidos.map((p) => ({ ...p, lineas: p.lineas.map((x) => (x.fila.idFila === fila.idFila ? { ...x, fila, ok: fila.imei ? x.ok : false } : x)) })) } : l))
+    (l) => (l && Array.isArray(l.pedidos) ? { ...l, pedidos: l.pedidos.map((p) => ({ ...p, lineas: p.lineas.map((x) => (x.fila.idFila === fila.idFila ? { ...x, fila, ok: fila.imei ? x.ok : false } : x)) })) } : l))
 }
 
 /** PUT /api/pedidos/filas/{id}/imei: pone (o quita, con null) el IMEI de una fila. `clave` va en la cabecera Idempotency-Key (la da

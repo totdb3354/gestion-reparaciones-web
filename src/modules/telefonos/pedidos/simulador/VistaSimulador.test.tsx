@@ -15,11 +15,13 @@ import { linea, listaVenta, P6602, P6603, P6604, P6605, P6606, pedidoVenta } fro
 
 type Llamada = { metodo: string; url: string; cuerpo: unknown }
 let llamadas: Llamada[] = []
+let getsLista = 0
 let abiertos: ListaPedidosVenta = listaVenta()
 let conCerrados: ListaPedidosVenta = listaVenta([P6605, P6603, P6602, P6604])
 
 beforeEach(() => {
   llamadas = []
+  getsLista = 0
   abiertos = listaVenta()
   conCerrados = listaVenta([P6605, P6603, P6602, P6604])
   estadoPedidos.reset()
@@ -28,8 +30,10 @@ beforeEach(() => {
     return HttpResponse.json(P6605)
   }
   server.use(
-    http.get('*/api/ventas/simulador/pedidos', ({ request }) =>
-      HttpResponse.json(new URL(request.url).searchParams.get('cerrados') === 'true' ? conCerrados : abiertos)),
+    http.get('*/api/ventas/simulador/pedidos', ({ request }) => {
+      getsLista++
+      return HttpResponse.json(new URL(request.url).searchParams.get('cerrados') === 'true' ? conCerrados : abiertos)
+    }),
     http.put('*/api/ventas/simulador/lineas/:id/ok', espiar),
     http.put('*/api/ventas/simulador/lineas/:id/nota', espiar),
     http.put('*/api/ventas/simulador/pedidos/:id/espera', espiar),
@@ -326,22 +330,39 @@ describe('Simulador fase 2: pedidos creados en el ERP (entrega 2)', () => {
     await cabecera('6606')
     await userEvent.click((await menu('6606')).getByRole('menuitem', { name: 'Cancelar pedido…' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Cancelar el pedido 6606' })
-    expect(dialogo).toHaveTextContent('Se quitan de la hoja las líneas sin OK. Las que ya tienen OK se quedan.')
+    expect(dialogo).toHaveTextContent('Se quitan de la hoja las líneas sin OK ni IMEI. Las que tienen OK o IMEI se quedan.')
+    const getsAntes = getsLista
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar pedido' }))
     await waitFor(() => expect(llamadas).toHaveLength(1))
     expect(llamadas[0]).toEqual({ metodo: 'POST', url: '/api/ventas/simulador/pedidos/6606/cancelar', cuerpo: null })
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cancelar el pedido 6606' })).not.toBeInTheDocument())
+    // La mutación ha terminado (su invalidación ya pide la lista otra vez) y no ha avisado de nada.
+    await waitFor(() => expect(getsLista).toBeGreaterThan(getsAntes))
     expect(screen.queryByTestId('aviso-breve')).not.toBeInTheDocument()
   })
 
-  it('si al cancelar se quedan líneas (con OK o IMEI), lo avisa con cuántas', async () => {
-    const [conOk, conImei, libre, porCrear] = P6606.lineas
-    respuestaCancelar = () => HttpResponse.json({ ...P6606, lineas: [conOk, conImei, { ...libre, porBorrar: true }, { ...porCrear, porBorrar: true }] })
-    renderConProviders(<><VistaSimulador /><AvisoBreveHost /></>, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos' })
+  it('«Volver» en la confirmación de cancelar no manda nada', async () => {
+    abrir()
     await cabecera('6606')
+    await userEvent.click((await menu('6606')).getByRole('menuitem', { name: 'Cancelar pedido…' }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Cancelar el pedido 6606' })
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Volver' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cancelar el pedido 6606' })).not.toBeInTheDocument())
+    expect(llamadas).toEqual([])
+  })
+
+  it('si al cancelar se quedan líneas (con OK o IMEI), lo avisa con cuántas y la cabecera cuenta solo las que se quedan', async () => {
+    const [conOk, conImei, libre, porCrear, porBorrar] = P6606.lineas
+    const tras = { ...P6606, lineas: [conOk, conImei, { ...libre, porBorrar: true }, { ...porCrear, porBorrar: true }, porBorrar] }
+    respuestaCancelar = () => {
+      abiertos = listaVenta([tras, P6605])
+      return HttpResponse.json(tras)
+    }
+    renderConProviders(<><VistaSimulador /><AvisoBreveHost /></>, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos' })
+    expect(await cabecera('6606')).toHaveTextContent('2/4 pendientes')
     await userEvent.click((await menu('6606')).getByRole('menuitem', { name: 'Cancelar pedido…' }))
     await userEvent.click(within(await screen.findByRole('dialog', { name: 'Cancelar el pedido 6606' })).getByRole('button', { name: 'Cancelar pedido' }))
     expect(await screen.findByTestId('aviso-breve')).toHaveTextContent('No se canceló del todo: quedan 2 líneas con OK o IMEI')
+    await waitFor(async () => expect(await cabecera('6606')).toHaveTextContent('0/2 pendientes'))
   })
 
   it('el ✕ de una línea pide confirmación y manda DELETE /pedidos/6606/lineas/<idVFila>', async () => {
@@ -352,6 +373,16 @@ describe('Simulador fase 2: pedidos creados en el ERP (entrega 2)', () => {
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar' }))
     await waitFor(() => expect(llamadas).toHaveLength(1))
     expect(llamadas[0]).toEqual({ metodo: 'DELETE', url: '/api/ventas/simulador/pedidos/6606/lineas/63', cuerpo: null })
+  })
+
+  it('«Cancelar» en la confirmación de quitar no manda nada', async () => {
+    abrir()
+    await cabecera('6606')
+    await userEvent.click(within(fila('i13128AzulB')).getByRole('button', { name: 'Quitar i13128AzulB del pedido' }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Quitar la línea' })
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Quitar la línea' })).not.toBeInTheDocument())
+    expect(llamadas).toEqual([])
   })
 
   it('sin ✕: la línea con OK, la del IMEI picado, la que se está quitando y las de un pedido que no es del ERP', async () => {

@@ -114,7 +114,7 @@ function MenuPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
       {nota && <NotaPedidoDialog pedido={p} onCerrar={() => setNota(false)} />}
       {editar && <PedidoVentaDialog pedido={p} onCerrar={() => setEditar(false)} />}
       <ConfirmDialog abierto={confirmarCancelar} titulo={`Cancelar el pedido ${p.orderId}`}
-        descripcion="Se quitan de la hoja las líneas sin OK. Las que ya tienen OK se quedan." textoAccion="Cancelar pedido" textoCancelar="Volver"
+        descripcion="Se quitan de la hoja las líneas sin OK ni IMEI. Las que tienen OK o IMEI se quedan." textoAccion="Cancelar pedido" textoCancelar="Volver"
         onConfirmar={cancelarPedido} onCancelar={() => setConfirmarCancelar(false)} />
     </>
   )

@@ -54,11 +54,13 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   // Simulador fase 2: con `ventas.simulador.escribir` encendido, la vista Simulador son los bloques por pedido de venta
   // (`VistaSimulador`) y su número, los móviles sin IMEI de los pedidos sin facturar. Apagado, todo como en la 1.5.5.
   const ventas = useListaPedidosVenta({ cerrados: false })
-  const fase2 = ventas.data?.estado.escribir === true
+  // `?.` en cada paso: una respuesta con otra forma (`{}`, `[]`) cuenta como la fase 2 apagada, no tumba Pedidos.
+  const fase2 = ventas.data?.estado?.escribir === true
   const bloques = fase2 && e.vista === 'simulador'
   const nSimulador = fase2 ? pendientesSimulador(ventas.data) : simulador?.n
-  // Sin líneas del Simulador en el periodo no hay selector (salvo que ya se esté en esa vista, para poder volver).
-  const verSelector = !!simulador?.hay || e.vista === 'simulador' || (fase2 && (ventas.data?.pedidos.length ?? 0) > 0)
+  // Sin líneas del Simulador en el periodo no hay selector (salvo que ya se esté en esa vista, para poder volver). Con la fase 2
+  // sale siempre: sin pedidos de venta, es el camino a «+ Nuevo pedido».
+  const verSelector = !!simulador?.hay || e.vista === 'simulador' || fase2
   const recibidas = useMemo(() => lista.data?.filas ?? [], [lista.data])
   // Lecturas no válidas (spec 2026-11-25 §2): las de este navegador al entrar; y se quitan las de filas que ya tienen otro IMEI.
   useEffect(() => { cargarNoValidos() }, [])

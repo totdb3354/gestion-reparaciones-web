@@ -241,6 +241,37 @@ describe('Pedidos: la vista del Simulador con la fase 2 (bloques)', () => {
   })
 })
 
+describe('Pedidos: una respuesta de ventas con otra forma no tumba la página', () => {
+  it.each([['{}', {}], ['[]', []]])('con %s, como con la fase 2 apagada: la tabla y el selector de la fase 1', async (_n, cuerpo) => {
+    server.use(http.get('*/api/ventas/simulador/pedidos', () => HttpResponse.json(cuerpo)))
+    abrir()
+    expect(await screen.findByText('402-8812231-1102')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: /Simulador \(1\)/ }))
+    expect(await screen.findByRole('region', { name: 'Tabla de pedidos' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Pedidos de venta' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Pedidos: el selector «Simulador» con la fase 2', () => {
+  beforeEach(() => { SIMULADOR = [] })
+
+  it('encendida, sale aunque no haya pedidos de venta ni líneas de la fase 1: así se llega a «+ Nuevo pedido»', async () => {
+    server.use(http.get('*/api/ventas/simulador/pedidos', () => HttpResponse.json(listaVenta([]))))
+    abrir()
+    await screen.findByText('402-8812231-1102')
+    await userEvent.click(await screen.findByRole('button', { name: /^Simulador \(0\)/ }))
+    expect(await screen.findByRole('button', { name: '+ Nuevo pedido' })).toBeInTheDocument()
+  })
+
+  it('apagada y sin líneas de la fase 1, no sale (como siempre)', async () => {
+    server.use(http.get('*/api/ventas/simulador/pedidos', () => HttpResponse.json(listaVenta([], { escribir: false }))))
+    abrir()
+    await screen.findByText('402-8812231-1102')
+    await waitFor(() => expect(vistas).toContain('simulador'))
+    expect(screen.queryByRole('group', { name: 'Vista' })).not.toBeInTheDocument()
+  })
+})
+
 describe('Pedidos con el interruptor de la fase 2 apagado: como en la 1.5.5', () => {
   let pedidosVenta = 0
   let avisos: string[] = []

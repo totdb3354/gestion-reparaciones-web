@@ -4,7 +4,8 @@ import { PEDIDOS_FALSOS } from './pedidosFalsos'
 import { CATALOGO_VENTAS, LISTA_VENTAS, PEDIDO_ERP } from './ventasFalsas'
 
 // Simulador fase 2, entrega 2 (crear, editar, cancelar y quitar líneas de un pedido de venta) en Chromium, con la API falsa y
-// pedidos inventados. Solo local: `npx playwright test -c playwright.local.config.ts ventas-simulador`.
+// pedidos inventados. Solo local: `npx playwright test -c playwright.local.config.ts local.ventas-simulador.spec`.
+// Ojo: el filtro «ventas-simulador» solo no vale; también está en la ruta de la copia `web-ventas-simulador` y entran todas.
 // Con CAPTURAS_VENTAS=<carpeta FUERA del repo> guarda además las capturas para el guion (el repo es público: no van aquí).
 
 const CARPETA = process.env.CAPTURAS_VENTAS
