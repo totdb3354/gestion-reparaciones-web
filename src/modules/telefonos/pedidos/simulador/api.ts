@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
-import { api, type ListaPedidosVenta, type PedidoVentaVista } from '@/shared/api/client'
+import { api, type CatalogoVentas, type LineaPedidoVenta, type ListaPedidosVenta, type PedidoVentaVista } from '@/shared/api/client'
 import { crearClavesIdempotencia } from '@/shared/lib/clavesIdempotencia'
 import { CLAVE_FILAS } from '@/shared/api/nsys'
 
@@ -102,4 +102,67 @@ export function useResolverConflicto() {
       params: { path: { idFila }, header: { 'Idempotency-Key': clave } }, body: { quedarse },
     })).data,
   )
+}
+
+/** GET /api/ventas/simulador/catalogo: móviles, complementos y clientes que ofrece el formulario del pedido. */
+export function useCatalogoVentas(): UseQueryResult<CatalogoVentas | null> {
+  return useQuery({
+    queryKey: [...CLAVE_VENTAS, 'catalogo'],
+    queryFn: async ({ signal }) => (await api.GET('/api/ventas/simulador/catalogo', { signal })).data ?? null,
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** POST /api/ventas/simulador/pedidos: crea un pedido de venta (se escribe en la hoja). */
+export function useCrearPedidoVenta() {
+  return useEscritura(
+    (_: { cliente: string; lineas: LineaPedidoVenta[] }) => 'crear-pedido',
+    ({ cliente, lineas }) => ({ cliente, lineas }),
+    async ({ cliente, lineas }, clave) => (await api.POST('/api/ventas/simulador/pedidos', {
+      params: { header: { 'Idempotency-Key': clave } }, body: { cliente, lineas },
+    })).data,
+  )
+}
+
+/** PUT /api/ventas/simulador/pedidos/{orderId}/lineas: las líneas que debe tener el pedido (el servidor ignora el cliente). */
+export function useEditarPedidoVenta() {
+  return useEscritura(
+    ({ orderId }: { orderId: string; lineas: LineaPedidoVenta[] }) => `editar-pedido:${orderId}`,
+    ({ lineas }) => ({ lineas }),
+    async ({ orderId, lineas }, clave) => (await api.PUT('/api/ventas/simulador/pedidos/{orderId}/lineas', {
+      params: { path: { orderId }, header: { 'Idempotency-Key': clave } }, body: { cliente: '', lineas },
+    })).data,
+  )
+}
+
+/** DELETE /api/ventas/simulador/pedidos/{orderId}/lineas/{idVFila} */
+export function useQuitarLineaVenta() {
+  return useEscritura(
+    ({ idVFila }: { orderId: string; idVFila: number }) => `quitar-linea:${idVFila}`,
+    () => ({}),
+    async ({ orderId, idVFila }, clave) => (await api.DELETE('/api/ventas/simulador/pedidos/{orderId}/lineas/{idVFila}', {
+      params: { path: { orderId, idVFila }, header: { 'Idempotency-Key': clave } },
+    })).data,
+  )
+}
+
+/** POST /api/ventas/simulador/pedidos/{orderId}/cancelar: resuelve `null` si el pedido quedó cancelado (204) o el pedido releído
+ *  si se quedaron líneas (200: tienen OK o un IMEI picado). */
+export function useCancelarPedidoVenta() {
+  const qc = useQueryClient()
+  const [claves] = useState(() => crearClavesIdempotencia())
+  return useMutation({
+    mutationFn: async ({ orderId }: { orderId: string }): Promise<PedidoVentaVista | null> => {
+      const op = `cancelar-pedido:${orderId}`
+      const { data } = await api.POST('/api/ventas/simulador/pedidos/{orderId}/cancelar', {
+        params: { path: { orderId }, header: { 'Idempotency-Key': claves.para(op, {}) } },
+      })
+      claves.hecha(op)
+      return data ?? null
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: CLAVE_VENTAS })
+      void qc.invalidateQueries({ queryKey: CLAVE_FILAS })
+    },
+  })
 }

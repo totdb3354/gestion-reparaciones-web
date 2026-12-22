@@ -9,14 +9,14 @@ export function linea(f: Partial<FilaVista> = {}, l: Partial<Omit<LineaVentaVist
   return {
     fila: fila({ canal: 'SIMULADOR', plataforma: 'Simulador', fecha: '2026-12-14', ...f }),
     nota: null, ok: false, okEn: null, pendiente: false, pendienteDesde: null, intentos: 0, ultimoError: null,
-    conflictoColumna: null, conflictoHoja: null, conflictoErp: null, avisoPrecio: null, precio: 300, errorVolcado: false, ...l,
+    conflictoColumna: null, conflictoHoja: null, conflictoErp: null, avisoPrecio: null, precio: 300, errorVolcado: false, idVFila: null, porCrear: false, porBorrar: false, ...l,
   }
 }
 
 export function pedidoVenta(p: Partial<PedidoVentaVista> = {}): PedidoVentaVista {
   return {
     orderId: '7000', cliente: 'Cliente Uno SL', fecha: '2026-12-14', origen: 'HOJA', idMarketplace: null, lineaFact: 'X', formaPago: 'Transferencia',
-    facturado: false, enEspera: false, nota: null, lineas: [], complementos: [], ...p,
+    facturado: false, enEspera: false, nota: null, lineas: [], complementos: [], editable: true, numeroCambiadoDe: null, ...p,
   }
 }
 
@@ -37,7 +37,7 @@ export const P6605 = pedidoVenta({
       { pendiente: true, pendienteDesde: '2026-12-15T10:50:00', intentos: 2, ultimoError: 'Google no responde' }),
     linea({ idFila: 105, pedido: '6605', sku: 'i16esim128NegroA100' }, { precio: 575, avisoPrecio: '+15 € de tarifa' }),
   ],
-  complementos: [{ sku: 'GLS24', cantidad: 1, precio: 5 }],
+  complementos: [{ sku: 'GLS24', cantidad: 1, precio: 5, idVFila: null, porCrear: false }],
 })
 
 /** 6602 (web): una línea en conflicto (el IMEI cambió en la hoja). */

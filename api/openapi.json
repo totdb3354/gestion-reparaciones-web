@@ -61,6 +61,58 @@
         }
       }
     },
+    "/api/ventas/simulador/pedidos/{orderId}/lineas" : {
+      "put" : {
+        "tags" : [ "ventas-simulador-controller" ],
+        "operationId" : "editar",
+        "parameters" : [ {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PeticionPedidoVenta"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PedidoVentaVista"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          }
+        }
+      }
+    },
     "/api/ventas/simulador/pedidos/{orderId}/espera" : {
       "put" : {
         "tags" : [ "ventas-simulador-controller" ],
@@ -787,7 +839,7 @@
     "/api/proveedores/{idProv}" : {
       "put" : {
         "tags" : [ "proveedor-controller" ],
-        "operationId" : "editar",
+        "operationId" : "editar_1",
         "parameters" : [ {
           "name" : "idProv",
           "in" : "path",
@@ -1185,7 +1237,7 @@
     "/api/compras/{idCompra}" : {
       "put" : {
         "tags" : [ "compra-controller" ],
-        "operationId" : "editar_1",
+        "operationId" : "editar_2",
         "parameters" : [ {
           "name" : "idCompra",
           "in" : "path",
@@ -1233,7 +1285,7 @@
     "/api/compras-otros/{id}" : {
       "put" : {
         "tags" : [ "compra-otro-controller" ],
-        "operationId" : "editar_2",
+        "operationId" : "editar_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1354,7 +1406,7 @@
     "/api/clientes/{idCli}" : {
       "put" : {
         "tags" : [ "cliente-controller" ],
-        "operationId" : "editar_3",
+        "operationId" : "editar_4",
         "parameters" : [ {
           "name" : "idCli",
           "in" : "path",
@@ -1395,6 +1447,115 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/ventas/simulador/pedidos" : {
+      "get" : {
+        "tags" : [ "ventas-simulador-controller" ],
+        "operationId" : "pedidos",
+        "parameters" : [ {
+          "name" : "cerrados",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ListaPedidosVenta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "ventas-simulador-controller" ],
+        "operationId" : "crear",
+        "parameters" : [ {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PeticionPedidoVenta"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PedidoVentaVista"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request"
+          },
+          "409" : {
+            "description" : "Conflict"
+          }
+        }
+      }
+    },
+    "/api/ventas/simulador/pedidos/{orderId}/cancelar" : {
+      "post" : {
+        "tags" : [ "ventas-simulador-controller" ],
+        "operationId" : "cancelar",
+        "parameters" : [ {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PedidoVentaVista"
+                }
+              }
+            }
+          },
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
           }
         }
       }
@@ -2881,7 +3042,7 @@
     "/api/bloques-compra/{idBloque}/cancelar" : {
       "post" : {
         "tags" : [ "bloque-compra-controller" ],
-        "operationId" : "cancelar",
+        "operationId" : "cancelar_1",
         "parameters" : [ {
           "name" : "idBloque",
           "in" : "path",
@@ -3958,7 +4119,7 @@
     "/api/compras/{idCompra}/cancelar" : {
       "patch" : {
         "tags" : [ "compra-controller" ],
-        "operationId" : "cancelar_1",
+        "operationId" : "cancelar_2",
         "parameters" : [ {
           "name" : "idCompra",
           "in" : "path",
@@ -4198,7 +4359,7 @@
     "/api/compras-otros/{id}/cancelar" : {
       "patch" : {
         "tags" : [ "compra-otro-controller" ],
-        "operationId" : "cancelar_2",
+        "operationId" : "cancelar_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -4432,29 +4593,23 @@
         }
       }
     },
-    "/api/ventas/simulador/pedidos" : {
+    "/api/ventas/simulador/catalogo" : {
       "get" : {
         "tags" : [ "ventas-simulador-controller" ],
-        "operationId" : "pedidos",
-        "parameters" : [ {
-          "name" : "cerrados",
-          "in" : "query",
-          "required" : false,
-          "schema" : {
-            "type" : "boolean",
-            "default" : false
-          }
-        } ],
+        "operationId" : "catalogo",
         "responses" : {
           "200" : {
             "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ListaPedidosVenta"
+                  "$ref" : "#/components/schemas/CatalogoVentas"
                 }
               }
             }
+          },
+          "409" : {
+            "description" : "Conflict"
           }
         }
       }
@@ -6247,6 +6402,53 @@
         }
       }
     },
+    "/api/ventas/simulador/pedidos/{orderId}/lineas/{idVFila}" : {
+      "delete" : {
+        "tags" : [ "ventas-simulador-controller" ],
+        "operationId" : "quitar",
+        "parameters" : [ {
+          "name" : "orderId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "idVFila",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "Idempotency-Key",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PedidoVentaVista"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          }
+        }
+      }
+    },
     "/api/usuarios/{idUsu}" : {
       "delete" : {
         "tags" : [ "usuarios-controller" ],
@@ -6436,7 +6638,7 @@
         }
       },
       "ComplementoVista" : {
-        "required" : [ "cantidad", "precio", "sku" ],
+        "required" : [ "cantidad", "idVFila", "porCrear", "precio", "sku" ],
         "type" : "object",
         "properties" : {
           "sku" : {
@@ -6450,6 +6652,14 @@
           "precio" : {
             "type" : "number",
             "nullable" : true
+          },
+          "idVFila" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "porCrear" : {
+            "type" : "boolean"
           }
         }
       },
@@ -6641,7 +6851,7 @@
         }
       },
       "LineaVentaVista" : {
-        "required" : [ "avisoPrecio", "conflictoColumna", "conflictoErp", "conflictoHoja", "errorVolcado", "fila", "intentos", "nota", "ok", "okEn", "pendiente", "pendienteDesde", "precio", "ultimoError" ],
+        "required" : [ "avisoPrecio", "conflictoColumna", "conflictoErp", "conflictoHoja", "errorVolcado", "fila", "idVFila", "intentos", "nota", "ok", "okEn", "pendiente", "pendienteDesde", "porBorrar", "porCrear", "precio", "ultimoError" ],
         "type" : "object",
         "properties" : {
           "fila" : {
@@ -6697,11 +6907,22 @@
           },
           "errorVolcado" : {
             "type" : "boolean"
+          },
+          "idVFila" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "porCrear" : {
+            "type" : "boolean"
+          },
+          "porBorrar" : {
+            "type" : "boolean"
           }
         }
       },
       "PedidoVentaVista" : {
-        "required" : [ "cliente", "complementos", "enEspera", "facturado", "fecha", "formaPago", "idMarketplace", "lineaFact", "lineas", "nota", "orderId", "origen" ],
+        "required" : [ "cliente", "complementos", "editable", "enEspera", "facturado", "fecha", "formaPago", "idMarketplace", "lineaFact", "lineas", "nota", "numeroCambiadoDe", "orderId", "origen" ],
         "type" : "object",
         "properties" : {
           "orderId" : {
@@ -6751,6 +6972,13 @@
             "items" : {
               "$ref" : "#/components/schemas/ComplementoVista"
             }
+          },
+          "editable" : {
+            "type" : "boolean"
+          },
+          "numeroCambiadoDe" : {
+            "type" : "string",
+            "nullable" : true
           }
         }
       },
@@ -6772,6 +7000,38 @@
             "type" : "string",
             "format" : "date-time",
             "nullable" : true
+          }
+        }
+      },
+      "LineaPedidoVenta" : {
+        "required" : [ "cantidad", "idVFila", "sku" ],
+        "type" : "object",
+        "properties" : {
+          "idVFila" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sku" : {
+            "type" : "string"
+          },
+          "cantidad" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "PeticionPedidoVenta" : {
+        "required" : [ "cliente", "lineas" ],
+        "type" : "object",
+        "properties" : {
+          "cliente" : {
+            "type" : "string"
+          },
+          "lineas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LineaPedidoVenta"
+            }
           }
         }
       },
@@ -9295,6 +9555,30 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/PedidoVentaVista"
+            }
+          }
+        }
+      },
+      "CatalogoVentas" : {
+        "required" : [ "clientes", "complementos", "moviles" ],
+        "type" : "object",
+        "properties" : {
+          "moviles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "complementos" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "clientes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
             }
           }
         }

@@ -10,7 +10,10 @@ import { server } from '@/test/server'
 import { SESION_SUPER } from '@/test/render'
 import type { ListaPedidosVenta, PedidoVentaVista } from '@/shared/api/client'
 import { CLAVE_FILAS } from '@/shared/api/nsys'
-import { CLAVE_VENTAS, useListaPedidosVenta, usePonerEspera, usePonerNota, usePonerNotaPedido, usePonerOk, useResolverConflicto } from './api'
+import type { CatalogoVentas } from '@/shared/api/client'
+import {
+  CLAVE_VENTAS, useCancelarPedidoVenta, useCatalogoVentas, useCrearPedidoVenta, useEditarPedidoVenta, useQuitarLineaVenta, useListaPedidosVenta, usePonerEspera, usePonerNota, usePonerNotaPedido, usePonerOk, useResolverConflicto,
+} from './api'
 import { usePonerImei } from '../../api'
 import { listaVenta, P6605 } from '../../test/datosSimulador'
 
@@ -24,14 +27,14 @@ function envoltorio() {
 
 const pedido = (orderId = 'P1'): PedidoVentaVista => ({
   orderId, cliente: 'Ana', fecha: '2026-12-01', origen: 'Amazon', idMarketplace: null, lineaFact: null, formaPago: null,
-  facturado: false, enEspera: false, nota: null, lineas: [], complementos: [],
+  facturado: false, enEspera: false, nota: null, lineas: [], complementos: [], editable: true, numeroCambiadoDe: null,
 })
 
 type Llamada = { metodo: string; url: string; cuerpo: unknown; clave: string | null }
 
-function espiar(metodo: 'put' | 'post', ruta: string, llamadas: Llamada[]) {
+function espiar(metodo: 'put' | 'post' | 'delete', ruta: string, llamadas: Llamada[]) {
   server.use(http[metodo](ruta, async ({ request }) => {
-    llamadas.push({ metodo: request.method, url: new URL(request.url).pathname, cuerpo: await request.json(), clave: request.headers.get('Idempotency-Key') })
+    llamadas.push({ metodo: request.method, url: new URL(request.url).pathname, cuerpo: request.method === 'DELETE' ? null : await request.json(), clave: request.headers.get('Idempotency-Key') })
     return HttpResponse.json(pedido())
   }))
 }
@@ -108,6 +111,66 @@ describe('api de la vista Simulador', () => {
     await r.result.current.mutateAsync({ idFila: 7, quedarse: 'HOJA' })
     expect(llamadas[0]).toMatchObject({ metodo: 'POST', url: '/api/ventas/simulador/lineas/7/conflicto', cuerpo: { quedarse: 'HOJA' } })
     expect(llamadas[0].clave).toBeTruthy()
+  })
+
+  it('useCatalogoVentas lee el catálogo', async () => {
+    const cat: CatalogoVentas = { moviles: ['i13128RosaA100'], complementos: ['GLS24'], clientes: ['Cliente Uno SL'] }
+    server.use(http.get('*/api/ventas/simulador/catalogo', () => HttpResponse.json(cat)))
+    const r = renderHook(() => useCatalogoVentas(), { wrapper: envoltorio() })
+    await waitFor(() => expect(r.result.current.data).toEqual(cat))
+  })
+
+  it('useCrearPedidoVenta hace POST de cliente y líneas con Idempotency-Key', async () => {
+    const llamadas: Llamada[] = []
+    espiar('post', '*/api/ventas/simulador/pedidos', llamadas)
+    const lineas = [{ idVFila: 0, sku: 'i13128RosaA100', cantidad: 2 }]
+    const r = renderHook(() => useCrearPedidoVenta(), { wrapper: envoltorio() })
+    await r.result.current.mutateAsync({ cliente: 'Cliente Uno SL', lineas })
+    expect(llamadas[0]).toMatchObject({ metodo: 'POST', url: '/api/ventas/simulador/pedidos', cuerpo: { cliente: 'Cliente Uno SL', lineas } })
+    expect(llamadas[0].clave).toBeTruthy()
+  })
+
+  it('useEditarPedidoVenta hace PUT de las líneas del pedido', async () => {
+    const llamadas: Llamada[] = []
+    espiar('put', '*/api/ventas/simulador/pedidos/:id/lineas', llamadas)
+    const lineas = [{ idVFila: 5, sku: 'GLS24', cantidad: 1 }]
+    const r = renderHook(() => useEditarPedidoVenta(), { wrapper: envoltorio() })
+    await r.result.current.mutateAsync({ orderId: 'P1', lineas })
+    expect(llamadas[0]).toMatchObject({ metodo: 'PUT', url: '/api/ventas/simulador/pedidos/P1/lineas', cuerpo: { lineas } })
+    expect(llamadas[0].clave).toBeTruthy()
+  })
+
+  it('useQuitarLineaVenta hace DELETE de la línea', async () => {
+    const llamadas: Llamada[] = []
+    espiar('delete', '*/api/ventas/simulador/pedidos/:id/lineas/:v', llamadas)
+    const r = renderHook(() => useQuitarLineaVenta(), { wrapper: envoltorio() })
+    await r.result.current.mutateAsync({ orderId: 'P1', idVFila: 9 })
+    expect(llamadas[0]).toMatchObject({ metodo: 'DELETE', url: '/api/ventas/simulador/pedidos/P1/lineas/9' })
+    expect(llamadas[0].clave).toBeTruthy()
+  })
+
+  it('useCancelarPedidoVenta resuelve null con 204 (cancelado del todo)', async () => {
+    let clave: string | null = null
+    server.use(http.post('*/api/ventas/simulador/pedidos/:id/cancelar', ({ request }) => {
+      clave = request.headers.get('Idempotency-Key')
+      return new HttpResponse(null, { status: 204 })
+    }))
+    const r = renderHook(() => useCancelarPedidoVenta(), { wrapper: envoltorio() })
+    await expect(r.result.current.mutateAsync({ orderId: 'P1' })).resolves.toBeNull()
+    expect(clave).toBeTruthy()
+  })
+
+  it('useCancelarPedidoVenta devuelve el pedido con 200 (quedaron líneas)', async () => {
+    server.use(http.post('*/api/ventas/simulador/pedidos/:id/cancelar', () => HttpResponse.json(pedido('P1'))))
+    const r = renderHook(() => useCancelarPedidoVenta(), { wrapper: envoltorio() })
+    await expect(r.result.current.mutateAsync({ orderId: 'P1' })).resolves.toMatchObject({ orderId: 'P1' })
+  })
+
+  it('un 409 al cancelar sale como error con el texto del servidor', async () => {
+    server.use(http.post('*/api/ventas/simulador/pedidos/:id/cancelar', () =>
+      HttpResponse.json({ message: 'Pedido ya facturado' }, { status: 409 })))
+    const r = renderHook(() => useCancelarPedidoVenta(), { wrapper: envoltorio() })
+    await expect(r.result.current.mutateAsync({ orderId: 'P1' })).rejects.toThrow(/Pedido ya facturado/)
   })
 
   it('quitar el IMEI de una línea con OK la enseña sin OK al momento (el servidor quita los dos)', async () => {

@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ventas/simulador/pedidos/{orderId}/lineas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["editar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ventas/simulador/pedidos/{orderId}/espera": {
         parameters: {
             query?: never;
@@ -268,7 +284,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["editar"];
+        put: operations["editar_1"];
         post?: never;
         delete: operations["borrar_3"];
         options?: never;
@@ -396,7 +412,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["editar_1"];
+        put: operations["editar_2"];
         post?: never;
         delete: operations["borrar_4"];
         options?: never;
@@ -412,7 +428,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["editar_2"];
+        put: operations["editar_3"];
         post?: never;
         delete: operations["borrar_5"];
         options?: never;
@@ -460,9 +476,41 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["editar_3"];
+        put: operations["editar_4"];
         post?: never;
         delete: operations["borrar_6"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ventas/simulador/pedidos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pedidos"];
+        put?: never;
+        post: operations["crear"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ventas/simulador/pedidos/{orderId}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelar"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1101,7 +1149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancelar"];
+        post: operations["cancelar_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1649,7 +1697,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["cancelar_1"];
+        patch: operations["cancelar_2"];
         trace?: never;
     };
     "/api/compras/{idCompra}/bloque": {
@@ -1777,7 +1825,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["cancelar_2"];
+        patch: operations["cancelar_3"];
         trace?: never;
     };
     "/api/compras-otros/{id}/bloque": {
@@ -1892,14 +1940,14 @@ export interface paths {
         patch: operations["cambiarPassword"];
         trace?: never;
     };
-    "/api/ventas/simulador/pedidos": {
+    "/api/ventas/simulador/catalogo": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["pedidos"];
+        get: operations["catalogo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2932,6 +2980,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ventas/simulador/pedidos/{orderId}/lineas/{idVFila}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["quitar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios/{idUsu}": {
         parameters: {
             query?: never;
@@ -3056,6 +3120,9 @@ export interface components {
             /** Format: int32 */
             cantidad: number | null;
             precio: number | null;
+            /** Format: int32 */
+            idVFila: number | null;
+            porCrear: boolean;
         };
         DetalleAviso: {
             sim: string | null;
@@ -3134,6 +3201,10 @@ export interface components {
             avisoPrecio: string | null;
             precio: number | null;
             errorVolcado: boolean;
+            /** Format: int32 */
+            idVFila: number | null;
+            porCrear: boolean;
+            porBorrar: boolean;
         };
         PedidoVentaVista: {
             orderId: string;
@@ -3149,6 +3220,8 @@ export interface components {
             nota: string | null;
             lineas: components["schemas"]["LineaVentaVista"][];
             complementos: components["schemas"]["ComplementoVista"][];
+            editable: boolean;
+            numeroCambiadoDe: string | null;
         };
         TrabajoAbierto: {
             categoria: string;
@@ -3157,6 +3230,17 @@ export interface components {
             desde: string;
             /** Format: date-time */
             entregado: string | null;
+        };
+        LineaPedidoVenta: {
+            /** Format: int32 */
+            idVFila: number;
+            sku: string;
+            /** Format: int32 */
+            cantidad: number;
+        };
+        PeticionPedidoVenta: {
+            cliente: string;
+            lineas: components["schemas"]["LineaPedidoVenta"][];
         };
         PeticionEspera: {
             espera: boolean | null;
@@ -4041,6 +4125,11 @@ export interface components {
         ListaPedidosVenta: {
             estado: components["schemas"]["EstadoVolcadoVista"];
             pedidos: components["schemas"]["PedidoVentaVista"][];
+        };
+        CatalogoVentas: {
+            moviles: string[];
+            complementos: string[];
+            clientes: string[];
         };
         UsuarioVista: {
             /** Format: int32 */
@@ -5318,6 +5407,55 @@ export interface operations {
             };
         };
     };
+    editar: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeticionPedidoVenta"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PedidoVentaVista"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     espera: {
         parameters: {
             query?: never;
@@ -6022,7 +6160,7 @@ export interface operations {
             };
         };
     };
-    editar: {
+    editar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -6394,7 +6532,7 @@ export interface operations {
             };
         };
     };
-    editar_1: {
+    editar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6438,7 +6576,7 @@ export interface operations {
             };
         };
     };
-    editar_2: {
+    editar_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -6550,7 +6688,7 @@ export interface operations {
             };
         };
     };
-    editar_3: {
+    editar_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -6587,6 +6725,113 @@ export interface operations {
         responses: {
             /** @description No Content */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pedidos: {
+        parameters: {
+            query?: {
+                cerrados?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListaPedidosVenta"];
+                };
+            };
+        };
+    };
+    crear: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeticionPedidoVenta"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PedidoVentaVista"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelar: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PedidoVentaVista"];
+                };
+            };
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7902,7 +8147,7 @@ export interface operations {
             };
         };
     };
-    cancelar: {
+    cancelar_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -8844,7 +9089,7 @@ export interface operations {
             };
         };
     };
-    cancelar_1: {
+    cancelar_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -9036,7 +9281,7 @@ export interface operations {
             };
         };
     };
-    cancelar_2: {
+    cancelar_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -9240,11 +9485,9 @@ export interface operations {
             };
         };
     };
-    pedidos: {
+    catalogo: {
         parameters: {
-            query?: {
-                cerrados?: boolean;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -9257,8 +9500,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ListaPedidosVenta"];
+                    "*/*": components["schemas"]["CatalogoVentas"];
                 };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -10735,6 +10985,45 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ListaDevoluciones"];
                 };
+            };
+        };
+    };
+    quitar: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                orderId: string;
+                idVFila: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PedidoVentaVista"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
