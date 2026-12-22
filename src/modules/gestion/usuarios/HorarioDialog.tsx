@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import type { PeriodoHorario, UsuarioVista } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { useBorrarPeriodo, useGuardarPeriodo, usePeriodosHorario } from './api'
+import { useAusencias, useBorrarPeriodo, useGuardarPeriodo, usePeriodosHorario } from './api'
+import { mesDe } from './ausencias'
+import { DiasNoViene } from './DiasNoViene'
 import { mensajeInline } from './errores'
 import {
   FRANJA_FIN_DE_SEMANA, HORARIO_TALLER, HORAS_SEMANA_TALLER, NOMBRES_DIA, diaAntes, diasDeApi, diasParaApi, errorHorario,
@@ -18,13 +21,74 @@ const BOTON_PRI = 'h-auto rounded bg-azul-noche px-5 py-2 text-[12px] font-bold 
 
 type Props = { usuario: UsuarioVista | null; onCerrar: () => void; hoy?: string }
 type Editor = { desde: string; propio: boolean; dias: DiasEditor }
+type Hoja = 'horario' | 'dias'
 
-/** Horario de un técnico (1.11.0, prototipo aprobado el 15/12): arriba el editor de un periodo («desde» + como el taller o
- *  horario propio), abajo los periodos con Editar y Borrar. Cada guardado o borrado se aplica al momento. */
+/** La ventana del reloj ⏱ de un técnico (1.11.0; carga por puntos, spec 2026-12-17 §12.3 y §17, prototipo del 18/12). Arriba,
+ *  el interruptor «⏱ Horario» / «📅 Días que no viene» (con los días marcados de hoy en adelante). Las dos hojas están montadas
+ *  y la que no se ve va con `hidden`: lo pendiente no se pierde al cambiar de hoja. Cerrar con días sin guardar pregunta. */
 export function HorarioDialog({ usuario, onCerrar, hoy }: Props) {
+  if (usuario === null) return null
+  return <Ventana key={usuario.idUsu} usuario={usuario} onCerrar={onCerrar} hoy={hoy ?? hoyIso()} />
+}
+
+function Ventana({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar: () => void; hoy: string }) {
+  const [hoja, setHoja] = useState<Hoja>('horario')
+  const [pendiente, setPendiente] = useState(false)
+  const [preguntar, setPreguntar] = useState(false)
+  // La misma consulta que la hoja «Días que no viene» abre de primeras: una sola petición.
+  const desdeHoy = useAusencias(usuario.idUsu, mesDe(hoy)).data?.desdeHoy ?? 0
+
+  function pedirCerrar() {
+    if (pendiente) setPreguntar(true)
+    else onCerrar()
+  }
+
   return (
-    <Dialog open={usuario !== null} onOpenChange={(o) => { if (!o) onCerrar() }}>
-      {usuario !== null && <Contenido key={usuario.idUsu} usuario={usuario} onCerrar={onCerrar} hoy={hoy ?? hoyIso()} />}
+    <Dialog open onOpenChange={(o) => { if (!o) pedirCerrar() }}>
+      <DialogContent className="max-h-[calc(100vh-24px)] max-w-[min(560px,calc(100%-2rem))] gap-3.5 overflow-y-auto p-6 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none max-md:p-4">
+        <DialogHeader>
+          <DialogTitle className="text-[16px] font-bold text-azul-medio">{usuario.nombre}</DialogTitle>
+          <DialogDescription className="text-[12px] text-azul-gris">
+            {`${usuario.nombreUsuario} · se usa para su carga de trabajo, el reparto automático de glass y las estadísticas`}
+          </DialogDescription>
+        </DialogHeader>
+
+        {/* min-h-fit: en el móvil la ventana es una rejilla de alto fijo y, con overflow-hidden, su fila se quedaría en 0. */}
+        <div role="group" aria-label="Qué ver" className="flex min-h-fit overflow-hidden rounded-lg border border-[#b8c2d3]">
+          {([['horario', '⏱', 'Horario'], ['dias', '📅', 'Días que no viene']] as const).map(([clave, icono, texto]) => {
+            const activa = hoja === clave
+            return (
+              <button key={clave} type="button" aria-pressed={activa} onClick={() => setHoja(clave)}
+                className={cn('flex-1 px-3.5 py-2 text-[13px] font-semibold', activa ? 'bg-azul-noche text-white' : 'bg-white text-azul-medio')}>
+                <span aria-hidden>{icono}</span>{` ${texto}`}
+                {clave === 'dias' && desdeHoy > 0 && (
+                  <span className={cn('ml-1.5 inline-block rounded-full px-[7px] text-[11px] text-[#9a3412]', activa ? 'bg-white' : 'bg-[#fde4d3]')}>{desdeHoy}</span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+
+        <div hidden={hoja !== 'horario'} className="flex flex-col gap-3.5">
+          <HojaHorario usuario={usuario} hoy={hoy} />
+        </div>
+        <div hidden={hoja !== 'dias'}>
+          <DiasNoViene usuario={usuario} hoy={hoy} onPendiente={setPendiente} />
+        </div>
+
+        <DialogFooter className="gap-2.5">
+          <Button variant="outline" className={BOTON_SEC} onClick={pedirCerrar}>Cerrar</Button>
+        </DialogFooter>
+      </DialogContent>
+      <ConfirmDialog
+        abierto={preguntar}
+        titulo="Días sin guardar"
+        descripcion="Hay días sin guardar. ¿Cerrar y descartarlos?"
+        textoAccion="Cerrar sin guardar"
+        textoCancelar="Seguir aquí"
+        onConfirmar={() => { setPreguntar(false); onCerrar() }}
+        onCancelar={() => setPreguntar(false)}
+      />
     </Dialog>
   )
 }
@@ -38,7 +102,9 @@ function editorDesde(periodos: PeriodoHorario[], hoy: string): Editor {
   return { desde: hoy, propio: propios !== null, dias: copia(propios ?? HORARIO_TALLER) }
 }
 
-function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar: () => void; hoy: string }) {
+/** Hoja «Horario» (1.11.0, prototipo aprobado el 15/12, sin cambios): arriba el editor de un periodo («desde» + como el
+ *  taller o horario propio), abajo los periodos con Editar y Borrar. Cada guardado o borrado se aplica al momento. */
+function HojaHorario({ usuario, hoy }: { usuario: UsuarioVista; hoy: string }) {
   const [ed, setEd] = useState<Editor>(() => {
     const propios = usuario.horarioDias ? diasDeApi(usuario.horarioDias) : null
     return { desde: hoy, propio: propios !== null, dias: copia(propios ?? HORARIO_TALLER) }
@@ -95,14 +161,7 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
   const lineaRoja = errorServidor ?? error
 
   return (
-    <DialogContent className="max-h-[calc(100vh-24px)] max-w-[min(560px,calc(100%-2rem))] gap-3.5 overflow-y-auto p-6">
-      <DialogHeader>
-        <DialogTitle className="text-[16px] font-bold text-azul-medio">{`Horario de ${usuario.nombre}`}</DialogTitle>
-        <DialogDescription className="text-[12px] text-azul-gris">
-          {`${usuario.nombreUsuario} · se usa para su carga de trabajo, el reparto automático de glass y las estadísticas`}
-        </DialogDescription>
-      </DialogHeader>
-
+    <>
       <section aria-label="Editor del periodo" className="flex flex-col gap-2.5 rounded-lg border border-borde-input p-3">
         <h4 className="text-[12px] font-bold uppercase tracking-wide text-azul-gris">
           {existente ? `Editando el periodo desde el ${fmtFecha(existente.desde)}` : 'Nuevo periodo'}
@@ -204,10 +263,6 @@ function Contenido({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar
           })}
         </ul>
       )}
-
-      <DialogFooter className="gap-2.5">
-        <Button variant="outline" className={BOTON_SEC} onClick={onCerrar}>Cerrar</Button>
-      </DialogFooter>
-    </DialogContent>
+    </>
   )
 }

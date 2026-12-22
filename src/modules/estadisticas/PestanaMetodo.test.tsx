@@ -14,9 +14,8 @@ const metodo: EstMetodo = {
     { estado: 'OK', control: 'Líneas duplicadas quitadas', valor: '14', umbral: 'informativo', detalle: '' },
   ],
   objetivos: [
-    { idTec: 1, nombre: 'Técnico A', grupo: 'reparacion', papel: 'REPARACION', objetivo: { nivel: 15, resto: 17, objetivo: 16, mantener: false } },
-    { idTec: 2, nombre: 'Técnico N', grupo: 'reparacion', papel: 'REPARACION', objetivo: null },
-    { idTec: 3, nombre: 'Técnico P', grupo: 'reparacion', papel: 'POSVENTA', objetivo: null },
+    { idTec: 1, nombre: 'Técnico A', grupo: 'taller', papel: 'TALLER', objetivo: { nivel: 15, resto: 17, objetivo: 16, mantener: false } },
+    { idTec: 2, nombre: 'Técnico N', grupo: 'taller', papel: 'TALLER', objetivo: null },
   ],
   calibracion: [
     { tarea: 'Batería', puntos: 1, estandarMin: 15, medidoMin: 20, desviacionPct: 33.3, base: '4 técnicos', porUnidades: false },
@@ -25,7 +24,7 @@ const metodo: EstMetodo = {
   anotacion: [
     { ambitoId: 'tec:1', nombre: 'Técnico A', media: false, telefonos: 120, lineasPorTelefono: 1.5, pctTareaComentada: 30, pctLavado: 6, lavadoFrenteEsperado: 1, abrirCerrarPor100: 7, pctOtroSinComentario: 2 },
     { ambitoId: 'tec:2', nombre: 'Técnico N', media: false, telefonos: 0, lineasPorTelefono: null, pctTareaComentada: null, pctLavado: null, lavadoFrenteEsperado: null, abrirCerrarPor100: null, pctOtroSinComentario: null },
-    { ambitoId: 'grupo:reparacion', nombre: 'Media del grupo', media: true, telefonos: 600, lineasPorTelefono: 1.5, pctTareaComentada: 18, pctLavado: 6, lavadoFrenteEsperado: 1, abrirCerrarPor100: 7, pctOtroSinComentario: 3 },
+    { ambitoId: 'grupo:taller', nombre: 'Media del taller', media: true, telefonos: 600, lineasPorTelefono: 1.5, pctTareaComentada: 18, pctLavado: 6, lavadoFrenteEsperado: 1, abrirCerrarPor100: 7, pctOtroSinComentario: 3 },
   ],
   proximosFestivos: [{ fecha: '2026-12-25', nombre: 'Natividad del Senor' }],
 }
@@ -37,7 +36,7 @@ describe('Datos y método (1.15.0)', () => {
     const controles = await screen.findByRole('table', { name: 'Controles de los datos' })
     expect(within(controles).getByText('REVISAR')).toBeInTheDocument()
     const obj = screen.getByRole('table', { name: 'Objetivos de cada técnico' })
-    expect(within(obj).getByText('posventa: sin objetivo de ritmo')).toBeInTheDocument()
+    expect(within(obj).getByText('Técnico A')).toBeInTheDocument()
     const cal = screen.getByRole('table', { name: 'Calibración de los puntos' })
     expect(within(cal).getByText('+33 %')).toHaveClass('bg-(--est-bad)')
     expect(within(cal).getByText('sin datos suficientes')).toBeInTheDocument()
@@ -45,6 +44,27 @@ describe('Datos y método (1.15.0)', () => {
     expect(within(anota).getByText('30 %')).toHaveClass('bg-(--est-bad)') // 30 ≥ 1,5 × 18
     expect(screen.getByText('Viernes 25 de diciembre de 2026')).toBeInTheDocument()
     expect(screen.getByText('Cómo se calcula cada dato (glosario)')).toBeInTheDocument()
+  })
+
+  it('avisa de que guardar marca a mano los valores del ERP y dónde devolverlos', async () => {
+    server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
+    renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
+    const nota = (await screen.findByText(/Guardar aquí marca como «puesto a mano»/)).closest('div,p') as HTMLElement
+    expect(nota).toHaveTextContent('devolver uno al valor del ERP, usa la × en Estadísticas › Carga por puntos › Puntos por fila')
+  })
+
+  it('un solo grupo Taller; no sale «Línea de cristal» ni «Reparación (batería…)»', async () => {
+    server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
+    renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
+    const obj = await screen.findByRole('table', { name: 'Objetivos de cada técnico' })
+    expect(within(obj).getAllByRole('row').map((r) => r.textContent)).toEqual([
+      'TécnicoSus 6 mesesResto del grupoObjetivo de puntos/jornada', 'Taller', 'Técnico A15,017,016,0', 'Técnico Nsin datos suficientes',
+    ])
+    expect(screen.queryByText(/Línea de cristal/)).toBeNull()
+    expect(screen.queryByText(/Reparación \(batería/)).toBeNull()
+    expect(screen.queryByText(/posventa/i)).toBeNull()
+    // El cristal se mide en los días de glass (Tarea 30), no en un grupo.
+    expect(screen.getByText(/Cristal: cristales por día de 8 horas en los días de glass \(días con el 90 % o más de sus puntos en glass, marco y láser\) frente a la referencia de 12\./)).toBeInTheDocument()
   })
 
   it('los nulos son guiones, nunca 0, y sin objetivo se dice', async () => {

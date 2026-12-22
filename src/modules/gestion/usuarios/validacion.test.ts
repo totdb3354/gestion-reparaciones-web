@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { UsuarioVista } from '@/shared/api/client'
 import {
-  cuerpoAlta, duplicadosEnVivo, MSG_CAMPOS, MSG_NOMBRE_DUPLICADO, MSG_SIN_ROLES, MSG_USUARIO_DUPLICADO, ROLES_PANTALLA,
-  rolesDePantalla, validarAlta,
+  cuerpoAlta, duplicadosEnVivo, MSG_CAMPOS, MSG_NOMBRE_DUPLICADO, MSG_SIN_ROLES,
+  MSG_USUARIO_DUPLICADO, ROLES_PANTALLA, rolesDePantalla, validarAlta,
 } from './validacion'
 
 const lista: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['LOGISTICA'], activo: false, idTec: null, esGlass: null, papelEstadistica: null, horarioDesde: null, horarioDias: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'TALLER', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['LOGISTICA'], activo: false, idTec: null, esGlass: null, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
 ]
 
 /** Calco de RegisterController.registrar (:255-285) y validarNombresEnVivo (:67-81), con roles (1.4.0). */
@@ -17,7 +17,7 @@ describe('validación del alta de usuarios', () => {
     expect(MSG_NOMBRE_DUPLICADO).toBe('Ya existe una persona con ese nombre.')
     expect(MSG_USUARIO_DUPLICADO).toBe('Ese nombre de usuario ya existe.')
     expect(MSG_SIN_ROLES).toBe('Elige al menos un rol.')
-    expect(ROLES_PANTALLA).toEqual(['TECNICO', 'LOGISTICA'])
+    expect(ROLES_PANTALLA).toEqual(['TECNICO', 'LOGISTICA', 'RENDIMIENTO'])
     expect(rolesDePantalla(['LOGISTICA', 'ADMIN', 'TECNICO'])).toEqual(['TECNICO', 'LOGISTICA'])
   })
   it('exige los dos nombres y al menos un rol', () => {
@@ -38,5 +38,14 @@ describe('validación del alta de usuarios', () => {
     expect(duplicadosEnVivo(lista, 'usuario-a', 'Persona A')).toEqual({ nombre: null, usuario: null })
     // La lista no trae a los administradores: "admin" pasa en vivo y lo frena el 409 del servidor (calco).
     expect(duplicadosEnVivo(lista, '', 'admin')).toEqual({ nombre: null, usuario: null })
+  })
+})
+
+describe('Roles en pantalla (spec 2026-12-17 §9.1; Técnico y Rendimiento van juntos desde el 22/12)', () => {
+  it('Técnico y Rendimiento se conservan juntos', () => {
+    expect(rolesDePantalla(['RENDIMIENTO', 'TECNICO'])).toEqual(['TECNICO', 'RENDIMIENTO'])
+  })
+  it('la pantalla ordena los tres roles', () => {
+    expect(rolesDePantalla(['RENDIMIENTO', 'LOGISTICA', 'ADMIN'])).toEqual(['LOGISTICA', 'RENDIMIENTO'])
   })
 })

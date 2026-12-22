@@ -65,21 +65,21 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
           <GrupoFilas key={g.id} nombre={g.nombre} columnas={7}>
             {g.tecnicos.filter((f) => f.kpi.telefonos || f.kpi.puntos).map((f) => (
               <tr key={f.idTec}>
-                <Celda>{f.nombre}{f.papel === 'POSVENTA' && <Pill>posventa</Pill>}</Celda>
+                <Celda>{f.nombre}</Celda>
                 <CeldaNum>{fmt(f.kpi.telefonos, 0)}</CeldaNum><CeldaNum>{fmt(f.kpi.jornadas, 1)}</CeldaNum>
                 <CeldaNum>{ritmo(f.kpi, min, 'telPorJornada')}</CeldaNum><CeldaNum className="font-bold">{ritmo(f.kpi, min)}</CeldaNum>
                 <CeldaNum>{fmt(f.kpi.puntosPorTelefono, 2)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(f.referencia?.puntosPorJornada)}</CeldaNum>
               </tr>
             ))}
             <tr className={FILA_MEDIA}>
-              <Celda>Todo el grupo</Celda><CeldaNum>{fmt(g.total.telefonos, 0)}</CeldaNum><CeldaNum>{fmt(g.total.jornadas, 1)}</CeldaNum>
+              <Celda>Todo el equipo</Celda><CeldaNum>{fmt(g.total.telefonos, 0)}</CeldaNum><CeldaNum>{fmt(g.total.jornadas, 1)}</CeldaNum>
               <CeldaNum>{ritmo(g.total, min, 'telPorJornada')}</CeldaNum><CeldaNum>{ritmo(g.total, min)}</CeldaNum>
               <CeldaNum>{fmt(g.total.puntosPorTelefono, 2)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(g.referencia.puntosPorJornada)}</CeldaNum>
             </tr>
           </GrupoFilas>
         ))}
       </Tabla>
-      <Nota>Sin colores: el seguimiento de cada uno frente a su objetivo está en Equipo. Puntos por jornada = teléfonos por jornada × puntos por teléfono: quien hace más chasis o anota más tareas por teléfono hace más puntos con menos teléfonos. La posventa no entra en «Todo el grupo». Con menos de {fmt(min, min % 1 ? 1 : 0)} jornadas en el periodo, guion.</Nota>
+      <Nota>Sin colores: el seguimiento de cada uno frente a su objetivo está en Equipo. Puntos por jornada = teléfonos por jornada × puntos por teléfono: quien hace más chasis o anota más tareas por teléfono hace más puntos con menos teléfonos. El apoyo no entra en «Todo el equipo». Con menos de {fmt(min, min % 1 ? 1 : 0)} jornadas en el periodo, guion.</Nota>
 
       <Titulo>De dónde salen los puntos de cada técnico</Titulo>
       <Nota>Puntos por jornada separados por tipo de trabajo, en el periodo elegido. Explica por qué alguien hace más puntos con menos teléfonos: más chasis, más tareas anotadas o menos trabajos ligeros (abrir y cerrar, pulido).</Nota>
@@ -200,7 +200,7 @@ function GrupoFilas({ nombre, columnas, children }: { nombre: string; columnas: 
 function Barra({ b, maxTotal, ok }: { b: BarraPuntos; maxTotal: number; ok: boolean }) {
   const partes = CATEGORIAS.map(([c, color]) => ({ c, color, v: b.porCategoria[c] ?? 0 })).filter((x) => x.v > 0)
   const resumen = ok ? `${b.nombre}: ${fmt(b.total)} puntos por jornada (${partes.map((x) => `${x.c} ${fmt(x.v, 2)}`).join(', ')})` : `${b.nombre}: sin datos suficientes`
-  const etiqueta = b.media ? `Media · ${b.ambitoId === 'grupo:cristal' ? 'cristal' : 'reparación'}` : b.nombre
+  const etiqueta = b.media ? 'Media del equipo' : b.nombre
   return (
     <div className={`grid grid-cols-[minmax(90px,150px)_1fr_48px] items-center gap-2.5 text-[13.5px] max-md:grid-cols-[90px_1fr_40px] ${b.media ? 'mb-2' : ''}`}>
       <span className={`truncate ${b.media ? 'font-bold' : ''}`}>{etiqueta}</span>

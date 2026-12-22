@@ -6,8 +6,6 @@ import { CLASE_COLOR, FILA_MEDIA, Celda, CeldaNum, Desplegable, Entradilla, Erro
 import { ValoresForm } from './ValoresForm'
 import { fmtValor } from './valores'
 
-const GRUPOS: [string, string][] = [['cristal', 'Línea de cristal'], ['reparacion', 'Reparación (batería, chasis y posventa)']]
-
 const minutos = (v: number | null) => (v == null ? '–' : `${fmt(v, 0)} min`)
 const SIN_OBJETIVO = 'sin datos suficientes'
 
@@ -45,34 +43,26 @@ export function PestanaMetodo() {
       </Tabla>
 
       <Titulo>Objetivos de cada técnico</Titulo>
-      <Nota>Se recalculan con los últimos 6 meses de cada uno. Si está peor que la media del resto de su grupo (sin contarle a él), el objetivo es la mitad del camino entre su nivel y esa media; si está igual o mejor, mantener su nivel. Hacen falta 20 jornadas; la posventa no tiene objetivo de ritmo.</Nota>
+      <Nota>Se recalculan con los últimos 6 meses de cada uno. Si está peor que la media del resto de su grupo (sin contarle a él), el objetivo es la mitad del camino entre su nivel y esa media; si está igual o mejor, mantener su nivel. Hacen falta 20 jornadas; el apoyo no tiene objetivo de ritmo.</Nota>
       <Tabla etiqueta="Objetivos de cada técnico" cabeceras={['Técnico', 'Sus 6 meses', 'Resto del grupo', 'Objetivo de puntos/jornada']}>
-        {GRUPOS.map(([g, nombre]) => {
-          const filas = m.objetivos.filter((o) => o.grupo === g)
-          if (!filas.length) return null
-          return [
-            <FilaGrupo key={g} columnas={4}>{nombre}</FilaGrupo>,
-            ...filas.map((o) => (
-              <tr key={o.idTec}>
-                <Celda>{o.nombre}</Celda>
-                {o.objetivo ? (
-                  <>
-                    <CeldaNum>{fmt(o.objetivo.nivel)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(o.objetivo.resto)}</CeldaNum>
-                    <CeldaNum><b>{fmt(o.objetivo.objetivo)}</b>{o.objetivo.mantener && <span className="text-(--est-slate)"> mantener</span>}</CeldaNum>
-                  </>
-                ) : (
-                  <td colSpan={3} className="border-b border-(--est-rule) px-2.5 py-2 text-right whitespace-nowrap text-(--est-slate)">
-                    {o.papel === 'POSVENTA' ? 'posventa: sin objetivo de ritmo' : SIN_OBJETIVO}
-                  </td>
-                )}
-              </tr>
-            )),
-          ]
-        })}
+        {m.objetivos.length > 0 && <FilaGrupo columnas={4}>Taller</FilaGrupo>}
+        {m.objetivos.map((o) => (
+          <tr key={o.idTec}>
+            <Celda>{o.nombre}</Celda>
+            {o.objetivo ? (
+              <>
+                <CeldaNum>{fmt(o.objetivo.nivel)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(o.objetivo.resto)}</CeldaNum>
+                <CeldaNum><b>{fmt(o.objetivo.objetivo)}</b>{o.objetivo.mantener && <span className="text-(--est-slate)"> mantener</span>}</CeldaNum>
+              </>
+            ) : (
+              <td colSpan={3} className="border-b border-(--est-rule) px-2.5 py-2 text-right whitespace-nowrap text-(--est-slate)">{SIN_OBJETIVO}</td>
+            )}
+          </tr>
+        ))}
       </Tabla>
 
       <Titulo>Cuánto vale cada trabajo</Titulo>
-      <Nota>Un punto son 15 minutos de trabajo estándar (valoración v7). Al guardar, el cambio queda en el Log y <b>se recalcula todo el histórico</b>, para que las semanas sigan siendo comparables.</Nota>
+      <Nota>Un punto son 15 minutos de trabajo estándar (valoración v7). Al guardar, el cambio queda en el Log y <b>se recalcula todo el histórico</b>, para que las semanas sigan siendo comparables. Guardar aquí marca como «puesto a mano» los valores que calcula el ERP: para devolver uno al valor del ERP, usa la <b>×</b> en Estadísticas › Carga por puntos › Puntos por fila.</Nota>
       <ValoresForm />
 
       <Calibracion m={m} />
@@ -106,7 +96,7 @@ function Calibracion({ m }: { m: EstMetodo }) {
   return (
     <>
       <Titulo>Calibración de los puntos</Titulo>
-      <Nota>Se comprueba que los puntos siguen valiendo lo que cuestan (últimas 13 semanas). Reparaciones: minutos entre un teléfono y el siguiente del mismo técnico, sin quien cierra por tandas. Cristal: cristales por día de 8 horas frente a la referencia de 12.</Nota>
+      <Nota>Se comprueba que los puntos siguen valiendo lo que cuestan (últimas 13 semanas). Reparaciones: minutos entre un teléfono y el siguiente del mismo técnico, sin quien cierra por tandas. Cristal: cristales por día de 8 horas en los días de glass (días con el 90 % o más de sus puntos en glass, marco y láser) frente a la referencia de 12.</Nota>
       <Tabla etiqueta="Calibración de los puntos" cabeceras={['Tarea', 'Puntos', 'Estándar', 'Medido', 'Desviación', 'Base']}>
         {m.calibracion.map((c) => {
           const cls = c.desviacionPct == null ? undefined : Math.abs(c.desviacionPct) > 20 ? CLASE_COLOR.malo : CLASE_COLOR.bueno

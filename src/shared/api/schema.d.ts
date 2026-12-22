@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/usuarios/{idUsu}/ausencias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leer_1"];
+        put: operations["cambiar"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/usuarios/yo/color": {
         parameters: {
             query?: never;
@@ -196,6 +212,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rendimiento/puntos-fila": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["puntosFila"];
+        put: operations["cambiarPuntos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rendimiento/objetivos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["objetivos"];
+        put: operations["cambiarObjetivos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rendimiento/estimacion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["estimacion"];
+        put: operations["cambiarEstimacion"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/proveedores/{idProv}": {
         parameters: {
             query?: never;
@@ -219,7 +283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["leer_1"];
+        get: operations["leer_2"];
         put: operations["reemplazar"];
         post?: never;
         delete?: never;
@@ -670,6 +734,38 @@ export interface paths {
         get: operations["getAsignaciones"];
         put?: never;
         post: operations["insertarAsignacion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rendimiento/objetivos/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rendimiento/calculadora": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["calculadora"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2420,6 +2516,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rendimiento/tecnicos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tecnicos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rendimiento/ritmo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ritmo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rendimiento/escala-glass": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["escalaGlass"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pulidos/historial": {
         parameters: {
             query?: never;
@@ -2961,7 +3105,8 @@ export interface components {
             roles: string[];
         };
         UsuariosPapelRequest: {
-            papel: string;
+            /** @enum {string} */
+            papel: "TALLER" | "APOYO";
         };
         DiaHorario: {
             /** Format: int32 */
@@ -2980,6 +3125,10 @@ export interface components {
             hasta: string | null;
             taller: boolean;
             dias: components["schemas"]["DiaHorario"][];
+        };
+        AusenciasCambio: {
+            marcar: (string | null)[] | null;
+            quitar: (string | null)[] | null;
         };
         UsuarioColorRequest: {
             color: string;
@@ -3017,6 +3166,21 @@ export interface components {
         };
         ReparacionBorradorRequest: {
             contenido: string;
+        };
+        VistasRendimientoCambioValor: {
+            clave: string;
+            /** Format: double */
+            puntos: number | null;
+        };
+        VistasRendimientoObjetivos: {
+            /** Format: double */
+            pesoMedia: number;
+            /** Format: double */
+            pesoMejor: number;
+            /** Format: double */
+            minEquipo: number;
+            /** Format: double */
+            minObjetivo: number;
         };
         ProveedorEditarRequest: {
             nombre: string;
@@ -3333,6 +3497,32 @@ export interface components {
             comentario: string | null;
             urgente: boolean;
             esChasis: boolean;
+        };
+        VistasRendimientoPreviaObjetivo: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            papel: string;
+            /** Format: double */
+            nivel: number;
+            usaMediana: boolean;
+            /** Format: double */
+            objetivoActual: number | null;
+            /** Format: double */
+            objetivoNuevo: number | null;
+        };
+        VistasRendimientoCalculo: {
+            lineas: components["schemas"]["VistasRendimientoLineaCalculo"][];
+            /** Format: double */
+            total: number;
+        };
+        VistasRendimientoLineaCalculo: {
+            clave: string;
+            nombre: string;
+            /** Format: double */
+            base: number;
+            /** Format: double */
+            puntos: number;
         };
         PulidoAsignacionPulidoRequest: {
             imei: string;
@@ -3888,13 +4078,40 @@ export interface components {
             idTec: number | null;
             esGlass: boolean | null;
             /** @enum {string|null} */
-            papelEstadistica: "REPARACION" | "CRISTAL" | "POSVENTA" | "APOYO" | "NO_CUENTA" | null;
+            papelEstadistica: "TALLER" | "APOYO" | null;
             /** Format: date */
             horarioDesde: string | null;
             horarioDias: components["schemas"]["DiaHorario"][] | null;
+            ausenteHoy: boolean;
+            /** Format: date */
+            ausenciaDesde: string | null;
+            /** Format: date */
+            ausenciaHasta: string | null;
         };
         UsuariosValorBooleano: {
             value: boolean;
+        };
+        AusenciasCalendario: {
+            ausencias: string[];
+            trabajados: components["schemas"]["AusenciasDiaTrabajado"][];
+            festivos: string[];
+            sinHorario: string[];
+            tramos: components["schemas"]["AusenciasTramo"][];
+            /** Format: int32 */
+            desdeHoy: number;
+        };
+        AusenciasDiaTrabajado: {
+            /** Format: date */
+            fecha: string;
+            primera: string;
+        };
+        AusenciasTramo: {
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
+            /** Format: int32 */
+            dias: number;
         };
         Usuario: {
             /** Format: int32 */
@@ -4552,6 +4769,196 @@ export interface components {
             /** Format: double */
             horasHoy: number;
             horarioPropio: boolean;
+            /** Format: double */
+            puntosHecho: number | null;
+            /** Format: double */
+            puntosPendiente: number | null;
+            /** Format: double */
+            puntosCien: number | null;
+            /** Format: double */
+            objetivoDia: number | null;
+            usaMediana: boolean | null;
+            ausente: boolean;
+        };
+        VistaTecnicos: {
+            /** Format: date */
+            hasta: string;
+            taller: components["schemas"]["VistaTecnicosTaller"];
+            produccion: components["schemas"]["VistaTecnicosProduccion"];
+            /** Format: double */
+            media: number | null;
+            /** Format: double */
+            mejor: number | null;
+            filas: components["schemas"]["VistaTecnicosFilaTecnico"][];
+            equipo: components["schemas"]["VistaTecnicosEquipo"];
+            apoyo: components["schemas"]["VistaTecnicosFilaApoyo"][];
+        };
+        VistaTecnicosEquipo: {
+            /** Format: double */
+            nivel: number | null;
+            /** Format: double */
+            objetivo: number | null;
+            /** Format: double */
+            esteMes: number | null;
+            /** Format: double */
+            mesAnterior: number | null;
+            /** Format: double */
+            estaSemana: number | null;
+            /** Format: double */
+            semanaAnterior: number | null;
+            /** Format: double */
+            horasExtraMes: number;
+        };
+        VistaTecnicosFilaApoyo: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            /** Format: double */
+            puntosMes: number;
+            /** Format: int32 */
+            telefonosMes: number;
+            /** Format: double */
+            puntosMesAnterior: number;
+            /** Format: int32 */
+            telefonosMesAnterior: number;
+            /** Format: double */
+            puntosSemana: number;
+            /** Format: int32 */
+            telefonosSemana: number;
+            /** Format: double */
+            puntosSemanaAnterior: number;
+            /** Format: int32 */
+            telefonosSemanaAnterior: number;
+        };
+        VistaTecnicosFilaTecnico: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            /** Format: double */
+            nivel: number;
+            /** Format: double */
+            jornadas: number;
+            usaMediana: boolean;
+            /** Format: double */
+            objetivo: number | null;
+            /** Format: double */
+            esteMes: number | null;
+            /** Format: double */
+            mesAnterior: number | null;
+            /** Format: double */
+            estaSemana: number | null;
+            /** Format: double */
+            semanaAnterior: number | null;
+            /** Format: double */
+            horasExtraMes: number;
+            horarioPropio: boolean;
+            /** Format: double */
+            mediaGrupo: number | null;
+            /** Format: double */
+            mejorGrupo: number | null;
+            mesPorCategoria: components["schemas"]["VistaTecnicosPorCategoria"][];
+        };
+        VistaTecnicosPorCategoria: {
+            categoria: string;
+            /** Format: double */
+            puntos: number;
+        };
+        VistaTecnicosProduccion: {
+            /** Format: double */
+            puntos: number;
+            /** Format: int32 */
+            telefonos: number;
+            /** Format: double */
+            puntosExtra: number;
+            /** Format: int32 */
+            telefonosExtra: number;
+            /** Format: double */
+            puntosApoyo: number;
+            /** Format: int32 */
+            telefonosApoyo: number;
+        };
+        VistaTecnicosTaller: {
+            /** Format: double */
+            esteMes: number | null;
+            /** Format: double */
+            mesAnterior: number | null;
+            /** Format: double */
+            estaSemana: number | null;
+            /** Format: double */
+            semanaAnterior: number | null;
+        };
+        VistasRendimientoRitmoTecnico: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            papel: string;
+            /** Format: double */
+            puntos: number;
+            /** Format: double */
+            jornadas: number;
+            /** Format: double */
+            puntosExtra: number;
+            /** Format: double */
+            horasExtra: number;
+        };
+        VistasRendimientoCambioVista: {
+            /** Format: date-time */
+            fecha: string;
+            usuario: string | null;
+            accion: string;
+            detalle: string;
+        };
+        VistasRendimientoFilaPuntosVista: {
+            clave: string;
+            nombre: string;
+            /** Format: double */
+            puntos: number;
+            /** Format: double */
+            puntosErp: number | null;
+            aMano: boolean;
+            medible: boolean;
+            principal: boolean;
+            /** Format: double */
+            minutos: number | null;
+            /** Format: int32 */
+            casos: number | null;
+            reconoce: string;
+            igualado: string | null;
+        };
+        VistasRendimientoRegla: {
+            clave: string;
+            nombre: string;
+            /** Format: double */
+            valor: number;
+            explicacion: string;
+        };
+        VistasRendimientoTablaPuntos: {
+            filas: components["schemas"]["VistasRendimientoFilaPuntosVista"][];
+            reglas: components["schemas"]["VistasRendimientoRegla"][];
+            registro: components["schemas"]["VistasRendimientoCambioVista"][];
+        };
+        VistasRendimientoFilaEstimacionVista: {
+            tipo: string;
+            nombre: string;
+            /** Format: double */
+            puntos: number;
+            /** Format: double */
+            puntosErp: number | null;
+            aMano: boolean;
+            /** Format: int32 */
+            casos: number | null;
+        };
+        VistasRendimientoEscalaGlass: {
+            /** Format: double */
+            r: number | null;
+            /** Format: double */
+            g: number | null;
+            /** Format: int32 */
+            diasR: number;
+            /** Format: int32 */
+            diasG: number;
+            /** Format: double */
+            factor: number | null;
         };
         Proveedor: {
             /** Format: int32 */
@@ -5312,6 +5719,97 @@ export interface operations {
             };
         };
     };
+    leer_1: {
+        parameters: {
+            query: {
+                desde: string;
+                hasta: string;
+            };
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AusenciasCalendario"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cambiar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idUsu: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AusenciasCambio"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     cambiarColor: {
         parameters: {
             query?: never;
@@ -5661,6 +6159,153 @@ export interface operations {
             };
         };
     };
+    puntosFila: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasRendimientoTablaPuntos"];
+                };
+            };
+        };
+    };
+    cambiarPuntos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VistasRendimientoCambioValor"][];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    objetivos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasRendimientoObjetivos"];
+                };
+            };
+        };
+    };
+    cambiarObjetivos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VistasRendimientoObjetivos"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    estimacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasRendimientoFilaEstimacionVista"][];
+                };
+            };
+        };
+    };
+    cambiarEstimacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VistasRendimientoCambioValor"][];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     editar: {
         parameters: {
             query?: never;
@@ -5705,7 +6350,7 @@ export interface operations {
             };
         };
     };
-    leer_1: {
+    leer_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -6762,6 +7407,54 @@ export interface operations {
                     "*/*": {
                         [key: string]: Record<string, never>;
                     };
+                };
+            };
+        };
+    };
+    previa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VistasRendimientoObjetivos"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasRendimientoPreviaObjetivo"][];
+                };
+            };
+        };
+    };
+    calculadora: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string[];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasRendimientoCalculo"];
                 };
             };
         };
@@ -9690,6 +10383,88 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ReparacionResumen"][];
                 };
+            };
+        };
+    };
+    tecnicos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistaTecnicos"];
+                };
+            };
+        };
+    };
+    ritmo: {
+        parameters: {
+            query: {
+                desde: string;
+                hasta: string;
+                v7?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasRendimientoRitmoTecnico"][];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    escalaGlass: {
+        parameters: {
+            query: {
+                desde: string;
+                hasta: string;
+                v7?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VistasRendimientoEscalaGlass"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
