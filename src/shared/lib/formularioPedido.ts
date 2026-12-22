@@ -16,6 +16,11 @@ export type PrecargaPedido =
   | { modo: 'solicitudes'; urgentes: SolicitudResumen[]; preventivas: SolicitudStock[] }
   | { modo: 'bloque'; idBloque: number; idProv: number; prevision?: boolean; otro?: boolean }
 
+/** Cuerpo de la confirmación "Descartar" del Atrás del navegador con líneas en el pedido (decisión del usuario 2026-09-27). */
+export function textoDescartar(n: number): string {
+  return n === 1 ? 'Se descartará la línea del pedido.' : `Se descartarán las ${n} líneas del pedido.`
+}
+
 export type FormularioPedidoAbierto = { tipo: 'compra'; precarga: PrecargaPedido }
 
 /** Qué formulario de alta está abierto (spec 4b, P1): calco del `Stage` modal del JavaFX, que no saca al usuario de su vista.

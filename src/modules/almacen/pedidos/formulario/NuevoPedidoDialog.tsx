@@ -12,7 +12,7 @@ import { useGuardarLoteCompras, useLineasPedido } from '../api'
 import { agruparEnBloques, situacion } from '../bloques/reglas'
 import { PildoraTipo } from '../PildoraTipo'
 import { destinoElegido, destinosDelCuerpo, opcionesDestino } from './destinos'
-import { DialogoPedidoBase } from './DialogoPedidoBase'
+import { DialogoPedidoBase } from '@/shared/ui/DialogoPedidoBase'
 import { mensajeErrorGuardado } from './errores'
 import {
   aplicarPrevision, avisoNadaQuePedir, avisoOmitidas, avisoRepetida, avisoSinLista, avisoSinPedido, cambiarLinea, cuantasPrevision, cuerpoLoteCompras,

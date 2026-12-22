@@ -163,4 +163,55 @@ describe('CampoAutocompletar', () => {
     const sinAncho = screen.getByRole('listbox').parentElement!
     expect(sinAncho).not.toHaveClass('max-w-[min(480px,calc(100vw-32px))]')
   })
+  describe('con `textoLibre` (formulario del pedido de venta: SKU y cliente se pueden escribir aunque no estén en la lista)', () => {
+    function Libre({ inicial = '', onCambio = vi.fn() }: { inicial?: string; onCambio?: (t: string) => void }) {
+      const [valor, setValor] = useState(inicial)
+      const poner = (t: string) => { setValor(t); onCambio(t) }
+      return <>
+        <CampoAutocompletar aria-label="Cliente" placeholder="Cliente" valor={valor} opciones={OPCIONES} textoLibre
+          onElegir={poner} onTextoCambiado={poner} />
+        <button>fuera</button>
+      </>
+    }
+    it('al salir conserva lo escrito aunque no sea una opción', async () => {
+      const onCambio = vi.fn()
+      render(<Libre onCambio={onCambio} />)
+      const campo = screen.getByRole('combobox', { name: 'Cliente' })
+      await userEvent.type(campo, 'Tienda Nueva')
+      await userEvent.click(screen.getByRole('button', { name: 'fuera' }))
+      expect(campo).toHaveValue('Tienda Nueva')
+      expect(onCambio).toHaveBeenLastCalledWith('Tienda Nueva')
+    })
+    it('enseña el valor del padre aunque no sea una opción', () => {
+      render(<Libre inicial="Otro SKU" />)
+      expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveValue('Otro SKU')
+    })
+    it('al salir, una coincidencia exacta sin distinguir mayúsculas se pasa a la opción (onElegir recibe su etiqueta)', async () => {
+      const onCambio = vi.fn()
+      render(<Libre onCambio={onCambio} />)
+      const campo = screen.getByRole('combobox', { name: 'Cliente' })
+      await userEvent.type(campo, 'IPHONE 15')
+      await userEvent.click(screen.getByRole('button', { name: 'fuera' }))
+      expect(campo).toHaveValue('iPhone 15')
+      expect(onCambio).toHaveBeenLastCalledWith('iPhone 15')
+    })
+    it('Enter elige la primera de la lista abierta; con la lista cerrada (Escape) deja lo escrito', async () => {
+      const onCambio = vi.fn()
+      render(<Libre onCambio={onCambio} />)
+      const campo = screen.getByRole('combobox', { name: 'Cliente' })
+      await userEvent.type(campo, '14 pro{Escape}{Enter}')
+      expect(campo).toHaveValue('14 pro')
+      await userEvent.type(campo, '{Backspace}o{Enter}')
+      expect(campo).toHaveValue('iPhone 14 Pro')
+      expect(onCambio).toHaveBeenLastCalledWith('iPhone 14 Pro')
+    })
+  })
+  it('`className` se suma a las clases del campo y gana a las de por defecto', () => {
+    render(<CampoAutocompletar aria-label="C" placeholder="" valor={null} opciones={OPCIONES} onElegir={vi.fn()}
+      className="bg-white text-[12.5px] max-md:text-base" />)
+    const campo = screen.getByRole('combobox')
+    expect(campo).toHaveClass('bg-white', 'text-[12.5px]', 'max-md:text-base')
+    expect(campo).not.toHaveClass('bg-azul-noche')
+    expect(campo).not.toHaveClass('text-[12px]')
+  })
 })

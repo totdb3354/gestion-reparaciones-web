@@ -33,8 +33,12 @@ export function useListaPedidosVenta({ cerrados }: { cerrados: boolean }): UseQu
  *  (409 incluido) salen por la vía normal con el mensaje del servidor. */
 function useEscritura<V, R = PedidoVentaVista>(
   operacion: (v: V) => string, cuerpo: (v: V) => unknown, enviar: (v: V, clave: string) => Promise<R | undefined>,
-  /** Qué hacer si el servidor no devuelve cuerpo: por defecto es un error; `cancelar` lo usa para resolver `null` (204). */
-  sinDatos: () => R = () => { throw new Error('El servidor no devolvió el pedido') },
+  {
+    /** Qué hacer si el servidor no devuelve cuerpo: por defecto es un error; `cancelar` lo usa para resolver `null` (204). */
+    sinDatos = () => { throw new Error('El servidor no devolvió el pedido') },
+    /** Sin el diálogo de error global (salvo un corte de conexión): el fallo lo enseña quien llama (el formulario del pedido). */
+    silenciarError = false,
+  }: { sinDatos?: () => R; silenciarError?: boolean } = {},
 ) {
   const qc = useQueryClient()
   const [claves] = useState(() => crearClavesIdempotencia())
@@ -50,6 +54,7 @@ function useEscritura<V, R = PedidoVentaVista>(
       void qc.invalidateQueries({ queryKey: CLAVE_VENTAS })
       void qc.invalidateQueries({ queryKey: CLAVE_FILAS })
     },
+    meta: silenciarError ? { silenciarError: true } : undefined,
   })
 }
 
@@ -121,7 +126,7 @@ export function useCatalogoVentas(): UseQueryResult<CatalogoVentas | null> {
   })
 }
 
-/** POST /api/ventas/simulador/pedidos: crea un pedido de venta (se escribe en la hoja). */
+/** POST /api/ventas/simulador/pedidos: crea un pedido de venta (se escribe en la hoja). El error lo enseña el formulario. */
 export function useCrearPedidoVenta() {
   return useEscritura<{ cliente: string; lineas: LineaPedidoVenta[] }>(
     () => 'crear-pedido',
@@ -129,10 +134,12 @@ export function useCrearPedidoVenta() {
     async ({ cliente, lineas }, clave) => (await api.POST('/api/ventas/simulador/pedidos', {
       params: { header: { 'Idempotency-Key': clave } }, body: { cliente, lineas },
     })).data,
+    { silenciarError: true },
   )
 }
 
-/** PUT /api/ventas/simulador/pedidos/{orderId}/lineas: las líneas que debe tener el pedido (el servidor ignora el cliente). */
+/** PUT /api/ventas/simulador/pedidos/{orderId}/lineas: las líneas que debe tener el pedido (el servidor ignora el cliente). El error
+ *  lo enseña el formulario. */
 export function useEditarPedidoVenta() {
   return useEscritura(
     ({ orderId }: { orderId: string; lineas: LineaPedidoVenta[] }) => `editar-pedido:${orderId}`,
@@ -140,6 +147,7 @@ export function useEditarPedidoVenta() {
     async ({ orderId, lineas }, clave) => (await api.PUT('/api/ventas/simulador/pedidos/{orderId}/lineas', {
       params: { path: { orderId }, header: { 'Idempotency-Key': clave } }, body: { cliente: '', lineas },
     })).data,
+    { silenciarError: true },
   )
 }
 
@@ -163,6 +171,6 @@ export function useCancelarPedidoVenta() {
     async ({ orderId }, clave) => (await api.POST('/api/ventas/simulador/pedidos/{orderId}/cancelar', {
       params: { path: { orderId }, header: { 'Idempotency-Key': clave } },
     })).data,
-    () => null,
+    { sinDatos: () => null },
   )
 }

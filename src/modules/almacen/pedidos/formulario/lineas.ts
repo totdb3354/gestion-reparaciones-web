@@ -14,10 +14,8 @@ export const MSG_SIN_LINEAS = 'Añade al menos una línea.'
 /** Tamaño de la columna CONCEPTO (0.9.15): el campo no deja escribir más y el servidor lo valida igual. */
 export const MAX_CONCEPTO = 255
 
-/** Cuerpo de la confirmación "Descartar" del Atrás del navegador con líneas en el pedido (decisión del usuario 2026-09-27). */
-export function textoDescartar(n: number): string {
-  return n === 1 ? 'Se descartará la línea del pedido.' : `Se descartarán las ${n} líneas del pedido.`
-}
+/** Vive en shared con DialogoPedidoBase (también lo usa el pedido de venta de Teléfonos). */
+export { textoDescartar } from '@/shared/lib/formularioPedido'
 
 /** Cantidad 1, precio 0 (mostrado "0,00"), sin proveedor, sin urgente (LineaCompra del JavaFX). */
 export function lineaCompraVacia(id: number, idCom: number | null = null): LineaCompra {

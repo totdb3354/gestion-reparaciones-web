@@ -16,6 +16,12 @@ type Props = {
   abrirAlEnfocar?: boolean
   /** Ancho mínimo de la lista en px (puede ser más ancha que el campo, alineada al inicio). Sin él, el ancho del campo. */
   anchoLista?: number
+  /** Texto libre (formulario del pedido de venta: SKU y cliente): `valor` es el texto del campo, sea o no una opción, y `onElegir`
+   *  recibe la ETIQUETA de la opción elegida (no su clave). Al salir del campo se queda lo escrito (una coincidencia exacta sin
+   *  distinguir mayúsculas se pasa a la opción) y Enter solo elige con la lista abierta. Lo escrito llega por `onTextoCambiado`. */
+  textoLibre?: boolean
+  /** Clases del campo, sumadas a las de por defecto (ganan en un conflicto: `cn`). */
+  className?: string
 }
 
 const ALTO_FILA = 30
@@ -24,8 +30,9 @@ const VISIBLES = 6
 /** Buscador en línea del modal "Asignar trabajos" (modelo y cliente): calco de los TextField + Popup del JavaFX. */
 export function CampoAutocompletar({
   valor, opciones, onElegir, onTextoCambiado, placeholder, disabled, 'aria-label': ariaLabel, abrirAlEnfocar = false, anchoLista,
+  textoLibre = false, className,
 }: Props) {
-  const etiquetaDe = (clave: string | null) => opciones.find((o) => o.clave === clave)?.etiqueta ?? ''
+  const etiquetaDe = (clave: string | null) => (textoLibre ? clave ?? '' : opciones.find((o) => o.clave === clave)?.etiqueta ?? '')
   const elegida = etiquetaDe(valor)
   const [texto, setTexto] = useState(elegida)
   const [abierto, setAbierto] = useState(false)
@@ -54,13 +61,17 @@ export function CampoAutocompletar({
   const elegir = (o: Opcion) => {
     setTexto(o.etiqueta)
     setAbierto(false)
-    onElegir(o.clave)
+    onElegir(textoLibre ? o.etiqueta : o.clave)
   }
 
   const onKeyDown = (ev: KeyboardEvent<HTMLInputElement>) => {
     if (ev.key === 'Escape') { setAbierto(false); return }
     if (ev.key !== 'Enter') return
     ev.preventDefault()
+    if (textoLibre) {
+      if (abierto && filtradas.length > 0 && texto.trim() !== '') elegir(filtradas[0])
+      return
+    }
     const t = texto.trim()
     if (t === '' || (valor != null && t === elegida)) return
     if (filtradas.length > 0) elegir(filtradas[0])
@@ -69,6 +80,11 @@ export function CampoAutocompletar({
   const onBlur = () => {
     setAbierto(false)
     const t = texto.trim()
+    if (textoLibre) {
+      const exacta = t === '' ? undefined : opciones.find((o) => o.etiqueta.toLowerCase() === t.toLowerCase())
+      if (exacta && exacta.etiqueta !== texto) elegir(exacta)
+      return
+    }
     if (valor != null && t === elegida) return
     const exacta = opciones.find((o) => o.etiqueta.toLowerCase() === t.toLowerCase())
     if (exacta && t !== '') elegir(exacta)
@@ -97,7 +113,7 @@ export function CampoAutocompletar({
             onBlur={onBlur}
             onFocus={abrirAlEnfocar ? () => setAbierto(true) : undefined}
             onClick={abrirAlEnfocar ? () => setAbierto(true) : undefined}
-            className="w-full rounded-full bg-azul-noche px-3 py-1 text-[12px] font-bold text-crema placeholder:text-crema/45 disabled:opacity-60"
+            className={cn('w-full rounded-full bg-azul-noche px-3 py-1 text-[12px] font-bold text-crema placeholder:text-crema/45 disabled:opacity-60', className)}
           />
         </PopoverAnchor>
         {/* Portal (Radix Popover) en vez de `position: absolute` dentro de la celda: la fila puede vivir en una tabla

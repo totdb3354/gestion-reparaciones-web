@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import type { Blocker } from 'react-router'
+import { textoDescartar } from '@/shared/lib/formularioPedido'
 import { useAvisoAlSalir } from '@/shared/lib/useAvisoAlSalir'
-import { BotonPrimario, BotonSecundario } from '@/shared/ui/Botones'
-import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
-import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
-import { GuardiaAtras } from '@/shared/ui/GuardiaAtras'
-import { textoDescartar } from './lineas'
+import { BotonPrimario, BotonSecundario } from './Botones'
+import { ConfirmDialog } from './ConfirmDialog'
+import { Dialog, DialogContent, DialogTitle } from './dialog'
+import { GuardiaAtras } from './GuardiaAtras'
 
 type Props = {
   titulo: string
@@ -28,7 +28,8 @@ type Props = {
   children: ReactNode
 }
 
-/** Armazón de «Nuevo pedido» (FormularioCompraView.fxml; desde la 0.9.15 también con los otros): modal de 880 px
+/** Armazón de «Nuevo pedido» (FormularioCompraView.fxml; desde la 0.9.15 también con los otros; desde la entrega 2 del Simulador
+ *  fase 2, también «Nuevo / Editar pedido de venta» de Teléfonos: por eso vive en shared): modal de 880 px
  *  (700 en el JavaFX; más grande desde la 0.9.6), título de 24 px, lo de en medio, línea de información, línea de
  *  error (P6) y «Cancelar» / «Confirmar pedido». Sin atajos de teclado (el JavaFX no tenía). */
 export function DialogoPedidoBase({ titulo, nLineas, conPrecarga, info, error, bloqueado, enviando, textoConfirmar = 'Confirmar pedido', onConfirmar, onCerrar, pieIzquierda, children }: Props) {
