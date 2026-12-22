@@ -66,7 +66,7 @@ function espiarEscrituras(): Peticion[] {
     http.patch('*/api/pulidos/asignaciones/:idAP', anotar),
     http.delete('*/api/reparaciones/asignaciones/:idAsig', anotar),
     http.delete('*/api/pulidos/asignaciones/:idAP', anotar),
-    http.delete('*/api/reparaciones/imei/:imei/incidencia-activa', anotar),
+    http.delete('*/api/reparacion-componentes/:idRep/incidencia', anotar),
   )
   return peticiones
 }
@@ -270,22 +270,29 @@ describe('useBorrarAsignacion', () => {
     const peticiones = espiarEscrituras()
     const { result } = renderHook(() => useBorrarAsignacion(), { wrapper: envoltorio() })
     await result.current.mutateAsync({ fila: fila({ idRep: 'AP3' }) })
-    await result.current.mutateAsync({ fila: fila({ idRep: 'AG2', imei: '000000000000002', esIncidencia: true }) })
+    await result.current.mutateAsync({ fila: fila({ idRep: 'AG2', imei: '000000000000002', esIncidencia: true, idRepAnterior: 'G20260910_7' }) })
     await result.current.mutateAsync({ fila: fila({ idRep: 'A1' }) })
     expect(peticiones.map((p) => p.ruta)).toEqual([
       '/api/pulidos/asignaciones/AP3',
-      '/api/reparaciones/imei/000000000000002/incidencia-activa?tipo=G',
+      '/api/reparacion-componentes/G20260910_7/incidencia',
       '/api/reparaciones/asignaciones/A1',
     ])
     // La vista no pide motivo: ninguna de las tres manda cuerpo.
     expect(peticiones.map((p) => p.cuerpo)).toEqual([undefined, undefined, undefined])
   })
 
-  it('la incidencia de una reparación se borra con tipo=R', async () => {
+  it('la incidencia de una reparación se cancela por el trabajo del que viene, no por IMEI', async () => {
     const peticiones = espiarEscrituras()
     const { result } = renderHook(() => useBorrarAsignacion(), { wrapper: envoltorio() })
-    await result.current.mutateAsync({ fila: fila({ idRep: 'A1', esIncidencia: true }) })
-    expect(peticiones[0].ruta).toBe('/api/reparaciones/imei/000000000000001/incidencia-activa?tipo=R')
+    await result.current.mutateAsync({ fila: fila({ idRep: 'A1', esIncidencia: true, idRepAnterior: 'R20260910_4' }) })
+    expect(peticiones.map((p) => p.ruta)).toEqual(['/api/reparacion-componentes/R20260910_4/incidencia'])
+  })
+
+  it('una incidencia sin trabajo anterior borra solo esa asignación, por su id', async () => {
+    const peticiones = espiarEscrituras()
+    const { result } = renderHook(() => useBorrarAsignacion(), { wrapper: envoltorio() })
+    await result.current.mutateAsync({ fila: fila({ idRep: 'A1', esIncidencia: true, idRepAnterior: null }) })
+    expect(peticiones.map((p) => p.ruta)).toEqual(['/api/reparaciones/asignaciones/A1'])
   })
 })
 

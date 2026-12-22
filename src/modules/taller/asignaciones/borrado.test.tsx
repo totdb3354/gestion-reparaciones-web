@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -10,7 +10,7 @@ import { AsignacionesPage } from './AsignacionesPage'
 // Una normal y una incidencia (calco de PendientesSuperTecnicoController:596-600): el texto del diálogo cambia
 // según `esIncidencia`, así que hace falta una fila de cada para cubrir las dos ramas.
 const NORMAL = resumen({ idRep: 'A20260916_1', imei: '000000000000001', cliente: null })
-const INCIDENCIA = resumen({ idRep: 'A20260916_2', imei: '000000000000002', cliente: null, esIncidencia: true })
+const INCIDENCIA = resumen({ idRep: 'A20260916_2', imei: '000000000000002', cliente: null, esIncidencia: true, idRepAnterior: 'R20260910_4' })
 
 beforeEach(() => {
   server.use(
@@ -40,8 +40,8 @@ function espiarBorrados(): string[] {
       rutas.push(`/api/reparaciones/asignaciones/${params.idAsig}`)
       return new HttpResponse(null, { status: 204 })
     }),
-    http.delete('*/api/reparaciones/imei/:imei/incidencia-activa', ({ params }) => {
-      rutas.push(`/api/reparaciones/imei/${params.imei}/incidencia-activa`)
+    http.delete('*/api/reparacion-componentes/:idRep/incidencia', ({ params }) => {
+      rutas.push(`/api/reparacion-componentes/${params.idRep}/incidencia`)
       return new HttpResponse(null, { status: 204 })
     }),
   )
@@ -66,6 +66,14 @@ describe('borrado de asignaciones: la papelera y su confirmación', () => {
     expect(
       within(dlg).getByText('El técnico dejará de verla en su lista de pendientes y la incidencia se marcará como no activa en la tabla principal.'),
     ).toBeInTheDocument()
+  })
+
+  it('borrar una incidencia cancela la del trabajo del que viene', async () => {
+    const rutas = espiarBorrados()
+    await abrirConfirmacion('A20260916_2')
+    const dlg = await screen.findByRole('dialog', { name: 'Borrar asignación A20260916_2' })
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Borrar asignación' }))
+    await waitFor(() => expect(rutas).toEqual(['/api/reparacion-componentes/R20260910_4/incidencia']))
   })
 
   it('no hay campo de motivo', async () => {
