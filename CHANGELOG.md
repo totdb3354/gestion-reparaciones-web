@@ -4,6 +4,21 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.19.0] - Sin publicar — Móvil: Asignaciones
+
+- En el móvil (pantallas de menos de 768 px), **Asignaciones** es una lista de **tarjetas**, una por asignación: el IMEI, el
+  trabajo, los avisos, el cliente, el comentario y quién la asignó. El **técnico se ve en la tarjeta**: un toque abre la lista
+  de técnicos con su % de carga y reasigna al momento, con «Deshacer» como en el ordenador.
+- El «⋯» de cada tarjeta tiene el resto: cambiar a glass o a reparación, editar comentario, modelo o cliente, marcar urgente o
+  chasis, copiar el IMEI y borrar. Los filtros van en una hoja «Filtros» desde abajo.
+- **Asignar trabajos** va por pasos: la lista de IMEIs y, al meter uno o tocar una fila, su detalle a pantalla completa;
+  «Asignar →» pasa al siguiente rojo. El gesto de atrás en un detalle vuelve a la lista sin preguntar. En Pulido se escanea de
+  seguido. **Técnicos de glass** y los buscadores, a tamaño de dedo (44 px) y con letra de 16 px para que el iPhone no haga zoom.
+- Con esto acaba la fase 1 del móvil: las pantallas del día a día (Pendientes, el formulario, Stock, Pedidos y Asignaciones)
+  tienen su vista del móvil.
+- En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Asignaciones con filas, «Asignar trabajos» y
+  «Técnicos de glass»). Solo cambia el texto de dos avisos de error de «Deshacer»: «Recarga la lista» en vez de «la tabla».
+
 ## [1.17.1] - 2026-12-21 — Móvil: fechas a 16 px y el panel de carga minimizado
 
 - En el móvil, los campos de fecha «Desde» / «Hasta» (detalle del IMEI, Historial, Historial de pulidos, Compras y Logs) van a
