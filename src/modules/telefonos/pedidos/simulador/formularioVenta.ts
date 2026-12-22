@@ -43,13 +43,13 @@ export function validarPedidoVenta(cliente: string, lineas: LineaFormulario[]): 
 export const bloqueoLinea = (l: LineaVentaVista): 'ok' | 'imei' | null => (l.ok ? 'ok' : l.fila.imei ? 'imei' : null)
 
 /** Editar: las líneas del ERP que siguen en el pedido. Cada móvil es una línea fija de cantidad 1 (una fila de la hoja); cada
- *  complemento, una línea con su cantidad. Las por borrar y las que no creó el ERP (sin idVFila) no forman parte de la edición. */
+ *  complemento, una línea con su cantidad. Las por borrar (líneas y complementos) y las que no creó el ERP (sin idVFila) no forman parte de la edición. */
 export function lineasDePedido(p: PedidoVentaVista): LineaFormulario[] {
   const moviles = p.lineas.filter((l) => l.idVFila !== null && !l.porBorrar).map((l) => ({
     idVFila: l.idVFila, sku: l.fila.sku ?? '', cantidad: '1', esMovilFijo: true,
     bloqueo: bloqueoLinea(l),
   }))
-  const complementos = p.complementos.filter((c) => c.idVFila !== null).map((c) => ({
+  const complementos = p.complementos.filter((c) => c.idVFila !== null && !c.porBorrar).map((c) => ({
     idVFila: c.idVFila, sku: c.sku, cantidad: String(c.cantidad ?? 1), esMovilFijo: false, bloqueo: null,
   }))
   return [...moviles, ...complementos].map((l, i) => ({ id: i + 1, ...l }))

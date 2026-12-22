@@ -79,6 +79,7 @@ describe('bloques del Simulador: pedidos del ERP (entrega 2)', () => {
   it('✕ de un complemento: con idVFila en un pedido editable', () => {
     expect(quitableComplemento(P6606, P6606.complementos[0])).toBe(true)
     expect(quitableComplemento(P6606, { ...P6606.complementos[0], idVFila: null })).toBe(false)
+    expect(quitableComplemento(P6606, { ...P6606.complementos[0], porBorrar: true })).toBe(false)
     expect(quitableComplemento(P6605, P6605.complementos[0])).toBe(false)
   })
 })

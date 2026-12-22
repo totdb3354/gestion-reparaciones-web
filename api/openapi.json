@@ -6638,7 +6638,7 @@
         }
       },
       "ComplementoVista" : {
-        "required" : [ "avisoHoja", "cantidad", "idVFila", "porCrear", "precio", "sku" ],
+        "required" : [ "avisoHoja", "cantidad", "idVFila", "porBorrar", "porCrear", "precio", "sku" ],
         "type" : "object",
         "properties" : {
           "sku" : {
@@ -6659,6 +6659,9 @@
             "nullable" : true
           },
           "porCrear" : {
+            "type" : "boolean"
+          },
+          "porBorrar" : {
             "type" : "boolean"
           },
           "avisoHoja" : {

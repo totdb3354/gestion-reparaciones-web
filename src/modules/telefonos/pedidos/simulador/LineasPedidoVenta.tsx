@@ -86,7 +86,7 @@ export function LineasPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
                 <td className={cn(TD, 'bg-[#fcfcfd]')}>—</td>
                 <td className={cn(TD, 'bg-[#fcfcfd]')} />
                 <td className={cn(TD, 'bg-[#fcfcfd]')}>{c.avisoHoja ? <span title={c.avisoHoja} className={cn(TAG, TAG_AVISO_HOJA)}>⚠ {c.avisoHoja}</span>
-                  : c.porCrear && <span className={cn(TAG, TAG_HOJA)}>{POR_CREAR}</span>}</td>
+                  : (c.porCrear || c.porBorrar) && <span className={cn(TAG, TAG_HOJA)}>{c.porCrear ? POR_CREAR : POR_QUITAR}</span>}</td>
                 <td className={cn(TD, 'bg-[#fcfcfd] px-1 text-center')}>
                   {idQuitar !== null && (
                     <BotonQuitar sku={c.sku} deshabilitado={quitar.isPending} onQuitar={() => pedirQuitar({ idVFila: idQuitar, sku: c.sku })} />

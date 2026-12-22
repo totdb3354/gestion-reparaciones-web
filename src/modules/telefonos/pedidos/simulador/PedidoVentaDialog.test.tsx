@@ -23,7 +23,7 @@ const P6606 = pedidoVenta({
     linea({ idFila: 502, pedido: '6606', sku: 'i14256MoradoA', imei: '350000000006502' }, { idVFila: 12 }),
     linea({ idFila: 503, pedido: '6606', sku: 'i13128AzulB' }, { idVFila: 13 }),
   ],
-  complementos: [{ sku: 'GLS24', cantidad: 1, precio: null, idVFila: 21, porCrear: false, avisoHoja: null }],
+  complementos: [{ sku: 'GLS24', cantidad: 1, precio: null, idVFila: 21, porCrear: false, porBorrar: false, avisoHoja: null }],
 })
 
 type Llamada = { metodo: string; url: string; cuerpo: unknown; clave: string | null }

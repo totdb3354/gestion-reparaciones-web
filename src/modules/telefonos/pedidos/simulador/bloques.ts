@@ -54,8 +54,8 @@ export const quitableLinea = (p: PedidoVentaVista, l: LineaVentaVista): boolean 
 
 export type ComplementoVenta = PedidoVentaVista['complementos'][number]
 
-/** ¿Lleva ✕ el complemento? Los del ERP (con `idVFila`) de un pedido editable. */
-export const quitableComplemento = (p: PedidoVentaVista, c: ComplementoVenta): boolean => editable(p) && c.idVFila !== null
+/** ¿Lleva ✕ el complemento? Los del ERP (con `idVFila`) de un pedido editable que no se estén quitando ya de la hoja. */
+export const quitableComplemento = (p: PedidoVentaVista, c: ComplementoVenta): boolean => editable(p) && c.idVFila !== null && !c.porBorrar
 
 /** El aviso de «Cancelar pedido…» cuando el servidor devuelve el pedido (no pudo cancelarlo del todo): cuántas líneas se quedan
  *  (las que no están por quitar de la hoja: tienen el OK o un IMEI picado). */

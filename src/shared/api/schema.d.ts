@@ -3123,6 +3123,7 @@ export interface components {
             /** Format: int32 */
             idVFila: number | null;
             porCrear: boolean;
+            porBorrar: boolean;
             avisoHoja: string | null;
         };
         DetalleAviso: {

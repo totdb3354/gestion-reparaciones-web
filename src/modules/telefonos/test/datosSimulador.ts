@@ -37,7 +37,7 @@ export const P6605 = pedidoVenta({
       { pendiente: true, pendienteDesde: '2026-12-15T10:50:00', intentos: 2, ultimoError: 'Google no responde' }),
     linea({ idFila: 105, pedido: '6605', sku: 'i16esim128NegroA100' }, { precio: 575, avisoPrecio: '+15 € de tarifa' }),
   ],
-  complementos: [{ sku: 'GLS24', cantidad: 1, precio: 5, idVFila: null, porCrear: false, avisoHoja: null }],
+  complementos: [{ sku: 'GLS24', cantidad: 1, precio: 5, idVFila: null, porCrear: false, porBorrar: false, avisoHoja: null }],
 })
 
 /** 6602 (web): una línea en conflicto (el IMEI cambió en la hoja). */
@@ -77,8 +77,8 @@ export const P6606 = pedidoVenta({
     linea({ idFila: 605, pedido: '6606', sku: 'i12mini64RojoA' }, { idVFila: 65, porBorrar: true, pendiente: true }),
   ],
   complementos: [
-    { sku: 'GLS24', cantidad: 1, precio: 5, idVFila: 66, porCrear: false, avisoHoja: null },
-    { sku: '12M10', cantidad: 2, precio: 10, idVFila: 67, porCrear: true, avisoHoja: null },
+    { sku: 'GLS24', cantidad: 1, precio: 5, idVFila: 66, porCrear: false, porBorrar: false, avisoHoja: null },
+    { sku: '12M10', cantidad: 2, precio: 10, idVFila: 67, porCrear: true, porBorrar: false, avisoHoja: null },
   ],
 })
 

@@ -476,6 +476,41 @@ describe('Simulador fase 2: pedidos creados en el ERP (entrega 2)', () => {
     expect(within(fila('i12mini64RojoA')).getByText('⏳ por quitar de la hoja')).toBeInTheDocument()
   })
 
+  it('un complemento por quitar de la hoja enseña «⏳ por quitar de la hoja» y no lleva ✕; con `avisoHoja` manda el aviso', async () => {
+    const [gls, m10] = P6606.complementos
+    abiertos = listaVenta([{ ...P6606, complementos: [{ ...gls, porBorrar: true }, { ...m10, porBorrar: true, avisoHoja: 'No se pudo quitar de la hoja' }] }])
+    abrir()
+    await cabecera('6606')
+    const porQuitar = within(fila('GLS24'))
+    expect(porQuitar.getByText('⏳ por quitar de la hoja')).toBeInTheDocument()
+    expect(porQuitar.queryByRole('button', { name: /^Quitar / })).not.toBeInTheDocument()
+    const conAviso = within(fila('12M10'))
+    expect(conAviso.getByText('⚠ No se pudo quitar de la hoja')).toBeInTheDocument()
+    expect(conAviso.queryByText('⏳ por quitar de la hoja')).not.toBeInTheDocument()
+    expect(conAviso.queryByRole('button', { name: /^Quitar / })).not.toBeInTheDocument()
+  })
+
+  it('quitar la última línea de un pedido que se cancela (orderId «N-cancelado-…»): sin releer por el id viejo ni romper', async () => {
+    const cancelado = { ...P6606, orderId: 'N-cancelado-77', editable: false, lineas: [], complementos: [] }
+    let pedidoPorId = 0
+    server.use(
+      http.get('*/api/ventas/simulador/pedidos/:orderId', () => { pedidoPorId++; return HttpResponse.json({}, { status: 404 }) }),
+      http.delete('*/api/ventas/simulador/pedidos/:orderId/lineas/:idVFila', ({ request }) => {
+        llamadas.push({ metodo: request.method, url: new URL(request.url).pathname, cuerpo: null })
+        abiertos = listaVenta([P6605])
+        return HttpResponse.json(cancelado)
+      }),
+    )
+    abrir()
+    await cabecera('6606')
+    await userEvent.click(within(fila('i13128AzulB')).getByRole('button', { name: 'Quitar i13128AzulB del pedido' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Quitar la línea' })).getByRole('button', { name: 'Quitar' }))
+    await waitFor(() => expect(llamadas).toHaveLength(1))
+    await waitFor(() => expect(screen.queryByLabelText(/pedido 6606$/)).not.toBeInTheDocument())
+    expect(await cabecera('6605')).toBeInTheDocument()
+    expect(pedidoPorId).toBe(0)
+  })
+
   it('con `numeroCambiadoDe` la cabecera dice «Número cambiado de 6606 a 6607»', async () => {
     abiertos = listaVenta([{ ...P6606, orderId: '6607', numeroCambiadoDe: '6606' }])
     abrir()

@@ -19,8 +19,8 @@ const P6606 = pedidoVenta({
     linea({ idFila: 505, pedido: '6606', sku: 'i12mini64RojoC' }, { idVFila: null }),
   ],
   complementos: [
-    { sku: 'GLS24', cantidad: 2, precio: null, idVFila: 21, porCrear: false, avisoHoja: null },
-    { sku: 'GLS72', cantidad: 1, precio: 5, idVFila: null, porCrear: false, avisoHoja: null },
+    { sku: 'GLS24', cantidad: 2, precio: null, idVFila: 21, porCrear: false, porBorrar: false, avisoHoja: null },
+    { sku: 'GLS72', cantidad: 1, precio: 5, idVFila: null, porCrear: false, porBorrar: false, avisoHoja: null },
   ],
 })
 
@@ -77,6 +77,13 @@ describe('lineasDePedido', () => {
       { id: 3, idVFila: 13, sku: 'i13128AzulB', cantidad: '1', esMovilFijo: true, bloqueo: null },
       { id: 4, idVFila: 21, sku: 'GLS24', cantidad: '2', esMovilFijo: false, bloqueo: null },
     ])
+  })
+})
+
+describe('lineasDePedido: complementos por quitar de la hoja', () => {
+  it('un complemento con porBorrar no entra en el formulario de edición', () => {
+    const p = { ...P6606, complementos: P6606.complementos.map((c) => (c.idVFila === 21 ? { ...c, porBorrar: true } : c)) }
+    expect(lineasDePedido(p).map((l) => l.sku)).toEqual(['i14256MoradoA', 'i14256MoradoA', 'i13128AzulB'])
   })
 })
 
