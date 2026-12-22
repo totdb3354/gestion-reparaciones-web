@@ -309,3 +309,6 @@ export const avisoImeisCopiados = (n: number, caja: string): string =>
 /** «en NSYS aún B: también en «Cambio de grado»»: el taller ha puesto el grado y NSYS todavía tiene otro; si no, nada. */
 export const notaGradoNsys = (f: FilaCajaNsys): string | null =>
   f.gradoNsys ? `en NSYS aún ${f.gradoNsys}: también en «Cambio de grado»` : null
+
+/** El enlace «deshacer» / «ignorar» / «descartar» de una fila de «Por pasar a NSYS» en el móvil: botón de 44 px. */
+export const ENLACE_MOVIL = 'max-md:ml-0 max-md:inline-flex max-md:h-11 max-md:items-center max-md:rounded-lg max-md:border max-md:border-borde-input max-md:px-3 max-md:text-[13px]'

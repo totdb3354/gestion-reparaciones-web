@@ -19,7 +19,7 @@ export function PildoraAsociacion() {
   const alerta = conError || total > 0
   return (
     <Popover>
-      <PopoverTrigger aria-label={visible} className="cursor-pointer rounded-full">
+      <PopoverTrigger aria-label={visible} className="cursor-pointer rounded-full max-md:inline-flex max-md:min-h-11 max-md:items-center">
         <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px]',
           alerta ? 'border-ambar bg-form-agotado-bg text-form-agotado-text' : 'border-borde-input bg-superficie text-azul-gris')}>
           <span aria-hidden className={cn('h-2 w-2 rounded-full', alerta ? 'bg-ambar' : 'bg-verde-ok')} />

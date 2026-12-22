@@ -12,7 +12,7 @@ import { ariaOrden, CabeceraOrden, type DireccionOrden, type TextosOrden } from 
 import { estadoPedidos, type FalloImei } from './estado'
 import type { NoValido } from './noValidos'
 import { nivelSalida } from './salida'
-import { CLASE_TONO, COLUMNAS, colorMarca, textoMarca, detalleEnvio, estadoDe, estadoPantalla, numerosDePedido, saltaElLector, sinAsociar, textoEstado, tonoFila, type EstadoPantalla } from './filas'
+import { CLASE_TONO, COLUMNAS, colorMarca, textoMarca, detalleEnvio, estadoDe, estadoPantalla, numerosDePedido, siguienteSinImei, sinAsociar, textoEstado, tonoFila, type EstadoPantalla } from './filas'
 
 type Columna = (typeof COLUMNAS)[number]
 
@@ -177,10 +177,9 @@ export function TablaFilas({ filas, recibidas = filas.length, filtros, orden, va
     const lista = filasAhora.current
     const i = lista.findIndex((f) => f.idFila === desde)
     if (i < 0) return false
-    const j = lista.findIndex((f, k) => k > i && saltaElLector(f) && !(f.idFila in estadoPedidos.get().noValidos))
-    if (j < 0) return false
-    const id = lista[j].idFila
-    aEnseñar.current = j
+    const id = siguienteSinImei(lista, desde, estadoPedidos.get().noValidos)
+    if (id === null) return false
+    aEnseñar.current = lista.findIndex((f) => f.idFila === id)
     setAbierta(id)
     estadoPedidos.set((s) => (s.filaAqui === id ? s : { ...s, filaAqui: id }))
     return true

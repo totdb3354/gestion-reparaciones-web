@@ -191,6 +191,15 @@ const MARCAS_SIN_SALTO = new Set(['ESPERA_STOCK', 'EN_REVISION', 'CANCELADO'])
 /** ¿Puede el salto del lector abrir esta fila? Editable, sin IMEI y sin una marca que diga que no hay que ponérselo ahora. */
 export const saltaElLector = (f: FilaVista): boolean => f.editable && !f.imei && !(f.marca != null && MARCAS_SIN_SALTO.has(f.marca))
 
+/** La fila a la que se pasa tras poner un IMEI: la siguiente de `filas` (en su orden) después de `desde` que el lector puede rellenar
+ *  (`saltaElLector`) y sin una lectura no válida pendiente. Si `desde` no está, busca desde el principio. La usan el salto de la celda
+ *  (escritorio) y «Siguiente sin IMEI» (móvil). */
+export function siguienteSinImei(filas: FilaVista[], desde: number, noValidos: Record<number, unknown>): number | null {
+  const i = filas.findIndex((f) => f.idFila === desde)
+  const j = filas.findIndex((f, k) => k > i && saltaElLector(f) && !(f.idFila in noValidos))
+  return j < 0 ? null : filas[j].idFila
+}
+
 /** El estado de pantalla de una fila (una comparación por fila; sin trabajo extra). Una enviada con la marca «falta por enviar» (un
  *  envío parcial de web) es `FALTA_ENVIAR`; con otro estado del servidor la marca se ignora (un pedido reabierto vuelve a pendiente). */
 export function estadoPantalla(f: FilaVista): EstadoPantalla {

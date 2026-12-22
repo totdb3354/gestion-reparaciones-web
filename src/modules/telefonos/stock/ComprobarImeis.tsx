@@ -52,7 +52,7 @@ function Contenido({ textoInicial, onAbrirImei }: { textoInicial: string; onAbri
         Pega los IMEIs como vengan: uno por línea, separados por comas o copiados de una columna de Excel. Se buscan en todos los móviles de NSYS, también en los vendidos.
       </p>
       <textarea aria-label="IMEIs" value={texto} onChange={(e) => setTexto(e.target.value)}
-        className="h-[88px] w-full rounded-lg border border-borde-input px-2.5 py-2 font-mono text-[12px]" />
+        className="h-[88px] w-full rounded-lg border border-borde-input px-2.5 py-2 font-mono text-[12px] max-md:text-base" />
       <div className="flex items-center gap-2">
         <BotonPrimario onClick={() => {
           const nuevo = analizar(texto)

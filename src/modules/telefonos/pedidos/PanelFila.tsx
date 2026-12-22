@@ -23,7 +23,7 @@ function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
   return (<><dt className="text-azul-gris">{nombre}</dt><dd className="m-0 min-w-0 font-semibold [overflow-wrap:anywhere]">{children}</dd></>)
 }
 
-const Titulo = ({ children }: { children: ReactNode }) => (
+export const Titulo = ({ children }: { children: ReactNode }) => (
   <h3 className="mt-3 mb-1.5 border-t border-form-fila-brd pt-2.5 text-[11px] font-bold tracking-wide text-azul-gris uppercase">{children}</h3>
 )
 
@@ -55,7 +55,7 @@ function textoHito(e: Exclude<EntradaHistorial, { tipo: 'imei' | 'marca' | 'rese
 }
 
 /** El historial de la fila (más reciente arriba): los cambios del IMEI y los hitos de la propia fila. Con su propio scroll. */
-function Historial({ fila }: { fila: FilaVista }) {
+export function Historial({ fila, sinTope = false }: { fila: FilaVista; sinTope?: boolean }) {
   const historico = estadoDe(fila) === 'HISTORICO'
   // Una fila del histórico no tiene registro: no se pide nada.
   const cambios = useCambiosImei(historico ? null : fila.idFila)
@@ -65,7 +65,7 @@ function Historial({ fila }: { fila: FilaVista }) {
   const entradas = construirHistorial(fila, cambios.data)
   return (
     <>
-      <ul aria-label="Historial de la fila" tabIndex={0} className="m-0 max-h-[40vh] list-none overflow-x-hidden overflow-y-auto p-0">
+      <ul aria-label="Historial de la fila" tabIndex={0} className={cn('m-0 list-none overflow-x-hidden p-0', !sinTope && 'max-h-[40vh] overflow-y-auto')}>
         {entradas.map((e) => (
           <li key={e.clave} data-reserva={e.tipo === 'reserva' ? e.tono : undefined}
             className={cn('border-b border-dashed border-form-fila-brd py-1.5 text-[12px]', e.tipo === 'reserva' && cn('border-l-[3px] pl-2', TONO_RESERVA[e.tono].raya))}>
@@ -116,7 +116,7 @@ function MarcaFalta({ fila: f }: { fila: FilaVista }) {
       {marcada && f.faltaEnviarEn && <p className="m-0 mb-1.5 font-bold text-pill-aviso-text">Envío parcial: falta por enviar desde {diaMesHora(f.faltaEnviarEn)}</p>}
       {puede && (
         <button type="button" disabled={marcar.isPending} onClick={() => pulsar(!marcada)}
-          className="h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold disabled:cursor-default disabled:opacity-60">{marcada ? 'Ya ha salido' : 'Falta por enviar'}</button>
+          className="h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold disabled:cursor-default disabled:opacity-60 max-md:h-11 max-md:px-4 max-md:text-[14px]">{marcada ? 'Ya ha salido' : 'Falta por enviar'}</button>
       )}
     </div>
   )
@@ -157,17 +157,12 @@ function SeccionMarca({ fila: f }: { fila: FilaVista }) {
   )
 }
 
-/** El panel de la derecha (spec v2 §3.5): el pedido, el móvil y el historial de la fila. Solo enseña; el IMEI se pone en la celda. */
-export function PanelFila({ fila: f, onCerrar }: { fila: FilaVista; onCerrar: () => void }) {
+/** «El pedido»: su título y sus datos (pedido, estado, tienda, plataforma, SKU, fechas y, si salió, el envío). */
+export function DatosDelPedido({ fila: f }: { fila: FilaVista }) {
   const estado = estadoPantalla(f)
-  const motivo = lineasAviso(f).join(' · ') || null
   const envio = estadoDe(f) === 'ENVIADA'
   return (
-    <section aria-label="Detalle del pedido" className="w-[min(380px,40vw)] min-w-0 shrink-0 overflow-x-hidden overflow-y-auto rounded-md border border-borde-input bg-superficie px-3.5 py-3">
-      <div className="mb-2.5 flex items-center gap-2">
-        <h2 className="m-0 text-[15px] font-bold text-azul-medio">Detalle del pedido</h2>
-        <button type="button" onClick={onCerrar} className="ml-auto h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold">Cerrar</button>
-      </div>
+    <>
       <h3 className="mb-1.5 text-[11px] font-bold tracking-wide text-azul-gris uppercase">El pedido</h3>
       <dl className="m-0 grid grid-cols-[104px_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[12.5px]">
         <Dato nombre="Pedido"><DatoPedido fila={f} /></Dato>
@@ -182,11 +177,28 @@ export function PanelFila({ fila: f, onCerrar }: { fila: FilaVista; onCerrar: ()
         {envio && f.transportista && <Dato nombre="Transportista">{nombreTransportista(f.transportista)}</Dato>}
         {envio && f.seguimiento && <Dato nombre="Seguimiento">{f.seguimiento}</Dato>}
       </dl>
+    </>
+  )
+}
+
+/** Lo que se puede hacer con la fila: «Falta por enviar», la marca (y «Cancelar móvil») y la etiqueta. */
+export function AccionesFila({ fila: f }: { fila: FilaVista }) {
+  return (
+    <>
       <MarcaFalta key={`falta${f.idFila}`} fila={f} />
       {(f.editable || f.marca) && <Titulo>Marca</Titulo>}
       <SeccionMarca fila={f} />
       {f.tieneEtiqueta && <PrevisualizarEtiqueta key={f.idFila} fila={f} />}
-      <Titulo>El móvil</Titulo>
+    </>
+  )
+}
+
+/** «El móvil» sin el título: el IMEI y su aviso, caja y validación (o «Sin IMEI»), y «Validar SKU». */
+export function DatosDelMovil({ fila: f }: { fila: FilaVista }) {
+  const estado = estadoPantalla(f)
+  const motivo = lineasAviso(f).join(' · ') || null
+  return (
+    <>
       {f.imei ? (
         <dl className="m-0 grid grid-cols-[104px_minmax(0,1fr)] gap-x-2 gap-y-1.5 text-[12.5px]">
           <Dato nombre="IMEI"><span className="font-mono text-[12px]">{f.imei}</span></Dato>
@@ -204,6 +216,22 @@ export function PanelFila({ fila: f, onCerrar }: { fila: FilaVista; onCerrar: ()
         <p className="text-[12px] text-azul-gris">{f.editable || (f.canal === 'SIMULADOR' && estado === 'PENDIENTE') ? 'Sin IMEI todavía.' : 'Sin IMEI.'}</p>
       )}
       {f.imei && <BotonValidarSku key={`${f.idFila}:${f.motivoValidado}`} fila={f} />}
+    </>
+  )
+}
+
+/** El panel de la derecha (spec v2 §3.5): el pedido, el móvil y el historial de la fila. Solo enseña; el IMEI se pone en la celda. */
+export function PanelFila({ fila: f, onCerrar }: { fila: FilaVista; onCerrar: () => void }) {
+  return (
+    <section aria-label="Detalle del pedido" className="w-[min(380px,40vw)] min-w-0 shrink-0 overflow-x-hidden overflow-y-auto rounded-md border border-borde-input bg-superficie px-3.5 py-3">
+      <div className="mb-2.5 flex items-center gap-2">
+        <h2 className="m-0 text-[15px] font-bold text-azul-medio">Detalle del pedido</h2>
+        <button type="button" onClick={onCerrar} className="ml-auto h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold">Cerrar</button>
+      </div>
+      <DatosDelPedido fila={f} />
+      <AccionesFila fila={f} />
+      <Titulo>El móvil</Titulo>
+      <DatosDelMovil fila={f} />
       <Titulo>Historial</Titulo>
       <Historial fila={f} />
     </section>

@@ -1,14 +1,12 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef } from 'react'
 import type { FilaVista } from '@/shared/api/client'
-import { crearClavesIdempotencia } from '@/shared/lib/clavesIdempotencia'
 import { cn } from '@/shared/lib/utils'
-import { StaleDataError, mensajeDeError } from '@/shared/api/errors'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
-import { usePonerImei, useRecomendados } from '../api'
-import { estadoPedidos, type FalloImei } from './estado'
-import { marcarNoValido, quitarNoValido, textoNoValido, type MotivoNoValido, type NoValido } from './noValidos'
-import { CIFRAS_IMEI, QUIETO_MS, SUSTITUIR_MS, luhnCuadra } from './imei'
-import { CLASE_TONO, FONDO, TONO_PARTE, pedidoVisible, TEXTO_NIVEL, claseCelda, estaValidada, lineasAviso, partesAviso, textoMotivoValidado, tonoFila, type ParteAviso } from './filas'
+import type { FalloImei } from './estado'
+import { textoNoValido, type NoValido } from './noValidos'
+import { CIFRAS_IMEI } from './imei'
+import { textosRojo, useCampoImei, type CampoImeiEstado } from './useCampoImei'
+import { CLASE_TONO, FONDO, TONO_PARTE, TEXTO_NIVEL, claseCelda, estaValidada, lineasAviso, partesAviso, textoMotivoValidado, tonoFila, type ParteAviso } from './filas'
 
 const NIVEL: Record<1 | 2 | 3, string> = {
   1: 'bg-fila-reparado-bg text-[#2f7d3b]',
@@ -20,7 +18,7 @@ const NIVEL: Record<1 | 2 | 3, string> = {
 export { FONDO, TONO_PARTE }
 
 const ROJO = 'bg-[#FDE2E2]'
-const MENSAJE_CORTO = `Un IMEI son ${CIFRAS_IMEI} cifras`
+export const MENSAJE_CORTO = `Un IMEI son ${CIFRAS_IMEI} cifras`
 
 type Props = {
   fila: FilaVista; abierta: boolean; marcada?: boolean
@@ -37,7 +35,7 @@ type Props = {
 
 /** Lo de dentro de la celda en reposo (IMEI o IMEI reservado tenue, aviso, «validado» y caja): lo comparten el botón de las filas
  *  editables y el texto de las del Simulador (solo lectura). */
-function ContenidoImei({ fila, rojo, reservado, partes, validada, nota }: { fila: FilaVista; rojo: string | null; reservado: boolean; partes: ParteAviso[]; validada: boolean; nota?: string | null }) {
+export function ContenidoImei({ fila, rojo, reservado, partes, validada, nota }: { fila: FilaVista; rojo: string | null; reservado: boolean; partes: ParteAviso[]; validada: boolean; nota?: string | null }) {
   return (
     <>
     {rojo
@@ -76,10 +74,7 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
   const partes = partesAviso(fila)
   const lineas = lineasAviso(fila)
   const avisoValidado = validada ? `SKU validado${fila.validadaPor ? ` por ${fila.validadaPor}` : ''}: ${textoMotivoValidado(fila) ?? 'aviso de SKU'}` : null
-  const textoFallo = fallo ? (fallo.duplicado ? fallo.mensaje : fallo.imei ? `No se guardó …${fallo.imei.slice(-4)} · pulsa para reintentar` : 'No se quitó el IMEI · pulsa para reintentar') : null
-  const textosNoValido = noValido ? textoNoValido(noValido) : null
-  const rojo = textoFallo ?? textosNoValido?.corto ?? null
-  const tituloRojo = textoFallo ?? (textosNoValido ? `${textosNoValido.largo} Pulsa para revisarlo.` : null)
+  const { rojo, titulo: tituloRojo } = textosRojo(fallo, noValido)
   // Reservada: sin IMEI puesto, el ERP ya eligió un teléfono; se ve tenue, sin texto, hasta que se pique para confirmarlo.
   const reservado = !fila.imei && !!fila.imeiReservado
   const botonRef = useRef<HTMLButtonElement>(null)
@@ -135,27 +130,9 @@ export function CeldaImei({ fila, abierta, marcada, fallo, noValido, onAbrir, on
   )
 }
 
-/** Con lo que empieza el texto del 409 del servidor cuando el IMEI ya está en otro pedido. */
-const PREFIJO_DUPLICADO = 'Este IMEI ya está'
-
 function CampoImei({ fila, fallo, noValido, onCerrar, onSaltar }: { fila: FilaVista; fallo?: FalloImei; noValido?: NoValido; onCerrar: () => void; onSaltar?: () => boolean }) {
-  // Reabrir una celda en rojo trae lo que falló: la lectura no válida (para sustituirla o «Guardar igual») o el IMEI cuyo guardado
-  // falló (Enter reintenta con la misma clave).
-  const [texto, setTexto] = useState(noValido?.imei ?? (fallo && !fallo.duplicado ? fallo.imei ?? '' : ''))
-  const [corto, setCorto] = useState(false)
-  const [ver, setVer] = useState(false)
-  const recomendados = useRecomendados(fila.idFila, ver)
-  const poner = usePonerImei()
-  const [claves] = useState(() => crearClavesIdempotencia())
-  const [anterior] = useState(() => fila.imei ?? '')
-  // Abierta sobre una lectura no válida: es revisión; otra lectura no válida aquí no salta.
-  const [revision] = useState(() => !!noValido)
-  // Guardado en vuelo (referencia y no `poner.isPending`: el Enter del lector llega antes de que React pinte «pendiente»).
-  const enCurso = useRef(false)
-  const ultimaEntrada = useRef(0)
-  const quieto = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const { texto, cambiar, enviar, guardar, corto, lecturaMala, enRojo, guardando, ver, setVer, recomendados } = useCampoImei({ fila, fallo, noValido, onCerrar, onSaltar })
   const caja = useRef<HTMLDivElement>(null)
-  useEffect(() => () => clearTimeout(quieto.current), [])
   // Pulsar fuera de la celda la cierra; no la lista de recomendados ni un diálogo. Perder el foco sin pulsar (otra ventana) no.
   useEffect(() => {
     const alPulsar = (ev: PointerEvent) => {
@@ -168,108 +145,10 @@ function CampoImei({ fila, fallo, noValido, onCerrar, onSaltar }: { fila: FilaVi
     return () => document.removeEventListener('pointerdown', alPulsar, true)
   }, [onCerrar])
 
-  // Si falla, NO sale el diálogo global (es modal, roba el foco en mitad de una lectura y no dice de qué pedido es): el fallo se apunta en
-  // `estadoPedidos` (celda en rojo + aviso con el pedido) con la clave de idempotencia, para reintentar con la misma. Con `salto` (IMEI
-  // tecleado o leído) la celda siguiente vacía se abre al momento, sin esperar al servidor, y esta se desmonta con el guardado en vuelo:
-  // por eso todo va en la promesa (`mutateAsync`) y no en los callbacks de `mutate`, que un componente desmontado no recibe. Sin celda a
-  // la que saltar (o si se eligió un recomendado, «Guardar igual» o quitar), se cierra al guardar y, si falla, se queda abierta para
-  // reintentar con Enter. Guardar bien quita también la marca de lectura no válida de la fila.
-  const guardar = (imei: string | null, salto = false) => {
-    if (enCurso.current || poner.isPending) return
-    enCurso.current = true
-    const idFila = fila.idFila
-    const operacion = `imei:${idFila}`
-    const clave = fallo && !fallo.duplicado && fallo.imei === imei ? fallo.clave : claves.para(operacion, { imei })
-    const salta = salto && !!onSaltar && onSaltar()
-    poner.mutateAsync({ idFila, imei, imeiAnterior: anterior, clave }).then(
-      () => {
-        claves.hecha(operacion); enCurso.current = false
-        quitarNoValido(idFila)
-        estadoPedidos.set((s) => {
-          if (!(idFila in s.fallosImei)) return s
-          const resto = { ...s.fallosImei }
-          delete resto[idFila]
-          return { ...s, fallosImei: resto }
-        })
-        if (!salta) onCerrar()
-      },
-      (e: unknown) => {
-        enCurso.current = false
-        if (e instanceof StaleDataError && e.message.startsWith(PREFIJO_DUPLICADO)) {
-          // 409 por IMEI duplicado: el servidor dice en qué pedido (o fila sin asociar) está ya. La celda queda en rojo con ese texto tal
-          // cual; no se reintenta (volvería a fallar) y no hay nada que recargar.
-          const mensaje = e.message
-          estadoPedidos.set((s) => ({ ...s, fallosImei: { ...s.fallosImei, [idFila]: { imei, clave, mensaje, duplicado: true } }, avisoImei: `Pedido ${pedidoVisible(fila) ?? idFila}: ${mensaje}` }))
-          return
-        }
-        if (e instanceof StaleDataError) {
-          // 409: otra persona cambió el IMEI. Reintentar mandaría el mismo `imeiAnterior` y volvería a fallar: no queda estado de fallo
-          // (el hook ya recarga las filas en el acto) y solo sale el aviso. La celda se cierra; al reabrirla toma el IMEI de ahora.
-          const aviso = `Pedido ${pedidoVisible(fila) ?? idFila}: ${mensajeDeError(e)}`
-          estadoPedidos.set((s) => {
-            const resto = { ...s.fallosImei }
-            delete resto[idFila]
-            return { ...s, fallosImei: resto, avisoImei: aviso }
-          })
-          if (!salta) onCerrar()
-          return
-        }
-        const mensaje = `No se guardó el IMEI del pedido ${pedidoVisible(fila) ?? idFila}. Vuelve a abrir su celda.`
-        estadoPedidos.set((s) => ({ ...s, fallosImei: { ...s.fallosImei, [idFila]: { imei, clave, mensaje } }, avisoImei: mensaje }))
-      },
-    )
-  }
-  // Una lectura que no es un IMEI válido no se guarda ni frena: rojo, aviso arriba y a la siguiente (spec §2). En revisión, se cierra.
-  const noValida = (cifras: string, motivo: MotivoNoValido) => {
-    const nv = { imei: cifras, motivo, imeiFila: fila.imei ?? null }
-    marcarNoValido(fila.idFila, nv)
-    const { largo } = textoNoValido({ ...nv, en: 0 })
-    estadoPedidos.set((s) => ({ ...s, avisoImei: `Pedido ${pedidoVisible(fila) ?? fila.idFila}: ${largo}` }))
-    const salta = !revision && !!onSaltar && onSaltar()
-    if (!salta) onCerrar()
-  }
-  const comprobar = (cifras: string) => {
-    if (enCurso.current) return
-    // La lectura no válida que se está revisando: se decide con «Guardar igual» o leyendo otra.
-    if (noValido && cifras === noValido.imei) return
-    if (cifras.length > CIFRAS_IMEI) { noValida(cifras, 'mas'); return }
-    // Un IMEI cuyo guardado falló ya pasó la comprobación (o se guardó igual): Enter lo reintenta sin volver a mirarla.
-    const reintento = !!fallo && !fallo.duplicado && fallo.imei === cifras
-    if (!reintento && !luhnCuadra(cifras)) { noValida(cifras, 'luhn'); return }
-    guardar(cifras, true)
-  }
-  const enviar = () => {
-    if (enCurso.current) return
-    clearTimeout(quieto.current)
-    // Vacío: quita el IMEI si lo hay; sin IMEI es el Enter del lector en la celda recién abierta y no hace nada.
-    if (texto.length === 0) { if (fila.imei) guardar(null); return }
-    if (texto.length < CIFRAS_IMEI) { setCorto(true); return }
-    comprobar(texto)
-  }
-  // Solo cifras (también al pegar). Con 15 o más se espera un momento quieto (QUIETO_MS) y se comprueba, para que toda la ráfaga del
-  // lector (y su Enter) caiga aquí. Con la lectura no válida en el campo, lo que llega tras una pausa (SUSTITUIR_MS) es otra lectura.
-  const cambiar = (valor: string) => {
-    if (enCurso.current) return
-    const ahora = Date.now()
-    const pausa = ahora - ultimaEntrada.current
-    ultimaEntrada.current = ahora
-    clearTimeout(quieto.current)
-    let cifras = valor.replace(/\D/g, '')
-    if (noValido && texto === noValido.imei && pausa >= SUSTITUIR_MS && valor.startsWith(texto)) {
-      const nuevas = valor.slice(texto.length).replace(/\D/g, '')
-      if (nuevas !== '') cifras = nuevas
-    }
-    setTexto(cifras)
-    setCorto(false)
-    if (cifras.length >= CIFRAS_IMEI) quieto.current = setTimeout(() => comprobar(cifras), QUIETO_MS)
-  }
-  const lecturaMala = !!noValido && texto === noValido.imei
-  const enRojo = corto || lecturaMala || texto.length > CIFRAS_IMEI
-
   return (
     <div ref={caja} className={cn('flex h-8 items-center gap-1.5 pr-1 pl-2.5', enRojo && ROJO)}
       title={corto ? MENSAJE_CORTO : lecturaMala && noValido ? textoNoValido(noValido).largo : undefined}>
-      <input autoFocus aria-label="IMEI" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={texto} readOnly={poner.isPending}
+      <input autoFocus aria-label="IMEI" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={texto} readOnly={guardando}
         placeholder={fila.imei ? 'Lee otro, o vacía y Enter para quitar' : 'Lee o escribe el IMEI'}
         onChange={(e) => cambiar(e.target.value)}
         onKeyDown={(e) => {
@@ -280,9 +159,9 @@ function CampoImei({ fila, fallo, noValido, onCerrar, onSaltar }: { fila: FilaVi
         }}
         className="h-7 min-w-0 flex-1 bg-transparent font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-[12px] placeholder:text-texto-sub placeholder:italic" />
       {corto && <span role="alert" className="sr-only">{MENSAJE_CORTO}</span>}
-      {poner.isPending && <span className="shrink-0 text-[11px] text-azul-gris italic">guardando…</span>}
+      {guardando && <span className="shrink-0 text-[11px] text-azul-gris italic">guardando…</span>}
       {lecturaMala && noValido?.motivo === 'luhn' && (
-        <button type="button" disabled={poner.isPending} onClick={() => guardar(texto)} title="Guardar este IMEI aunque la cifra de control no cuadre"
+        <button type="button" disabled={guardando} onClick={() => guardar(texto)} title="Guardar este IMEI aunque la cifra de control no cuadre"
           className="h-6 shrink-0 cursor-pointer rounded-md border border-[#e0a0a0] bg-superficie px-1.5 text-[11px] font-bold text-texto-error">Guardar igual</button>
       )}
       {/* El contador es una ayuda a la vista: oculto al lector de pantalla para que no lea cada cifra. */}
@@ -296,7 +175,7 @@ function CampoImei({ fila, fallo, noValido, onCerrar, onSaltar }: { fila: FilaVi
         <PopoverContent align="end" sideOffset={2} collisionPadding={8} aria-label="Recomendados"
           onOpenAutoFocus={(e) => e.preventDefault()} onCloseAutoFocus={(e) => e.preventDefault()}
           className="w-[680px] max-w-[calc(100vw-16px)] rounded-lg border-azul-medio bg-superficie p-2 whitespace-normal shadow-[0_8px_24px_rgba(0,18,50,.25)]">
-          <ListaRecomendados fila={fila} recomendados={recomendados} ocupado={poner.isPending} onElegir={(imei) => guardar(imei)} />
+          <ListaRecomendados fila={fila} recomendados={recomendados} ocupado={guardando} onElegir={(imei) => guardar(imei)} />
         </PopoverContent>
       </Popover>
     </div>
@@ -305,8 +184,8 @@ function CampoImei({ fila, fallo, noValido, onCerrar, onSaltar }: { fila: FilaVi
 
 /** Los recomendados de la fila: la caja delante, el IMEI, «es …» en nivel 3 y el nivel. El reservado de la fila llega el primero y
  *  dice «reservado para este pedido» en vez del nivel; los reservados para otras filas no llegan (25/11). Elegir uno lo guarda. */
-function ListaRecomendados({ fila, recomendados, ocupado, onElegir }: {
-  fila: FilaVista; recomendados: ReturnType<typeof useRecomendados>; ocupado: boolean; onElegir: (imei: string) => void
+export function ListaRecomendados({ fila, recomendados, ocupado, onElegir }: {
+  fila: FilaVista; recomendados: CampoImeiEstado['recomendados']; ocupado: boolean; onElegir: (imei: string) => void
 }) {
   return (
     <>
@@ -316,7 +195,7 @@ function ListaRecomendados({ fila, recomendados, ocupado, onElegir }: {
       {recomendados.data?.length === 0 && <p className="px-2 py-1.5 text-[12px] text-azul-gris">No hay ningún móvil de ese modelo y capacidad libre en stock.</p>}
       {recomendados.data?.map((c) => (
         <button key={c.imei} type="button" disabled={ocupado} onClick={() => onElegir(c.imei)}
-          className="grid w-full cursor-pointer grid-cols-[150px_118px_minmax(0,1fr)_auto] items-start gap-2.5 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-seleccion-suave">
+          className="grid w-full cursor-pointer grid-cols-[150px_118px_minmax(0,1fr)_auto] items-start gap-2.5 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-seleccion-suave max-md:min-h-11 max-md:grid-cols-[minmax(0,1fr)_auto] max-md:gap-x-2 max-md:gap-y-0.5 max-md:text-[13px]">
           <span className="justify-self-start rounded-md bg-[#eef0f3] px-2 py-px font-bold [overflow-wrap:anywhere]">{c.caja}</span>
           <span className="font-mono text-[12.5px] font-bold">{c.imei}</span>
           <span className="font-mono text-[11.5px] [overflow-wrap:anywhere] text-azul-gris">{c.nivel === 3 && (c.sku ? <>es {c.sku}</> : <span className="font-sans italic">SKU sin identificar</span>)}</span>

@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { hoyMadrid } from '@/shared/lib/fechas'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
+import { useEsMovil } from '@/shared/lib/movil'
 import { descargarCsv } from '@/shared/lib/csv'
 import { useRegistrarExportable } from '@/shared/ui/exportable'
 import { PanelDeslizante, usePresencia } from '@/shared/ui/Deslizante'
 import { useFilas, useLineasSimulador } from '../api'
 import { estadoPedidos, type EstadoPedidos } from './estado'
-import { FiltroColumna, FiltroEnviado, FiltroImei, FiltroTienda } from './FiltroColumna'
+import { FiltroColumna, FiltroEnviado, FiltroImei, FiltroTienda, type PropsEnviado, type PropsImei, type PropsTienda, type PropsValores } from './FiltroColumna'
 import { DescargarBuscar } from './DescargarBuscar'
 import { CABECERAS_PEDIDOS, NOMBRE_CSV_PEDIDOS, filaPedidoCsv } from './csv'
 import { AyudaPedidos } from './AyudaPedidos'
@@ -15,12 +16,13 @@ import { PanelFila } from './PanelFila'
 import { FiltroFechas } from './FiltroFechas'
 import { PildoraAsociacion } from './PildoraAsociacion'
 import { PildoraFuentes } from './PildoraFuentes'
+import { PedidosMovil, type DatosPedidosMovil } from './PedidosMovil'
 import { TablaFilas, UMBRAL_VENTANA } from './TablaFilas'
 import { cargarNoValidos, limpiarNoValidos } from './noValidos'
 import { useListaPedidosVenta } from './simulador/api'
 import { pendientesSimulador } from './simulador/bloques'
 import { VistaSimulador } from './simulador/VistaSimulador'
-import { opcionesEnviado, SIN_FILTROS, acumularVista, contadorAplicado, filtrosDeContador, filtrarColumnas, hayFiltros, rangoDe, rangoValido, numerosDePedido, recuento, recuentoEstados, recuentoMarcas, recuentoSalida, recuentoSinAsociar, yaNoEsta, separarPorPeriodo, avisoFuera, ordenarPorSku, siguienteOrdenSku, textoAvisoFuera, textoMarca, textoTienda, tiendasPresentes, valores, vistaVacia, type Contador, type FiltrosColumna } from './filas'
+import { opcionesEnviado, SIN_FILTROS, acumularVista, contadorAplicado, filtrosDeContador, filtrarColumnas, hayFiltros, rangoDe, rangoValido, numerosDePedido, recuento, recuentoEstados, recuentoMarcas, recuentoSalida, recuentoSinAsociar, yaNoEsta, separarPorPeriodo, avisoFuera, ordenarPorSku, siguienteOrdenSku, textoAvisoFuera, textoMarca, textoTienda, tiendasPresentes, valores, vistaVacia, type Contador, type FiltrosColumna, type Periodo } from './filas'
 
 /** Lo que se espera tras la última tecla antes de pedir la búsqueda, y los caracteres mínimos para que cuente como búsqueda. */
 const ESPERA_BUSCAR_MS = 300
@@ -125,6 +127,16 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   // Los contadores cuentan sobre lo que se ve antes de los filtros de columna (el periodo, o los de fuera con «Ver»), en una sola pasada y solo cuando cambian las filas.
   const cuenta = useMemo(() => recuento(filas), [filas])
   const etiquetas = useMemo(() => etiquetasDe(filtros, e.vista === 'simulador'), [filtros, e.vista])
+  const poner = (f: Partial<FiltrosColumna>) => setE((s) => ({ ...s, ...f }))
+  // Las props de los filtros de columna, una vez para las cabeceras de la tabla y para la hoja «Filtros» del móvil.
+  const propsTienda: PropsTienda = { tiendas, seleccion: filtros.plataformas, onChange: (plataformas) => setE((s) => ({ ...s, plataformas })) }
+  const propsSku: PropsValores = { columna: 'SKU', valores: skus, seleccion: filtros.skus, onChange: (skus) => setE((s) => ({ ...s, skus })) }
+  const propsEnviado: PropsEnviado = { simulador: e.vista === 'simulador', recuentos: estados, seleccion: filtros.enviado, onChange: (enviado) => setE((s) => ({ ...s, enviado })) }
+  const propsImei: PropsImei = {
+    sinImei: filtros.soloSinImei, noCuadran: filtros.noCuadran, onSinImei: (soloSinImei) => poner({ soloSinImei }), onNoCuadran: (noCuadran) => poner({ noCuadran }),
+    marcas: filtros.marcas, onMarcas: (marcas) => poner({ marcas }), recuentoMarcas: conMarca,
+    sinAsociar: filtros.sinAsociar, onSinAsociar: (sinAsociar) => poner({ sinAsociar }), recuentoSinAsociar: nSinAsociar,
+  }
   const sinCargar = lista.isError && !lista.data
   // El panel enseña la fila elegida (por `idFila`); si ya no está entre las recibidas, se cierra.
   const elegida = useMemo(() => (e.filaElegida === null ? null : recibidas.find((f) => f.idFila === e.filaElegida) ?? null), [recibidas, e.filaElegida])
@@ -146,8 +158,11 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
     window.addEventListener('keydown', alPulsar, true)
     return () => window.removeEventListener('keydown', alPulsar, true)
   })
-  const poner = (f: Partial<FiltrosColumna>) => setE((s) => ({ ...s, ...f }))
   const quitarFiltros = () => setE((s) => ({ ...s, ...SIN_FILTROS, buscar: '', verFuera: false }))
+  const cambiarVista = (v: 'pedidos' | 'simulador') => { setE((s) => ({ ...s, vista: v, filaElegida: null, filaAqui: null })); setPulsoVista((n) => n + 1) }
+  const cambiarPeriodo = (p: Periodo) => setE((s) => ({ ...s, periodo: p, verFuera: false, rango: p === 'rango' && !rangoValido(s.rango) ? rangoDe(s.periodo, new Date(), s.rango) : s.rango }))
+  const cambiarRango = (rango: { desde: string; hasta: string }) => setE((s) => ({ ...s, rango, verFuera: false }))
+  const pulsarContador = (id: Contador) => { setE((s) => ({ ...s, ...filtrosDeContador(id) })); setPulsoVista((n) => n + 1) }
   const CONTADORES: { id: Contador; texto: string; ayuda: string }[] = [
     { id: 'filas', texto: `${cuenta.total} filas`, ayuda: 'Todas las filas: quita los filtros de columna' },
     { id: 'pendientes', texto: `${cuenta.pendientes} pendientes`, ayuda: 'Solo las pendientes' },
@@ -159,6 +174,35 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
     { id: 'noCuadran', texto: `${cuenta.noCuadran} no cuadran`, ayuda: 'Solo las que tienen el IMEI en naranja' },
   ]
 
+  const movil = useEsMovil()
+  if (movil) {
+    const d: DatosPedidosMovil = {
+      hoy, vistas, recibidas, numeros,
+      estado: lista.isPending ? 'cargando' : sinCargar ? 'error' : lista.data && filas.length === 0 ? 'vacio' : 'listo',
+      textoVacio: buscando ? 'Ningún pedido coincide con la búsqueda.' : viendoFuera ? 'Ya no quedan pendientes fuera del periodo.' : 'No hay pedidos en este periodo.',
+      buscar: e.buscar, onBuscar: (buscar) => setE((s) => ({ ...s, buscar })),
+      avisoBusqueda: buscando && e.buscar.trim().length >= MIN_BUSCAR && lista.data?.hayMas ? 'Hay más de 500 resultados: se enseñan los 500 más recientes. Afina la búsqueda.' : null,
+      buscandoAun: lista.isPlaceholderData,
+      contadores: CONTADORES, contadorPuesto, onContador: pulsarContador,
+      etiquetas: [
+        ...(viendoFuera ? [{ clave: 'fuera', texto: 'Pendientes fuera del periodo', onQuitar: () => setE((s) => ({ ...s, verFuera: false })) }] : []),
+        ...etiquetas.map((t) => ({ clave: t.clave, texto: t.texto, onQuitar: () => setE((s) => t.quitar(s)) })),
+      ],
+      avisoFuera: aviso ? textoAvisoFuera(aviso, desde, hasta) : null, onVerFuera: () => setE((s) => ({ ...s, verFuera: true })),
+      avisoImei: e.avisoImei, onCerrarAvisoImei: () => setE((s) => ({ ...s, avisoImei: null })),
+      hoja: {
+        fechas: { periodo: e.periodo, rango: e.rango, onPeriodo: cambiarPeriodo, onRango: cambiarRango, atenuado: buscando },
+        vista: verSelector ? { actual: e.vista, nSimulador, onCambiar: cambiarVista } : null,
+        tienda: propsTienda, sku: propsSku, enviado: propsEnviado, imei: propsImei,
+        orden: { valor: e.ordenSku, onCambiar: (ordenSku) => setE((s) => ({ ...s, ordenSku })), textos: TEXTOS_ORDEN_SKU },
+        yaNoEsta: !buscando && (nYaNoEsta > 0 || e.verYaNoEsta) ? { ver: e.verYaNoEsta, n: nYaNoEsta, onCambiar: () => setE((s) => ({ ...s, verYaNoEsta: !s.verYaNoEsta })) } : null,
+        activos: etiquetas.length + (viendoFuera ? 1 : 0) + (e.buscar !== '' ? 1 : 0),
+        onQuitar: quitarFiltros,
+      },
+    }
+    return <PedidosMovil d={d} />
+  }
+
   return (
     <div className="flex h-[calc(100vh-var(--spacing-navbar))] flex-col p-10 max-[1500px]:p-5">
       <div className="mb-2.5 flex shrink-0 flex-wrap items-center gap-3">
@@ -166,7 +210,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
         {lista.data && !bloques && (
           <div role="group" aria-label="Contadores" className="flex flex-wrap items-center gap-1.5">
             {CONTADORES.map((c) => (
-              <button key={c.id} type="button" title={c.ayuda} aria-pressed={contadorPuesto === c.id} onClick={() => { setE((s) => ({ ...s, ...filtrosDeContador(c.id) })); setPulsoVista((n) => n + 1) }}
+              <button key={c.id} type="button" title={c.ayuda} aria-pressed={contadorPuesto === c.id} onClick={() => pulsarContador(c.id)}
                 className={cn('cursor-pointer rounded-xl border px-2.5 py-[3px] text-[12px] font-bold hover:border-[#9db8e8] hover:bg-seleccion-suave',
                   contadorPuesto === c.id ? 'border-azul-noche bg-azul-noche text-superficie hover:border-azul-noche hover:bg-azul-noche' : 'border-borde-input bg-badge-neutro-bg text-azul-gris')}>{c.texto}</button>
             ))}
@@ -179,7 +223,7 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
             <div role="group" aria-label="Vista" className="flex overflow-hidden rounded-lg border border-borde-input">
               {([['pedidos', 'Pedidos'], ['simulador', 'Simulador']] as const).map(([v, texto]) => (
                 <button key={v} type="button" aria-pressed={e.vista === v}
-                  onClick={() => { setE((s) => ({ ...s, vista: v, filaElegida: null, filaAqui: null })); setPulsoVista((n) => n + 1) }}
+                  onClick={() => cambiarVista(v)}
                   className={cn('cursor-pointer border-r border-borde-input px-3.5 py-1 text-[12px] font-semibold last:border-r-0',
                     e.vista === v ? 'bg-azul-noche text-superficie' : 'bg-superficie text-azul-medio hover:bg-seleccion-suave')}>
                   {texto}
@@ -194,8 +238,8 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
       <div className="mb-2.5 flex min-h-8 shrink-0 flex-wrap items-center gap-x-6 gap-y-2">
         <FiltroFechas periodo={e.periodo} rango={e.rango} atenuado={buscando}
           // Al elegir «Rango…» salen las fechas guardadas, o, si no hay, las del periodo que se aplicaba.
-          onPeriodo={(p) => setE((s) => ({ ...s, periodo: p, verFuera: false, rango: p === 'rango' && !rangoValido(s.rango) ? rangoDe(s.periodo, new Date(), s.rango) : s.rango }))}
-          onRango={(rango) => setE((s) => ({ ...s, rango, verFuera: false }))} />
+          onPeriodo={cambiarPeriodo}
+          onRango={cambiarRango} />
         <div className="flex min-h-8 min-w-56 max-w-[28rem] flex-[1_1_14rem] flex-wrap items-center gap-1.5 rounded-md border border-borde-input bg-superficie px-2 py-[3px]">
           {viendoFuera && (
             <span className="inline-flex items-center gap-1 rounded-md border border-[#e0c060] bg-[#fff8e1] py-px pr-1 pl-2 text-[11.5px] font-bold text-[#6b4e00]">
@@ -268,12 +312,10 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
         <div className="flex min-h-0 flex-1">
         <TablaFilas filas={vistas} hoy={hoy}
           orden={{ SKU: { direccion: e.ordenSku, siguiente: siguienteOrdenSku(e.ordenSku), textos: TEXTOS_ORDEN_SKU, onClick: () => setE((s) => ({ ...s, ordenSku: siguienteOrdenSku(s.ordenSku) })) } }} numeros={numeros} ventana={ventana} recibidas={filas.length} vacio="Ningún pedido cumple los filtros de columna. Pulsa «Quitar filtros» para verlos todos." filtros={{
-          Plataforma: <FiltroTienda tiendas={tiendas} seleccion={filtros.plataformas} onChange={(plataformas) => setE((s) => ({ ...s, plataformas }))} />,
-          SKU: <FiltroColumna columna="SKU" valores={skus} seleccion={filtros.skus} onChange={(skus) => setE((s) => ({ ...s, skus }))} />,
-          Enviado: <FiltroEnviado simulador={e.vista === 'simulador'} recuentos={estados} seleccion={filtros.enviado} onChange={(enviado) => setE((s) => ({ ...s, enviado }))} />,
-          IMEI: <FiltroImei sinImei={filtros.soloSinImei} noCuadran={filtros.noCuadran} onSinImei={(soloSinImei) => poner({ soloSinImei })} onNoCuadran={(noCuadran) => poner({ noCuadran })}
-          marcas={filtros.marcas} onMarcas={(marcas) => poner({ marcas })} recuentoMarcas={conMarca}
-          sinAsociar={filtros.sinAsociar} onSinAsociar={(sinAsociar) => poner({ sinAsociar })} recuentoSinAsociar={nSinAsociar} />,
+          Plataforma: <FiltroTienda {...propsTienda} />,
+          SKU: <FiltroColumna {...propsSku} />,
+          Enviado: <FiltroEnviado {...propsEnviado} />,
+          IMEI: <FiltroImei {...propsImei} />,
         }} />
         {presente.valor && <PanelDeslizante saliendo={presente.saliendo}><PanelFila fila={presente.valor} onCerrar={cerrarPanel} /></PanelDeslizante>}
         </div>
