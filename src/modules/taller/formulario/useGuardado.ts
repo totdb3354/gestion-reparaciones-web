@@ -113,18 +113,22 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
    *  `completa: null`, estén registrados o no). Lo ya hecho no se deshace. */
   async function terminar(idAsignacion: string) {
     dispatch({ tipo: 'INICIO_GUARDADO' })
-    // «Pantalla rota» (spec 2026-12-21): primero, para que se guarde aunque luego `completa` no se llame (solo agotados).
-    const marca = pantallaRotaAlTerminar(estado)
+    let actual = estado
+    // «Pantalla rota» (spec 2026-12-21): primero, para que se guarde aunque luego `completa` no se llame (solo agotados). Solo
+    // si cambió respecto a la guardada (null = quitarla); con éxito pasa a ser la guardada, así un reintento no la repite.
+    const marca = pantallaRotaAlTerminar(actual)
     if (marca !== null) {
       try {
-        await marcarPantallaMut.mutateAsync({ idAsignacion, valor: marca })
+        await marcarPantallaMut.mutateAsync({ idAsignacion, valor: marca.valor })
       } catch (e) {
         dispatch({ tipo: 'FALLO_GUARDADO' })
         avisar(e, `No se pudo guardar la pantalla rota: ${mensajeDeError(e)}`)
         return
       }
+      const guardada = { tipo: 'PANTALLA_ROTA_GUARDADA', valor: marca.valor } as const
+      dispatch(guardada)
+      actual = reducir(actual, guardada)
     }
-    let actual = estado
     for (;;) {
       const agotado = planTerminar(actual, idTecSesion).agotados[0]
       if (agotado === undefined) break

@@ -107,7 +107,8 @@ export type EstadoFormulario = {
   glassAbiertaEnImei: boolean
   /** «Pantalla rota» (spec 2026-12-21-captura-taller): solo en glass y en la edición de una G… con su asignación. */
   pantallaRota: PantallaRota | null
-  /** La de partida en edición (null en nuevo y glass): un cambio respecto a ella es un cambio sin guardar. */
+  /** La ya guardada: en edición, la de la G…; en glass, la de la asignación al abrir (y la del último PATCH con éxito); null
+   *  en nuevo. Un cambio respecto a ella es lo que se manda (y, en edición, un cambio sin guardar). */
   pantallaRotaOriginal: PantallaRota | null
   pantallaRotaVisible: boolean
   siguienteIdAccion: number
@@ -134,6 +135,7 @@ export type DatosNuevo = {
   modeloTelefono: string | null // '' o fuera de la lista = null; solo se usa si tras las solicitudes no hay modelo
   accionesImei?: string[] // acciones «otro» guardadas del IMEI (reparación + glass), para «+ Cerrar»; sin el campo, []
   glassAbiertaEnImei?: boolean // hay una AG abierta en el IMEI (de quien sea): «+ Cerrar» no sale; sin el campo, false
+  pantallaRota?: PantallaRota | null // solo glass: la marca ya guardada en la asignación; sin el campo (o si falló), null
 }
 export type DatosEditar = {
   modo: 'editar'
@@ -181,6 +183,7 @@ export type AccionFormulario =
   | { tipo: 'REEMPLAZAR'; estado: EstadoFormulario } // resultado de aplicarBorrador; no sube revision
   | { tipo: 'DESBLOQUEAR_BORRADAS'; idsExistentes: string[] } // filas/acciones guardadas cuyo idRep ya no existe
   | { tipo: 'MARCAR_PANTALLA_ROTA'; valor: PantallaRota } // el mismo valor que ya está la quita
+  | { tipo: 'PANTALLA_ROTA_GUARDADA'; valor: PantallaRota | null } // PATCH de «Terminar» con éxito: pasa a ser la guardada
 
 // ───────────────────────────── Filas: construcción ─────────────────────────────
 
@@ -240,6 +243,7 @@ type DatosBase = {
   incidencia: string | null
   agrupados: ComponentesAgrupados
   glass: boolean
+  pantallaRota?: PantallaRota | null // solo cuenta en glass: la marca ya guardada en la asignación
 }
 
 /** Modelos con algún SKU (activo o no) de cada tipo de fila, sin repetir. */
@@ -275,8 +279,8 @@ function estadoBase(d: DatosBase): EstadoFormulario {
     otros: [],
     accionesImei: [],
     glassAbiertaEnImei: false,
-    pantallaRota: null,
-    pantallaRotaOriginal: null,
+    pantallaRota: d.modo === 'glass' ? (d.pantallaRota ?? null) : null,
+    pantallaRotaOriginal: d.modo === 'glass' ? (d.pantallaRota ?? null) : null,
     pantallaRotaVisible: d.modo === 'glass',
     siguienteIdAccion: 1,
     edicion: null,
@@ -367,6 +371,7 @@ function inicialNuevo(datos: DatosNuevo): EstadoFormulario {
     incidencia: datos.incidencia,
     agrupados: datos.agrupados,
     glass: datos.modo === 'glass',
+    pantallaRota: datos.pantallaRota,
   })
   const vivas = datos.solicitudes.filter((s) => s.estadoSolicitud !== RECHAZADA)
   const rechazadas = datos.solicitudes.filter((s) => s.estadoSolicitud === RECHAZADA)
@@ -1012,6 +1017,10 @@ export function reducir(estado: EstadoFormulario, accion: AccionFormulario): Est
     case 'MARCAR_PANTALLA_ROTA':
       if (!estado.pantallaRotaVisible || estado.guardado.enCurso) return estado
       return { ...estado, pantallaRota: estado.pantallaRota === accion.valor ? null : accion.valor, revision: estado.revision + 1 }
+    case 'PANTALLA_ROTA_GUARDADA':
+      // No es un cambio de datos (no sube revision): solo recuerda lo que ya está en el servidor, para que un reintento de
+      // «Terminar» no repita el PATCH y quitar la marca después sí mande null.
+      return { ...estado, pantallaRotaOriginal: accion.valor }
     default:
       return estado
   }
@@ -1329,9 +1338,10 @@ export function planTerminar(e: EstadoFormulario, idTecSesion: number): PlanTerm
 }
 
 /** Lo que «Terminar asignación» manda a PATCH …/asignaciones/{id}/pantalla-rota antes de los agotados y de `completa`:
- *  solo en glass y solo si hay marca (sin marca no se llama). */
-export function pantallaRotaAlTerminar(e: EstadoFormulario): PantallaRota | null {
-  return e.modo === 'glass' && e.pantallaRotaVisible ? e.pantallaRota : null
+ *  solo en glass y solo si la marca cambió respecto a la guardada (`{ valor: null }` = quitarla). null = no hay que llamar. */
+export function pantallaRotaAlTerminar(e: EstadoFormulario): { valor: PantallaRota | null } | null {
+  if (e.modo !== 'glass' || !e.pantallaRotaVisible || e.pantallaRota === e.pantallaRotaOriginal) return null
+  return { valor: e.pantallaRota }
 }
 
 export type PlanGuardarCambios = {
