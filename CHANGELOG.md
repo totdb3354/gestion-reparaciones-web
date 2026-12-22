@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.17.3] - sin publicar — Glass: pantalla rota
+## [1.18.1] - sin publicar — Glass: pantalla rota
 
 - Formulario de glass: línea «Pantalla rota» con «Rota en glass» y «Rota al abrir», opcional. Se guarda en la asignación
   de glass al terminar y se puede cambiar al editar ese glass desde Historial. «Rota al abrir» se carga a quien entregó el
