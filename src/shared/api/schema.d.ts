@@ -3233,7 +3233,7 @@ export interface components {
         };
         LineaPedidoVenta: {
             /** Format: int32 */
-            idVFila: number;
+            idVFila: number | null;
             sku: string;
             /** Format: int32 */
             cantidad: number;

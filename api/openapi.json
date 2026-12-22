@@ -7009,7 +7009,8 @@
         "properties" : {
           "idVFila" : {
             "type" : "integer",
-            "format" : "int32"
+            "format" : "int32",
+            "nullable" : true
           },
           "sku" : {
             "type" : "string"

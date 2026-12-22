@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CatalogoVentas } from '@/shared/api/client'
 import { hoyMadrid } from '@/shared/lib/fechas'
+import { avisaAlSalir } from '@/test/avisoAlSalir'
 import { renderConRouter, SESION_SUPER } from '@/test/render'
 import { server } from '@/test/server'
 import { linea, pedidoVenta } from '../../test/datosSimulador'
@@ -112,6 +113,18 @@ describe('PedidoVentaDialog · nuevo', () => {
     expect(screen.getByRole('status')).toHaveTextContent('3 filas en la hoja: 2 del móvil y 1 de la GLS24.')
   })
 
+  it('un cliente nuevo que empieza como uno del catálogo: Enter no lo cambia por la sugerencia', async () => {
+    const onCerrar = abrir()
+    await userEvent.type(await screen.findByRole('combobox', { name: 'Cliente' }), 'Tienda')
+    expect(await screen.findByRole('option', { name: 'Tienda Demo SL' })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('combobox', { name: 'Cliente' }), '{Enter}')
+    expect(screen.getByRole('combobox', { name: 'Cliente' })).toHaveValue('Tienda')
+    await userEvent.type(sku(1), 'GLS24')
+    await userEvent.click(screen.getByRole('button', { name: 'Crear pedido' }))
+    await vi.waitFor(() => expect(onCerrar).toHaveBeenCalled())
+    expect(llamadas[0].cuerpo).toMatchObject({ cliente: 'Tienda' })
+  })
+
   it('sin cliente enseña «Falta el cliente.» y no llama al servidor', async () => {
     const onCerrar = abrir()
     await userEvent.type(await screen.findByRole('combobox', { name: 'SKU de la línea 1' }), 'i13128NegroA')
@@ -130,6 +143,9 @@ describe('PedidoVentaDialog · nuevo', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Línea 1: la cantidad va de 1 a 50.')
     expect(fila(1)).toHaveAttribute('data-error')
     expect(llamadas).toHaveLength(0)
+    await escribirCantidad(1, '6')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(fila(1)).not.toHaveAttribute('data-error')
   })
 
   it('un 400 del servidor sale en el aviso del diálogo (sin otro diálogo encima), marca la línea y el diálogo sigue abierto', async () => {
@@ -143,6 +159,20 @@ describe('PedidoVentaDialog · nuevo', () => {
     expect(screen.getByRole('dialog', { name: 'Nuevo pedido de venta' })).toBeInTheDocument()
     expect(fila(1)).toHaveAttribute('data-error')
     expect(onCerrar).not.toHaveBeenCalled()
+    await userEvent.type(sku(1), '{Backspace}')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(fila(1)).not.toHaveAttribute('data-error')
+  })
+
+  it('Atrás con líneas pide «Descartar» con el texto de las líneas (como el pedido de compra)', async () => {
+    const { router } = renderConRouter(
+      [{ path: '/lista', element: <p>lista</p> }, { path: '/pedido', element: <PedidoVentaDialog onCerrar={vi.fn()} /> }],
+      { sesion: SESION_SUPER, ruta: '/lista' },
+    )
+    await act(async () => { await router.navigate('/pedido') })
+    await userEvent.type(await screen.findByRole('combobox', { name: 'SKU de la línea 1' }), 'GLS24')
+    await act(async () => { await router.navigate(-1) })
+    expect(await screen.findByRole('dialog', { name: 'Descartar' })).toHaveTextContent('Se descartará la línea del pedido.')
   })
 
   it('sin catálogo (falla) el formulario sigue valiendo con texto libre', async () => {
@@ -221,6 +251,39 @@ describe('PedidoVentaDialog · editar', () => {
       },
     })
     expect(llamadas[0].clave).toBeTruthy()
+  })
+
+  it('Atrás con cambios pide «Descartar» con «Se descartarán los cambios del pedido.»', async () => {
+    const onCerrar = vi.fn()
+    const { router } = renderConRouter(
+      [{ path: '/lista', element: <p>lista</p> }, { path: '/pedido', element: <PedidoVentaDialog pedido={P6606} onCerrar={onCerrar} /> }],
+      { sesion: SESION_SUPER, ruta: '/lista' },
+    )
+    await act(async () => { await router.navigate('/pedido') })
+    await screen.findByRole('dialog', { name: 'Editar pedido 6606' })
+    expect(avisaAlSalir()).toBe(false)
+    // una línea nueva vacía aún no cambia el pedido
+    await userEvent.click(screen.getByRole('button', { name: '+ Añadir línea' }))
+    expect(avisaAlSalir()).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar línea 3' }))
+    expect(avisaAlSalir()).toBe(true)
+    await act(async () => { await router.navigate(-1) })
+    const confirmacion = await screen.findByRole('dialog', { name: 'Descartar' })
+    expect(confirmacion).toHaveTextContent('Se descartarán los cambios del pedido.')
+    await userEvent.click(within(confirmacion).getByRole('button', { name: 'Descartar' }))
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/lista'))
+  })
+
+  it('Atrás en un pedido sin cambios sale sin preguntar', async () => {
+    const { router } = renderConRouter(
+      [{ path: '/lista', element: <p>lista</p> }, { path: '/pedido', element: <PedidoVentaDialog pedido={P6606} onCerrar={vi.fn()} /> }],
+      { sesion: SESION_SUPER, ruta: '/lista' },
+    )
+    await act(async () => { await router.navigate('/pedido') })
+    await screen.findByRole('dialog', { name: 'Editar pedido 6606' })
+    await act(async () => { await router.navigate(-1) })
+    expect(router.state.location.pathname).toBe('/lista')
   })
 
   it('un 409 del servidor sale en el aviso y el diálogo sigue abierto', async () => {

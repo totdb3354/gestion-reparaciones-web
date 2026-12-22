@@ -18,7 +18,9 @@ type Props = {
   anchoLista?: number
   /** Texto libre (formulario del pedido de venta: SKU y cliente): `valor` es el texto del campo, sea o no una opción, y `onElegir`
    *  recibe la ETIQUETA de la opción elegida (no su clave). Al salir del campo se queda lo escrito (una coincidencia exacta sin
-   *  distinguir mayúsculas se pasa a la opción) y Enter solo elige con la lista abierta. Lo escrito llega por `onTextoCambiado`. */
+   *  distinguir mayúsculas se pasa a la opción). Las flechas resaltan una opción y Enter elige SOLO la resaltada; sin resaltar,
+   *  Enter cierra la lista y deja lo escrito (un cliente nuevo «Tienda» no se cambia por la sugerencia «Tienda Demo SL»).
+   *  Lo escrito llega por `onTextoCambiado`. */
   textoLibre?: boolean
   /** Clases del campo, sumadas a las de por defecto (ganan en un conflicto: `cn`). */
   className?: string
@@ -36,6 +38,8 @@ export function CampoAutocompletar({
   const elegida = etiquetaDe(valor)
   const [texto, setTexto] = useState(elegida)
   const [abierto, setAbierto] = useState(false)
+  /** Solo con `textoLibre`: la opción resaltada con las flechas (índice en `filtradas`); null = ninguna. */
+  const [activa, setActiva] = useState<number | null>(null)
   const idLista = useId()
 
   // Sincronía con `valor` sin useEffect (dispararía react-hooks/set-state-in-effect): patrón de React "ajustar el
@@ -61,15 +65,26 @@ export function CampoAutocompletar({
   const elegir = (o: Opcion) => {
     setTexto(o.etiqueta)
     setAbierto(false)
+    setActiva(null)
     onElegir(textoLibre ? o.etiqueta : o.clave)
   }
 
   const onKeyDown = (ev: KeyboardEvent<HTMLInputElement>) => {
-    if (ev.key === 'Escape') { setAbierto(false); return }
+    if (ev.key === 'Escape') { setAbierto(false); setActiva(null); return }
+    if (textoLibre && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
+      ev.preventDefault()
+      if (filtradas.length === 0) return
+      if (!abierto) { setAbierto(true); setActiva(0); return }
+      const ultima = filtradas.length - 1
+      setActiva((a) => (ev.key === 'ArrowDown' ? Math.min((a ?? -1) + 1, ultima) : Math.max((a ?? ultima + 1) - 1, 0)))
+      return
+    }
     if (ev.key !== 'Enter') return
     ev.preventDefault()
     if (textoLibre) {
-      if (abierto && filtradas.length > 0 && texto.trim() !== '') elegir(filtradas[0])
+      const resaltada = abierto && activa !== null ? filtradas[activa] : undefined
+      if (resaltada) elegir(resaltada)
+      else { setAbierto(false); setActiva(null) }
       return
     }
     const t = texto.trim()
@@ -79,6 +94,7 @@ export function CampoAutocompletar({
 
   const onBlur = () => {
     setAbierto(false)
+    setActiva(null)
     const t = texto.trim()
     if (textoLibre) {
       const exacta = t === '' ? undefined : opciones.find((o) => o.etiqueta.toLowerCase() === t.toLowerCase())
@@ -104,9 +120,11 @@ export function CampoAutocompletar({
             value={texto}
             placeholder={placeholder}
             disabled={disabled}
+            aria-activedescendant={textoLibre && abierto && activa !== null && activa < filtradas.length ? `${idLista}-${activa}` : undefined}
             onChange={(ev) => {
               setTexto(ev.target.value)
               setAbierto(true)
+              setActiva(null)
               if (ev.target.value !== elegida) onTextoCambiado?.(ev.target.value)
             }}
             onKeyDown={onKeyDown}
@@ -142,15 +160,19 @@ export function CampoAutocompletar({
             style={{ maxHeight: `${ALTO_FILA * VISIBLES}px` }}
             className="overflow-y-auto"
           >
-            {filtradas.map((o) => (
+            {filtradas.map((o, i) => (
               <li
                 key={o.clave}
+                id={`${idLista}-${i}`}
+                // la resaltada con las flechas se trae a la vista (la lista enseña 6 filas)
+                ref={textoLibre && i === activa ? (el) => { el?.scrollIntoView?.({ block: 'nearest' }) } : undefined}
                 role="option"
-                aria-selected={o.clave === valor}
+                aria-selected={textoLibre ? i === activa : o.clave === valor}
                 title={o.etiqueta}
                 // mousedown en vez de click: se adelanta al blur del input, que si no cerraría la lista antes
                 onMouseDown={(ev) => { ev.preventDefault(); elegir(o) }}
-                className={cn('mx-1.5 cursor-pointer truncate rounded-lg px-3 text-[12px] font-bold text-azul-noche hover:bg-azul-noche hover:text-white')}
+                className={cn('mx-1.5 cursor-pointer truncate rounded-lg px-3 text-[12px] font-bold text-azul-noche hover:bg-azul-noche hover:text-white',
+                  textoLibre && i === activa && 'bg-azul-noche text-white')}
                 style={{ lineHeight: `${ALTO_FILA}px` }}
               >
                 {o.etiqueta}

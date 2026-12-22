@@ -56,9 +56,7 @@ export function cuerpoPedido(cliente: string, lineas: LineaFormulario[]): Petici
   return {
     cliente: cliente.trim(),
     lineas: lineas.map((l) => ({
-      // El servidor acepta idVFila nulo (línea nueva: `LineaPedidoVenta(Integer idVFila, …)`), pero el contrato OpenAPI lo da por
-      // obligatorio y no nulo: la aserción solo calla a tsc, el JSON lleva `null`.
-      idVFila: l.idVFila as number,
+      idVFila: l.idVFila, // nulo = línea nueva
       sku: l.sku.trim(),
       cantidad: Number(l.cantidad.trim()),
     })),

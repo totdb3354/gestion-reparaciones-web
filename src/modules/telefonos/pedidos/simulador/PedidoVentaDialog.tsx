@@ -17,6 +17,9 @@ const SOLO_LECTURA = 'bg-[#eef0f3] text-azul-gris'
 const lineaVacia = (id: number): LineaFormulario => ({ id, idVFila: null, sku: '', cantidad: '1', esMovilFijo: false, bloqueo: null })
 /** 'yyyy-MM-dd' → 'dd/MM/yyyy'. */
 const fechaHoja = (iso: string | null) => (iso ? iso.split('-').reverse().join('/') : '')
+/** Lo que manda el formulario sin las líneas nuevas aún vacías: si no cambia, el pedido no ha cambiado. */
+const cambiosDe = (lineas: LineaFormulario[]) =>
+  JSON.stringify(lineas.filter((l) => l.idVFila !== null || l.sku.trim() !== '').map((l) => [l.idVFila, l.sku.trim(), l.cantidad.trim()]))
 const opcionesDe = (lista: string[]) => [...new Set(lista)].map((s) => ({ clave: s, etiqueta: s }))
 
 /** «Nuevo pedido de venta» (sin `pedido`) o «Editar pedido N» (un pedido del ERP sin facturar) sobre el armazón de los pedidos de
@@ -30,7 +33,7 @@ export function PedidoVentaDialog({ pedido, onCerrar }: { pedido?: PedidoVentaVi
   const guardarEdicion = useEditarPedidoVenta()
   const [cliente, setCliente] = useState(pedido?.cliente ?? '')
   const [lineas, setLineas] = useState<LineaFormulario[]>(() => (pedido ? lineasDePedido(pedido) : [lineaVacia(1)]))
-  const [inicial] = useState(() => JSON.stringify(lineas))
+  const [inicial] = useState(() => cambiosDe(lineas))
   const [error, setError] = useState<string | null>(null)
   const enviando = crear.isPending || guardarEdicion.isPending
 
@@ -38,15 +41,25 @@ export function PedidoVentaDialog({ pedido, onCerrar }: { pedido?: PedidoVentaVi
   const opcionesSku = useMemo(() => opcionesDe([...(datos?.moviles ?? []), ...(datos?.complementos ?? [])]), [datos])
   const opcionesCliente = useMemo(() => opcionesDe(datos?.clientes ?? []), [datos])
 
-  // Aviso al salir (F5, Atrás): al crear, con alguna línea escrita; al editar, solo si algo cambió.
+  // Aviso al salir (F5, Atrás): al crear, con alguna línea escrita (texto de las N líneas); al editar, solo si el formulario ya no
+  // es el pedido cargado (texto de los cambios).
   const nLineas = editar
-    ? (JSON.stringify(lineas) !== inicial ? Math.max(lineas.length, 1) : 0)
+    ? (cambiosDe(lineas) !== inicial ? 1 : 0)
     : lineas.filter((l) => l.sku.trim() !== '').length
 
+  // Cualquier cambio en el formulario borra el aviso y la marca roja (como en el pedido de compra): ya no hablan de lo que hay.
+  const editarLineas = (f: (ls: LineaFormulario[]) => LineaFormulario[]) => {
+    setError(null)
+    setLineas(f)
+  }
   const cambiar = (id: number, cambio: Partial<Pick<LineaFormulario, 'sku' | 'cantidad'>>) =>
-    setLineas((ls) => ls.map((l) => (l.id === id ? { ...l, ...cambio } : l)))
-  const quitar = (id: number) => setLineas((ls) => ls.filter((l) => l.id !== id))
-  const anadir = () => setLineas((ls) => [...ls, lineaVacia(Math.max(0, ...ls.map((l) => l.id)) + 1)])
+    editarLineas((ls) => ls.map((l) => (l.id === id ? { ...l, ...cambio } : l)))
+  const quitar = (id: number) => editarLineas((ls) => ls.filter((l) => l.id !== id))
+  const anadir = () => editarLineas((ls) => [...ls, lineaVacia(Math.max(0, ...ls.map((l) => l.id)) + 1)])
+  const cambiarCliente = (c: string) => {
+    setError(null)
+    setCliente(c)
+  }
 
   async function confirmar() {
     const fallo = validarPedidoVenta(cliente, lineas)
@@ -70,7 +83,7 @@ export function PedidoVentaDialog({ pedido, onCerrar }: { pedido?: PedidoVentaVi
     <DialogoPedidoBase
       titulo={pedido ? `Editar pedido ${pedido.orderId}` : 'Nuevo pedido de venta'}
       textoConfirmar={editar ? 'Guardar' : 'Crear pedido'}
-      nLineas={nLineas} conPrecarga={editar}
+      nLineas={nLineas} conPrecarga={editar} textoDescartar={editar ? 'Se descartarán los cambios del pedido.' : undefined}
       info={textoFilasHoja(lineas, editar)} error={error}
       bloqueado={enviando} enviando={enviando}
       onConfirmar={() => void confirmar()} onCerrar={onCerrar}
@@ -79,7 +92,7 @@ export function PedidoVentaDialog({ pedido, onCerrar }: { pedido?: PedidoVentaVi
         <div title={editar ? 'El cliente no cambia después de crear el pedido' : undefined}>
           <span className={ETIQUETA}>Cliente</span>
           <CampoAutocompletar aria-label="Cliente" placeholder="Escribe o elige un cliente" valor={cliente} opciones={opcionesCliente}
-            textoLibre disabled={editar || enviando} onElegir={setCliente} onTextoCambiado={setCliente}
+            textoLibre disabled={editar || enviando} onElegir={cambiarCliente} onTextoCambiado={cambiarCliente}
             className={cn(CAMPO, 'py-0 font-normal placeholder:text-texto-sub disabled:opacity-100', editar && SOLO_LECTURA)} />
           {!editar && <p className="mt-1 text-[11px] text-texto-sub">Sugerencias: los clientes de pedidos anteriores. Se puede escribir uno nuevo.</p>}
         </div>
