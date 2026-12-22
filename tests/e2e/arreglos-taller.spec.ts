@@ -38,6 +38,14 @@ const idsDe = async (page: Page, imei: string) =>
 const abiertas = async (page: Page, ruta: string, imei: string) =>
   ((await pedir(page, 'GET', ruta)).cuerpo as { idRep: string; imei: string }[]).filter((f) => f.imei === imei).map((f) => f.idRep)
 
+/** Si esa reparación sale como incidencia en el historial. La fila se busca dentro de la página: traer aquí el historial entero de
+ *  preprod (miles de filas) tarda más de 10 s. */
+const esIncidenciaEnHistorial = (page: Page, idRep: string) => page.evaluate(async (id) => {
+  const sesion = JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { token?: string }
+  const res = await fetch('/api/reparaciones/historial', { headers: { Authorization: `Bearer ${sesion.token}` } })
+  return ((await res.json()) as { idRep: string; esIncidencia: boolean }[]).find((f) => f.idRep === id)?.esIncidencia
+}, idRep)
+
 test.describe('1.17.2: incidencias y pulidos en lote', () => {
   test.describe.configure({ mode: 'serial' })
   let pagina: Page
@@ -100,6 +108,7 @@ test.describe('1.17.2: incidencias y pulidos en lote', () => {
   })
 
   test('quitar la incidencia no toca la otra asignación del mismo móvil, por las dos rutas', async () => {
+    test.setTimeout(90_000)
     const normal = await asignar(IMEI_INCIDENCIA, 'R', yo)
     // Un trabajo cerrado con «otra acción» (componente «otro», cantidad 0: no mueve stock), como corrección de gestión.
     const agrupados = (await pedir(pagina, 'GET', '/api/componentes/agrupados')).cuerpo as Record<string, { idCom: number; activo: boolean }[]>
@@ -126,8 +135,7 @@ test.describe('1.17.2: incidencias y pulidos en lote', () => {
 
       expect((await pedir(pagina, 'DELETE', ruta)).estado, `DELETE ${ruta}`).toBe(204)
       expect(await abiertas(pagina, '/api/reparaciones/asignaciones', IMEI_INCIDENCIA), `tras ${ruta} queda solo la normal`).toEqual([normal])
-      const historial = (await pedir(pagina, 'GET', '/api/reparaciones/historial')).cuerpo as { idRep: string; esIncidencia: boolean }[]
-      expect(historial.find((f) => f.idRep === cerrada)?.esIncidencia, 'deja de ser incidencia en el historial').toBe(false)
+      expect(await esIncidenciaEnHistorial(pagina, cerrada!), 'deja de ser incidencia en el historial').toBe(false)
     }
   })
 
