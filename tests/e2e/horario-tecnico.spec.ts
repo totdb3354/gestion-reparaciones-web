@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
+import { entrar } from './entrar.ts'
 
 /**
  * Horario por técnico (1.11.0, spec 2026-12-15-horario-por-tecnico). Solo contra PREPRODUCCIÓN (letrero). ESCRIBE: con
@@ -41,11 +42,7 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
     const ctxNav = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
     try {
       const pag = await ctxNav.newPage()
-      await pag.goto('/login')
-      await pag.getByPlaceholder('Usuario').fill(process.env.ADMIN_USER)
-      await pag.getByPlaceholder('Contraseña').fill(process.env.ADMIN_PASS)
-      await pag.getByRole('button', { name: 'Iniciar Sesión' }).click()
-      await expect(pag.getByText('FSGR:')).toBeVisible()
+      await entrar(pag, process.env.ADMIN_USER, process.env.ADMIN_PASS)
       expect(await pag.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
     } finally {
       await ctxNav.close()
@@ -135,16 +132,14 @@ test('un horario de 6 h cambia el % de la carga y sale en el diálogo de Usuario
   else expect(total(conHorario)).toBeGreaterThan(0)
 
   // La pantalla de Usuarios.
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(admin.usuario)
-  await page.getByPlaceholder('Contraseña').fill(admin.clave)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-  await expect(page.getByText('FSGR:')).toBeVisible()
+  await entrar(page, admin.usuario, admin.clave)
   await page.goto('/gestion/usuarios')
   const nombreEscapado = (nombreTec ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const filaUsuario = page.getByRole('row', { name: new RegExp(`^${nombreEscapado}`) })
   await expect(filaUsuario.getByText('L–D 8:30–14:30')).toBeVisible()
-  await filaUsuario.getByRole('button', { name: 'Horario' }).click()
-  await expect(page.getByRole('heading', { name: `Horario de ${nombreTec}` })).toBeVisible()
+  // Desde el calendario de ausencias (carga por puntos) el botón es «Horario y días que no viene», la fila tiene además la
+  // etiqueta «Horario propio: …» y la ventana se titula con el nombre.
+  await filaUsuario.getByRole('button', { name: 'Horario y días que no viene' }).click()
+  await expect(page.getByRole('heading', { name: nombreTec, exact: true })).toBeVisible()
   await expect(page.getByText(`Desde el ${fmtFecha(hoy)} en adelante`)).toBeVisible()
 })

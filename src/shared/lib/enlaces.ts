@@ -9,6 +9,9 @@ export type Enlace = {
   icono: LucideIcon
   badge?: 'pendientes' | 'asignaciones'
   end?: boolean
+  /** Rutas (con sus hijas) bajo `to` en las que el enlace no sale activo: allí se pinta como si tuviera `end`. Para
+   *  «Rendimiento» (/estadisticas, con sus pestañas /estadisticas/dia…), que no debe encenderse en /estadisticas/rendimiento. */
+  excepto?: string[]
 }
 
 /** Grupos de la columna lateral (0.9.14, spec «Navegación por grupos»): una cabecera plegable y sus pestañas. */

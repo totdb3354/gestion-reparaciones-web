@@ -1,0 +1,337 @@
+import { expect, test, type Page } from '@playwright/test'
+import { esperarCarga, prepararApiFalsa } from './apiFalsa'
+
+// Carga por puntos (spec 2026-12-17 §12 y §14.4): las pantallas nuevas a 1280 y a 390 px, con la API falsa y datos inventados.
+// Solo local: `npx playwright test -c playwright.local.config.ts carga-puntos-visual`.
+//  - Siempre: lo que no depende de una captura (en el móvil la página no se desborda de lado, la ventana ocupa la pantalla, las
+//    pestañas son un desplegable, la columna del técnico va fija, la calculadora debajo de las reglas, el panel sin puntos).
+//  - Con ESCRITORIO_REF (carpeta fuera del repo, como escritorio-intacto): además compara con las capturas de referencia
+//    (`--update-snapshots` las crea). La primera vez se miran a ojo contra los prototipos del spec.
+
+const CON_CAPTURAS = Boolean(process.env.ESCRITORIO_REF)
+
+// ── Datos inventados ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const desglose = (normales: number) => ({ normales, chasis: 0, porCerrar: 0, glass: 1, enEsperaPieza: 0 })
+type Puntos = { hecho: number; pendiente: number; cien: number; objetivo: number | null; mediana: boolean }
+const filaCarga = (idTec: number, nombre: string, pctHecho: number, pctPendiente: number, p: Puntos | null, ausente = false) => ({
+  idTec, nombre, pctHecho: ausente ? 0 : pctHecho, pctPendiente: ausente ? 0 : pctPendiente, hecho: desglose(3), pendiente: desglose(2),
+  sinJornada: false, horasHoy: 9, horarioPropio: false,
+  puntosHecho: p && !ausente ? p.hecho : null, puntosPendiente: p && !ausente ? p.pendiente : null, puntosCien: p && !ausente ? p.cien : null,
+  objetivoDia: p && !ausente ? p.objetivo : null, usaMediana: p && !ausente ? p.mediana : null, ausente,
+})
+function carga(conPuntos: boolean) {
+  const filas = (escala: number) => [
+    filaCarga(1, 'Técnico A', 62 * escala, 30 * escala, conPuntos ? { hecho: 10.8 * escala, pendiente: 5.2, cien: 17.5, objetivo: 18.4, mediana: false } : null),
+    filaCarga(2, 'Técnico B', 45 * escala, 20 * escala, conPuntos ? { hecho: 6.1 * escala, pendiente: 2.7, cien: 13.5, objetivo: 14.2, mediana: false } : null),
+    filaCarga(3, 'Técnico C', 20 * escala, 15 * escala, conPuntos ? { hecho: 2.4 * escala, pendiente: 1.8, cien: 12, objetivo: null, mediana: true } : null),
+    filaCarga(4, 'Técnico D', 0, 0, conPuntos ? { hecho: 0, pendiente: 0, cien: 0, objetivo: null, mediana: true } : null, true),
+  ]
+  return { pedidos: filas(0.6), total: filas(1) }
+}
+
+const SEMANA_8_30_14_30 = [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' }))
+const usuario = (idUsu: number, nombre: string, roles: string[], extra: Record<string, unknown> = {}) => ({
+  idUsu, nombre, nombreUsuario: nombre.toLowerCase().replace(/[^a-z0-9]/g, ''), roles, activo: true,
+  idTec: roles.includes('TECNICO') ? idUsu - 10 : null, esGlass: roles.includes('TECNICO') ? false : null,
+  papelEstadistica: roles.includes('TECNICO') ? 'TALLER' : null,
+  horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null, ...extra,
+})
+const USUARIOS = [
+  usuario(11, 'Técnico 1', ['TECNICO'], { horarioDesde: '2026-09-01', horarioDias: SEMANA_8_30_14_30, ausenciaDesde: '2026-12-22', ausenciaHasta: '2027-01-05' }),
+  usuario(12, 'Técnico 2', ['TECNICO'], { ausenteHoy: true, ausenciaDesde: '2026-12-14', ausenciaHasta: '2026-12-14' }),
+  usuario(13, 'Técnico 3', ['TECNICO'], { papelEstadistica: 'APOYO' }),
+  usuario(14, 'Técnico 4', ['TECNICO', 'LOGISTICA']),
+  usuario(21, 'Logística 1', ['LOGISTICA']),
+  usuario(22, 'Rendimiento 1', ['LOGISTICA', 'RENDIMIENTO']),
+]
+const PERIODOS = [{ desde: '2026-09-01', hasta: null, taller: false, dias: SEMANA_8_30_14_30 }]
+
+/** Días del rango pedido (ISO, en UTC para no cambiar de día). */
+function diasEntre(desde: string, hasta: string): string[] {
+  const out: string[] = []
+  for (let d = new Date(`${desde}T00:00:00Z`); d <= new Date(`${hasta}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) out.push(d.toISOString().slice(0, 10))
+  return out
+}
+function calendario(desde: string, hasta: string) {
+  const dias = diasEntre(desde, hasta)
+  const en = (lista: string[]) => lista.filter((d) => dias.includes(d))
+  return {
+    ausencias: en(['2026-12-04', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-04', '2027-01-05']),
+    trabajados: en(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-09', '2026-12-10', '2026-12-11']).map((fecha, i) => ({ fecha, primera: ['8:34', '8:41', '9:02', '8:37', '8:45', '8:52'][i] })),
+    festivos: en(['2026-12-08', '2026-12-25', '2027-01-01', '2027-01-06']),
+    sinHorario: dias.filter((d) => [0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay())),
+    tramos: [{ desde: '2026-12-04', hasta: '2026-12-04', dias: 1 }, { desde: '2026-12-22', hasta: '2027-01-05', dias: 9 }],
+    desdeHoy: 9,
+  }
+}
+
+const tecnico = (idTec: number, nombre: string, nivel: number, jornadas: number, objetivo: number | null, mes: number[], extra = {}) => ({
+  idTec, nombre, nivel, jornadas, usaMediana: false, objetivo, esteMes: mes[0], mesAnterior: mes[1], estaSemana: mes[2], semanaAnterior: mes[3],
+  horasExtraMes: 2.5, horarioPropio: false, mediaGrupo: 13.6, mejorGrupo: 16, mesPorCategoria: [{ categoria: 'Pantalla', puntos: 48.5 }, { categoria: 'Batería', puntos: 31 }],
+  ...extra,
+})
+const VISTA = {
+  hasta: '2026-12-13',
+  taller: { esteMes: 61.4, mesAnterior: 58.9, estaSemana: 63, semanaAnterior: 60.2 },
+  produccion: { puntos: 812.5, telefonos: 540, puntosExtra: 46, telefonosExtra: 31, puntosApoyo: 21.5, telefonosApoyo: 14 },
+  media: 13.4,
+  mejor: 16,
+  filas: [
+    tecnico(1, 'Técnico 1', 12, 98, 13, [12.6, 11.8, 13.1, 12.2], { horarioPropio: true }),
+    tecnico(2, 'Técnico 2', 16, 104, 16, [15.2, 16.4, 14.8, 16.1]),
+    tecnico(4, 'Técnico 4', 12.3, 87.5, 13.2, [11.9, 12.4, 12.8, 11.5]),
+    tecnico(5, 'Técnico 5', 11, 14, null, [10.2, null, 10.9, 9.8], { usaMediana: false }),
+  ],
+  equipo: { nivel: 13.4, objetivo: 14.1, esteMes: 13.2, mesAnterior: 13.5, estaSemana: 13.6, semanaAnterior: 13.3, horasExtraMes: 2.5 },
+  apoyo: [{ idTec: 3, nombre: 'Técnico 3', puntosMes: 21.5, telefonosMes: 14, puntosMesAnterior: 18, telefonosMesAnterior: 12, puntosSemana: 6.5, telefonosSemana: 4, puntosSemanaAnterior: 5, telefonosSemanaAnterior: 3 }],
+}
+// Desde el 22/12 solo glass, marco y láser los calcula el ERP (igualación); las demás van a mano (medible: false).
+const IGUALADO = 'igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)'
+const filaPuntos = (clave: string, nombre: string, puntos: number, extra: Record<string, unknown> = {}) => ({
+  clave, nombre, puntos, puntosErp: null, aMano: false, medible: false, principal: false, minutos: null, casos: null, reconoce: `Pieza «${clave}…»`, igualado: null, ...extra,
+})
+const filaIgualada = (clave: string, nombre: string, puntos: number, extra: Record<string, unknown> = {}) =>
+  filaPuntos(clave, nombre, puntos, { puntosErp: puntos, medible: true, igualado: IGUALADO, ...extra })
+const TABLA_PUNTOS = {
+  filas: [
+    filaPuntos('bateria', 'Batería', 1, { principal: true }),
+    filaPuntos('chasis', 'Chasis', 3, { principal: true }),
+    filaPuntos('pantalla', 'Pantalla', 1.6, { principal: true }),
+    filaPuntos('camara', 'Cámara', 0.7, { principal: true }),
+    filaPuntos('puerto_carga', 'Puerto de carga', 1.5, { principal: true }),
+    filaPuntos('otro', 'Otro', 0.75),
+    filaPuntos('pulido', 'Pulido', 0.75),
+    filaIgualada('glass', 'Glass', 0.7, { aMano: true, puntosErp: 0.688 }),
+    filaIgualada('marco', 'Marco', 0.688),
+    filaIgualada('laser', 'Láser', 0.275),
+    filaPuntos('abrir', 'Abrir', 0.375),
+    filaPuntos('revision', 'Revisión', 0.2),
+  ],
+  reglas: [
+    { clave: 'comb_segunda', nombre: 'Segunda pieza principal', valor: 0.5, explicacion: 'Las principales que no son la de más puntos cuentan a la mitad' },
+    { clave: 'comb_tope_telefono', nombre: 'Tope por teléfono', valor: 4, explicacion: 'Una reparación no pasa de 4 puntos' },
+  ],
+  registro: [{ fecha: '2026-12-01T03:05:00', usuario: 'ERP', accion: 'IGUALACION_GLASS', detalle: 'Igualación de glass: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días). glass 0,7 (a mano; el ERP calcula 0,688); marco 0,625 → 0,688; laser 0,25 → 0,275' }],
+}
+const ESTIMACION = [
+  { tipo: 'NORMAL', nombre: 'Reparación normal', puntos: 1.18, puntosErp: 1.18, aMano: false, casos: 812 },
+  { tipo: 'CHASIS', nombre: 'Reparación con chasis', puntos: 3.4, puntosErp: 3.31, aMano: true, casos: 64 },
+  { tipo: 'GLASS', nombre: 'Glass', puntos: 1.43, puntosErp: 1.43, aMano: false, casos: 23 },
+  { tipo: 'PULIDO', nombre: 'Pulido', puntos: 0.75, puntosErp: 0.75, aMano: false, casos: 401 },
+]
+const OBJETIVOS = { pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 }
+const PREVIA = VISTA.filas.map((f) => ({ idTec: f.idTec, nombre: f.nombre, papel: 'TALLER', nivel: f.nivel, usaMediana: false, objetivoActual: f.objetivo, objetivoNuevo: f.objetivo }))
+const CALCULO = { lineas: [{ clave: 'pantalla', nombre: 'Pantalla', base: 1.6, puntos: 1.6 }, { clave: 'bateria', nombre: 'Batería', base: 1, puntos: 0.5 }], total: 2.1 }
+
+// ── Sesiones y rutas ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const SESION_RENDIMIENTO = { idUsu: 22, nombreUsuario: 'rendimiento1', nombre: 'Rendimiento 1', rol: 'SUPERTECNICO', roles: ['LOGISTICA', 'RENDIMIENTO'], idTec: null, token: 'jwt-rend', passwordTemporal: false }
+const SESION_LOGISTICA = { idUsu: 21, nombreUsuario: 'logistica1', nombre: 'Logística 1', rol: 'SUPERTECNICO', roles: ['LOGISTICA'], idTec: null, token: 'jwt-log', passwordTemporal: false }
+
+type Quien = 'admin' | 'rendimiento' | 'logistica'
+
+async function preparar(page: Page, quien: Quien, opciones: { panel?: 'abierto' | 'cerrado' } = {}) {
+  await prepararApiFalsa(page, { panel: opciones.panel ?? 'cerrado' })
+  // Otra sesión encima de la de la API falsa (los guiones de inicio corren en orden).
+  if (quien !== 'admin') {
+    const s = quien === 'rendimiento' ? SESION_RENDIMIENTO : SESION_LOGISTICA
+    await page.addInitScript((datos) => localStorage.setItem('fsgr.sesion', JSON.stringify(datos)), s)
+  }
+  const conPuntos = quien !== 'logistica'
+  // Las rutas registradas después mandan sobre las de prepararApiFalsa.
+  await page.route((u) => u.pathname.startsWith('/api/'), async (route) => {
+    const url = new URL(route.request().url())
+    const ruta = url.pathname
+    const metodo = route.request().method()
+    if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: carga(conPuntos) })
+    if (ruta === '/api/usuarios' && metodo === 'GET') return route.fulfill({ json: USUARIOS })
+    if (/^\/api\/usuarios\/\d+\/horario$/.test(ruta)) return route.fulfill({ json: PERIODOS })
+    if (/^\/api\/usuarios\/\d+\/ausencias$/.test(ruta) && metodo === 'GET')
+      return route.fulfill({ json: calendario(url.searchParams.get('desde') ?? '2026-12-01', url.searchParams.get('hasta') ?? '2026-12-31') })
+    if (ruta === '/api/rendimiento/tecnicos') return route.fulfill({ json: VISTA })
+    if (ruta === '/api/rendimiento/puntos-fila' && metodo === 'GET') return route.fulfill({ json: TABLA_PUNTOS })
+    if (ruta === '/api/rendimiento/estimacion' && metodo === 'GET') return route.fulfill({ json: ESTIMACION })
+    if (ruta === '/api/rendimiento/objetivos' && metodo === 'GET') return route.fulfill({ json: OBJETIVOS })
+    if (ruta === '/api/rendimiento/objetivos/previa') return route.fulfill({ json: PREVIA })
+    if (ruta === '/api/rendimiento/calculadora') return route.fulfill({ json: CALCULO })
+    return route.fallback()
+  })
+}
+
+async function captura(page: Page, nombre: string) {
+  if (!CON_CAPTURAS) return
+  await expect(page).toHaveScreenshot(nombre, {
+    maxDiffPixels: 0,
+    animations: 'disabled',
+    timeout: 20_000,
+    fullPage: true,
+    mask: [page.getByText(/Gestión de Stock y Reparaciones V\./)],
+  })
+}
+
+async function sinDesbordeLateral(page: Page) {
+  const { ancho, visible } = await page.evaluate(() => ({ ancho: document.documentElement.scrollWidth, visible: window.innerWidth }))
+  expect(ancho, 'la página no se desborda de lado').toBeLessThanOrEqual(visible)
+}
+
+const ANCHOS = [
+  { ancho: 1280, alto: 800, movil: false },
+  { ancho: 390, alto: 844, movil: true },
+] as const
+
+for (const { ancho, alto, movil } of ANCHOS) {
+  test.describe(`carga por puntos a ${ancho} px`, () => {
+    test.use({ viewport: { width: ancho, height: alto }, hasTouch: movil })
+
+    test('panel de carga con RENDIMIENTO y un técnico ausente', async ({ page }) => {
+      await preparar(page, 'rendimiento', { panel: 'abierto' })
+      await page.goto('/stock')
+      await esperarCarga(page)
+      const panel = page.getByRole('region', { name: 'Carga de técnicos' })
+      await expect(panel).toBeVisible()
+      await expect(panel.getByText('No vienen hoy')).toBeVisible()
+      await expect(panel.getByText('Ausente', { exact: true })).toBeVisible()
+      // La cifra en puntos («hecho / 100 %») sale en el escritorio y no en el móvil (spec §12.4). El panel abre en
+      // «Pedidos»: 10,8 × 0,6 = 6,5.
+      if (movil) await expect(panel.getByText('6,5 / 17,5')).toBeHidden()
+      else await expect(panel.getByText('6,5 / 17,5')).toBeVisible()
+      if (movil) await sinDesbordeLateral(page)
+      await captura(page, `cp-panel-rendimiento-${ancho}.png`)
+    })
+
+    test('panel de carga sin RENDIMIENTO (logística)', async ({ page }) => {
+      await preparar(page, 'logistica', { panel: 'abierto' })
+      await page.goto('/stock')
+      await esperarCarga(page)
+      const panel = page.getByRole('region', { name: 'Carga de técnicos' })
+      await expect(panel).toBeVisible()
+      await expect(panel.getByText(/\d \/ \d/)).toHaveCount(0)
+      await expect(panel.getByText('Ausente', { exact: true })).toBeVisible()
+      await captura(page, `cp-panel-logistica-${ancho}.png`)
+    })
+
+    for (const quien of ['admin', 'rendimiento'] as const) {
+      test(`Gestión › Usuarios como ${quien}`, async ({ page }) => {
+        await preparar(page, quien)
+        await page.goto('/gestion/usuarios')
+        await esperarCarga(page)
+        const fila1 = page.getByRole('row', { name: /^Técnico 1/ })
+        await expect(fila1.getByRole('button', { name: 'Horario propio: L–V 8:30–14:30' })).toBeVisible()
+        await expect(fila1.getByText('No viene 22/12 – 05/01')).toBeVisible()
+        await expect(page.getByRole('row', { name: /^Técnico 2/ }).getByText('No viene hoy')).toBeVisible()
+        if (quien === 'rendimiento') {
+          // Solo el reloj, sin el alta ni las demás acciones (spec §12.3).
+          await expect(page.getByRole('button', { name: 'Registrar usuario' })).toHaveCount(0)
+          await expect(page.getByRole('button', { name: 'Eliminar' })).toHaveCount(0)
+          await expect(fila1.getByRole('button', { name: 'Horario y días que no viene' })).toBeVisible()
+        } else {
+          await expect(page.getByRole('button', { name: 'Registrar usuario' })).toBeVisible()
+        }
+        await captura(page, `cp-usuarios-${quien}-${ancho}.png`)
+      })
+    }
+
+    test('Cambiar roles: tres casillas y sin selector de grupo (el grupo es la columna de la lista)', async ({ page }) => {
+      await preparar(page, 'admin')
+      await page.goto('/gestion/usuarios')
+      await esperarCarga(page)
+      await page.getByRole('row', { name: /^Técnico 4/ }).getByRole('button', { name: 'Cambiar roles' }).click()
+      const dialogo = page.getByRole('dialog', { name: 'Cambiar roles' })
+      await expect(dialogo).toBeVisible()
+      await expect(dialogo.getByRole('checkbox')).toHaveCount(3)
+      await expect(dialogo.getByText(/Grupo/)).toHaveCount(0)
+      if (movil) await sinDesbordeLateral(page)
+      await captura(page, `cp-cambiar-roles-${ancho}.png`)
+    })
+
+    test('tooltip del horario abierto', async ({ page }) => {
+      await preparar(page, 'admin')
+      await page.goto('/gestion/usuarios')
+      await esperarCarga(page)
+      const chip = page.getByRole('button', { name: 'Horario propio: L–V 8:30–14:30' })
+      if (movil) await chip.tap()
+      else await chip.hover()
+      await expect(page.getByText('Horario propio desde el 01/09/2026')).toBeVisible()
+      await expect(page.getByText('Semana: 30 h (el taller, 40 h)')).toBeVisible()
+      if (movil) await sinDesbordeLateral(page)
+      await captura(page, `cp-tooltip-horario-${ancho}.png`)
+    })
+
+    test('la ventana del reloj: «Horario» y «Días que no viene»', async ({ page }) => {
+      await preparar(page, 'rendimiento')
+      await page.goto('/gestion/usuarios')
+      await esperarCarga(page)
+      await page.getByRole('row', { name: /^Técnico 1/ }).getByRole('button', { name: 'Horario y días que no viene' }).click()
+      const ventana = page.getByRole('dialog', { name: 'Técnico 1' })
+      await expect(ventana).toBeVisible()
+      if (movil) await expect.poll(async () => ventana.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+      await expect(ventana.getByRole('button', { name: 'Horario', exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await captura(page, `cp-reloj-horario-${ancho}.png`)
+
+      await ventana.getByRole('button', { name: /Días que no viene/ }).click()
+      const cal = ventana.getByLabel('Calendario')
+      await expect(cal).toBeVisible()
+      // Dos días pendientes de marcar y el aviso del día con trabajo.
+      await cal.getByRole('button', { name: /^15 de diciembre/ }).click()
+      await cal.getByRole('button', { name: /^16 de diciembre/ }).click()
+      await cal.getByRole('button', { name: /^10 de diciembre/ }).click()
+      await expect(ventana.getByText('Ya ha registrado una reparación el 10/12 a las 8:45: ese día sí vino.')).toBeVisible()
+      await expect(ventana.getByText('marcar 2 días')).toBeVisible()
+      if (movil) {
+        const caja = (await cal.boundingBox())!
+        expect(caja.x + caja.width, 'el calendario cabe en el ancho').toBeLessThanOrEqual(390)
+        await sinDesbordeLateral(page)
+      }
+      await captura(page, `cp-reloj-dias-${ancho}.png`)
+    })
+
+    test('Estadísticas › Rendimiento › Técnicos', async ({ page }) => {
+      await preparar(page, 'rendimiento')
+      await page.goto('/estadisticas/rendimiento')
+      await esperarCarga(page)
+      await expect(page.getByRole('table', { name: 'Equipo' })).toBeVisible()
+      await expect(page.getByRole('table', { name: 'Apoyo' })).toBeVisible()
+      await expect(page.getByText(/^Lo que genera el taller este mes: /)).toBeVisible()
+      if (movil) {
+        await expect(page.getByRole('combobox', { name: 'Pestaña' })).toBeVisible()
+        await expect(page.getByRole('tablist', { name: 'Pestañas de Rendimiento' })).toBeHidden()
+        await sinDesbordeLateral(page)
+      }
+      await captura(page, `cp-rendimiento-tecnicos-${ancho}.png`)
+    })
+
+    for (const [id, etiqueta, tabla] of [
+      ['puntos', 'Puntos por fila', 'Puntos por fila'],
+      ['estimacion', 'Estimación por asignación', 'Estimación por asignación'],
+      ['objetivos', 'Objetivos', 'Vista previa de objetivos'],
+    ] as const) {
+      test(`Estadísticas › Rendimiento › ${etiqueta}`, async ({ page }) => {
+        await preparar(page, 'rendimiento')
+        await page.goto('/estadisticas/rendimiento')
+        await esperarCarga(page)
+        if (movil) await page.getByRole('combobox', { name: 'Pestaña' }).selectOption(id)
+        else await page.getByRole('tab', { name: etiqueta }).click()
+        // La vista previa de objetivos solo sale al cambiar un peso.
+        if (id === 'objetivos') await page.getByRole('textbox', { name: 'Peso de la media del grupo (%)' }).fill('15')
+        const t = page.getByRole('table', { name: tabla })
+        await expect(t).toBeVisible()
+        if (movil) {
+          await sinDesbordeLateral(page)
+          if (id === 'puntos') {
+            // La tabla se desplaza dentro de su marco con la columna de la tarea fija.
+            const primera = t.locator('tbody tr').first().locator('td').first()
+            expect(await primera.evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
+            const marco = t.locator('xpath=..')
+            expect(await marco.evaluate((el) => el.scrollWidth > el.clientWidth), 'la tabla es más ancha que la pantalla').toBe(true)
+            // La calculadora va debajo de las reglas.
+            const reglas = (await page.getByRole('heading', { name: 'Reglas de combinación' }).boundingBox())!
+            const calculadora = (await page.getByRole('heading', { name: 'Calculadora' }).boundingBox())!
+            expect(calculadora.y).toBeGreaterThan(reglas.y)
+          }
+        }
+        await captura(page, `cp-rendimiento-${id}-${ancho}.png`)
+      })
+    }
+  })
+}

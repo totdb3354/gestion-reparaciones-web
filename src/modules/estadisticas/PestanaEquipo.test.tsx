@@ -9,7 +9,7 @@ import { renderConProviders, SESION_ADMIN } from '@/test/render'
 import { server } from '@/test/server'
 import { Chispa, Lineas } from './graficos'
 import { PestanaEquipo } from './PestanaEquipo'
-import { fila, kpi, periodo } from './test/datos'
+import { fila, grupo, kpi, periodo } from './test/datos'
 
 const equipo: EstEquipo = {
   periodo: periodo({ festivos: [{ fecha: '2026-12-08', nombre: 'Inmaculada Concepcion' }], laborables: 4 }),
@@ -17,9 +17,9 @@ const equipo: EstEquipo = {
   taller: kpi({ telefonosTotal: 356, telefonos: 330, telefonosExtra: 26, telefonosApoyo: 5, jornadas: 32, diasTrabajados: 3, puntosPorJornada: 15.1, telPorJornada: 9.7 }),
   tallerAnterior: kpi({ telefonosTotal: 448, diasTrabajados: 3, puntosPorJornada: 15.1 }), taller6m: kpi({ puntosPorJornada: 15 }),
   destacable: [{ tono: 'mal', nombre: 'Técnico A', texto: '12,0 puntos por jornada, un 25 % por debajo de sus 6 meses (16,0).' }],
-  grupos: [{ id: 'grupo:reparacion', nombre: 'Reparación (batería, chasis y posventa)', total: kpi({ puntosPorJornada: 16 }), referencia: kpi(), tendencia: [15, 16, null, 16, 15, 16, 17, 16],
+  grupos: [grupo({ total: kpi({ puntosPorJornada: 16 }), tendencia: [15, 16, null, 16, 15, 16, 17, 16],
     tecnicos: [fila({ kpi: kpi({ telefonosTotal: 40, jornadas: 4, puntosPorJornada: 12 }), objetivo: { nivel: 16, resto: 17, objetivo: 16.5, mantener: false }, color: 'malo', cumple: false, tendencia: [16, 15, 16, 16, 15, 16, 14, 12] }),
-               fila({ idTec: 3, nombre: 'Técnico P', papel: 'POSVENTA', kpi: kpi({ telefonosTotal: 20, jornadas: 4, puntosPorJornada: 7 }) })] }],
+               fila({ idTec: 3, nombre: 'Técnico P', kpi: kpi({ telefonosTotal: 20, jornadas: 4, puntosPorJornada: 7 }) })] })],
   apoyo: [], evolucion: { agrupacion: 'semana', etiquetas: ['2-nov', '9-nov'], series: [{ nombre: 'Técnico A', valores: [16, 15] }] }, revisar: [],
 }
 
@@ -38,8 +38,19 @@ describe('Equipo (1.15.0)', () => {
     expect(within(a).getByText('obj. 16,5')).toBeInTheDocument()
     expect(within(a).getByText('12,0').closest('td')).toHaveClass('bg-(--est-bad)')
     expect(within(a).getByText('no cumple')).toBeInTheDocument()
-    expect(within(within(tabla).getByText('Técnico P').closest('tr') as HTMLElement).getByText('sin objetivo de ritmo')).toBeInTheDocument()
-    expect(within(tabla).getByText('Todo el grupo')).toBeInTheDocument()
+    expect(within(within(tabla).getByText('Técnico P').closest('tr') as HTMLElement).getByText('sin datos suficientes')).toBeInTheDocument()
+    expect(within(tabla).getByText('Todo el equipo')).toBeInTheDocument()
+  })
+
+  it('un solo grupo Taller; no sale «Línea de cristal» ni «Reparación (batería…)»', async () => {
+    server.use(http.get('*/api/estadisticas/equipo', () => HttpResponse.json(equipo)))
+    renderConProviders(<PestanaEquipo periodo="semana:2026-12-07" agrupacion="semana" onAgrupacion={() => {}} />, { sesion: SESION_ADMIN })
+    const tabla = await screen.findByRole('table', { name: 'Cada técnico, frente a su objetivo' })
+    expect(within(tabla).getByText('Taller')).toBeInTheDocument()
+    expect(within(tabla).queryByText('Todo el grupo')).toBeNull()
+    expect(screen.queryByText(/Línea de cristal/)).toBeNull()
+    expect(screen.queryByText(/Reparación \(batería/)).toBeNull()
+    expect(screen.queryByText(/posventa/i)).toBeNull()
   })
 
   it('los datos a revisar salen en una línea, con cuántos son y el botón a Datos y método (no el detalle)', async () => {
@@ -166,13 +177,6 @@ describe('Equipo: cargas, laborables y casos de la tabla', () => {
     expect(within(a).getAllByText('–').length).toBeGreaterThan(0)
   })
 
-  it('posventa: sin objetivo ni color aunque el servidor mande uno', async () => {
-    montar(conTecnico({ nombre: 'Técnico P', papel: 'POSVENTA', kpi: kpi({ telefonosTotal: 20, jornadas: 4, puntosPorJornada: 7 }), objetivo: OBJ, color: 'bueno', cumple: true }))
-    const a = (await screen.findByText('Técnico P', { selector: 'td' })).closest('tr') as HTMLElement
-    expect(within(a).getByText('sin objetivo de ritmo')).toBeInTheDocument()
-    expect(within(a).queryByText(/obj\./)).toBeNull()
-    expect(within(a).getByText('7,0').closest('td')).not.toHaveClass('bg-(--est-good)')
-  })
 })
 
 describe('Lineas', () => {

@@ -85,6 +85,28 @@ export type EditarReparacionRequest = components['schemas']['ReparacionEditarReq
 /** Carga diaria por técnico (sub-proyecto 3a): los dos alcances en una respuesta. */
 export type CargaTecnicosRespuesta = components['schemas']['CargaTecnicosRespuesta']
 export type FilaCarga = components['schemas']['CargaTecnicosRespuestaFilaCarga']
+// Carga por puntos y Estadísticas › Rendimiento (spec 2026-12-17-carga-por-puntos §11.4)
+export type VistaTecnicos = components['schemas']['VistaTecnicos']
+export type TallerRendimiento = components['schemas']['VistaTecnicosTaller']
+export type ProduccionRendimiento = components['schemas']['VistaTecnicosProduccion']
+export type FilaApoyoRendimiento = components['schemas']['VistaTecnicosFilaApoyo']
+export type EscalaGlass = components['schemas']['VistasRendimientoEscalaGlass']
+export type CalendarioAusencias = components['schemas']['AusenciasCalendario']
+export type TramoAusencia = components['schemas']['AusenciasTramo']
+export type DiaTrabajado = components['schemas']['AusenciasDiaTrabajado']
+export type CambioAusencias = components['schemas']['AusenciasCambio']
+export type EquipoRendimiento = components['schemas']['VistaTecnicosEquipo']
+export type FilaTecnicoRendimiento = components['schemas']['VistaTecnicosFilaTecnico']
+export type TablaPuntos = components['schemas']['VistasRendimientoTablaPuntos']
+export type FilaPuntosVista = components['schemas']['VistasRendimientoFilaPuntosVista']
+export type ReglaPuntos = components['schemas']['VistasRendimientoRegla']
+export type CambioRegistro = components['schemas']['VistasRendimientoCambioVista']
+export type CambioValor = components['schemas']['VistasRendimientoCambioValor']
+export type FilaEstimacionVista = components['schemas']['VistasRendimientoFilaEstimacionVista']
+export type ObjetivosRendimiento = components['schemas']['VistasRendimientoObjetivos']
+export type PreviaObjetivo = components['schemas']['VistasRendimientoPreviaObjetivo']
+export type Calculo = components['schemas']['VistasRendimientoCalculo']
+export type LineaCalculo = components['schemas']['VistasRendimientoLineaCalculo']
 export type DesgloseCarga = components['schemas']['CargaTecnicosRespuestaDesgloseDto']
 
 /** Guardado por lotes del modal "Asignar trabajos" (sub-proyecto 3b). */

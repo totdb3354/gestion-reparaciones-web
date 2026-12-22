@@ -1,11 +1,13 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
+import { entrar } from './entrar.ts'
 
 /**
  * Estadísticas › Rendimiento (1.15.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
  * ESCRIBE y lo deja como estaba (afterAll):
- * - con ADMIN_USER sube 0,25 el valor del pulido y comprueba que las estadísticas se recalculan al momento;
- * - pone a E2E_TEC_PRUEBA el papel APOYO y comprueba que sale de su grupo y entra en el apoyo.
+ * - con ADMIN_USER sube 0,25 el valor del pulido y comprueba que las estadísticas se recalculan al momento (el afterAll
+ *   le devuelve su valor exacto: el pulido es solo a mano desde el 22/12, no hay valor del ERP al que volver);
+ * - pone a E2E_TEC_PRUEBA en el grupo Apoyo y comprueba que sale del equipo (Taller) y entra en el apoyo.
  * Con E2E_USER comprueba que un técnico recibe 403.
  */
 test.describe.configure({ mode: 'serial' })
@@ -17,7 +19,7 @@ type Barra = { ambitoId: string; media: boolean; porCategoria: Record<string, nu
 type Grupo = { tecnicos: { idTec: number; nombre: string }[] }
 let tec: Sesion | null = null
 let adm: Sesion | null = null
-let pulidoAntes: number | null = null
+let pulidoAntes: number | null = null // se pone antes del PUT: el afterAll le devuelve este valor exacto
 let papelAntes: { idUsu: number; papel: string } | null = null
 
 async function sesion(playwright: { request: { newContext: (o: { baseURL: string }) => Promise<APIRequestContext> } }, baseURL: string, usuario: string, password: string): Promise<Sesion> {
@@ -35,11 +37,7 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
     const ctxNav = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
     try {
       const pag = await ctxNav.newPage()
-      await pag.goto('/login')
-      await pag.getByPlaceholder('Usuario').fill(process.env.ADMIN_USER)
-      await pag.getByPlaceholder('Contraseña').fill(process.env.ADMIN_PASS)
-      await pag.getByRole('button', { name: 'Iniciar Sesión' }).click()
-      await expect(pag.getByText('FSGR:')).toBeVisible()
+      await entrar(pag, process.env.ADMIN_USER, process.env.ADMIN_PASS)
       expect(await pag.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
     } finally {
       await ctxNav.close()
@@ -52,8 +50,10 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
 test.afterAll(async () => {
   try {
     if (adm && pulidoAntes != null) {
+      // El pulido ya no lo calcula el ERP (calibración por tiempo apagada el 22/12): el PUT no lo marca «a mano» y se
+      // devuelve tal cual, con el mismo PUT.
       const r = await adm.ctx.put('/api/valores-dificultad', { headers: adm.headers, data: [{ clave: 'pulido', puntos: pulidoAntes }] })
-      expect.soft(r.status(), 'limpieza: valor del pulido').toBe(200)
+      expect.soft(r.status(), 'limpieza: devolver el valor del pulido').toBe(200)
     }
     if (adm && papelAntes) {
       const r = await adm.ctx.put(`/api/usuarios/${papelAntes.idUsu}/papel-estadistica`, { headers: adm.headers, data: { papel: papelAntes.papel } })
@@ -73,11 +73,7 @@ test('un técnico no puede leer las estadísticas', async () => {
 
 test('el admin ve las cuatro pestañas', async ({ page }) => {
   const admin = credenciales('ADMIN_USER', 'ADMIN_PASS')
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(admin.usuario)
-  await page.getByPlaceholder('Contraseña').fill(admin.clave)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-  await expect(page.getByText('FSGR:')).toBeVisible()
+  await entrar(page, admin.usuario, admin.clave)
   await page.goto('/estadisticas')
   await expect(page.getByRole('heading', { name: 'Rendimiento del taller' })).toBeVisible()
   await expect(page.getByRole('region', { name: /^(Teléfonos reparados|Teléfonos en horas extra)$/ })).toBeVisible()
@@ -93,9 +89,11 @@ test('el admin ve las cuatro pestañas', async ({ page }) => {
 
 test('cambiar un valor de puntos recalcula al momento', async () => {
   credenciales('ADMIN_USER', 'ADMIN_PASS')
-  const valores = (await (await adm!.ctx.get('/api/valores-dificultad', { headers: adm!.headers })).json()) as { clave: string; puntos: number }[]
-  const actual = valores.find((v) => v.clave === 'pulido')?.puntos
-  if (actual == null) throw new Error('No hay valor «pulido» en /api/valores-dificultad')
+  const tabla = (await (await adm!.ctx.get('/api/rendimiento/puntos-fila', { headers: adm!.headers })).json()) as
+    { filas: { clave: string; puntos: number; puntosErp: number | null; aMano: boolean }[] }
+  const fila = tabla.filas.find((f) => f.clave === 'pulido')
+  if (!fila) throw new Error('No hay fila «pulido» en /api/rendimiento/puntos-fila')
+  const actual = fila.puntos
   // Las barras de «De dónde salen los puntos»; la categoría del pulido se llama «Pulido».
   const pulidos = async () => ((await (await adm!.ctx.get('/api/estadisticas/productividad?periodo=ult6m', { headers: adm!.headers })).json()) as
     { composicion: Barra[] }).composicion.map((b) => b.porCategoria['Pulido'] ?? 0)
@@ -105,9 +103,35 @@ test('cambiar un valor de puntos recalcula al momento', async () => {
   expect((await adm!.ctx.put('/api/valores-dificultad', { headers: adm!.headers, data: [{ clave: 'pulido', puntos: actual + 0.25 }] })).status()).toBe(200)
   const despues = await pulidos()
   expect(despues).not.toEqual(antes)
+  const cambiada = (await (await adm!.ctx.get('/api/rendimiento/puntos-fila', { headers: adm!.headers })).json()) as typeof tabla
+  expect(cambiada.filas.find((f) => f.clave === 'pulido')!.aMano, 'sin marca «a mano»: el ERP no lo recalcula').toBe(fila.aMano)
 })
 
-test('el papel APOYO saca al técnico de su grupo', async () => {
+test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) => {
+  // Solo lee. Desde la entrega de la carga por puntos, la 1.15.0 tiene un único grupo (Taller) y el apoyo aparte.
+  credenciales('ADMIN_USER', 'ADMIN_PASS')
+  const e = (await (await adm!.ctx.get('/api/estadisticas/equipo?periodo=ult7&agrupacion=semana', { headers: adm!.headers })).json()) as
+    { grupos: { id: string; nombre: string; tecnicos: { papel: string }[] }[]; apoyo: { papel: string }[] }
+  expect(e.grupos.length).toBe(1)
+  expect(e.grupos[0].id).toBe('grupo:taller')
+  expect(e.grupos[0].nombre).toBe('Taller')
+  expect(e.grupos[0].tecnicos.length, 'hay técnicos en «Taller»').toBeGreaterThan(0)
+  expect(e.grupos[0].tecnicos.every((t) => t.papel === 'TALLER'), 'en «Taller», solo papel TALLER').toBe(true)
+  expect(e.apoyo.every((t) => t.papel === 'APOYO'), 'en el apoyo, solo papel APOYO').toBe(true)
+  const m = (await (await adm!.ctx.get('/api/estadisticas/metodo', { headers: adm!.headers })).json()) as { objetivos: { grupo: string }[] }
+  expect(m.objetivos.length, 'hay objetivos').toBeGreaterThan(0)
+  expect(m.objetivos.every((o) => o.grupo === 'taller'), 'todos los objetivos son del grupo taller').toBe(true)
+
+  const admin = credenciales('ADMIN_USER', 'ADMIN_PASS')
+  await entrar(page, admin.usuario, admin.clave)
+  await page.goto('/estadisticas/equipo')
+  await expect(page.getByRole('table', { name: 'Cada técnico, frente a su objetivo' })).toBeVisible()
+  await expect(page.getByText('Taller', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/Línea de cristal/)).toHaveCount(0)
+  await expect(page.getByText(/posventa/i)).toHaveCount(0)
+})
+
+test('el grupo Apoyo saca al técnico del equipo', async () => {
   credenciales('E2E_USER', 'E2E_PASS')
   credenciales('ADMIN_USER', 'ADMIN_PASS')
   const nombreTec = process.env.E2E_TEC_PRUEBA
@@ -117,11 +141,13 @@ test('el papel APOYO saca al técnico de su grupo', async () => {
   if (!idTec) throw new Error(`No hay un técnico activo llamado «${nombreTec}»`)
   const usuarios = (await (await adm!.ctx.get('/api/usuarios', { headers: adm!.headers })).json()) as { idUsu: number; idTec: number | null; papelEstadistica: string | null }[]
   const u = usuarios.find((x) => x.idTec === idTec)
-  if (!u?.papelEstadistica) throw new Error(`«${nombreTec}» no tiene papel en estadísticas (¿falta el rol Técnico?)`)
+  if (!u?.papelEstadistica) throw new Error(`«${nombreTec}» no tiene grupo (¿falta el rol Técnico?)`)
+  // El afterAll devuelve el papel que leyó aquí (TALLER o APOYO): la prueba no lo supone.
   papelAntes = { idUsu: u.idUsu, papel: u.papelEstadistica }
   expect((await adm!.ctx.put(`/api/usuarios/${u.idUsu}/papel-estadistica`, { headers: adm!.headers, data: { papel: 'APOYO' } })).status()).toBe(204)
   const e = (await (await adm!.ctx.get('/api/estadisticas/equipo?periodo=ult6m', { headers: adm!.headers })).json()) as
     { grupos: Grupo[]; apoyo: { idTec: number }[] }
+  // sale del equipo
   expect(e.grupos.flatMap((g) => g.tecnicos).some((t) => t.idTec === idTec)).toBe(false)
   expect(e.apoyo.some((t) => t.idTec === idTec)).toBe(true)
 })

@@ -144,7 +144,7 @@ export function GrupoLateral({ grupo: g, primero, plegada, grupoPlegado, onAlter
         </button>
       )}
       <div id={idLista}>
-        {(plegada || !grupoPlegado) && g.enlaces.map((e) => <EnlaceLateral key={e.to} enlace={e} grupo={g.titulo} plegada={plegada} />)}
+        {(plegada || !grupoPlegado) && g.enlaces.map((e) => <EnlaceLateral key={e.to} enlace={e} grupo={g.titulo} plegada={plegada} pathname={pathname} />)}
       </div>
     </div>
   )
@@ -154,13 +154,15 @@ export function GrupoLateral({ grupo: g, primero, plegada, grupoPlegado, onAlter
  *  y a un tooltip que sale al pasar el ratón o al llegar con el teclado. Los números van compactos, en la esquina del
  *  icono. El árbol es el mismo plegada y abierta (el tooltip, controlado, solo se abre plegada), así que plegar no remonta
  *  el enlace ni sus números y no se vuelven a pedir los contadores. */
-function EnlaceLateral({ enlace: e, grupo, plegada }: { enlace: Enlace; grupo: string; plegada: boolean }) {
+function EnlaceLateral({ enlace: e, grupo, plegada, pathname }: { enlace: Enlace; grupo: string; plegada: boolean; pathname: string }) {
   const [abierto, setAbierto] = useState(false)
   const nombre = `${grupo} · ${e.label}`
+  // Bajo una de sus rutas «excepto», el enlace solo se enciende en su ruta exacta (como con `end`).
+  const fuera = e.excepto?.some((p) => matchPath({ path: p, end: false }, pathname) !== null) ?? false
   const enlace = (
     <NavLink
       to={e.to}
-      end={e.end}
+      end={e.end || fuera}
       aria-label={plegada ? nombre : undefined}
       className={({ isActive }) =>
         cn(
