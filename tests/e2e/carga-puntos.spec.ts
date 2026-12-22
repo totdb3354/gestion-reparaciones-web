@@ -1,5 +1,6 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
+import { entrar } from './entrar.ts'
 
 /**
  * Carga por puntos (spec 2026-12-17-carga-por-puntos §14.5). Solo contra PREPRODUCCIÓN (letrero): nunca contra producción.
@@ -77,22 +78,6 @@ async function sesion(
   expect(login.status(), `POST /api/auth/login (${usuario})`).toBe(200)
   const { token, idTec } = (await login.json()) as { token: string; idTec: number | null }
   return { ctx, headers: { Authorization: `Bearer ${token}` }, idTec }
-}
-
-/** El nginx deja 4 logins seguidos y después uno cada 12 s (deploy/nginx/default.conf: 5r/m, burst 3); el beforeAll ya
- *  gasta 4, así que el login de la vista choca con el límite: si sale el aviso, espera y vuelve a pulsar. */
-async function entrar(page: Page, usuario: string, clave: string) {
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(usuario)
-  await page.getByPlaceholder('Contraseña').fill(clave)
-  const limite = page.getByText('Demasiados intentos de inicio de sesión')   // MSG_LIMITE_LOGIN de src/shared/api/errors.ts
-  for (let intento = 0; intento < 5; intento++) {
-    await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-    await expect(page.getByText('FSGR:').or(limite).first()).toBeVisible()
-    if (!(await limite.isVisible())) break
-    await page.waitForTimeout(13_000)
-  }
-  await expect(page.getByText('FSGR:')).toBeVisible()
 }
 
 test.beforeAll(async ({ playwright, browser }, testInfo) => {

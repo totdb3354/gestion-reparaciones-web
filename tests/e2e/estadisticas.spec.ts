@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
+import { entrar } from './entrar.ts'
 
 /**
  * Estadísticas › Rendimiento (1.15.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
@@ -35,11 +36,7 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
     const ctxNav = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
     try {
       const pag = await ctxNav.newPage()
-      await pag.goto('/login')
-      await pag.getByPlaceholder('Usuario').fill(process.env.ADMIN_USER)
-      await pag.getByPlaceholder('Contraseña').fill(process.env.ADMIN_PASS)
-      await pag.getByRole('button', { name: 'Iniciar Sesión' }).click()
-      await expect(pag.getByText('FSGR:')).toBeVisible()
+      await entrar(pag, process.env.ADMIN_USER, process.env.ADMIN_PASS)
       expect(await pag.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
     } finally {
       await ctxNav.close()
@@ -74,11 +71,7 @@ test('un técnico no puede leer las estadísticas', async () => {
 
 test('el admin ve las cuatro pestañas', async ({ page }) => {
   const admin = credenciales('ADMIN_USER', 'ADMIN_PASS')
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(admin.usuario)
-  await page.getByPlaceholder('Contraseña').fill(admin.clave)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-  await expect(page.getByText('FSGR:')).toBeVisible()
+  await entrar(page, admin.usuario, admin.clave)
   await page.goto('/estadisticas')
   await expect(page.getByRole('heading', { name: 'Rendimiento del taller' })).toBeVisible()
   await expect(page.getByRole('region', { name: /^(Teléfonos reparados|Teléfonos en horas extra)$/ })).toBeVisible()
@@ -127,11 +120,7 @@ test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) =
   expect(m.objetivos.every((o) => o.grupo === 'taller'), 'todos los objetivos son del grupo taller').toBe(true)
 
   const admin = credenciales('ADMIN_USER', 'ADMIN_PASS')
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(admin.usuario)
-  await page.getByPlaceholder('Contraseña').fill(admin.clave)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-  await expect(page.getByText('FSGR:')).toBeVisible()
+  await entrar(page, admin.usuario, admin.clave)
   await page.goto('/estadisticas/equipo')
   await expect(page.getByRole('table', { name: 'Cada técnico, frente a su objetivo' })).toBeVisible()
   await expect(page.getByText('Taller', { exact: true }).first()).toBeVisible()
