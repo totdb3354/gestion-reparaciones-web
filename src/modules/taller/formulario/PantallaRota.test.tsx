@@ -19,6 +19,15 @@ describe('PantallaRota', () => {
     expect(screen.getByRole('button', { name: 'Rota al abrir' })).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('los dos botones forman un grupo con nombre «Pantalla rota» (para el lector de pantalla), en escritorio y en el móvil', () => {
+    const { unmount } = render(<PantallaRota estado={glass()} dispatch={vi.fn()} />)
+    const grupo = screen.getByRole('group', { name: 'Pantalla rota' })
+    expect(grupo.querySelectorAll('button')).toHaveLength(2)
+    unmount()
+    render(<PantallaRota estado={glass()} dispatch={vi.fn()} movil />)
+    expect(screen.getByRole('group', { name: 'Pantalla rota' }).querySelectorAll('button')).toHaveLength(2)
+  })
+
   it('un clic despacha la marca; el marcado sale pulsado con «×» y otro clic lo quita', async () => {
     const dispatch = vi.fn()
     const marcado = reducir(glass(), { tipo: 'MARCAR_PANTALLA_ROTA', valor: 'ABRIR' })

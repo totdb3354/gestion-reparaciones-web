@@ -1,4 +1,4 @@
-import type { Dispatch } from 'react'
+import { useId, type Dispatch } from 'react'
 import { cn } from '@/shared/lib/utils'
 import type { AccionFormulario, EstadoFormulario, PantallaRota as Marca } from './estado'
 
@@ -13,13 +13,14 @@ const OPCIONES: { valor: Marca; texto: string }[] = [
  *  quita. Sin textos de ayuda: a quién se carga lo decide el servidor. Solo en glass y en la edición de una G… con su
  *  asignación (`pantallaRotaVisible`). */
 export function PantallaRota({ estado, dispatch, movil = false }: Props) {
+  const idEtiqueta = useId()
   if (!estado.pantallaRotaVisible) return null
   const inerte = estado.guardado.enCurso
   return (
     <div data-testid="pantalla-rota"
       className={cn('flex items-center gap-3 border-b border-fila-sep bg-superficie px-3.5 py-2.5', movil && 'flex-col items-stretch gap-1.5')}>
-      <span className={cn('text-[12px] font-bold whitespace-nowrap text-azul-gris', movil && 'text-[11.5px]')}>Pantalla rota</span>
-      <div className={cn('flex gap-1.5', movil && 'grid grid-cols-2 gap-2')}>
+      <span id={idEtiqueta} className={cn('text-[12px] font-bold whitespace-nowrap text-azul-gris', movil && 'text-[11.5px]')}>Pantalla rota</span>
+      <div role="group" aria-labelledby={idEtiqueta} className={cn('flex gap-1.5', movil && 'grid grid-cols-2 gap-2')}>
         {OPCIONES.map(({ valor, texto }) => {
           const marcado = estado.pantallaRota === valor
           return (
