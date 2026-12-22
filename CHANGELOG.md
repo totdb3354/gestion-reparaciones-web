@@ -11,8 +11,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - **Formulario de reparación:** si se corta la conexión al guardar y se cambia la fila antes de reintentar, primero se confirma lo que
   se envió; la fila vuelve a esos datos y avisa. Así una pieza no se descuenta dos veces.
 - **Pedidos:** poner un IMEI ya no tapa la pantalla mientras se guarda (el lector puede seguir). La píldora de ShippyPro avisa también
-  si fallan las reservas, la fecha de salida o el Simulador, o si no llega ningún pedido. El móvil de una fila cancelada sin etiqueta
-  impresa queda libre para otro pedido.
+  si fallan las reservas, la fecha de salida o el Simulador, o si no llega ningún pedido. El móvil de una fila cancelada
+  queda libre para otro pedido, también con la etiqueta impresa.
 - **Mis pulidos pendientes:** la selección ya no se pierde cuando la lista se recarga sola. Solo se pueden completar los propios.
 - **Solicitudes de pieza:** una rechazada ya no tapa a la que ya se ha recibido.
 
