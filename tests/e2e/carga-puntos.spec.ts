@@ -9,10 +9,11 @@ import { entrar } from './entrar.ts'
  *    reparación desde su asignación;
  *  - asigna a E2E_TEC_PRUEBA un teléfono de prueba (IMEI sintético con Luhn), le guarda una batería (consume una unidad de
  *    un SKU con stock, que vuelve al borrar la reparación) y cierra la asignación;
- *  - fija a mano el valor de «pantalla» y lo quita (cada cambio rehace el nivel del mes).
+ *  - fija a mano el valor de «glass» y lo quita (cada cambio rehace el nivel del mes). Glass, porque desde el 22/12 solo
+ *    glass, marco y láser tienen valor del ERP al que volver (la calibración por tiempo está apagada).
  * El técnico de prueba guarda con su propia sesión: TEC_USER tiene que ser el usuario de E2E_TEC_PRUEBA.
- * afterAll quita la marca si quedó, borra reparaciones, asignaciones y teléfonos de prueba y quita «pantalla» a mano si quedó.
- * No toca lo que no es suyo: se salta si el técnico ya está marcado hoy, si ya registró trabajo hoy o si «pantalla» ya está a mano.
+ * afterAll quita la marca si quedó, borra reparaciones, asignaciones y teléfonos de prueba y quita «glass» a mano si quedó.
+ * No toca lo que no es suyo: se salta si el técnico ya está marcado hoy, si ya registró trabajo hoy o si «glass» ya está a mano.
  */
 test.describe.configure({ mode: 'serial' })
 
@@ -44,7 +45,7 @@ let marcada: { idUsu: number; dia: string } | null = null
 /** Cada teléfono sintético con los ID que conocemos (la asignación y las reparaciones guardadas): afterAll los borra aunque
  *  la lectura por IMEI falle. */
 const telefonos: { imei: string; idAsignacion: string | null; reparaciones: string[] }[] = []
-let pantallaAMano = false
+let glassAMano = false
 
 const hoyMadrid = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -131,9 +132,9 @@ test.afterAll(async () => {
       const tel = await adm.ctx.delete(`/api/telefonos/${t.imei}`, { headers: h })
       expect.soft([204, 404], `limpieza DELETE /api/telefonos/${t.imei}`).toContain(tel.status())
     }
-    if (pantallaAMano) {
-      const r = await adm.ctx.put('/api/rendimiento/puntos-fila', { headers: h, data: [{ clave: 'pantalla', puntos: null }] })
-      expect.soft(r.status(), 'limpieza: quitar «pantalla» a mano').toBe(204)
+    if (glassAMano) {
+      const r = await adm.ctx.put('/api/rendimiento/puntos-fila', { headers: h, data: [{ clave: 'glass', puntos: null }] })
+      expect.soft(r.status(), 'limpieza: quitar «glass» a mano').toBe(204)
     }
   } finally {
     await tec?.ctx.dispose()
@@ -322,27 +323,27 @@ test('fijar a mano un valor y quitarlo', async () => {
     const r = await adm!.ctx.get('/api/rendimiento/puntos-fila', { headers: adm!.headers })
     expect(r.status(), 'GET /api/rendimiento/puntos-fila').toBe(200)
     const filas = ((await r.json()) as { filas: FilaPuntos[] }).filas
-    return { pantalla: filas.find((f) => f.clave === 'pantalla')!, laser: filas.find((f) => f.clave === 'laser')! }
+    return { glass: filas.find((f) => f.clave === 'glass')!, pantalla: filas.find((f) => f.clave === 'pantalla')! }
   }
   const antes = await leer()
-  test.skip(antes.pantalla.aMano, '«pantalla» ya está puesta a mano: no se toca lo que no es suyo')
-  test.skip(antes.pantalla.puntosErp == null, '«pantalla» aún no tiene valor del ERP al que volver (primera vuelta sin hacer)')
+  test.skip(antes.glass.aMano, '«glass» ya está puesta a mano: no se toca lo que no es suyo')
+  test.skip(antes.glass.puntosErp == null, '«glass» aún no tiene valor del ERP al que volver (igualación sin factor)')
 
-  pantallaAMano = true // antes del PUT: quitarla si ya no está a mano no cambia nada
-  const fijar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave: 'pantalla', puntos: 1.234 }] })
+  glassAMano = true // antes del PUT: quitarla si ya no está a mano no cambia nada
+  const fijar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave: 'glass', puntos: 1.234 }] })
   expect(fijar.status(), 'PUT a mano').toBe(204)
   const fijada = await leer()
-  expect(fijada.pantalla.aMano).toBe(true)
-  expect(fijada.pantalla.puntos).toBeCloseTo(1.234, 3)
-  expect(fijada.laser, 'las demás claves no cambian').toEqual(antes.laser)
+  expect(fijada.glass.aMano).toBe(true)
+  expect(fijada.glass.puntos).toBeCloseTo(1.234, 3)
+  expect(fijada.pantalla, 'las demás claves no cambian').toEqual(antes.pantalla)
 
-  const quitar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave: 'pantalla', puntos: null }] })
+  const quitar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave: 'glass', puntos: null }] })
   expect(quitar.status(), 'PUT quitar a mano').toBe(204)
-  pantallaAMano = false
+  glassAMano = false
   const quitada = await leer()
-  expect(quitada.pantalla.aMano).toBe(false)
-  expect(quitada.pantalla.puntos, 'vuelve el valor del ERP').toBeCloseTo(antes.pantalla.puntosErp ?? antes.pantalla.puntos, 3)
-  expect(quitada.laser).toEqual(antes.laser)
+  expect(quitada.glass.aMano).toBe(false)
+  expect(quitada.glass.puntos, 'vuelve el valor del ERP').toBeCloseTo(antes.glass.puntosErp ?? antes.glass.puntos, 3)
+  expect(quitada.pantalla).toEqual(antes.pantalla)
 })
 
 test('la vista: cuatro pestañas', async ({ page }) => {

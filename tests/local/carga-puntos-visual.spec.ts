@@ -86,29 +86,33 @@ const VISTA = {
   equipo: { nivel: 13.4, objetivo: 14.1, esteMes: 13.2, mesAnterior: 13.5, estaSemana: 13.6, semanaAnterior: 13.3, horasExtraMes: 2.5 },
   apoyo: [{ idTec: 3, nombre: 'Técnico 3', puntosMes: 21.5, telefonosMes: 14, puntosMesAnterior: 18, telefonosMesAnterior: 12, puntosSemana: 6.5, telefonosSemana: 4, puntosSemanaAnterior: 5, telefonosSemanaAnterior: 3 }],
 }
+// Desde el 22/12 solo glass, marco y láser los calcula el ERP (igualación); las demás van a mano (medible: false).
+const IGUALADO = 'igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)'
 const filaPuntos = (clave: string, nombre: string, puntos: number, extra: Record<string, unknown> = {}) => ({
-  clave, nombre, puntos, puntosErp: puntos, aMano: false, medible: true, principal: false, minutos: puntos * 15, casos: 120, reconoce: `Pieza «${clave}…»`, igualado: null, ...extra,
+  clave, nombre, puntos, puntosErp: null, aMano: false, medible: false, principal: false, minutos: null, casos: null, reconoce: `Pieza «${clave}…»`, igualado: null, ...extra,
 })
+const filaIgualada = (clave: string, nombre: string, puntos: number, extra: Record<string, unknown> = {}) =>
+  filaPuntos(clave, nombre, puntos, { puntosErp: puntos, medible: true, igualado: IGUALADO, ...extra })
 const TABLA_PUNTOS = {
   filas: [
-    filaPuntos('bateria', 'Batería', 1.02, { principal: true }),
-    filaPuntos('chasis', 'Chasis', 3.1, { principal: true }),
-    filaPuntos('pantalla', 'Pantalla', 1.6, { principal: true, aMano: true, puntosErp: 1.35 }),
-    filaPuntos('camara', 'Cámara', 0.7, { principal: true, minutos: null, casos: 12 }),
+    filaPuntos('bateria', 'Batería', 1, { principal: true }),
+    filaPuntos('chasis', 'Chasis', 3, { principal: true }),
+    filaPuntos('pantalla', 'Pantalla', 1.6, { principal: true }),
+    filaPuntos('camara', 'Cámara', 0.7, { principal: true }),
     filaPuntos('puerto_carga', 'Puerto de carga', 1.5, { principal: true }),
-    filaPuntos('otro', 'Otro', 0.81),
+    filaPuntos('otro', 'Otro', 0.75),
     filaPuntos('pulido', 'Pulido', 0.75),
-    filaPuntos('glass', 'Glass', 0.688, { igualado: 'igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)', minutos: null, casos: null }),
-    filaPuntos('marco', 'Marco', 0.688, { igualado: 'igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)', minutos: null, casos: null }),
-    filaPuntos('laser', 'Láser', 0.275, { igualado: 'igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)', minutos: null, casos: null }),
+    filaIgualada('glass', 'Glass', 0.7, { aMano: true, puntosErp: 0.688 }),
+    filaIgualada('marco', 'Marco', 0.688),
+    filaIgualada('laser', 'Láser', 0.275),
     filaPuntos('abrir', 'Abrir', 0.375),
-    filaPuntos('revision', 'Revisión', 0.2, { medible: false, puntosErp: null, minutos: null, casos: null }),
+    filaPuntos('revision', 'Revisión', 0.2),
   ],
   reglas: [
     { clave: 'comb_segunda', nombre: 'Segunda pieza principal', valor: 0.5, explicacion: 'Las principales que no son la de más puntos cuentan a la mitad' },
     { clave: 'comb_tope_telefono', nombre: 'Tope por teléfono', valor: 4, explicacion: 'Una reparación no pasa de 4 puntos' },
   ],
-  registro: [{ fecha: '2026-12-01T03:05:00', usuario: 'ERP', accion: 'CALIBRACION_PUNTOS', detalle: 'bateria: 1,0 -> 1,02 (15,3 min, 412 casos)' }],
+  registro: [{ fecha: '2026-12-01T03:05:00', usuario: 'ERP', accion: 'IGUALACION_GLASS', detalle: 'Igualación de glass: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días). glass 0,7 (a mano; el ERP calcula 0,688); marco 0,625 → 0,688; laser 0,25 → 0,275' }],
 }
 const ESTIMACION = [
   { tipo: 'NORMAL', nombre: 'Reparación normal', puntos: 1.18, puntosErp: 1.18, aMano: false, casos: 812 },
@@ -118,7 +122,7 @@ const ESTIMACION = [
 ]
 const OBJETIVOS = { pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 }
 const PREVIA = VISTA.filas.map((f) => ({ idTec: f.idTec, nombre: f.nombre, papel: 'TALLER', nivel: f.nivel, usaMediana: false, objetivoActual: f.objetivo, objetivoNuevo: f.objetivo }))
-const CALCULO = { lineas: [{ clave: 'pantalla', nombre: 'Pantalla', base: 1.6, puntos: 1.6 }, { clave: 'bateria', nombre: 'Batería', base: 1.02, puntos: 0.51 }], total: 2.11 }
+const CALCULO = { lineas: [{ clave: 'pantalla', nombre: 'Pantalla', base: 1.6, puntos: 1.6 }, { clave: 'bateria', nombre: 'Batería', base: 1, puntos: 0.5 }], total: 2.1 }
 
 // ── Sesiones y rutas ──────────────────────────────────────────────────────────────────────────────────────────────────────
 

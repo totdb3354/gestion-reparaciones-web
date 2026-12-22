@@ -20,13 +20,13 @@ describe('CeldaValor', () => {
   })
   it('a mano: en negrita, con «×» y el del ERP atenuado; «×» pide volver al ERP', async () => {
     const onCambio = vi.fn()
-    render(<CeldaValor nombre="Otro" valor={0.75} erp={1.2} aMano medible pendiente={undefined} onCambio={onCambio} />)
-    expect(screen.getByText('ERP 1,2')).toHaveClass('opacity-45')
-    await userEvent.click(screen.getByRole('button', { name: 'Quitar el valor puesto a mano en Otro' }))
+    render(<CeldaValor nombre="Glass" valor={0.7} erp={0.679} aMano medible pendiente={undefined} onCambio={onCambio} />)
+    expect(screen.getByText('ERP 0,679')).toHaveClass('opacity-45')
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar el valor puesto a mano en Glass' }))
     expect(onCambio).toHaveBeenCalledWith(null)
   })
-  it('lo que no se mide no tiene «×» ni valor del ERP', () => {
-    render(<CeldaValor nombre="Glass" valor={0.625} erp={null} aMano={false} medible={false} pendiente={undefined} onCambio={() => {}} />)
+  it('lo que no calcula el ERP (solo a mano) no tiene «×» ni valor del ERP', () => {
+    render(<CeldaValor nombre="Batería" valor={1} erp={null} aMano={false} medible={false} pendiente={undefined} onCambio={() => {}} />)
     expect(screen.queryByRole('button', { name: /Quitar/ })).toBeNull()
     expect(screen.queryByText(/ERP/)).toBeNull()
   })

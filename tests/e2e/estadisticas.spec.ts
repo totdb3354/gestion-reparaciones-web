@@ -5,7 +5,8 @@ import { entrar } from './entrar.ts'
 /**
  * Estadísticas › Rendimiento (1.15.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
  * ESCRIBE y lo deja como estaba (afterAll):
- * - con ADMIN_USER sube 0,25 el valor del pulido y comprueba que las estadísticas se recalculan al momento;
+ * - con ADMIN_USER sube 0,25 el valor del pulido y comprueba que las estadísticas se recalculan al momento (el afterAll
+ *   le devuelve su valor exacto: el pulido es solo a mano desde el 22/12, no hay valor del ERP al que volver);
  * - pone a E2E_TEC_PRUEBA en el grupo Apoyo y comprueba que sale del equipo (Taller) y entra en el apoyo.
  * Con E2E_USER comprueba que un técnico recibe 403.
  */
@@ -18,7 +19,7 @@ type Barra = { ambitoId: string; media: boolean; porCategoria: Record<string, nu
 type Grupo = { tecnicos: { idTec: number; nombre: string }[] }
 let tec: Sesion | null = null
 let adm: Sesion | null = null
-let pulidoTocado = false // se pone antes del PUT: el afterAll lo devuelve al valor del ERP (y quita la marca A_MANO)
+let pulidoAntes: number | null = null // se pone antes del PUT: el afterAll le devuelve este valor exacto
 let papelAntes: { idUsu: number; papel: string } | null = null
 
 async function sesion(playwright: { request: { newContext: (o: { baseURL: string }) => Promise<APIRequestContext> } }, baseURL: string, usuario: string, password: string): Promise<Sesion> {
@@ -48,10 +49,11 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
 
 test.afterAll(async () => {
   try {
-    if (adm && pulidoTocado) {
-      // PUT /api/valores-dificultad deja las claves que calcula el ERP «a mano»: se quita la marca (vuelve el valor del ERP).
-      const r = await adm.ctx.put('/api/rendimiento/puntos-fila', { headers: adm.headers, data: [{ clave: 'pulido', puntos: null }] })
-      expect.soft(r.status(), 'limpieza: quitar «pulido» a mano').toBe(204)
+    if (adm && pulidoAntes != null) {
+      // El pulido ya no lo calcula el ERP (calibración por tiempo apagada el 22/12): el PUT no lo marca «a mano» y se
+      // devuelve tal cual, con el mismo PUT.
+      const r = await adm.ctx.put('/api/valores-dificultad', { headers: adm.headers, data: [{ clave: 'pulido', puntos: pulidoAntes }] })
+      expect.soft(r.status(), 'limpieza: devolver el valor del pulido').toBe(200)
     }
     if (adm && papelAntes) {
       const r = await adm.ctx.put(`/api/usuarios/${papelAntes.idUsu}/papel-estadistica`, { headers: adm.headers, data: { papel: papelAntes.papel } })
@@ -91,17 +93,18 @@ test('cambiar un valor de puntos recalcula al momento', async () => {
     { filas: { clave: string; puntos: number; puntosErp: number | null; aMano: boolean }[] }
   const fila = tabla.filas.find((f) => f.clave === 'pulido')
   if (!fila) throw new Error('No hay fila «pulido» en /api/rendimiento/puntos-fila')
-  test.skip(fila.aMano || fila.puntosErp == null, '«pulido» ya está a mano o sin valor del ERP: no se toca lo que no es suyo')
   const actual = fila.puntos
   // Las barras de «De dónde salen los puntos»; la categoría del pulido se llama «Pulido».
   const pulidos = async () => ((await (await adm!.ctx.get('/api/estadisticas/productividad?periodo=ult6m', { headers: adm!.headers })).json()) as
     { composicion: Barra[] }).composicion.map((b) => b.porCategoria['Pulido'] ?? 0)
   const antes = await pulidos()
   test.skip(!antes.some((p) => p > 0), 'No hay pulidos en los últimos 6 meses de preprod: nada que recalcular')
-  pulidoTocado = true
+  pulidoAntes = actual
   expect((await adm!.ctx.put('/api/valores-dificultad', { headers: adm!.headers, data: [{ clave: 'pulido', puntos: actual + 0.25 }] })).status()).toBe(200)
   const despues = await pulidos()
   expect(despues).not.toEqual(antes)
+  const cambiada = (await (await adm!.ctx.get('/api/rendimiento/puntos-fila', { headers: adm!.headers })).json()) as typeof tabla
+  expect(cambiada.filas.find((f) => f.clave === 'pulido')!.aMano, 'sin marca «a mano»: el ERP no lo recalcula').toBe(fila.aMano)
 })
 
 test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) => {
