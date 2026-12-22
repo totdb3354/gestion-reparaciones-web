@@ -1403,7 +1403,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["getPantallaRotaAsignacion"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8214,6 +8214,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getPantallaRotaAsignacion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idRep: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReparacionPantallaRotaVista"];
+                };
             };
         };
     };

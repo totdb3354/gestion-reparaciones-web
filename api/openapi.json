@@ -3375,6 +3375,30 @@
       }
     },
     "/api/reparaciones/asignaciones/{idRep}/pantalla-rota" : {
+      "get" : {
+        "tags" : [ "reparacion-controller" ],
+        "operationId" : "getPantallaRotaAsignacion",
+        "parameters" : [ {
+          "name" : "idRep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReparacionPantallaRotaVista"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch" : {
         "tags" : [ "reparacion-controller" ],
         "operationId" : "marcarPantallaRotaAsignacion",
