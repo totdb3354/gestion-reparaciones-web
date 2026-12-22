@@ -12,7 +12,7 @@ import { entrar } from './entrar.ts'
  *  - fija a mano el valor de «glass» y lo quita (cada cambio rehace el nivel del mes). Glass, porque desde el 22/12 solo
  *    glass, marco y láser tienen valor del ERP al que volver (la calibración por tiempo está apagada).
  * El técnico de prueba guarda con su propia sesión: TEC_USER tiene que ser el usuario de E2E_TEC_PRUEBA.
- * afterAll quita la marca si quedó, borra reparaciones, asignaciones y teléfonos de prueba y quita «glass» a mano si quedó.
+ * afterAll quita la marca si quedó, borra reparaciones, asignaciones y teléfonos de prueba y quita a mano lo que puso (glass, chasis) si quedó.
  * No toca lo que no es suyo: se salta si el técnico ya está marcado hoy, si ya registró trabajo hoy o si «glass» ya está a mano.
  */
 test.describe.configure({ mode: 'serial' })
@@ -33,7 +33,7 @@ type FilaCarga = {
   objetivoDia: number | null
   usaMediana: boolean | null
 }
-type FilaPuntos = { clave: string; puntos: number; puntosErp: number | null; aMano: boolean; igualado: string | null }
+type FilaPuntos = { clave: string; puntos: number; puntosErp: number | null; aMano: boolean; medido: string }
 type Calendario = { ausencias: string[]; trabajados: { fecha: string; primera: string }[]; festivos: string[]; sinHorario: string[] }
 type Tecnico = { idTec: number; idUsu: number; nombre: string }
 
@@ -45,7 +45,8 @@ let marcada: { idUsu: number; dia: string } | null = null
 /** Cada teléfono sintético con los ID que conocemos (la asignación y las reparaciones guardadas): afterAll los borra aunque
  *  la lectura por IMEI falle. */
 const telefonos: { imei: string; idAsignacion: string | null; reparaciones: string[] }[] = []
-let glassAMano = false
+/** Claves que la prueba puso a mano: afterAll las quita si quedaron. */
+const aManoPuestas = new Set<string>()
 
 const hoyMadrid = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -132,9 +133,9 @@ test.afterAll(async () => {
       const tel = await adm.ctx.delete(`/api/telefonos/${t.imei}`, { headers: h })
       expect.soft([204, 404], `limpieza DELETE /api/telefonos/${t.imei}`).toContain(tel.status())
     }
-    if (glassAMano) {
-      const r = await adm.ctx.put('/api/rendimiento/puntos-fila', { headers: h, data: [{ clave: 'glass', puntos: null }] })
-      expect.soft(r.status(), 'limpieza: quitar «glass» a mano').toBe(204)
+    for (const clave of aManoPuestas) {
+      const r = await adm.ctx.put('/api/rendimiento/puntos-fila', { headers: h, data: [{ clave, puntos: null }] })
+      expect.soft(r.status(), `limpieza: quitar «${clave}» a mano`).toBe(204)
     }
   } finally {
     await tec?.ctx.dispose()
@@ -317,34 +318,36 @@ test('al guardar una fila, sube la verde del técnico', async () => {
   expect(f3.puntosHecho!).toBeCloseTo(hecho0 + bateria, 2)
 })
 
-test('fijar a mano un valor y quitarlo', async () => {
-  credenciales('ADMIN_USER', 'ADMIN_PASS')
-  const leer = async () => {
-    const r = await adm!.ctx.get('/api/rendimiento/puntos-fila', { headers: adm!.headers })
-    expect(r.status(), 'GET /api/rendimiento/puntos-fila').toBe(200)
-    const filas = ((await r.json()) as { filas: FilaPuntos[] }).filas
-    return { glass: filas.find((f) => f.clave === 'glass')!, pantalla: filas.find((f) => f.clave === 'pantalla')! }
-  }
-  const antes = await leer()
-  test.skip(antes.glass.aMano, '«glass» ya está puesta a mano: no se toca lo que no es suyo')
-  test.skip(antes.glass.puntosErp == null, '«glass» aún no tiene valor del ERP al que volver (igualación sin factor)')
+for (const clave of ['glass', 'chasis']) {
+  test(`fijar a mano «${clave}» y quitarlo`, async () => {
+    credenciales('ADMIN_USER', 'ADMIN_PASS')
+    const leer = async () => {
+      const r = await adm!.ctx.get('/api/rendimiento/puntos-fila', { headers: adm!.headers })
+      expect(r.status(), 'GET /api/rendimiento/puntos-fila').toBe(200)
+      const filas = ((await r.json()) as { filas: FilaPuntos[] }).filas
+      return { fila: filas.find((f) => f.clave === clave)!, abrir: filas.find((f) => f.clave === 'abrir')! }
+    }
+    const antes = await leer()
+    test.skip(antes.fila.aMano, `«${clave}» ya está puesta a mano: no se toca lo que no es suyo`)
+    test.skip(antes.fila.puntosErp == null, `«${clave}» aún no tiene valor del ERP al que volver`)
 
-  glassAMano = true // antes del PUT: quitarla si ya no está a mano no cambia nada
-  const fijar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave: 'glass', puntos: 1.234 }] })
-  expect(fijar.status(), 'PUT a mano').toBe(204)
-  const fijada = await leer()
-  expect(fijada.glass.aMano).toBe(true)
-  expect(fijada.glass.puntos).toBeCloseTo(1.234, 3)
-  expect(fijada.pantalla, 'las demás claves no cambian').toEqual(antes.pantalla)
+    aManoPuestas.add(clave) // antes del PUT: quitarla si ya no está a mano no cambia nada
+    const fijar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave, puntos: 1.234 }] })
+    expect(fijar.status(), 'PUT a mano').toBe(204)
+    const fijada = await leer()
+    expect(fijada.fila.aMano).toBe(true)
+    expect(fijada.fila.puntos).toBeCloseTo(1.234, 3)
+    expect(fijada.abrir, 'las demás claves no cambian').toEqual(antes.abrir)
 
-  const quitar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave: 'glass', puntos: null }] })
-  expect(quitar.status(), 'PUT quitar a mano').toBe(204)
-  glassAMano = false
-  const quitada = await leer()
-  expect(quitada.glass.aMano).toBe(false)
-  expect(quitada.glass.puntos, 'vuelve el valor del ERP').toBeCloseTo(antes.glass.puntosErp ?? antes.glass.puntos, 3)
-  expect(quitada.pantalla).toEqual(antes.pantalla)
-})
+    const quitar = await adm!.ctx.put('/api/rendimiento/puntos-fila', { headers: adm!.headers, data: [{ clave, puntos: null }] })
+    expect(quitar.status(), 'PUT quitar a mano').toBe(204)
+    aManoPuestas.delete(clave)
+    const quitada = await leer()
+    expect(quitada.fila.aMano).toBe(false)
+    expect(quitada.fila.puntos, 'vuelve el valor del ERP').toBeCloseTo(antes.fila.puntosErp ?? antes.fila.puntos, 3)
+    expect(quitada.abrir).toEqual(antes.abrir)
+  })
+}
 
 test('la vista: cuatro pestañas', async ({ page }) => {
   const { usuario, clave } = credenciales('ADMIN_USER', 'ADMIN_PASS')
@@ -360,7 +363,10 @@ test('la vista: cuatro pestañas', async ({ page }) => {
   await page.getByRole('tab', { name: 'Puntos por fila' }).click()
   const puntos = page.getByRole('table', { name: 'Puntos por fila' })
   await expect(puntos).toBeVisible()
-  await expect(puntos.getByRole('row', { name: /^Glass/ }).first()).toContainText(/igualado: |se iguala el día 1/)
+  await expect(puntos.getByRole('row', { name: /^Glass/ }).first()).toContainText(/referencia · 1 punto = |medido |se mide el día 1/)
+  await expect(puntos.getByRole('row', { name: /^Batería/ }).first()).toContainText(/referencia · 1 punto = |se mide el día 1/)
+  await expect(puntos.getByRole('row', { name: /^Chasis/ }).first()).toContainText(/medido |pocos casos|se mide el día 1/)
+  await expect(puntos.getByRole('row', { name: /^Abrir/ }).first()).toContainText('a mano')
 
   await page.getByRole('tab', { name: 'Estimación por asignación' }).click()
   await expect(page.getByRole('table', { name: 'Estimación por asignación' })).toBeVisible()
