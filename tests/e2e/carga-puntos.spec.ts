@@ -9,11 +9,11 @@ import { entrar } from './entrar.ts'
  *    reparación desde su asignación;
  *  - asigna a E2E_TEC_PRUEBA un teléfono de prueba (IMEI sintético con Luhn), le guarda una batería (consume una unidad de
  *    un SKU con stock, que vuelve al borrar la reparación) y cierra la asignación;
- *  - fija a mano el valor de «glass» y lo quita (cada cambio rehace el nivel del mes). Glass, porque desde el 22/12 solo
- *    glass, marco y láser tienen valor del ERP al que volver (la calibración por tiempo está apagada).
+ *  - fija a mano el valor de «glass» y el de «chasis» y los quita (cada cambio rehace el nivel del mes): glass vuelve al
+ *    valor de la igualación y chasis al de la calibración por días mezclados.
  * El técnico de prueba guarda con su propia sesión: TEC_USER tiene que ser el usuario de E2E_TEC_PRUEBA.
  * afterAll quita la marca si quedó, borra reparaciones, asignaciones y teléfonos de prueba y quita a mano lo que puso (glass, chasis) si quedó.
- * No toca lo que no es suyo: se salta si el técnico ya está marcado hoy, si ya registró trabajo hoy o si «glass» ya está a mano.
+ * No toca lo que no es suyo: se salta si el técnico ya está marcado hoy, si ya registró trabajo hoy o si «glass» o «chasis» ya están a mano.
  */
 test.describe.configure({ mode: 'serial' })
 
@@ -363,7 +363,7 @@ test('la vista: cuatro pestañas', async ({ page }) => {
   await page.getByRole('tab', { name: 'Puntos por fila' }).click()
   const puntos = page.getByRole('table', { name: 'Puntos por fila' })
   await expect(puntos).toBeVisible()
-  await expect(puntos.getByRole('row', { name: /^Glass/ }).first()).toContainText(/referencia · 1 punto = |medido |se mide el día 1/)
+  await expect(puntos.getByRole('row', { name: /^Glass/ }).first()).toContainText(/igualado: |se iguala el día 1/)
   await expect(puntos.getByRole('row', { name: /^Batería/ }).first()).toContainText(/referencia · 1 punto = |se mide el día 1/)
   await expect(puntos.getByRole('row', { name: /^Chasis/ }).first()).toContainText(/medido |pocos casos|se mide el día 1/)
   await expect(puntos.getByRole('row', { name: /^Abrir/ }).first()).toContainText('a mano')
