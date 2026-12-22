@@ -1,16 +1,12 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { renderConRouter, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
-import { RequiereAdmin } from './rutas'
+import { renderConRouter, SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { RequiereAdmin, RequiereAdminORendimiento } from './rutas'
 
+/** Como en router.tsx: Usuarios también para RENDIMIENTO (carga por puntos, spec 2026-12-17 §9.2); Logs, solo ADMIN. */
 const rutas = [
-  {
-    element: <RequiereAdmin />,
-    children: [
-      { path: '/gestion/usuarios', element: <p>USUARIOS</p> },
-      { path: '/gestion/logs', element: <p>LOGS</p> },
-    ],
-  },
+  { element: <RequiereAdminORendimiento />, children: [{ path: '/gestion/usuarios', element: <p>USUARIOS</p> }] },
+  { element: <RequiereAdmin />, children: [{ path: '/gestion/logs', element: <p>LOGS</p> }] },
   { path: '/reparaciones', element: <p>INICIO POR ROL</p> },
 ]
 
@@ -34,6 +30,17 @@ describe('RequiereAdmin', () => {
     expect(await screen.findByRole('dialog', { name: 'Error' })).toHaveTextContent('No tienes permisos para realizar esta acción.')
     expect(router.state.location.pathname).toBe('/reparaciones')
     expect(screen.queryByText('USUARIOS')).not.toBeInTheDocument()
+    expect(screen.queryByText('LOGS')).not.toBeInTheDocument()
+  })
+  it('RENDIMIENTO entra en Usuarios pero no en Logs', async () => {
+    const usuarios = renderConRouter(rutas, { sesion: SESION_RENDIMIENTO, ruta: '/gestion/usuarios' })
+    expect(await screen.findByText('USUARIOS')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Error' })).not.toBeInTheDocument()
+    usuarios.unmount()
+
+    const { router } = renderConRouter(rutas, { sesion: SESION_RENDIMIENTO, ruta: '/gestion/logs' })
+    expect(await screen.findByRole('dialog', { name: 'Error' })).toHaveTextContent('No tienes permisos para realizar esta acción.')
+    expect(router.state.location.pathname).toBe('/reparaciones')
     expect(screen.queryByText('LOGS')).not.toBeInTheDocument()
   })
 })

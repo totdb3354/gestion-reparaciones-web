@@ -8,7 +8,7 @@ import { renderConProviders, SESION_ADMIN } from '@/test/render'
 import { server } from '@/test/server'
 import type { Agrupacion } from './api'
 import { PestanaProductividad } from './PestanaProductividad'
-import { fila, kpi, periodo } from './test/datos'
+import { fila, grupo, kpi, periodo } from './test/datos'
 
 const cat = (c: Partial<Record<string, number>>) => ({ Chasis: 0, Batería: 0, Cristal: 0, Pantalla: 0, 'Otras piezas': 0,
   'Tareas con comentario': 0, Pulido: 0, 'Abrir y cerrar': 0, Láser: 0, ...c })
@@ -17,10 +17,10 @@ const prod: EstProductividad = {
   periodo: periodo(), anterior: null, calculadoA: '12:40',
   taller: kpi({ jornadas: 29.4, telefonos: 288, telPorJornada: 9.8, puntos: 447, puntosPorJornada: 15.2, puntosPorTelefono: 1.55, horasExtra: 36, puntosExtra: 75, puntosPorHoraExtra: 2.1, puntosPorHora: 1.9, pctPuntosExtra: 14, telefonosExtra: 42 }),
   tallerAnterior: null, taller6m: kpi({ puntosPorJornada: 15 }),
-  grupos: [{ id: 'grupo:reparacion', nombre: 'Reparación (batería, chasis y posventa)', total: kpi({ telefonos: 199, jornadas: 20 }), referencia: kpi(), tendencia: null,
-    tecnicos: [fila({ kpi: kpi({ telefonos: 37, jornadas: 3.9, telPorJornada: 9.5, puntosPorJornada: 18.4, puntosPorTelefono: 1.93 }), referencia: kpi({ puntosPorJornada: 17.9 }) })] }],
+  grupos: [grupo({ total: kpi({ telefonos: 199, jornadas: 20 }),
+    tecnicos: [fila({ kpi: kpi({ telefonos: 37, jornadas: 3.9, telPorJornada: 9.5, puntosPorJornada: 18.4, puntosPorTelefono: 1.93 }), referencia: kpi({ puntosPorJornada: 17.9 }) })] })],
   composicion: [{ ambitoId: 'tec:1', nombre: 'Técnico A', media: false, total: 18.4, porCategoria: cat({ Chasis: 6, Batería: 9, Pantalla: 3.4 }) },
-                { ambitoId: 'grupo:reparacion', nombre: 'Reparación (batería, chasis y posventa)', media: true, total: 16.9, porCategoria: cat({ Chasis: 5, Batería: 9, Pantalla: 2.9 }) }],
+                { ambitoId: 'grupo:taller', nombre: 'Taller', media: true, total: 16.9, porCategoria: cat({ Chasis: 5, Batería: 9, Pantalla: 2.9 }) }],
   horasExtra: [{ idTec: 1, nombre: 'Técnico A', apoyo: false, kpi: kpi({ horasExtra: 6.9, telefonosExtra: 9, puntosExtra: 14.5, puntosPorHoraExtra: 2.1, puntosPorHora: 2.3 }) }],
   ritmo: { curva: [{ hora: '08:30', puntosPorHora: 2, horasPresencia: 30 }, { hora: '09:00', puntosPorHora: 2.1, horasPresencia: 31 }],
     taller: { idTec: null, nombre: 'Todo el taller', fiable: true, motivo: '', manana: 2.04, mediodia: 1.95, tarde: 1.49, tardeFrenteManana: -27, dias: 60 },
@@ -53,6 +53,7 @@ describe('Productividad (1.15.0)', () => {
     montar()
     expect(await screen.findByRole('region', { name: 'Horas extra' })).toBeInTheDocument()
     expect(within(screen.getByRole('table', { name: 'Por técnico' })).getByText('18,4')).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Por técnico' })).getByText('Todo el equipo')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Técnico A: 18,4 puntos por jornada/ })).toBeInTheDocument()
     expect(within(screen.getByRole('table', { name: 'Horas extra' })).getByText('2,10')).toBeInTheDocument()
     expect(screen.getByText(/el taller rinde/)).toHaveTextContent('−27 %')
@@ -64,7 +65,7 @@ describe('Productividad (1.15.0)', () => {
   it('las barras son proporcionales al máximo y cada tramo a su parte del total', async () => {
     montar()
     const a = await screen.findByRole('img', { name: /Técnico A: 18,4/ })
-    const media = screen.getByRole('img', { name: /Reparación \(batería, chasis y posventa\): 16,9/ })
+    const media = screen.getByRole('img', { name: /^Taller: 16,9/ })
     expect(a).toHaveStyle({ width: '100%' })
     expect(media.style.width).toBe(`${(16.9 / 18.4) * 100}%`)
     expect((a.children[0] as HTMLElement).style.width).toBe(`${(6 / 18.4) * 100}%`) // Chasis primero
@@ -186,7 +187,7 @@ describe('Productividad: barras, escala, última hora, dificultad y curva', () =
     expect(screen.queryByRole('img', { name: /Técnico A/ })).toBeNull()
     const d = screen.getByRole('img', { name: /Técnico D: 9,0/ })
     expect(d.style.width).toBe(`${(9 / 16.9) * 100}%`) // el máximo es el de las barras que se ven (la media, 16,9)
-    expect(screen.getByRole('img', { name: /Reparación .*: 16,9/ })).toHaveStyle({ width: '100%' })
+    expect(screen.getByRole('img', { name: /^Taller: 16,9/ })).toHaveStyle({ width: '100%' })
     const a = within(screen.getByRole('table', { name: 'Por técnico' })).getByText('Técnico A').closest('tr') as HTMLElement
     expect(within(a).queryByText('18,4')).toBeNull()
   })
@@ -195,8 +196,8 @@ describe('Productividad: barras, escala, última hora, dificultad y curva', () =
     montar({ ...prod, grupos: [{ ...prod.grupos[0], total: kpi({ jornadas: 0 }) }],
       composicion: [prod.composicion[0], { ...prod.composicion[1], total: 0, porCategoria: cat({}) }] })
     await screen.findByRole('table', { name: 'Por técnico' })
-    expect(screen.queryByRole('img', { name: /Reparación \(batería/ })).toBeNull()
-    const fila = screen.getByText('Media · reparación').parentElement as HTMLElement
+    expect(screen.queryByRole('img', { name: /^Taller/ })).toBeNull()
+    const fila = screen.getByText('Media del equipo').parentElement as HTMLElement
     expect(fila).toHaveTextContent('–')
     expect(fila).not.toHaveTextContent('0,0')
   })
@@ -204,20 +205,21 @@ describe('Productividad: barras, escala, última hora, dificultad y curva', () =
   it('la media de un grupo con puntos pero sin jornadas suficientes: guion y sin barra', async () => {
     montar({ ...prod, grupos: [{ ...prod.grupos[0], total: kpi({ jornadas: 1 }) }] })
     await screen.findByRole('table', { name: 'Por técnico' })
-    expect(screen.queryByRole('img', { name: /Reparación \(batería/ })).toBeNull()
-    expect(screen.getByText('Media · reparación').parentElement).toHaveTextContent('–')
+    expect(screen.queryByRole('img', { name: /^Taller/ })).toBeNull()
+    expect(screen.getByText('Media del equipo').parentElement).toHaveTextContent('–')
   })
 
   it('con todos los totales por debajo de 1, la barra más larga es el 100 %', async () => {
     montar({ ...prod, composicion: [{ ...prod.composicion[0], total: 0.5, porCategoria: cat({ Chasis: 0.5 }) }, { ...prod.composicion[1], total: 0.25, porCategoria: cat({ Chasis: 0.25 }) }] })
     expect(await screen.findByRole('img', { name: /Técnico A: 0,5/ })).toHaveStyle({ width: '100%' })
-    expect(screen.getByRole('img', { name: /Reparación .*: 0,3/ })).toHaveStyle({ width: '50%' })
+    expect(screen.getByRole('img', { name: /^Taller: 0,3/ })).toHaveStyle({ width: '50%' })
   })
 
-  it('la media de cristal se rotula por su id, no por el nombre', async () => {
-    montar({ ...prod, grupos: [{ ...prod.grupos[0], id: 'grupo:cristal', nombre: 'Cristal y más' }],
-      composicion: [prod.composicion[0], { ...prod.composicion[1], ambitoId: 'grupo:cristal', nombre: 'Cristal y más' }] })
-    expect(await screen.findByText('Media · cristal')).toBeInTheDocument()
+  it('la barra de la media se rotula «Media del equipo»', async () => {
+    montar(prod)
+    expect(await screen.findByText('Media del equipo')).toBeInTheDocument()
+    // Sin la «i»: la leyenda conserva la categoría de trabajo «Cristal» (glass, marco y láser), que no es un grupo.
+    expect(screen.queryByText(/cristal/)).toBeNull()
   })
 
   it('la última hora por técnico: guiones y «no fiable» para quien cierra por tandas', async () => {

@@ -95,11 +95,12 @@ export function textoDesglose(f: FilaCarga, alcance: Alcance): string {
 
 /** Técnicos al 90 % o más en el alcance (el contador de la pastilla, spec 0.9.20). Sin jornada no hay porcentaje: no cuenta. */
 export function cuantosAlta(filas: FilaCarga[]): number {
-  return filas.filter((f) => !f.sinJornada && nivelCarga(pctTotal(f)) === 'alta').length
+  return filas.filter((f) => !f.ausente && !f.sinJornada && nivelCarga(pctTotal(f)) === 'alta').length
 }
 
-/** Alto en px de la mini-barra de la pastilla: el total saturado al 100 %, sobre 16 px, con un mínimo de 3 para que se vea. */
+/** Alto en px de la mini-barra de la pastilla (2 si no viene hoy, gris): el total saturado al 100 %, sobre 16 px, con un mínimo de 3 para que se vea. */
 export function altoMiniBarra(f: FilaCarga): number {
+  if (f.ausente) return 2
   return Math.max(3, Math.round((anchoBarra(pctTotal(f), f.sinJornada) * 16) / 100))
 }
 
@@ -114,3 +115,32 @@ export function lineaJornada(f: FilaCarga): string | null {
 export function textoSinJornada(f: FilaCarga): string {
   return f.horarioPropio ? 'no trabaja hoy' : 'sin jornada hoy'
 }
+
+/** Puntos con una cifra decimal y coma (carga por puntos, spec 2026-12-17 §12.1). */
+export function formatearPuntos(n: number): string {
+  return n.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false })
+}
+
+/** «hechos / su 100 % de hoy», solo si el servidor mandó los puntos (rol RENDIMIENTO). */
+export function textoPuntos(f: FilaCarga): string | null {
+  if (f.puntosHecho == null || f.puntosCien == null) return null
+  return `${formatearPuntos(f.puntosHecho)} / ${formatearPuntos(f.puntosCien)}`
+}
+
+/** Líneas de la burbuja con los puntos: hecho y estimado, el 100 % y de dónde sale, y el objetivo del día si lo tiene. */
+export function lineasPuntos(f: FilaCarga): string[] {
+  if (f.puntosHecho == null || f.puntosCien == null) return []
+  const lineas = [
+    `Puntos: ${formatearPuntos(f.puntosHecho)} hechos + ${formatearPuntos(f.puntosPendiente ?? 0)} estimados`,
+    `100 % de hoy: ${formatearPuntos(f.puntosCien)} (${f.usaMediana ? 'mediana del taller' : 'su media'})`,
+  ]
+  if (f.objetivoDia != null) lineas.push(`Objetivo de hoy: ${formatearPuntos(f.objetivoDia)}`)
+  return lineas
+}
+
+/** Hoy no viene (spec §12.1 y §17): abajo, aparte, para todos los roles. */
+export function separarAusentes(filas: FilaCarga[]): { presentes: FilaCarga[]; ausentes: FilaCarga[] } {
+  return { presentes: filas.filter((f) => !f.ausente), ausentes: filas.filter((f) => f.ausente) }
+}
+
+export const TOOLTIP_AUSENTE = 'No viene hoy.\nEl reparto automático de glass no le da nada hoy.\nSe le puede asignar a mano.'

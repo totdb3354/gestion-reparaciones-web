@@ -6,49 +6,79 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { columnasUsuarios } from './columnas'
 
 const usuarios: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: '2026-09-01', horarioDias: [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' })) },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null },
-  { idUsu: 13, nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, papelEstadistica: null, horarioDesde: null, horarioDias: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'TALLER', horarioDesde: '2026-09-01', horarioDias: [1, 2, 3, 4, 5].map((dia) => ({ dia, entrada: '08:30', salida: '14:30' })), ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, papelEstadistica: 'TALLER', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 13, nombre: 'Persona C', nombreUsuario: 'usuario-c', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+]
+/** Carga por puntos (§12.3): días que no viene bajo el nombre. */
+const ausentes: UsuarioVista[] = [
+  { ...usuarios[0], idUsu: 14, nombre: 'Persona D', ausenteHoy: true, ausenciaDesde: '2026-12-18', ausenciaHasta: '2026-12-18' },
+  { ...usuarios[1], idUsu: 15, nombre: 'Persona E', ausenteHoy: false, ausenciaDesde: '2026-12-22', ausenciaHasta: '2027-01-05' },
 ]
 
-function montar({ conRestablecer = true }: { conRestablecer?: boolean } = {}) {
+function montar({ conRestablecer = true, soloHorario, datos = usuarios }: { conRestablecer?: boolean; soloHorario?: boolean; datos?: UsuarioVista[] } = {}) {
   const onCambiarRoles = vi.fn()
   const onToggle = vi.fn()
   const onEliminar = vi.fn()
   const onRestablecer = vi.fn()
   const onHorario = vi.fn()
-  const onCambiarPapel = vi.fn()
-  const columnas = columnasUsuarios({ onCambiarRoles, onHorario, onCambiarPapel, onToggle, onEliminar, onRestablecer: conRestablecer ? onRestablecer : null })
-  const r = render(<DataTable columns={columnas} data={usuarios} vacio="No hay contenido en la tabla" getRowId={(u) => String(u.idUsu)} />)
-  return { ...r, onCambiarRoles, onHorario, onCambiarPapel, onToggle, onEliminar, onRestablecer }
+  const onCambiarGrupo = vi.fn()
+  const columnas = columnasUsuarios({ onCambiarRoles, onHorario, onCambiarGrupo, onToggle, onEliminar, onRestablecer: conRestablecer ? onRestablecer : null, soloHorario })
+  const r = render(<DataTable columns={columnas} data={datos} vacio="No hay contenido en la tabla" getRowId={(u) => String(u.idUsu)} />)
+  return { ...r, onCambiarRoles, onHorario, onCambiarGrupo, onToggle, onEliminar, onRestablecer }
 }
 const celdas = (container: HTMLElement, columna: string) => Array.from(container.querySelectorAll(`[data-columna="${columna}"]`)).map((c) => c.textContent)
 const fila = (nombre: string) => screen.getByRole('row', { name: new RegExp(`^${nombre}`) })
 
 /** Calco de RegisterController.configurarTabla (:97-186) y RegisterView.fxml :105-109, con Roles (1.4.0). */
 describe('columnas de usuarios', () => {
-  it('papel en estadísticas: desplegable con el papel actual; elegir otro avisa; sin rol Técnico no hay desplegable', async () => {
-    const { onCambiarPapel } = montar()
-    const combo = within(fila('Persona A')).getByRole('combobox', { name: 'Papel en estadísticas de Persona A' })
-    expect(combo).toHaveDisplayValue('Reparación')
-    await userEvent.selectOptions(combo, 'Posventa')
-    expect(onCambiarPapel).toHaveBeenCalledWith(usuarios[0], 'POSVENTA')
+  it('grupo: desplegable Taller/Apoyo con el actual; elegir otro avisa; sin rol Técnico no hay desplegable', async () => {
+    const { onCambiarGrupo } = montar()
+    const combo = within(fila('Persona A')).getByRole('combobox', { name: 'Grupo de Persona A' })
+    // El desplegable del ERP (ComboNavy, como el Técnico de Asignaciones): el botón enseña el grupo actual.
+    expect(combo).toHaveTextContent('Taller')
+    await userEvent.click(combo)
+    expect(within(screen.getByRole('listbox', { name: 'Grupo de Persona A' })).getAllByRole('option').map((o) => o.textContent)).toEqual(['Taller', 'Apoyo'])
+    await userEvent.click(screen.getByRole('button', { name: 'Apoyo' }))
+    expect(onCambiarGrupo).toHaveBeenCalledTimes(1)
+    expect(onCambiarGrupo).toHaveBeenCalledWith(usuarios[0], 'APOYO')
     const c = within(fila('Persona C'))
     expect(c.getByText('sin rol Técnico')).toBeInTheDocument()
     expect(c.queryByRole('combobox')).not.toBeInTheDocument()
   })
+
+  it('grupo: elegir el que ya está puesto no avisa; con el teclado se abre y se elige', async () => {
+    const { onCambiarGrupo } = montar()
+    const combo = within(fila('Persona A')).getByRole('combobox', { name: 'Grupo de Persona A' })
+    await userEvent.click(combo)
+    await userEvent.click(screen.getByRole('button', { name: 'Taller' }))
+    expect(onCambiarGrupo).not.toHaveBeenCalled()
+    combo.focus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.tab()
+    await userEvent.keyboard('{Enter}')
+    expect(onCambiarGrupo).toHaveBeenCalledWith(usuarios[0], 'APOYO')
+  })
+
+  it('una sola columna de grupo, «Grupo»; con soloHorario se lee y no se cambia', () => {
+    montar({ soloHorario: true })
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).not.toContain('Papel en estadísticas')
+    expect(screen.getByRole('columnheader', { name: 'Grupo' })).toBeInTheDocument()
+    expect(within(fila('Persona A')).getByText('Taller')).toBeInTheDocument()
+    expect(within(fila('Persona A')).queryByRole('combobox')).not.toBeInTheDocument()
+  })
   it('Nombre, Usuario, Roles, Estado y una de acciones sin cabecera', () => {
     const { container } = montar()
-    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nombre', 'Usuario', 'Roles', 'Papel en estadísticas', 'Estado', ''])
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Nombre', 'Usuario', 'Roles', 'Grupo', 'Estado', ''])
     const cols = container.querySelectorAll('col')
     expect(cols[0]).toHaveStyle({ width: '160px' })
     expect(cols[1]).toHaveStyle({ width: '130px' })
     expect(cols[2]).toHaveStyle({ width: '170px' })
-    expect(cols[3]).toHaveStyle({ width: '150px' })
+    expect(cols[3]).toHaveStyle({ width: '110px' })
     expect(cols[4]).toHaveStyle({ width: '90px' })
   })
   it('con ajuste "ultima" (el de la página) la de acciones absorbe el sobrante (FLEX_LAST_COLUMN) con los iconos centrados', () => {
-    const { container } = render(<DataTable columns={columnasUsuarios({ onCambiarRoles: vi.fn(), onHorario: vi.fn(), onCambiarPapel: vi.fn(), onToggle: vi.fn(), onEliminar: vi.fn(), onRestablecer: vi.fn() })} data={usuarios}
+    const { container } = render(<DataTable columns={columnasUsuarios({ onCambiarRoles: vi.fn(), onHorario: vi.fn(), onCambiarGrupo: vi.fn(), onToggle: vi.fn(), onEliminar: vi.fn(), onRestablecer: vi.fn() })} data={usuarios}
       vacio="" getRowId={(u) => String(u.idUsu)} ajuste="ultima" />)
     const cols = container.querySelectorAll('col')
     expect(cols[5].style.width).toBe('')
@@ -99,13 +129,42 @@ describe('columnas de usuarios', () => {
     montar({ conRestablecer: false })
     expect(screen.queryByRole('button', { name: 'Restablecer contraseña' })).not.toBeInTheDocument()
   })
-  it('reloj «Horario» solo en técnicos, y la etiqueta de su horario propio debajo del nombre', async () => {
+  it('reloj «Horario y días que no viene» solo en técnicos, y la etiqueta de su horario propio debajo del nombre', async () => {
     const { onHorario } = montar()
     expect(within(fila('Persona A')).getByText('L–V 8:30–14:30')).toBeInTheDocument()
-    expect(within(fila('Persona A')).getByTitle('Horario propio desde el 01/09/2026: 30 h a la semana')).toBeInTheDocument()
+    // La etiqueta es un botón con su tooltip (carga por puntos, §12.3): ratón, teclado o toque.
+    expect(within(fila('Persona A')).getByRole('button', { name: 'Horario propio: L–V 8:30–14:30' })).toHaveClass('bg-[#d5f3ef]', 'text-[#0f766e]')
     expect(within(fila('Persona B')).queryByText(/8:30/)).toBeNull()
-    expect(within(fila('Persona C')).queryByRole('button', { name: 'Horario' })).toBeNull()
-    await userEvent.click(within(fila('Persona B')).getByRole('button', { name: 'Horario' }))
+    expect(within(fila('Persona C')).queryByRole('button', { name: 'Horario y días que no viene' })).toBeNull()
+    await userEvent.click(within(fila('Persona B')).getByRole('button', { name: 'Horario y días que no viene' }))
     expect(onHorario).toHaveBeenCalledWith(expect.objectContaining({ idUsu: 12 }))
+  })
+
+  it('«No viene hoy» o el próximo tramo bajo el nombre, en los colores de ausencia', () => {
+    montar({ datos: ausentes })
+    const hoy = within(fila('Persona D')).getByText('No viene hoy')
+    expect(hoy).toHaveClass('rounded-full', 'px-2', 'text-[10.5px]', 'font-bold', 'text-[#9a3412]', 'bg-[#fde4d3]')
+    expect(hoy.querySelector('svg')).not.toBeNull()
+    expect(within(fila('Persona E')).getByText('No viene 22/12 – 05/01')).toBeInTheDocument()
+    // Con horario propio, las dos etiquetas van en la misma fila, que se parte si no caben.
+    expect(hoy.parentElement).toHaveClass('flex', 'flex-wrap', 'gap-1')
+    expect(within(hoy.parentElement!).getByRole('button', { name: /Horario propio/ })).toBeInTheDocument()
+  })
+
+  it('con soloHorario (RENDIMIENTO sin ADMIN): solo el reloj en los técnicos y nada en el resto', async () => {
+    const { onHorario } = montar({ soloHorario: true })
+    for (const nombre of ['Persona A', 'Persona B']) {
+      const acciones = fila(nombre).querySelector('[data-columna="acciones"]')!
+      expect(within(acciones as HTMLElement).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Horario y días que no viene'])
+    }
+    expect(within(fila('Persona C').querySelector('[data-columna="acciones"]') as HTMLElement).queryAllByRole('button')).toHaveLength(0)
+    await userEvent.click(within(fila('Persona A')).getByRole('button', { name: 'Horario y días que no viene' }))
+    expect(onHorario).toHaveBeenCalledWith(usuarios[0])
+  })
+
+  it('con soloHorario el grupo se lee pero no se cambia (el PUT es del admin)', () => {
+    const { container } = montar({ soloHorario: true })
+    expect(screen.queryAllByRole('combobox')).toHaveLength(0)
+    expect(celdas(container, 'grupo')).toEqual(['Taller', 'Taller', 'sin rol Técnico'])
   })
 })

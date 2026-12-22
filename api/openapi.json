@@ -214,6 +214,95 @@
         }
       }
     },
+    "/api/usuarios/{idUsu}/ausencias" : {
+      "get" : {
+        "tags" : [ "ausencia-controller" ],
+        "operationId" : "leer_1",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "name" : "desde",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "hasta",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AusenciasCalendario"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "ausencia-controller" ],
+        "operationId" : "cambiar",
+        "parameters" : [ {
+          "name" : "idUsu",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AusenciasCambio"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "409" : {
+            "description" : "Conflict"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/usuarios/yo/color" : {
       "put" : {
         "tags" : [ "usuario-controller" ],
@@ -574,6 +663,135 @@
         }
       }
     },
+    "/api/rendimiento/puntos-fila" : {
+      "get" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "puntosFila",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistasRendimientoTablaPuntos"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "cambiarPuntos",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "$ref" : "#/components/schemas/VistasRendimientoCambioValor"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/rendimiento/objetivos" : {
+      "get" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "objetivos",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistasRendimientoObjetivos"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "cambiarObjetivos",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VistasRendimientoObjetivos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/rendimiento/estimacion" : {
+      "get" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "estimacion",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VistasRendimientoFilaEstimacionVista"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "cambiarEstimacion",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "$ref" : "#/components/schemas/VistasRendimientoCambioValor"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/proveedores/{idProv}" : {
       "put" : {
         "tags" : [ "proveedor-controller" ],
@@ -625,7 +843,7 @@
     "/api/proveedores/{idProv}/piezas" : {
       "get" : {
         "tags" : [ "proveedor-piezas-controller" ],
-        "operationId" : "leer_1",
+        "operationId" : "leer_2",
         "parameters" : [ {
           "name" : "idProv",
           "in" : "path",
@@ -1813,6 +2031,68 @@
                   "additionalProperties" : {
                     "type" : "object"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendimiento/objetivos/previa" : {
+      "post" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "previa",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VistasRendimientoObjetivos"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VistasRendimientoPreviaObjetivo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendimiento/calculadora" : {
+      "post" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "calculadora",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistasRendimientoCalculo"
                 }
               }
             }
@@ -5318,6 +5598,119 @@
         }
       }
     },
+    "/api/rendimiento/tecnicos" : {
+      "get" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "tecnicos",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistaTecnicos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rendimiento/ritmo" : {
+      "get" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "ritmo",
+        "parameters" : [ {
+          "name" : "desde",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "hasta",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "v7",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/VistasRendimientoRitmoTecnico"
+                  }
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/rendimiento/escala-glass" : {
+      "get" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "escalaGlass",
+        "parameters" : [ {
+          "name" : "desde",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "hasta",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "v7",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VistasRendimientoEscalaGlass"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/pulidos/historial" : {
       "get" : {
         "tags" : [ "pulido-controller" ],
@@ -6271,7 +6664,8 @@
         "type" : "object",
         "properties" : {
           "papel" : {
-            "type" : "string"
+            "type" : "string",
+            "enum" : [ "TALLER", "APOYO" ]
           }
         }
       },
@@ -6328,6 +6722,30 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/DiaHorario"
+            }
+          }
+        }
+      },
+      "AusenciasCambio" : {
+        "required" : [ "marcar", "quitar" ],
+        "type" : "object",
+        "properties" : {
+          "marcar" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "type" : "string",
+              "format" : "date",
+              "nullable" : true
+            }
+          },
+          "quitar" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "type" : "string",
+              "format" : "date",
+              "nullable" : true
             }
           }
         }
@@ -6438,6 +6856,42 @@
         "properties" : {
           "contenido" : {
             "type" : "string"
+          }
+        }
+      },
+      "VistasRendimientoCambioValor" : {
+        "required" : [ "clave", "puntos" ],
+        "type" : "object",
+        "properties" : {
+          "clave" : {
+            "type" : "string"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasRendimientoObjetivos" : {
+        "required" : [ "minEquipo", "minObjetivo", "pesoMedia", "pesoMejor" ],
+        "type" : "object",
+        "properties" : {
+          "pesoMedia" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "pesoMejor" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "minEquipo" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "minObjetivo" : {
+            "type" : "number",
+            "format" : "double"
           }
         }
       },
@@ -7384,6 +7838,75 @@
           },
           "esChasis" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "VistasRendimientoPreviaObjetivo" : {
+        "required" : [ "idTec", "nivel", "nombre", "objetivoActual", "objetivoNuevo", "papel", "usaMediana" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "papel" : {
+            "type" : "string"
+          },
+          "nivel" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "usaMediana" : {
+            "type" : "boolean"
+          },
+          "objetivoActual" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "objetivoNuevo" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasRendimientoCalculo" : {
+        "required" : [ "lineas", "total" ],
+        "type" : "object",
+        "properties" : {
+          "lineas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasRendimientoLineaCalculo"
+            }
+          },
+          "total" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "VistasRendimientoLineaCalculo" : {
+        "required" : [ "base", "clave", "nombre", "puntos" ],
+        "type" : "object",
+        "properties" : {
+          "clave" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "base" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
           }
         }
       },
@@ -8908,7 +9431,7 @@
         }
       },
       "UsuarioVista" : {
-        "required" : [ "activo", "esGlass", "horarioDesde", "horarioDias", "idTec", "idUsu", "nombre", "nombreUsuario", "papelEstadistica", "roles" ],
+        "required" : [ "activo", "ausenciaDesde", "ausenciaHasta", "ausenteHoy", "esGlass", "horarioDesde", "horarioDias", "idTec", "idUsu", "nombre", "nombreUsuario", "papelEstadistica", "roles" ],
         "type" : "object",
         "properties" : {
           "idUsu" : {
@@ -8942,7 +9465,7 @@
           "papelEstadistica" : {
             "type" : "string",
             "nullable" : true,
-            "enum" : [ "REPARACION", "CRISTAL", "POSVENTA", "APOYO", "NO_CUENTA" ]
+            "enum" : [ "TALLER", "APOYO" ]
           },
           "horarioDesde" : {
             "type" : "string",
@@ -8955,6 +9478,19 @@
             "items" : {
               "$ref" : "#/components/schemas/DiaHorario"
             }
+          },
+          "ausenteHoy" : {
+            "type" : "boolean"
+          },
+          "ausenciaDesde" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "ausenciaHasta" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
           }
         }
       },
@@ -8964,6 +9500,80 @@
         "properties" : {
           "value" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "AusenciasCalendario" : {
+        "required" : [ "ausencias", "desdeHoy", "festivos", "sinHorario", "trabajados", "tramos" ],
+        "type" : "object",
+        "properties" : {
+          "ausencias" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          },
+          "trabajados" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AusenciasDiaTrabajado"
+            }
+          },
+          "festivos" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          },
+          "sinHorario" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          },
+          "tramos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AusenciasTramo"
+            }
+          },
+          "desdeHoy" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AusenciasDiaTrabajado" : {
+        "required" : [ "fecha", "primera" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "primera" : {
+            "type" : "string"
+          }
+        }
+      },
+      "AusenciasTramo" : {
+        "required" : [ "desde", "dias", "hasta" ],
+        "type" : "object",
+        "properties" : {
+          "desde" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "hasta" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dias" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -10913,7 +11523,7 @@
         }
       },
       "CargaTecnicosRespuestaFilaCarga" : {
-        "required" : [ "hecho", "horarioPropio", "horasHoy", "idTec", "nombre", "pctHecho", "pctPendiente", "pendiente", "sinJornada" ],
+        "required" : [ "ausente", "hecho", "horarioPropio", "horasHoy", "idTec", "nombre", "objetivoDia", "pctHecho", "pctPendiente", "pendiente", "puntosCien", "puntosHecho", "puntosPendiente", "sinJornada", "usaMediana" ],
         "type" : "object",
         "properties" : {
           "idTec" : {
@@ -10946,6 +11556,500 @@
           },
           "horarioPropio" : {
             "type" : "boolean"
+          },
+          "puntosHecho" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "puntosPendiente" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "puntosCien" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "objetivoDia" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "usaMediana" : {
+            "type" : "boolean",
+            "nullable" : true
+          },
+          "ausente" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "VistaTecnicos" : {
+        "required" : [ "apoyo", "equipo", "filas", "hasta", "media", "mejor", "produccion", "taller" ],
+        "type" : "object",
+        "properties" : {
+          "hasta" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "taller" : {
+            "$ref" : "#/components/schemas/VistaTecnicosTaller"
+          },
+          "produccion" : {
+            "$ref" : "#/components/schemas/VistaTecnicosProduccion"
+          },
+          "media" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "mejor" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "filas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistaTecnicosFilaTecnico"
+            }
+          },
+          "equipo" : {
+            "$ref" : "#/components/schemas/VistaTecnicosEquipo"
+          },
+          "apoyo" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistaTecnicosFilaApoyo"
+            }
+          }
+        }
+      },
+      "VistaTecnicosEquipo" : {
+        "required" : [ "estaSemana", "esteMes", "horasExtraMes", "mesAnterior", "nivel", "objetivo", "semanaAnterior" ],
+        "type" : "object",
+        "properties" : {
+          "nivel" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "objetivo" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "esteMes" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "mesAnterior" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "estaSemana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "semanaAnterior" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "horasExtraMes" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "VistaTecnicosFilaApoyo" : {
+        "required" : [ "idTec", "nombre", "puntosMes", "puntosMesAnterior", "puntosSemana", "puntosSemanaAnterior", "telefonosMes", "telefonosMesAnterior", "telefonosSemana", "telefonosSemanaAnterior" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "puntosMes" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "telefonosMes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "puntosMesAnterior" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "telefonosMesAnterior" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "puntosSemana" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "telefonosSemana" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "puntosSemanaAnterior" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "telefonosSemanaAnterior" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "VistaTecnicosFilaTecnico" : {
+        "required" : [ "estaSemana", "esteMes", "horarioPropio", "horasExtraMes", "idTec", "jornadas", "mediaGrupo", "mejorGrupo", "mesAnterior", "mesPorCategoria", "nivel", "nombre", "objetivo", "semanaAnterior", "usaMediana" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "nivel" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "jornadas" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "usaMediana" : {
+            "type" : "boolean"
+          },
+          "objetivo" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "esteMes" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "mesAnterior" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "estaSemana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "semanaAnterior" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "horasExtraMes" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "horarioPropio" : {
+            "type" : "boolean"
+          },
+          "mediaGrupo" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "mejorGrupo" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "mesPorCategoria" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistaTecnicosPorCategoria"
+            }
+          }
+        }
+      },
+      "VistaTecnicosPorCategoria" : {
+        "required" : [ "categoria", "puntos" ],
+        "type" : "object",
+        "properties" : {
+          "categoria" : {
+            "type" : "string"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "VistaTecnicosProduccion" : {
+        "required" : [ "puntos", "puntosApoyo", "puntosExtra", "telefonos", "telefonosApoyo", "telefonosExtra" ],
+        "type" : "object",
+        "properties" : {
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "telefonos" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "puntosExtra" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "telefonosExtra" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "puntosApoyo" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "telefonosApoyo" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "VistaTecnicosTaller" : {
+        "required" : [ "estaSemana", "esteMes", "mesAnterior", "semanaAnterior" ],
+        "type" : "object",
+        "properties" : {
+          "esteMes" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "mesAnterior" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "estaSemana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "semanaAnterior" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasRendimientoRitmoTecnico" : {
+        "required" : [ "horasExtra", "idTec", "jornadas", "nombre", "papel", "puntos", "puntosExtra" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "papel" : {
+            "type" : "string"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "jornadas" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "puntosExtra" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "horasExtra" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "VistasRendimientoCambioVista" : {
+        "required" : [ "accion", "detalle", "fecha", "usuario" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "usuario" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "accion" : {
+            "type" : "string"
+          },
+          "detalle" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VistasRendimientoFilaPuntosVista" : {
+        "required" : [ "aMano", "casos", "clave", "igualado", "medible", "minutos", "nombre", "principal", "puntos", "puntosErp", "reconoce" ],
+        "type" : "object",
+        "properties" : {
+          "clave" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "puntosErp" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "aMano" : {
+            "type" : "boolean"
+          },
+          "medible" : {
+            "type" : "boolean"
+          },
+          "principal" : {
+            "type" : "boolean"
+          },
+          "minutos" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "casos" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "reconoce" : {
+            "type" : "string"
+          },
+          "igualado" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasRendimientoRegla" : {
+        "required" : [ "clave", "explicacion", "nombre", "valor" ],
+        "type" : "object",
+        "properties" : {
+          "clave" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "valor" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "explicacion" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VistasRendimientoTablaPuntos" : {
+        "required" : [ "filas", "registro", "reglas" ],
+        "type" : "object",
+        "properties" : {
+          "filas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasRendimientoFilaPuntosVista"
+            }
+          },
+          "reglas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasRendimientoRegla"
+            }
+          },
+          "registro" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VistasRendimientoCambioVista"
+            }
+          }
+        }
+      },
+      "VistasRendimientoFilaEstimacionVista" : {
+        "required" : [ "aMano", "casos", "nombre", "puntos", "puntosErp", "tipo" ],
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "puntos" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "puntosErp" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "aMano" : {
+            "type" : "boolean"
+          },
+          "casos" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          }
+        }
+      },
+      "VistasRendimientoEscalaGlass" : {
+        "required" : [ "diasG", "diasR", "factor", "g", "r" ],
+        "type" : "object",
+        "properties" : {
+          "r" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "g" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "diasR" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "diasG" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "factor" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
           }
         }
       },
