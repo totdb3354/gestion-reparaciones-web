@@ -337,7 +337,8 @@ export function usePonerImei() {
       if (!data) throw new Error('El servidor no devolvió la fila')
       return data
     },
-    meta: { silenciarError: true, silenciarConexion: true },
+    // `sinCapa`: la celda siguiente ya está abierta para el lector mientras se guarda esta; la capa se comería sus cifras.
+    meta: { silenciarError: true, silenciarConexion: true, sinCapa: true },
     onSuccess: (fila) => escribirFila(qc, fila, (previa) => {
       // El panel de la fila enseña el cambio al momento. El IMEI que tenía la fila antes de esta escritura lo dice la lista en caché.
       if ((previa?.imei ?? null) === fila.imei) return null

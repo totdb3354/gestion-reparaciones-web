@@ -19,6 +19,18 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Asignaciones con filas, «Asignar trabajos» y
   «Técnicos de glass»). Solo cambia el texto de dos avisos de error de «Deshacer»: «Recarga la lista» en vez de «la tabla».
 
+## [1.17.2] - 2026-12-22 — Arreglos de la revisión del ERP
+
+- **Papelera de una incidencia** (Pendientes y Asignaciones): quita solo esa incidencia y las asignaciones que vienen de ella. Antes
+  borraba también las demás reparaciones abiertas del mismo móvil, aunque fueran de otro técnico.
+- **Formulario de reparación:** si se corta la conexión al guardar y se cambia la fila antes de reintentar, primero se confirma lo que
+  se envió; la fila vuelve a esos datos y avisa. Así una pieza no se descuenta dos veces.
+- **Pedidos:** poner un IMEI ya no tapa la pantalla mientras se guarda (el lector puede seguir). La píldora de ShippyPro avisa también
+  si fallan las reservas, la fecha de salida o el Simulador, o si no llega ningún pedido. El móvil de una fila cancelada
+  queda libre para otro pedido, también con la etiqueta impresa.
+- **Mis pulidos pendientes:** la selección ya no se pierde cuando la lista se recarga sola. Solo se pueden completar los propios.
+- **Solicitudes de pieza:** una rechazada ya no tapa a la que ya se ha recibido.
+
 ## [1.17.1] - 2026-12-21 — Móvil: fechas a 16 px y el panel de carga minimizado
 
 - En el móvil, los campos de fecha «Desde» / «Hasta» (detalle del IMEI, Historial, Historial de pulidos, Compras y Logs) van a

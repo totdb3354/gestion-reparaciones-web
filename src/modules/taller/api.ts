@@ -153,20 +153,8 @@ export function useBorrarAsignacion() {
     onSettled: recargar,
   })
 }
-/** Borra también el estado de incidencia del historial (no solo Pendientes): borrarIncidenciaPorImei en el
- *  servidor resetea ES_INCIDENCIA/INCIDENCIA en Reparacion_componente de las filas R%/G% (las de historial,
- *  ver ReparacionDAO.HISTORIAL_SELECT/GLASS_HISTORIAL_SELECT), que es justo lo que expone esIncidencia/
- *  esResuelto en /api/{reparaciones,glass}/historial. Por eso invalida HISTORIALES, como useCancelarIncidencia. */
-export function useBorrarIncidenciaActiva() {
-  const recargar = useRecargarSinEsperar(...HISTORIALES, ...PENDIENTES_AMBAS)
-  return useMutation({
-    mutationFn: ({ imei, tipo }: { imei: string; tipo: 'R' | 'G' }) =>
-      api.DELETE('/api/reparaciones/imei/{imei}/incidencia-activa', { params: { path: { imei }, query: { tipo } } }),
-    onSettled: recargar,
-  })
-}
 /** Recarga solo si el lote se guarda (calco de completarSeleccionados: `seleccionados.clear(); cargar();` dentro del
- *  try). Un fallo no recarga, porque la recarga vaciaría la selección que la vista conserva para reintentar. */
+ *  try). Un fallo no recarga: la lista se queda como estaba, con la selección que la vista conserva para reintentar. */
 export function useCompletarPulidos() {
   const recargar = useInvalidar(...PENDIENTES_PUL, claveHistorial('PULIDO'))
   return useMutation({
@@ -227,6 +215,9 @@ export function useAnadirIncidencia() {
     onSettled: recargar,
   })
 }
+/** Desmarca la incidencia de `idRep` (la R…/G… del historial) y borra solo las asignaciones abiertas enlazadas a ella; las demás
+ *  del IMEI no se tocan. La usan el Historial, la ficha del IMEI y la papelera de Pendientes: por eso recarga HISTORIALES (su
+ *  esIncidencia cambia) y las dos listas de pendientes. */
 export function useCancelarIncidencia() {
   const recargar = useRecargarSinEsperar(...HISTORIALES, ...PENDIENTES_AMBAS)
   return useMutation({

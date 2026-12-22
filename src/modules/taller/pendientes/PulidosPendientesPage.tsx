@@ -57,13 +57,16 @@ export function PulidosPendientesPage() {
   const [hojaDe, setHojaDe] = useState<ReparacionResumen | null>(null)
   const [botonHoja, setBotonHoja] = useState<HTMLElement | null>(null)
   const esSuper = tiene(sesion, 'LOGISTICA')
-  const { data = [], dataUpdatedAt, errorUpdatedAt, isRefetchError, refetch } = useAsignaciones('PULIDO')
+  const { data = [], dataUpdatedAt, isRefetchError, refetch } = useAsignaciones('PULIDO')
   const [filtroImei, setFiltroImei] = useStore(filtroImeiPendientes)
   const [seleccionados, setSeleccionados] = useState<Set<string>>(new Set())
-  // Calco de cargar(), que hace `seleccionados.clear()` antes de pedir la lista: la selección no sobrevive a una recarga,
-  // tampoco a una que falla (sondeo o "Actualizado"). Un guardado fallido no recarga, así que la conserva.
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- la recarga no es un evento de esta vista: llega de TanStack Query (sondeo, foco, "Actualizado") y solo se ve en dataUpdatedAt/errorUpdatedAt, así que no hay un manejador en el que vaciar la selección
-  useEffect(() => setSeleccionados((prev) => (prev.size ? new Set() : prev)), [dataUpdatedAt, errorUpdatedAt])
+  // La selección sobrevive a las recargas y solo pierde los pulidos que ya no están en la lista. El JavaFX la vaciaba en cada
+  // carga; con los avisos en directo la lista se recarga cuando cualquiera guarda algo en el taller, y se perdía a medio marcar.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- la recarga no es un evento de esta vista: llega de TanStack Query (sondeo, foco, aviso, "Actualizado") y solo se ve en data, así que no hay un manejador en el que quitar los que ya no están
+  useEffect(() => setSeleccionados((prev) => {
+    const siguen = data.filter((r) => prev.has(r.idRep)).map((r) => r.idRep)
+    return siguen.length === prev.size ? prev : new Set(siguen)
+  }), [data])
   const [seleccionada, setSeleccionada] = useState<string | null>(null)
   const [aBorrar, setABorrar] = useState<ReparacionResumen | null>(null)
   const completar = useCompletarPulidos()
@@ -74,8 +77,8 @@ export function PulidosPendientesPage() {
   // con el filtro por IMEI en un pulido se completaban todos (incidencia del taller, 2026-10-20). Una casilla marcada que
   // el filtro oculta se conserva, pero ni se cuenta ni se completa.
   const marcados = useMemo(() => visibles.filter((r) => seleccionados.has(r.idRep)), [visibles, seleccionados])
-  // Lo que enseña el diálogo de confirmación y lo que se manda al confirmar: una recarga con el diálogo abierto vacía la
-  // selección, pero no cambia lo que el técnico está confirmando.
+  // Lo que enseña el diálogo de confirmación y lo que se manda al confirmar: una recarga con el diálogo abierto puede
+  // quitar pulidos de la selección, pero no cambia lo que el técnico está confirmando.
   const [aCompletar, setACompletar] = useState<ReparacionResumen[] | null>(null)
 
   function marcar(id: string, marcado: boolean) {

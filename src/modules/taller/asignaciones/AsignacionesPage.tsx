@@ -210,7 +210,7 @@ export function AsignacionesPage() {
         abierto={aBorrar !== null}
         titulo={`Borrar asignación ${aBorrar?.idRep ?? ''}`}
         descripcion={
-          aBorrar?.esIncidencia
+          aBorrar?.esIncidencia && aBorrar.idRepAnterior
             ? 'El técnico dejará de verla en su lista de pendientes y la incidencia se marcará como no activa en la tabla principal.'
             : 'El técnico dejará de verla en su lista de pendientes.'
         }
