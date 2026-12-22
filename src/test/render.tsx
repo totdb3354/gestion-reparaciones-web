@@ -72,4 +72,6 @@ export function renderConRouter(
 export const SESION_SUPER: Sesion = { idUsu: 7, nombreUsuario: 'tecnico_f', rol: 'SUPERTECNICO', idTec: 3, token: 'jwt-super', passwordTemporal: false }
 export const SESION_TEC: Sesion = { idUsu: 8, nombreUsuario: 'tecnico_n', rol: 'TECNICO', idTec: 4, token: 'jwt-tec', passwordTemporal: false }
 export const SESION_RENDIMIENTO: Sesion = { idUsu: 9, nombreUsuario: 'rendimiento_r', rol: 'TECNICO', roles: ['RENDIMIENTO'], idTec: null, token: 'jwt-rend', passwordTemporal: false }
+/** Técnico con Rendimiento (desde el 22/12/2026): lo del técnico más lo de Rendimiento. */
+export const SESION_TEC_RENDIMIENTO: Sesion = { idUsu: 10, nombreUsuario: 'tecnico_r', rol: 'TECNICO', roles: ['TECNICO', 'RENDIMIENTO'], idTec: 5, token: 'jwt-tec-rend', passwordTemporal: false }
 export const SESION_ADMIN: Sesion = { idUsu: 1, nombreUsuario: 'admin', rol: 'ADMIN', idTec: null, token: 'jwt-admin', passwordTemporal: false }

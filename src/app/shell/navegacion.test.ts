@@ -1,6 +1,6 @@
 import { ChartColumn, Gauge, ScrollText, UserCog, Users } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
-import { SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC, SESION_TEC_RENDIMIENTO } from '@/test/render'
 import { gruposNav } from './navegacion'
 
 const resumen = (grupos: ReturnType<typeof gruposNav>) => grupos.map((g) => [g.id, g.titulo, g.enlaces.map((e) => e.label)])
@@ -59,6 +59,13 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     expect(gruposNav(SESION_ADMIN).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => e.excepto)).toEqual([['/estadisticas/rendimiento'], undefined])
     expect(gruposNav(SESION_RENDIMIENTO).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([['Carga por puntos', '/estadisticas/rendimiento']])
     expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes', 'gestion'])
+  })
+
+  it('técnico con RENDIMIENTO: Pendientes del técnico y además Carga por puntos y Gestión › Usuarios', () => {
+    const grupos = gruposNav(SESION_TEC_RENDIMIENTO)
+    expect(grupos.find((g) => g.id === 'reparaciones')?.enlaces.map((e) => e.label)).toContain('Pendientes')
+    expect(grupos.find((g) => g.id === 'estadisticas')?.enlaces.map((e) => e.label)).toEqual(['Carga por puntos'])
+    expect(grupos.find((g) => g.id === 'gestion')?.enlaces.map((e) => e.label)).toEqual(['Usuarios'])
   })
 
   it('RENDIMIENTO sin ADMIN ve Gestión con solo Usuarios', () => {

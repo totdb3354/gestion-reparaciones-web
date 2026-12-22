@@ -1,21 +1,10 @@
 import type { UsuarioVista } from '@/shared/api/client'
 
 /** Los roles que se marcan en la pantalla: Técnico, Logística y (carga por puntos) Rendimiento. ADMIN se gestiona fuera de
- *  la aplicación y «Supertécnico» es marcar Técnico y Logística (sin atajo). Rendimiento nunca va con Técnico. */
+ *  la aplicación y «Supertécnico» es marcar Técnico y Logística (sin atajo). Rendimiento se puede dar también a un técnico (desde el 22/12/2026). */
 export const ROLES_PANTALLA = ['TECNICO', 'LOGISTICA', 'RENDIMIENTO'] as const
 export type RolPantalla = (typeof ROLES_PANTALLA)[number]
 export const ETIQUETA_ROL: Record<RolPantalla, string> = { TECNICO: 'Técnico', LOGISTICA: 'Logística', RENDIMIENTO: 'Rendimiento' }
-
-/** Mismo texto que el 422 del servidor (ReglasRoles.MSG_RENDIMIENTO_CON_TECNICO). */
-export const MSG_RENDIMIENTO_CON_TECNICO = 'Rendimiento no se puede dar a un técnico: los técnicos no ven los puntos.'
-export const MSG_TECNICO_CON_RENDIMIENTO = 'Quien tiene Rendimiento no puede ser técnico: quita antes Rendimiento.'
-
-/** Por qué no se puede marcar un rol con los que ya hay marcados, o null si se puede. */
-export function motivoIncompatible(rol: RolPantalla, marcados: readonly RolPantalla[]): string | null {
-  if (rol === 'RENDIMIENTO' && marcados.includes('TECNICO')) return MSG_RENDIMIENTO_CON_TECNICO
-  if (rol === 'TECNICO' && marcados.includes('RENDIMIENTO')) return MSG_TECNICO_CON_RENDIMIENTO
-  return null
-}
 
 /** Grupo de un técnico en Rendimiento: Taller (el equipo) o Apoyo (aparte) (spec 2026-12-17 §9.3). */
 export const GRUPOS = ['TALLER', 'APOYO'] as const

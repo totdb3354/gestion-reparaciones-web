@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { UsuarioVista } from '@/shared/api/client'
 import {
-  cuerpoAlta, duplicadosEnVivo, MSG_CAMPOS, MSG_NOMBRE_DUPLICADO, MSG_RENDIMIENTO_CON_TECNICO, MSG_SIN_ROLES, MSG_TECNICO_CON_RENDIMIENTO,
-  MSG_USUARIO_DUPLICADO, motivoIncompatible, ROLES_PANTALLA, rolesDePantalla, validarAlta,
+  cuerpoAlta, duplicadosEnVivo, MSG_CAMPOS, MSG_NOMBRE_DUPLICADO, MSG_SIN_ROLES,
+  MSG_USUARIO_DUPLICADO, ROLES_PANTALLA, rolesDePantalla, validarAlta,
 } from './validacion'
 
 const lista: UsuarioVista[] = [
@@ -41,12 +41,9 @@ describe('validación del alta de usuarios', () => {
   })
 })
 
-describe('Rendimiento y Técnico no van juntos (spec 2026-12-17 §9.1)', () => {
-  it('con Técnico marcado, Rendimiento no se puede marcar, y al revés', () => {
-    expect(motivoIncompatible('RENDIMIENTO', ['TECNICO'])).toBe(MSG_RENDIMIENTO_CON_TECNICO)
-    expect(motivoIncompatible('TECNICO', ['RENDIMIENTO'])).toBe(MSG_TECNICO_CON_RENDIMIENTO)
-    expect(motivoIncompatible('LOGISTICA', ['TECNICO', 'RENDIMIENTO'])).toBeNull()
-    expect(motivoIncompatible('RENDIMIENTO', ['LOGISTICA'])).toBeNull()
+describe('Roles en pantalla (spec 2026-12-17 §9.1; Técnico y Rendimiento van juntos desde el 22/12)', () => {
+  it('Técnico y Rendimiento se conservan juntos', () => {
+    expect(rolesDePantalla(['RENDIMIENTO', 'TECNICO'])).toEqual(['TECNICO', 'RENDIMIENTO'])
   })
   it('la pantalla ordena los tres roles', () => {
     expect(rolesDePantalla(['RENDIMIENTO', 'LOGISTICA', 'ADMIN'])).toEqual(['LOGISTICA', 'RENDIMIENTO'])
