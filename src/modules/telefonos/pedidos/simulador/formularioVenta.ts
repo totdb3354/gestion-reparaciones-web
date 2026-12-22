@@ -1,4 +1,4 @@
-import type { PedidoVentaVista, PeticionPedidoVenta } from '@/shared/api/client'
+import type { LineaVentaVista, PedidoVentaVista, PeticionPedidoVenta } from '@/shared/api/client'
 
 /** Una línea del formulario «Nuevo / Editar pedido de venta». `idVFila` nulo = nueva; si no, la fila del ERP (Venta_fila) que ya
  *  tiene el pedido. `esMovilFijo`: un móvil ya creado (SKU y cantidad no cambian: se quita y se añade otro). `bloqueo`: por qué no
@@ -38,12 +38,16 @@ export function validarPedidoVenta(cliente: string, lineas: LineaFormulario[]): 
   return null
 }
 
+/** Por qué no se puede quitar una línea del pedido: tiene el OK, o un IMEI picado (el servidor lo rechaza con 409). Lo usan el
+ *  formulario y el ✕ de la vista de bloques. */
+export const bloqueoLinea = (l: LineaVentaVista): 'ok' | 'imei' | null => (l.ok ? 'ok' : l.fila.imei ? 'imei' : null)
+
 /** Editar: las líneas del ERP que siguen en el pedido. Cada móvil es una línea fija de cantidad 1 (una fila de la hoja); cada
  *  complemento, una línea con su cantidad. Las por borrar y las que no creó el ERP (sin idVFila) no forman parte de la edición. */
 export function lineasDePedido(p: PedidoVentaVista): LineaFormulario[] {
   const moviles = p.lineas.filter((l) => l.idVFila !== null && !l.porBorrar).map((l) => ({
     idVFila: l.idVFila, sku: l.fila.sku ?? '', cantidad: '1', esMovilFijo: true,
-    bloqueo: l.ok ? 'ok' as const : l.fila.imei ? 'imei' as const : null,
+    bloqueo: bloqueoLinea(l),
   }))
   const complementos = p.complementos.filter((c) => c.idVFila !== null).map((c) => ({
     idVFila: c.idVFila, sku: c.sku, cantidad: String(c.cantidad ?? 1), esMovilFijo: false, bloqueo: null,

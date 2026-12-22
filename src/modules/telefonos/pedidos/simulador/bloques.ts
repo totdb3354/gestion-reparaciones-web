@@ -1,6 +1,7 @@
 import type { EstadoVolcadoVista, LineaVentaVista, ListaPedidosVenta, PedidoVentaVista } from '@/shared/api/client'
 import { minutosDesde } from '../../stock/nsys'
 import { sinStock } from '../filas'
+import { bloqueoLinea } from './formularioVenta'
 
 /** Reglas puras de la vista de bloques del Simulador (fase 2): un bloque = un pedido de venta (un Order id de un cliente). */
 
@@ -10,10 +11,10 @@ export const BOTON_DIALOGO = 'h-8 cursor-pointer rounded-md border px-3 text-[12
 export type FiltrosVentas = { cliente: string; soloPendientes: boolean; conAvisos: boolean; verCerrados: boolean; buscar: string }
 export const SIN_FILTROS_VENTAS: FiltrosVentas = { cliente: '', soloPendientes: false, conAvisos: false, verCerrados: false, buscar: '' }
 
-/** ¿Le falta el IMEI? Una línea cancelada no lo necesita. */
-const faltaImei = (l: LineaVentaVista): boolean => !l.fila.imei && l.fila.marca !== 'CANCELADO'
+/** ¿Le falta el IMEI? Una línea cancelada, o que se está quitando de la hoja, no lo necesita. */
+const faltaImei = (l: LineaVentaVista): boolean => !l.fila.imei && l.fila.marca !== 'CANCELADO' && !l.porBorrar
 
-/** Móviles del pedido sin IMEI (los complementos no son líneas: no cuentan). */
+/** Móviles del pedido sin IMEI (los complementos no son líneas: no cuentan; las por quitar de la hoja, tampoco). */
 export const pendientes = (p: PedidoVentaVista): number => p.lineas.filter(faltaImei).length
 
 /** Móviles del pedido. */
@@ -22,8 +23,8 @@ export const moviles = (p: PedidoVentaVista): number => p.lineas.length
 /** El aviso de precio va en contra (por debajo de la tarifa): lleva un signo menos. */
 export const enContra = (aviso: string | null): boolean => !!aviso && /[−-]/.test(aviso)
 
-/** Sin stock: sin IMEI, sin reserva y sin marca, en un pedido que no está en espera ni facturado. */
-const lineaSinStock = (p: PedidoVentaVista, l: LineaVentaVista): boolean => !p.facturado && !p.enEspera && sinStock(l.fila)
+/** Sin stock: sin IMEI, sin reserva y sin marca, en un pedido que no está en espera ni facturado (y la línea no se está quitando). */
+const lineaSinStock = (p: PedidoVentaVista, l: LineaVentaVista): boolean => !p.facturado && !p.enEspera && !l.porBorrar && sinStock(l.fila)
 
 /** Líneas con algo que mirar: cambiadas en el Simulador, sin volcar tras agotar los intentos, con el precio en contra o sin stock. */
 export const avisos = (p: PedidoVentaVista): number =>
@@ -35,11 +36,32 @@ export type EstadoLinea = { tipo: 'reservado' | 'sinStock' | 'espera'; texto: st
  *  IMEI) o sin stock. Con IMEI o facturado, ninguna. */
 export function estadoLinea(p: PedidoVentaVista, l: LineaVentaVista): EstadoLinea | null {
   const f = l.fila
-  if (f.imei || p.facturado || f.marca === 'CANCELADO') return null
+  if (f.imei || p.facturado || f.marca === 'CANCELADO' || l.porBorrar) return null
   if (p.enEspera || f.marca === 'ESPERA_STOCK') return { tipo: 'espera', texto: 'en espera' }
   if (f.imeiReservado) return { tipo: 'reservado', texto: `reservado ${f.imeiReservado.slice(-4)}` }
   if (lineaSinStock(p, l)) return { tipo: 'sinStock', texto: 'sin stock' }
   return null
+}
+
+/** ¿Es un pedido creado en el ERP que aún se puede editar, cancelar y quitarle líneas? Lo decide el servidor (origen ERP, sin
+ *  facturar ni cancelar): esto solo lo lee. */
+export const editable = (p: PedidoVentaVista): boolean => p.editable
+
+/** ¿Lleva ✕ la línea? Solo las del ERP (con `idVFila`) de un pedido editable, sin OK ni IMEI picado (lo mismo que el formulario) y
+ *  que no se estén quitando ya. */
+export const quitableLinea = (p: PedidoVentaVista, l: LineaVentaVista): boolean =>
+  editable(p) && l.idVFila !== null && !l.porBorrar && bloqueoLinea(l) === null
+
+export type ComplementoVenta = PedidoVentaVista['complementos'][number]
+
+/** ¿Lleva ✕ el complemento? Los del ERP (con `idVFila`) de un pedido editable. */
+export const quitableComplemento = (p: PedidoVentaVista, c: ComplementoVenta): boolean => editable(p) && c.idVFila !== null
+
+/** El aviso de «Cancelar pedido…» cuando el servidor devuelve el pedido (no pudo cancelarlo del todo): cuántas líneas se quedan
+ *  (las que no están por quitar de la hoja: tienen el OK o un IMEI picado). */
+export function textoCancelacionParcial(p: PedidoVentaVista): string {
+  const n = p.lineas.filter((l) => !l.porBorrar).length
+  return `No se canceló del todo: ${n === 1 ? 'queda 1 línea' : `quedan ${n} líneas`} con OK o IMEI`
 }
 
 /** ¿Se ve el bloque con estos filtros? Lo facturado solo con «Ver cerrados». El buscador mira el Order id, el id del marketplace, los

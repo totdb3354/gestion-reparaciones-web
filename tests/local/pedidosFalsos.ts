@@ -16,7 +16,7 @@ export function imeiValido(n: number): string {
   return base + String((10 - (suma % 10)) % 10)
 }
 
-const fila = (p: Partial<FilaVista>): FilaVista => ({
+export const fila = (p: Partial<FilaVista>): FilaVista => ({
   idFila: 1, fecha: '2026-12-10', plataforma: 'Web', sku: 'i13128AzulA', imei: null, pedido: 'W-1001', fechaCompra: '2026-12-10',
   estado: 'PENDIENTE', editable: true, envioFecha: null, impresaEn: null, tieneEtiqueta: false, transportista: null, seguimiento: null,
   nivel: null, motivo: null, skuMovil: null, caja: null, canal: 'PARTICULARES', faltaEnviarEn: null, sincronizadaEn: null,

@@ -2,14 +2,18 @@ import { useState } from 'react'
 import { MessageSquareText } from 'lucide-react'
 import type { PedidoVentaVista } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
+import { avisar } from '@/shared/ui/avisos'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
-import { avisos, BOTON_DIALOGO, etiquetaOrigen, moviles, pendientes } from './bloques'
-import { usePonerEspera, usePonerNotaPedido } from './api'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
+import { avisos, BOTON_DIALOGO, editable, etiquetaOrigen, moviles, pendientes, textoCancelacionParcial } from './bloques'
+import { useCancelarPedidoVenta, usePonerEspera, usePonerNotaPedido } from './api'
+import { PedidoVentaDialog } from './PedidoVentaDialog'
 
 /** VARCHAR(200) de la nota del pedido de venta. */
 const MAX_NOTA_PEDIDO = 200
 const CHIP = 'shrink-0 rounded-[10px] border px-2 py-px text-[11px] font-semibold'
+const AMBAR = 'border-[#fcd34d] bg-[#FFF3E0] text-[#B45309]'
 
 /** Colores del chip de origen (los del prototipo). */
 const COLOR_ORIGEN: Record<string, string> = {
@@ -52,7 +56,13 @@ export function CabeceraPedidoVenta({ pedido: p, desplegado, onAlternar }: Props
       {p.idMarketplace && (
         <span title={`Id del pedido del marketplace: ${p.idMarketplace}`} className="shrink-0 text-azul-gris max-md:hidden">id {p.idMarketplace.slice(0, 4)}…</span>
       )}
-      {p.enEspera && <span className={cn(CHIP, 'border-[#fcd34d] bg-[#FFF3E0] text-[#B45309]')}>En espera</span>}
+      {p.numeroCambiadoDe && (
+        // Al crearlo, el número estaba cogido en la hoja y el ERP pasó al siguiente libre.
+        <span title={`Número cambiado de ${p.numeroCambiadoDe} a ${p.orderId}`} className={cn(CHIP, 'max-md:hidden', AMBAR)}>
+          Número cambiado de {p.numeroCambiadoDe} a {p.orderId}
+        </span>
+      )}
+      {p.enEspera && <span className={cn(CHIP, AMBAR)}>En espera</span>}
       {p.facturado && <span className={cn(CHIP, 'border-fila-sep bg-superficie text-azul-gris')}>Facturado</span>}
       {p.nota && (
         <span title={p.nota} className="flex min-w-0 items-center gap-1 text-azul-gris italic">
@@ -66,11 +76,20 @@ export function CabeceraPedidoVenta({ pedido: p, desplegado, onAlternar }: Props
   )
 }
 
-/** El ⋮ del pedido: «Poner en espera» / «Quitar espera» y «Nota del pedido…». Facturado, nada se puede tocar. (Editar y Cancelar
- *  llegan en la entrega 2.) */
+/** El ⋮ del pedido: «Poner en espera» / «Quitar espera» y «Nota del pedido…». Facturado, nada se puede tocar. En un pedido creado en
+ *  el ERP (`editable`), también «Editar…» (el formulario con el pedido) y «Cancelar pedido…» (quita de la hoja las líneas sin OK ni
+ *  IMEI; si se queda alguna, lo avisa). */
 function MenuPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
   const espera = usePonerEspera()
+  const cancelar = useCancelarPedidoVenta()
   const [nota, setNota] = useState(false)
+  const [editar, setEditar] = useState(false)
+  const [confirmarCancelar, setConfirmarCancelar] = useState(false)
+  const cancelarPedido = () => {
+    setConfirmarCancelar(false)
+    // 204 (null): cancelado del todo, el bloque se va. Con el pedido de vuelta, se han quedado líneas.
+    cancelar.mutate({ orderId: p.orderId }, { onSuccess: (r) => { if (r) avisar({ texto: textoCancelacionParcial(r), tipo: 'warn' }) } })
+  }
   return (
     <>
       <DropdownMenu>
@@ -83,9 +102,20 @@ function MenuPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
             {p.enEspera ? 'Quitar espera' : 'Poner en espera'}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={p.facturado} onSelect={() => setNota(true)}>Nota del pedido…</DropdownMenuItem>
+          {editable(p) && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setEditar(true)}>Editar…</DropdownMenuItem>
+              <DropdownMenuItem disabled={cancelar.isPending} onSelect={() => setConfirmarCancelar(true)}>Cancelar pedido…</DropdownMenuItem>
+            </>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {nota && <NotaPedidoDialog pedido={p} onCerrar={() => setNota(false)} />}
+      {editar && <PedidoVentaDialog pedido={p} onCerrar={() => setEditar(false)} />}
+      <ConfirmDialog abierto={confirmarCancelar} titulo={`Cancelar el pedido ${p.orderId}`}
+        descripcion="Se quitan de la hoja las líneas sin OK. Las que ya tienen OK se quedan." textoAccion="Cancelar pedido" textoCancelar="Volver"
+        onConfirmar={cancelarPedido} onCancelar={() => setConfirmarCancelar(false)} />
     </>
   )
 }

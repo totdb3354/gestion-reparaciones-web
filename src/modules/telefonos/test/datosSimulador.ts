@@ -16,7 +16,7 @@ export function linea(f: Partial<FilaVista> = {}, l: Partial<Omit<LineaVentaVist
 export function pedidoVenta(p: Partial<PedidoVentaVista> = {}): PedidoVentaVista {
   return {
     orderId: '7000', cliente: 'Cliente Uno SL', fecha: '2026-12-14', origen: 'HOJA', idMarketplace: null, lineaFact: 'X', formaPago: 'Transferencia',
-    facturado: false, enEspera: false, nota: null, lineas: [], complementos: [], editable: true, numeroCambiadoDe: null, ...p,
+    facturado: false, enEspera: false, nota: null, lineas: [], complementos: [], editable: false, numeroCambiadoDe: null, ...p,
   }
 }
 
@@ -63,6 +63,23 @@ export const P6603 = pedidoVenta({
 export const P6604 = pedidoVenta({
   orderId: '6604', cliente: 'Distribuidor Norte SL', fecha: '2026-12-10', origen: 'HOJA', facturado: true,
   lineas: [linea({ idFila: 401, pedido: '6604', sku: 'i15Proesim256AzulA', imei: '350000000006401' }, { ok: true })],
+})
+
+/** 6606 (creado en el ERP, `editable`): uno con OK, uno con IMEI, uno sin nada, uno por crear en la hoja y uno por quitar; una
+ *  GLS24 ya en la hoja y un 12M10 × 2 por crear. */
+export const P6606 = pedidoVenta({
+  orderId: '6606', cliente: 'Cliente Dos SL', fecha: '2026-12-20', origen: 'ERP', editable: true,
+  lineas: [
+    linea({ idFila: 601, pedido: '6606', sku: 'i14256MoradoA', imei: '350000000006601' }, { idVFila: 61, ok: true }),
+    linea({ idFila: 602, pedido: '6606', sku: 'i13128NegroA', imei: '350000000006602' }, { idVFila: 62 }),
+    linea({ idFila: 603, pedido: '6606', sku: 'i13128AzulB' }, { idVFila: 63 }),
+    linea({ idFila: 604, pedido: '6606', sku: 'iSE64BlancoB' }, { idVFila: 64, porCrear: true, pendiente: true }),
+    linea({ idFila: 605, pedido: '6606', sku: 'i12mini64RojoA' }, { idVFila: 65, porBorrar: true, pendiente: true }),
+  ],
+  complementos: [
+    { sku: 'GLS24', cantidad: 1, precio: 5, idVFila: 66, porCrear: false },
+    { sku: '12M10', cantidad: 2, precio: 10, idVFila: 67, porCrear: true },
+  ],
 })
 
 export function listaVenta(pedidos: PedidoVentaVista[] = [P6605, P6603, P6602], estado: Partial<EstadoVolcadoVista> = {}): ListaPedidosVenta {

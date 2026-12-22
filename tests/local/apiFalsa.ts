@@ -33,6 +33,11 @@ const DEL_ARMAZON: Record<string, unknown> = {
   '/api/glass/asignaciones': [],
   '/api/pulidos/asignaciones': [],
   '/api/reparaciones/pendientes/contadores': { reparaciones: 0, glass: 0, pulidos: 0 },
+  // Pedidos la pide al cargar para saber si el Simulador fase 2 está encendido: como el servidor con la fase 2 apagada (con un
+  // 404 Pedidos avisaría «No se pudo cargar la vista del Simulador» y la captura cambiaría).
+  '/api/ventas/simulador/pedidos': {
+    estado: { escribir: false, ultimaLectura: null, ultimaPasadaBuena: null, ultimoError: null, pendientes: 0, pendientesViejas: 0 }, pedidos: [],
+  },
 }
 
 export type PendientesFalsos = { reparaciones?: unknown[]; glass?: unknown[]; pulidos?: unknown[] }

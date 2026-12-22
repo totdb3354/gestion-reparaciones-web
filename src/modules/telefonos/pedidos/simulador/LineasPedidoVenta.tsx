@@ -4,11 +4,12 @@ import { formatearImporte } from '@/shared/lib/importes'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
 import { Checkbox } from '@/shared/ui/checkbox'
+import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { CeldaImei } from '../CeldaImei'
 import { estadoPedidos } from '../estado'
-import { BOTON_DIALOGO, enContra, estadoLinea, textoPendienteVolcar, type EstadoLinea } from './bloques'
-import { usePonerNota, usePonerOk, useResolverConflicto } from './api'
+import { BOTON_DIALOGO, enContra, estadoLinea, quitableComplemento, quitableLinea, textoPendienteVolcar, type EstadoLinea } from './bloques'
+import { usePonerNota, usePonerOk, useQuitarLineaVenta, useResolverConflicto } from './api'
 
 /** VARCHAR de la nota de una línea (lo que cabe en la L de la hoja sin IMEI). */
 const MAX_NOTA = 60
@@ -22,13 +23,31 @@ const COLOR_ESTADO: Record<EstadoLinea['tipo'], string> = {
   espera: 'bg-[#FFF3E0] text-[#B45309]',
 }
 
+/** La fila de la hoja aún no está (`porCrear`) o se está quitando (`porBorrar`): sustituye a «⏳ pendiente de volcar». */
+const POR_CREAR = '⏳ por crear en la hoja'
+const POR_QUITAR = '⏳ por quitar de la hoja'
+const TAG_HOJA = 'bg-[#f1f3f6] text-azul-gris'
+
+/** Lo que se va a quitar del pedido (el ✕ pide confirmación). */
+type AQuitar = { idVFila: number; sku: string }
+
 const precio = (n: number | null) => (n === null ? <span className="text-texto-sub italic">sin precio</span> : formatearImporte(n, '€'))
 const nombre = (l: LineaVentaVista) => l.fila.sku ?? `línea ${l.fila.idFila}`
 
 /** Las líneas de un pedido de venta: una por móvil (la celda del IMEI es la de Pedidos), su OK, su estado y su nota; debajo de una
- *  línea cambiada en el Simulador, qué hacer; al final, los complementos (en gris, sin celda ni OK). */
+ *  línea cambiada en el Simulador, qué hacer; al final, los complementos (en gris, sin celda ni OK). En un pedido creado en el ERP,
+ *  el ✕ de la última columna quita la línea (con confirmación; el servidor rechaza con 409 una con OK o IMEI). */
 export function LineasPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
   const [abierta, setAbierta] = useState<number | null>(null)
+  // Lo último que se pidió quitar se guarda aunque se cierre la confirmación: así su texto no se vacía mientras se va.
+  const [aQuitar, setAQuitar] = useState<AQuitar | null>(null)
+  const [confirmando, setConfirmando] = useState(false)
+  const quitar = useQuitarLineaVenta()
+  const pedirQuitar = useCallback((q: AQuitar) => { setAQuitar(q); setConfirmando(true) }, [])
+  const confirmarQuitar = () => {
+    if (aQuitar) quitar.mutate({ orderId: p.orderId, idVFila: aQuitar.idVFila })
+    setConfirmando(false)
+  }
   const [{ fallosImei, noValidos }] = useStore(estadoPedidos)
   // Si la línea abierta ya no se puede editar (o ya no está), se cierra.
   if (abierta !== null && !p.lineas.some((l) => l.fila.idFila === abierta && l.fila.editable)) setAbierta(null)
@@ -38,7 +57,8 @@ export function LineasPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
     <div className="overflow-x-auto">
       <table className="w-full min-w-[820px] table-fixed border-separate border-spacing-0 text-[13px] tabular-nums">
         <colgroup>
-          <col className="w-[26%]" /><col className="w-[6%]" /><col className="w-[9%]" /><col className="w-[25%]" /><col className="w-[6%]" /><col /><col className="w-9" />
+          {/* La última columna lleva ✎ y, en un pedido del ERP, ✕: igual de ancha en todos los bloques para que las columnas casen. */}
+          <col className="w-[26%]" /><col className="w-[6%]" /><col className="w-[9%]" /><col className="w-[25%]" /><col className="w-[6%]" /><col /><col className="w-16" />
         </colgroup>
         <thead>
           <tr>
@@ -52,31 +72,53 @@ export function LineasPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
         <tbody>
           {p.lineas.map((l) => (
             <FilaLinea key={l.fila.idFila} pedido={p} linea={l} abierta={abierta === l.fila.idFila} onAbrir={onAbrir}
-              fallo={fallosImei[l.fila.idFila]} noValido={noValidos[l.fila.idFila]} />
+              fallo={fallosImei[l.fila.idFila]} noValido={noValidos[l.fila.idFila]} quitando={quitar.isPending} onQuitar={pedirQuitar} />
           ))}
-          {p.complementos.map((c, i) => (
-            <tr key={`c${i}`} data-complemento className="text-azul-gris">
-              <td className={cn(TD, 'bg-[#fcfcfd] font-mono text-[12px]')} title={c.sku}>{c.sku}</td>
-              <td className={cn(TD, 'bg-[#fcfcfd] text-right')}>{c.cantidad ?? ''}</td>
-              <td className={cn(TD, 'bg-[#fcfcfd] text-right')}>{precio(c.precio)}</td>
-              <td className={cn(TD, 'bg-[#fcfcfd]')}>—</td>
-              <td className={cn(TD, 'bg-[#fcfcfd]')} />
-              <td className={cn(TD, 'bg-[#fcfcfd]')} />
-              <td className={cn(TD, 'bg-[#fcfcfd]')} />
-            </tr>
-          ))}
+          {p.complementos.map((c, i) => {
+            const idQuitar = quitableComplemento(p, c) ? c.idVFila : null
+            return (
+              <tr key={`c${i}`} data-complemento className="text-azul-gris">
+                <td className={cn(TD, 'bg-[#fcfcfd] font-mono text-[12px]')} title={c.sku}>{c.sku}</td>
+                <td className={cn(TD, 'bg-[#fcfcfd] text-right')}>{c.cantidad ?? ''}</td>
+                <td className={cn(TD, 'bg-[#fcfcfd] text-right')}>{precio(c.precio)}</td>
+                <td className={cn(TD, 'bg-[#fcfcfd]')}>—</td>
+                <td className={cn(TD, 'bg-[#fcfcfd]')} />
+                <td className={cn(TD, 'bg-[#fcfcfd]')}>{c.porCrear && <span className={cn(TAG, TAG_HOJA)}>{POR_CREAR}</span>}</td>
+                <td className={cn(TD, 'bg-[#fcfcfd] px-1 text-center')}>
+                  {idQuitar !== null && (
+                    <BotonQuitar sku={c.sku} deshabilitado={quitar.isPending} onQuitar={() => pedirQuitar({ idVFila: idQuitar, sku: c.sku })} />
+                  )}
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
+      <ConfirmDialog abierto={confirmando} titulo="Quitar la línea"
+        descripcion={aQuitar ? `«${aQuitar.sku}» sale del pedido ${p.orderId} y se quita de la hoja.` : ''} textoAccion="Quitar"
+        onConfirmar={confirmarQuitar} onCancelar={() => setConfirmando(false)} />
     </div>
+  )
+}
+
+/** ✕: quitar una línea (o un complemento) del pedido. */
+function BotonQuitar({ sku, deshabilitado, conMargen = false, onQuitar }: { sku: string; deshabilitado: boolean; conMargen?: boolean; onQuitar: () => void }) {
+  return (
+    <button type="button" aria-label={`Quitar ${sku} del pedido`} title="Quitar la línea del pedido" disabled={deshabilitado} onClick={onQuitar}
+      className={cn('size-6 cursor-pointer rounded text-[13px] text-azul-gris hover:bg-[#fde8e8] hover:text-texto-error disabled:cursor-default disabled:opacity-60', conMargen && 'ml-1')}>
+      ✕
+    </button>
   )
 }
 
 type PropsFila = {
   pedido: PedidoVentaVista; linea: LineaVentaVista; abierta: boolean; onAbrir: (idFila: number, abrir: boolean) => void
   fallo?: Parameters<typeof CeldaImei>[0]['fallo']; noValido?: Parameters<typeof CeldaImei>[0]['noValido']
+  /** Se está quitando una línea del pedido: los ✕ esperan. */
+  quitando: boolean; onQuitar: (q: AQuitar) => void
 }
 
-function FilaLinea({ pedido: p, linea: l, abierta, onAbrir, fallo, noValido }: PropsFila) {
+function FilaLinea({ pedido: p, linea: l, abierta, onAbrir, fallo, noValido, quitando, onQuitar }: PropsFila) {
   const f = l.fila
   // Se escribe solo en lo que el ERP sigue (el servidor manda `editable`) y sin facturar.
   const editable = f.editable && !p.facturado
@@ -90,6 +132,9 @@ function FilaLinea({ pedido: p, linea: l, abierta, onAbrir, fallo, noValido }: P
   // M-6: falló pero aún se reintenta: el motivo se enseña a la vista desde el primer intento (antes solo en el `title`).
   const reintentando = l.pendiente && !!l.ultimoError && !errorVolcado && !l.conflictoColumna
   const td = cn(TD, l.ok && 'bg-[#f6fbf6]')
+  const hoja = l.porCrear ? POR_CREAR : l.porBorrar ? POR_QUITAR : null
+  const conNota = editable && !f.imei
+  const idQuitar = quitableLinea(p, l) ? l.idVFila : null
   return (
     <>
       <tr data-linea={f.idFila}>
@@ -114,11 +159,15 @@ function FilaLinea({ pedido: p, linea: l, abierta, onAbrir, fallo, noValido }: P
             )}
             {l.conflictoColumna && <span className={cn(TAG, 'bg-[#c2410c] text-superficie')}>Cambiada en el Simulador</span>}
             {errorVolcado && <span title={volcar ?? undefined} className={cn(TAG, 'bg-[#FDECEA] text-[#B71C1C]')}>⚠ sin volcar</span>}
-            {volcar && !errorVolcado && <span title={volcar} className={cn(TAG, 'bg-[#f1f3f6] text-azul-gris')}>⏳ pendiente de volcar</span>}
+            {hoja && !errorVolcado && <span title={volcar ?? undefined} className={cn(TAG, TAG_HOJA)}>{hoja}</span>}
+            {volcar && !errorVolcado && !hoja && <span title={volcar} className={cn(TAG, TAG_HOJA)}>⏳ pendiente de volcar</span>}
           </div>
         </td>
         <td className={cn(td, 'px-1 text-center')}>
-          {editable && !f.imei && <BotonNota linea={l} />}
+          {conNota && <BotonNota linea={l} />}
+          {idQuitar !== null && (
+            <BotonQuitar sku={nombre(l)} deshabilitado={quitando} conMargen={conNota} onQuitar={() => onQuitar({ idVFila: idQuitar, sku: nombre(l) })} />
+          )}
         </td>
       </tr>
       {l.conflictoColumna && (

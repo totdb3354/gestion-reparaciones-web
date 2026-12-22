@@ -8,9 +8,10 @@ import { imeiValido } from '../../test/imeiValido'
 import { server } from '@/test/server'
 import { renderConProviders, SESION_SUPER } from '@/test/render'
 import type { ListaPedidosVenta } from '@/shared/api/client'
+import { AvisoBreveHost } from '@/shared/ui/AvisoBreve'
 import { estadoPedidos } from '../estado'
 import { VistaSimulador } from './VistaSimulador'
-import { linea, listaVenta, P6602, P6603, P6604, P6605, pedidoVenta } from '../../test/datosSimulador'
+import { linea, listaVenta, P6602, P6603, P6604, P6605, P6606, pedidoVenta } from '../../test/datosSimulador'
 
 type Llamada = { metodo: string; url: string; cuerpo: unknown }
 let llamadas: Llamada[] = []
@@ -267,6 +268,129 @@ describe('Simulador fase 2: vista de bloques', () => {
     await userEvent.type(await screen.findByRole('textbox', { name: 'IMEI' }), `${imei}{Enter}`)
     expect(await within(fila('i16esim128NegroA100')).findByText(imei)).toBeInTheDocument()
     // La recarga de las filas llega 1,5 s después: lo visto viene de la caché, no de un nuevo GET.
+  })
+})
+
+describe('Simulador fase 2: pedidos creados en el ERP (entrega 2)', () => {
+  let respuestaCancelar: () => Response
+  beforeEach(() => {
+    abiertos = listaVenta([P6606, P6605])
+    respuestaCancelar = () => new HttpResponse(null, { status: 204 })
+    server.use(
+      http.get('*/api/ventas/simulador/catalogo', () => HttpResponse.json({ moviles: [], complementos: [], clientes: [] })),
+      http.delete('*/api/ventas/simulador/pedidos/:orderId/lineas/:idVFila', ({ request }) => {
+        llamadas.push({ metodo: request.method, url: new URL(request.url).pathname, cuerpo: null })
+        return HttpResponse.json(P6606)
+      }),
+      http.post('*/api/ventas/simulador/pedidos/:orderId/cancelar', ({ request }) => {
+        llamadas.push({ metodo: request.method, url: new URL(request.url).pathname, cuerpo: null })
+        return respuestaCancelar()
+      }),
+    )
+  })
+
+  const menu = async (orderId: string) => {
+    await userEvent.click(screen.getByLabelText(`Acciones del pedido ${orderId}`))
+    return within(await screen.findByRole('menu'))
+  }
+
+  it('«+ Nuevo pedido» abre el formulario «Nuevo pedido de venta»', async () => {
+    abrir()
+    await cabecera('6606')
+    await userEvent.click(screen.getByRole('button', { name: '+ Nuevo pedido' }))
+    expect(await screen.findByRole('dialog', { name: 'Nuevo pedido de venta' })).toBeInTheDocument()
+  })
+
+  it('sin `escribir` no hay «+ Nuevo pedido»', async () => {
+    abiertos = listaVenta([P6606, P6605], { escribir: false })
+    abrir()
+    await cabecera('6606')
+    expect(screen.queryByRole('button', { name: '+ Nuevo pedido' })).not.toBeInTheDocument()
+  })
+
+  it('«Editar…» y «Cancelar pedido…» solo en un pedido editable; «Editar…» abre el formulario con el pedido', async () => {
+    abrir()
+    await cabecera('6605')
+    const m6605 = await menu('6605')
+    expect(m6605.queryByRole('menuitem', { name: 'Editar…' })).not.toBeInTheDocument()
+    expect(m6605.queryByRole('menuitem', { name: 'Cancelar pedido…' })).not.toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    const m6606 = await menu('6606')
+    expect(m6606.getByRole('menuitem', { name: 'Cancelar pedido…' })).toBeInTheDocument()
+    await userEvent.click(m6606.getByRole('menuitem', { name: 'Editar…' }))
+    expect(await screen.findByRole('dialog', { name: 'Editar pedido 6606' })).toBeInTheDocument()
+  })
+
+  it('«Cancelar pedido…» pide confirmación y manda POST /pedidos/6606/cancelar; cancelado del todo, sin aviso', async () => {
+    renderConProviders(<><VistaSimulador /><AvisoBreveHost /></>, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos' })
+    await cabecera('6606')
+    await userEvent.click((await menu('6606')).getByRole('menuitem', { name: 'Cancelar pedido…' }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Cancelar el pedido 6606' })
+    expect(dialogo).toHaveTextContent('Se quitan de la hoja las líneas sin OK. Las que ya tienen OK se quedan.')
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar pedido' }))
+    await waitFor(() => expect(llamadas).toHaveLength(1))
+    expect(llamadas[0]).toEqual({ metodo: 'POST', url: '/api/ventas/simulador/pedidos/6606/cancelar', cuerpo: null })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cancelar el pedido 6606' })).not.toBeInTheDocument())
+    expect(screen.queryByTestId('aviso-breve')).not.toBeInTheDocument()
+  })
+
+  it('si al cancelar se quedan líneas (con OK o IMEI), lo avisa con cuántas', async () => {
+    const [conOk, conImei, libre, porCrear] = P6606.lineas
+    respuestaCancelar = () => HttpResponse.json({ ...P6606, lineas: [conOk, conImei, { ...libre, porBorrar: true }, { ...porCrear, porBorrar: true }] })
+    renderConProviders(<><VistaSimulador /><AvisoBreveHost /></>, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos' })
+    await cabecera('6606')
+    await userEvent.click((await menu('6606')).getByRole('menuitem', { name: 'Cancelar pedido…' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Cancelar el pedido 6606' })).getByRole('button', { name: 'Cancelar pedido' }))
+    expect(await screen.findByTestId('aviso-breve')).toHaveTextContent('No se canceló del todo: quedan 2 líneas con OK o IMEI')
+  })
+
+  it('el ✕ de una línea pide confirmación y manda DELETE /pedidos/6606/lineas/<idVFila>', async () => {
+    abrir()
+    await cabecera('6606')
+    await userEvent.click(within(fila('i13128AzulB')).getByRole('button', { name: 'Quitar i13128AzulB del pedido' }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Quitar la línea' })
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Quitar' }))
+    await waitFor(() => expect(llamadas).toHaveLength(1))
+    expect(llamadas[0]).toEqual({ metodo: 'DELETE', url: '/api/ventas/simulador/pedidos/6606/lineas/63', cuerpo: null })
+  })
+
+  it('sin ✕: la línea con OK, la del IMEI picado, la que se está quitando y las de un pedido que no es del ERP', async () => {
+    abrir()
+    await cabecera('6606')
+    expect(within(fila('i14256MoradoA')).queryByRole('button', { name: /^Quitar / })).not.toBeInTheDocument()
+    expect(within(fila('i13128NegroA')).queryByRole('button', { name: /^Quitar / })).not.toBeInTheDocument()
+    expect(within(fila('i12mini64RojoA')).queryByRole('button', { name: /^Quitar / })).not.toBeInTheDocument()
+    expect(within(fila('iSE64BlancoB')).getByRole('button', { name: 'Quitar iSE64BlancoB del pedido' })).toBeInTheDocument()
+    expect(within(fila('i16esim128NegroA100')).queryByRole('button', { name: /^Quitar / })).not.toBeInTheDocument()
+  })
+
+  it('el ✕ de un complemento del ERP manda DELETE con su idVFila; el del marketplace no lo tiene', async () => {
+    abrir()
+    await cabecera('6606')
+    const [gls6606, gls6605] = screen.getAllByText('GLS24', { selector: 'td' }).map((td) => td.closest('tr') as HTMLElement)
+    expect(within(gls6605).queryByRole('button', { name: /^Quitar / })).not.toBeInTheDocument()
+    await userEvent.click(within(gls6606).getByRole('button', { name: 'Quitar GLS24 del pedido' }))
+    await userEvent.click(within(await screen.findByRole('dialog', { name: 'Quitar la línea' })).getByRole('button', { name: 'Quitar' }))
+    await waitFor(() => expect(llamadas).toHaveLength(1))
+    expect(llamadas[0].url).toBe('/api/ventas/simulador/pedidos/6606/lineas/66')
+  })
+
+  it('«⏳ por crear en la hoja» (líneas y complementos) y «⏳ por quitar de la hoja»', async () => {
+    abrir()
+    await cabecera('6606')
+    expect(within(fila('iSE64BlancoB')).getByText('⏳ por crear en la hoja')).toBeInTheDocument()
+    expect(within(fila('12M10')).getByText('⏳ por crear en la hoja')).toBeInTheDocument()
+    expect(within(fila('i12mini64RojoA')).getByText('⏳ por quitar de la hoja')).toBeInTheDocument()
+    // La etiqueta concreta sustituye a la genérica.
+    expect(within(fila('iSE64BlancoB')).queryByText('⏳ pendiente de volcar')).not.toBeInTheDocument()
+  })
+
+  it('con `numeroCambiadoDe` la cabecera dice «Número cambiado de 6606 a 6607»', async () => {
+    abiertos = listaVenta([{ ...P6606, orderId: '6607', numeroCambiadoDe: '6606' }])
+    abrir()
+    const chip = within(await cabecera('6607')).getByText('Número cambiado de 6606 a 6607')
+    expect(chip).toHaveAttribute('title', 'Número cambiado de 6606 a 6607')
+    expect(chip).toHaveClass('max-md:hidden')
   })
 })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { avisos, enContra, estadoLinea, etiquetaOrigen, moviles, pendientes, pendientesSimulador, SIN_FILTROS_VENTAS, textoLectura, textoPendienteVolcar, visible } from './bloques'
-import { linea, listaVenta, P6602, P6603, P6604, P6605, pedidoVenta } from '../../test/datosSimulador'
+import { avisos, editable, enContra, estadoLinea, etiquetaOrigen, moviles, pendientes, pendientesSimulador, quitableComplemento, quitableLinea, SIN_FILTROS_VENTAS, textoCancelacionParcial, textoLectura, textoPendienteVolcar, visible } from './bloques'
+import { linea, listaVenta, P6602, P6603, P6604, P6605, P6606, pedidoVenta } from '../../test/datosSimulador'
 
 describe('bloques del Simulador: recuentos', () => {
   it('pendientes = móviles sin IMEI; móviles = todas las líneas (los complementos no cuentan)', () => {
@@ -37,6 +37,48 @@ describe('bloques del Simulador: recuentos', () => {
   it('el número del selector cuenta los pendientes de los pedidos sin facturar', () => {
     expect(pendientesSimulador(listaVenta([P6605, P6602, P6604]))).toBe(3)
     expect(pendientesSimulador(null)).toBeUndefined()
+  })
+})
+
+describe('bloques del Simulador: pedidos del ERP (entrega 2)', () => {
+  it('editable: lo manda el servidor', () => {
+    expect(editable(P6606)).toBe(true)
+    expect(editable(P6605)).toBe(false)
+    expect(editable(pedidoVenta({ origen: 'ERP', editable: false }))).toBe(false)
+  })
+
+  it('pendientes no cuenta las líneas por quitar de la hoja', () => {
+    // 603 y 604 sin IMEI; la 605 también, pero se está quitando.
+    expect(pendientes(P6606)).toBe(2)
+  })
+
+  it('una línea por quitar de la hoja no está «sin stock» ni cuenta como aviso', () => {
+    expect(estadoLinea(P6606, P6606.lineas[4])).toBeNull()
+    // 603 y 604 sin stock; la 605 no.
+    expect(avisos(P6606)).toBe(2)
+  })
+
+  it('✕ de una línea: solo del ERP (idVFila), sin OK, sin IMEI, no por quitar y en un pedido editable', () => {
+    const [conOk, conImei, libre, porCrear, porBorrar] = P6606.lineas
+    expect(quitableLinea(P6606, conOk)).toBe(false)
+    expect(quitableLinea(P6606, conImei)).toBe(false)
+    expect(quitableLinea(P6606, libre)).toBe(true)
+    expect(quitableLinea(P6606, porCrear)).toBe(true)
+    expect(quitableLinea(P6606, porBorrar)).toBe(false)
+    expect(quitableLinea({ ...P6606, editable: false }, libre)).toBe(false)
+    expect(quitableLinea(P6606, { ...libre, idVFila: null })).toBe(false)
+  })
+
+  it('el aviso de una cancelación a medias cuenta las líneas que se quedan (no las por quitar)', () => {
+    const [conOk, conImei, libre] = P6606.lineas
+    expect(textoCancelacionParcial({ ...P6606, lineas: [conOk, conImei, { ...libre, porBorrar: true }] })).toBe('No se canceló del todo: quedan 2 líneas con OK o IMEI')
+    expect(textoCancelacionParcial({ ...P6606, lineas: [conOk] })).toBe('No se canceló del todo: queda 1 línea con OK o IMEI')
+  })
+
+  it('✕ de un complemento: con idVFila en un pedido editable', () => {
+    expect(quitableComplemento(P6606, P6606.complementos[0])).toBe(true)
+    expect(quitableComplemento(P6606, { ...P6606.complementos[0], idVFila: null })).toBe(false)
+    expect(quitableComplemento(P6605, P6605.complementos[0])).toBe(false)
   })
 })
 

@@ -1,11 +1,13 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { useStore } from '@/shared/lib/store'
+import { BotonPrimario } from '@/shared/ui/Botones'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { estadoPedidos } from '../estado'
 import { useListaPedidosVenta } from './api'
 import { clientes, pendientes, SIN_FILTROS_VENTAS, textoLectura, visible, type FiltrosVentas } from './bloques'
 import { CabeceraPedidoVenta } from './CabeceraPedidoVenta'
 import { LineasPedidoVenta } from './LineasPedidoVenta'
+import { PedidoVentaDialog } from './PedidoVentaDialog'
 
 /** Cada cuánto se repinta «hace X min» aunque no lleguen datos nuevos. */
 const REPINTAR_MS = 30_000
@@ -22,13 +24,15 @@ function Interruptor({ texto, marcado, onCambio }: { texto: string; marcado: boo
 
 /** Simulador fase 2 (spec «Ventas · Simulador fase 2»): los pedidos del «Registro actividad» en bloques, uno por Order id. Logística
  *  pica el IMEI (la celda de Pedidos), escribe la nota de las líneas sin IMEI, da el OK, pone un pedido en espera y resuelve las
- *  líneas cambiadas en el Simulador; el ERP lo vuelca a la hoja. Arriba, los filtros y el estado de la lectura y del volcado. */
+ *  líneas cambiadas en el Simulador; el ERP lo vuelca a la hoja. Arriba, los filtros, el estado de la lectura y del volcado y
+ *  (entrega 2) «+ Nuevo pedido», que crea un pedido de venta en el ERP y lo escribe en la hoja. */
 export function VistaSimulador() {
   const [f, setF] = useState<FiltrosVentas>(SIN_FILTROS_VENTAS)
   const lista = useListaPedidosVenta({ cerrados: f.verCerrados })
   const [{ avisoImei }, setPedidos] = useStore(estadoPedidos)
   // Plegado a mano por Order id; sin tocar, desplegado si tiene pendientes (y no está facturado).
   const [plegado, setPlegado] = useState<Record<string, boolean>>({})
+  const [nuevo, setNuevo] = useState(false)
   const [, setPulso] = useState(0)
   useEffect(() => {
     const t = setInterval(() => setPulso((n) => n + 1), REPINTAR_MS)
@@ -81,6 +85,7 @@ export function VistaSimulador() {
             )}
           </div>
         )}
+        {estado?.escribir && <BotonPrimario type="button" onClick={() => setNuevo(true)}>+ Nuevo pedido</BotonPrimario>}
       </div>
       {avisoImei && (
         // El aviso de la celda del IMEI (duplicado, no válido…), como en la barra de Pedidos.
@@ -90,6 +95,7 @@ export function VistaSimulador() {
             className="cursor-pointer px-1 text-[14px] leading-none font-bold">✕</button>
         </div>
       )}
+      {nuevo && <PedidoVentaDialog onCerrar={() => setNuevo(false)} />}
       <div role="region" aria-label="Pedidos de venta" className="min-h-0 flex-1 overflow-auto rounded-md border border-borde-input bg-superficie">
         {cuerpo}
       </div>
