@@ -38,4 +38,11 @@ describe('CeldaValor', () => {
     expect(onCambio).not.toHaveBeenCalled()
     expect(screen.getByRole('alert')).toHaveTextContent('De 0 a 99,999')
   })
+  it('una fila calibrable a mano: «×» y el valor medido del ERP atenuado, como glass', async () => {
+    const onCambio = vi.fn()
+    render(<CeldaValor nombre="Chasis" valor={3.5} erp={3.26} aMano medible pendiente={undefined} onCambio={onCambio} />)
+    expect(screen.getByText('ERP 3,26')).toHaveClass('opacity-45')
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar el valor puesto a mano en Chasis' }))
+    expect(onCambio).toHaveBeenCalledWith(null)
+  })
 })

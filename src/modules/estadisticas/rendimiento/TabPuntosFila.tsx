@@ -12,9 +12,10 @@ const AVISO = 'Se recalculan el nivel y el objetivo de este mes de todos los té
 const TH = 'px-3 py-2 text-left text-[11px] font-semibold text-azul-gris'
 const TD = 'px-3 py-2 text-left text-[13px] text-azul-medio'
 
-/** Pestaña «Puntos por fila» (spec 2026-12-17 §10): la tabla de puntos de cada tarea (a mano; glass, marco y láser los iguala
- *  el ERP), las reglas de combinación, la calculadora y el registro de cambios. Los cambios quedan pendientes hasta
- *  «Guardar cambios» y su confirmación. */
+/** Pestaña «Puntos por fila» (spec 2026-12-17 §10 y 2026-12-22 §8): la tabla de puntos de cada tarea (las calibrables las
+ *  mide el ERP cada mes; glass, marco y láser los iguala; batería es la referencia; abrir, cerrar y revisión, a mano), las
+ *  reglas de combinación, la calculadora y el registro de cambios. Los cambios quedan pendientes hasta «Guardar cambios» y
+ *  su confirmación. */
 export function TabPuntosFila() {
   const { data } = useTablaPuntos()
   const guardar = useGuardarPuntos()
@@ -84,12 +85,10 @@ export function TabPuntosFila() {
                   <td className={TD}>
                     <CeldaValor nombre={f.nombre} valor={f.puntos} erp={f.puntosErp} aMano={f.aMano} medible={f.medible} pendiente={pendientes[f.clave]} onCambio={(v) => cambiar(f.clave, f.puntos, v)} />
                   </td>
-                  <td className={`${TD} text-azul-gris ${f.igualado ? 'whitespace-normal max-md:min-w-56' : 'whitespace-nowrap'}`}>
-                    {/* Solo glass, marco y láser los calcula el ERP; el resto, a mano (calibración por tiempo apagada el 22/12) */}
-                    {f.igualado ?? 'a mano'}
-                  </td>
+                  {/* «Medido» lo escribe el servidor (spec 2026-12-22 §8): en el móvil se parte en líneas con su ancho mínimo */}
+                  <td className={`${TD} whitespace-normal text-azul-gris max-md:min-w-56`}>{f.medido}</td>
                   <td className={TD}>{f.principal ? '✓' : ''}</td>
-                  <td className={`${TD} text-azul-gris`}>{f.reconoce}</td>
+                  <td className={`${TD} text-azul-gris max-md:min-w-64`}>{f.reconoce}</td>
                 </tr>
               ))}
             </tbody>

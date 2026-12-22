@@ -11770,7 +11770,7 @@
         }
       },
       "VistasRendimientoFilaPuntosVista" : {
-        "required" : [ "aMano", "casos", "clave", "igualado", "medible", "minutos", "nombre", "principal", "puntos", "puntosErp", "reconoce" ],
+        "required" : [ "aMano", "casos", "clave", "medible", "medido", "minutos", "nombre", "principal", "puntos", "puntosErp", "reconoce" ],
         "type" : "object",
         "properties" : {
           "clave" : {
@@ -11810,9 +11810,8 @@
           "reconoce" : {
             "type" : "string"
           },
-          "igualado" : {
-            "type" : "string",
-            "nullable" : true
+          "medido" : {
+            "type" : "string"
           }
         }
       },
