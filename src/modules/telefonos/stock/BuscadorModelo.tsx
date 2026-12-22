@@ -52,7 +52,7 @@ export function BuscadorModelo({ lista, moviles, texto, sugerencias, onTexto, on
             escribir('')
           }
         }}
-        className="h-8 w-full rounded-md border border-borde-input px-2.5 text-[12.5px]" />
+        className="h-8 w-full rounded-md border border-borde-input px-2.5 text-[12.5px] max-md:h-11 max-md:text-base" />
       {aviso && <p className="mt-1.5 text-[11.5px] font-bold text-fila-solicitud-brd">{aviso}</p>}
       {vistas.length > 0 && (
         <div className="mt-1.5 rounded-lg border border-borde-input bg-superficie p-1">
@@ -61,7 +61,7 @@ export function BuscadorModelo({ lista, moviles, texto, sugerencias, onTexto, on
             {vistas.map((s, i) => (
               <li key={s.sku}>
                 <button type="button" aria-current={i === marcada || undefined} onClick={() => resolver(aplicarSku(moviles, s.sku, true))}
-                  className={cn('w-full cursor-pointer rounded-md px-1.5 py-1 text-left', i === marcada ? 'bg-seleccion-suave' : 'hover:bg-seleccion-suave')}>
+                  className={cn('w-full cursor-pointer rounded-md px-1.5 py-1 text-left max-md:min-h-11', i === marcada ? 'bg-seleccion-suave' : 'hover:bg-seleccion-suave')}>
                   <span className="block font-mono text-[11.5px] break-all text-azul-medio"><b className="text-azul-noche">{s.sku.slice(0, largo)}</b>{s.sku.slice(largo)}</span>
                   <span className="flex text-[11px] text-azul-gris">{`${s.modelo} · ${textoCapacidad(s.capacidad)}`}<b className="ml-auto text-azul-medio">{s.cuenta}</b></span>
                 </button>

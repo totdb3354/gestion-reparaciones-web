@@ -29,7 +29,7 @@ function VistaPdf({ idFila }: { idFila: number }) {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-2 text-[13px]">
         <p className="m-0 font-semibold">{textoError(q.error)}</p>
-        <button type="button" onClick={() => void q.refetch()} className="h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold">Reintentar</button>
+        <button type="button" onClick={() => void q.refetch()} className="h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold max-md:h-11 max-md:px-4 max-md:text-[14px]">Reintentar</button>
       </div>
     )
   }
@@ -48,7 +48,7 @@ export function PrevisualizarEtiqueta({ fila: f }: { fila: FilaVista }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <button type="button" className="mt-2 h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold text-azul-medio">Previsualizar etiqueta</button>
+        <button type="button" className="mt-2 h-7 cursor-pointer rounded-md border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold text-azul-medio max-md:h-11 max-md:px-4 max-md:text-[14px]">Previsualizar etiqueta</button>
       </DialogTrigger>
       <DialogContent className="flex h-[88vh] w-[min(820px,94vw)] max-w-[min(820px,94vw)] flex-col gap-2.5 bg-superficie p-5">
         <DialogTitle>Previsualización de la etiqueta</DialogTitle>

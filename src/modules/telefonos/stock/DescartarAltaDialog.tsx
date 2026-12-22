@@ -32,7 +32,7 @@ export function DescartarAltaDialog({ imeiSn, enviando, onDescartar, onCerrar }:
         <Label htmlFor="descartar-motivo" className="text-[12px] font-bold">Motivo (obligatorio)</Label>
         <textarea id="descartar-motivo" ref={campo} value={motivo} maxLength={MAX_MOTIVO} rows={3}
           placeholder="Por qué no va a NSYS" onChange={(e) => setMotivo(e.target.value)}
-          className="w-full resize-y rounded border border-borde-input bg-superficie p-2 text-[13px] text-azul-medio" />
+          className="w-full resize-y rounded border border-borde-input bg-superficie p-2 text-[13px] text-azul-medio max-md:text-base" />
         <p className="text-[11px] text-azul-gris">{EJEMPLOS_MOTIVO}</p>
         <DialogFooter className="gap-2">
           <Button variant="outline" disabled={enviando} onClick={onCerrar}>Cancelar</Button>

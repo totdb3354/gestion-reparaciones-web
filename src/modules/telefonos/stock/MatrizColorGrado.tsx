@@ -17,13 +17,13 @@ export function MatrizColorGrado({ moviles, filtros, onCambiar }: Props) {
   const m = matriz(moviles, filtros)
   if (m.colores.length === 0) return <p className="px-1.5 py-5 text-[11.5px] text-azul-gris">No hay móviles en stock con estos filtros.</p>
   return (
-    <table aria-label="Color y grado" className="border-separate border-spacing-0 text-[12.5px] text-azul-medio">
+    <table aria-label="Color y grado" className="border-separate border-spacing-0 text-[12.5px] text-azul-medio max-md:text-[14px]">
       <thead>
         <tr>
-          <th scope="col" className="border-b border-fila-sep px-1.5 py-1 text-left text-[11px] font-semibold text-azul-gris">color \ grado</th>
+          <th scope="col" className="border-b border-fila-sep px-1.5 py-1 text-left text-[11px] font-semibold text-azul-gris max-md:sticky max-md:left-0 max-md:z-[1] max-md:bg-superficie">color \ grado</th>
           {m.grados.map((g) => (
             <th key={g} scope="col" className={cn('border-b border-fila-sep px-1 py-1 text-center', gradoElegido(filtros, g) && 'bg-azul-noche')}>
-              <button type="button" aria-label={`Grado ${g}`} aria-pressed={gradoElegido(filtros, g)} onClick={() => onCambiar(pulsarGrado(filtros, g))} className="cursor-pointer">
+              <button type="button" aria-label={`Grado ${g}`} aria-pressed={gradoElegido(filtros, g)} onClick={() => onCambiar(pulsarGrado(filtros, g))} className="cursor-pointer max-md:min-h-11 max-md:min-w-11">
                 <PildoraGrado grado={g} />
               </button>
             </th>
@@ -34,9 +34,9 @@ export function MatrizColorGrado({ moviles, filtros, onCambiar }: Props) {
       <tbody>
         {m.colores.map((c) => (
           <tr key={c}>
-            <th scope="row" className={cn('border-b border-pill-bg py-0.5 pr-2.5 pl-1 text-left font-semibold whitespace-nowrap', colorElegido(filtros, c) && 'bg-azul-noche text-superficie')}>
+            <th scope="row" className={cn('border-b border-pill-bg py-0.5 pr-2.5 pl-1 text-left font-semibold whitespace-nowrap max-md:sticky max-md:left-0 max-md:z-[1]', colorElegido(filtros, c) ? 'bg-azul-noche text-superficie' : 'max-md:bg-superficie')}>
               <button type="button" aria-label={`Color ${c}`} aria-pressed={colorElegido(filtros, c)} onClick={() => onCambiar(pulsarColor(filtros, c))}
-                className="inline-flex cursor-pointer items-center gap-1.5">
+                className="inline-flex cursor-pointer items-center gap-1.5 max-md:min-h-11">
                 <span aria-hidden className="h-2.5 w-2.5 rounded-full border border-pill-borde" style={{ background: muestraColor(c) }} />
                 {c}
               </button>
@@ -45,7 +45,7 @@ export function MatrizColorGrado({ moviles, filtros, onCambiar }: Props) {
               const n = casilla(m, c, g)
               const elegida = casillaElegida(filtros, c, g)
               return (
-                <td key={g} className={cn('relative h-[29px] w-12 border-b border-pill-bg p-0 text-center', elegida && 'bg-azul-noche text-superficie')}>
+                <td key={g} className={cn('relative h-[29px] w-12 border-b border-pill-bg p-0 text-center max-md:h-11 max-md:min-w-11', elegida && 'bg-azul-noche text-superficie')}>
                   {n.total === 0 ? <span aria-hidden className="text-texto-suave">·</span> : (
                     <button type="button" aria-label={`${c} ${g}: ${n.total}`} aria-pressed={elegida} title={tituloCasilla(c, g, n)}
                       onClick={(e) => onCambiar(pulsarCasilla(filtros, c, g, e.ctrlKey || e.metaKey))}
@@ -61,7 +61,7 @@ export function MatrizColorGrado({ moviles, filtros, onCambiar }: Props) {
           </tr>
         ))}
         <tr>
-          <th scope="row" className={cn('px-1 text-left', TOTAL)}>Total</th>
+          <th scope="row" className={cn('px-1 text-left max-md:sticky max-md:left-0 max-md:z-[1]', TOTAL)}>Total</th>
           {m.grados.map((g) => <td key={g} className={TOTAL}>{m.porGrado.get(g) ?? 0}</td>)}
           <td className={TOTAL}>{m.total}</td>
         </tr>

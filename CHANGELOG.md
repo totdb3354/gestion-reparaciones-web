@@ -4,12 +4,42 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [Sin publicar]
+## [1.17.3] - sin publicar — Glass: pantalla rota
 
-### Añadido
 - Formulario de glass: línea «Pantalla rota» con «Rota en glass» y «Rota al abrir», opcional. Se guarda en la asignación
   de glass al terminar y se puede cambiar al editar ese glass desde Historial. «Rota al abrir» se carga a quien entregó el
   teléfono a glass. El formulario de reparación no cambia.
+
+## [1.17.1] - 2026-12-21 — Móvil: fechas a 16 px y el panel de carga minimizado
+
+- En el móvil, los campos de fecha «Desde» / «Hasta» (detalle del IMEI, Historial, Historial de pulidos, Compras y Logs) van a
+  16 px y con alto de dedo: el iPhone ya no amplía la página al tocarlos.
+- El panel «Carga de técnicos», en un móvil que aún no lo ha tocado nunca, sale **minimizado** (la pastilla abajo a la
+  derecha) en vez de abierto tapando media pantalla. Lo que cada uno elija después se recuerda como siempre.
+- En el ordenador no cambia nada.
+
+## [1.17.0] - 2026-12-21 — Móvil: Pedidos de teléfonos
+
+- En el móvil (pantallas de menos de 768 px), **Pedidos de teléfonos** es una lista de **tarjetas**, una por móvil pedido: su
+  n/m, el estado, el SKU y el IMEI. Arriba, el buscador y los contadores; los filtros van en una hoja «Filtros» desde abajo.
+  La lista empieza por el final, como en el ordenador.
+- Al tocar una tarjeta se abre el **detalle de la fila** a pantalla completa: el campo del IMEI (escribir o pegar, a 16 px
+  para que el iPhone no haga zoom), los recomendados, «Guardar igual» y «Siguiente sin IMEI →», y todos los botones del panel
+  (marca, falta por enviar, cancelar, validar el SKU, etiqueta). El gesto de atrás del móvil vuelve a la lista.
+- En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Pedidos con datos).
+
+## [1.16.0] - 2026-12-21 — Móvil: Stock de teléfonos y el detalle del IMEI
+
+- En el móvil (pantallas de menos de 768 px), **Stock de teléfonos** va por pasos: la lista de modelos (con sus capacidades y el
+  reparto listos / taller / revisión) y, al tocar uno, ese modelo con sus pestañas, la tabla color × grado (la columna del color
+  fija), una hoja «Filtros» (lo que se ve, color, grado, batería, ubicación, técnico y el orden) y sus móviles en tarjetas.
+- **Por pasar a NSYS** y **Qué revisar** también: las tarjetas de arriba se deslizan, cada fila es una tarjeta con sus datos y sus
+  botones (Hecho, Deshacer, Ignorar, Descartar, Revisado, Copiar IMEIs), y en «Qué revisar» cada modelo-color se abre con sus
+  móviles. Las descargas de Excel van a Descargas.
+- **El detalle del IMEI**: la ficha de NSYS en columna y los trabajos en tarjetas, con «⋯» para las mismas acciones que el clic
+  derecho y «Copiar Id».
+- Los campos de texto de las ventanas de descartar, «Pegar varios» e incidencia van a 16 px en el móvil (el iPhone no hace zoom).
+- En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Stock de teléfonos con datos y el detalle del IMEI).
 
 ## [1.15.0] - 2026-12-21 — Estadísticas › Rendimiento del taller
 

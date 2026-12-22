@@ -35,7 +35,7 @@ export function DialogoIncidencia({ rep, enviando, onGuardar, onCerrar }: Props)
       <DialogContent aria-describedby={undefined} className="max-w-[520px] gap-2 bg-fondo-input p-4">
         <DialogHeader><DialogTitle className="text-[14px] font-bold text-azul-medio">Añadir incidencia</DialogTitle></DialogHeader>
         <Label htmlFor="incidencia-comentario" className="text-[12px]">Comentario de incidencia</Label>
-        <textarea id="incidencia-comentario" value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Describe la incidencia..." rows={4} className="w-full rounded border border-gris-borde bg-superficie p-2 text-[13px]" />
+        <textarea id="incidencia-comentario" value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Describe la incidencia..." rows={4} className="w-full rounded border border-gris-borde bg-superficie p-2 text-[13px] max-md:text-base" />
         <Label htmlFor="incidencia-tecnico" className="text-[12px]">Técnico asignado</Label>
         <select id="incidencia-tecnico" value={idTec} onChange={(e) => setElegido(e.target.value)} className="h-9 w-full rounded border border-gris-borde bg-superficie px-2 text-[13px]">
           <option value="">Selecciona técnico</option>

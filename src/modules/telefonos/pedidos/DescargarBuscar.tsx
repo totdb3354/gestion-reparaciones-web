@@ -23,6 +23,6 @@ export function DescargarBuscar() {
   return (
     <button type="button" disabled={descargar.isPending} onClick={() => void bajar()}
       title="Excel con lo que hay que buscar: una pestaña por plataforma (AMZ, FNSK y Webs)"
-      className="h-7 cursor-pointer rounded-xl border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold text-azul-medio disabled:cursor-default disabled:opacity-60">Listado</button>
+      className="h-7 cursor-pointer rounded-xl border border-borde-input bg-superficie px-2.5 text-[12px] font-semibold text-azul-medio disabled:cursor-default disabled:opacity-60 max-md:h-11 max-md:px-4">Listado</button>
   )
 }

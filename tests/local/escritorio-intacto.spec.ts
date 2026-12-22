@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { esperarCarga, prepararApiFalsa } from './apiFalsa'
 import { PENDIENTES } from './pendientesFalsos'
 import { FORMULARIO, RUTA_FORMULARIO } from './formularioFalso'
+import { IMEI_DETALLE, STOCK_FALSO } from './stockFalso'
+import { PEDIDOS_FALSOS } from './pedidosFalsos'
 
 // Prueba visual de ESCRITORIO (spec 2026-12-14 «Móvil, fase 0»): lo del móvil va con `max-md:`, así que por encima de 768 px no puede
 // cambiar ni un píxel. Compara con capturas de referencia sacadas de la versión anterior, con 0 píxeles de diferencia.
@@ -127,6 +129,70 @@ for (const ancho of ANCHOS) {
       await page.getByRole('button', { name: 'Sumar Batería' }).click()
       await expect(page.getByTestId('zona-guardar')).toBeVisible()
       await comparar(page, `formulario-eleccion-${ancho}.png`)
+    })
+
+    test('stock de teléfonos con datos: un modelo con un color elegido', async ({ page }) => {
+      await prepararApiFalsa(page, { stock: STOCK_FALSO })
+      await page.goto('/telefonos/stock')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: /^iPhone 13: \d+ en stock$/ }).click()
+      await page.getByRole('table', { name: 'Color y grado' }).getByRole('button', { name: 'Color Azul' }).click()
+      await expect(page.getByRole('region', { name: 'Tabla de móviles' }).getByRole('row').nth(1)).toBeVisible()
+      await comparar(page, `stock-moviles-${ancho}.png`)
+    })
+
+    test('stock de teléfonos con datos: Por pasar a NSYS', async ({ page }) => {
+      await prepararApiFalsa(page, { stock: STOCK_FALSO })
+      await page.goto('/telefonos/stock')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: /^Por pasar a NSYS/ }).click()
+      await expect(page.getByRole('table', { name: 'Cambio de color' }).getByRole('row').nth(1)).toBeVisible()
+      await comparar(page, `stock-por-pasar-${ancho}.png`)
+    })
+
+    test('stock de teléfonos con datos: Qué revisar con un grupo elegido', async ({ page }) => {
+      await prepararApiFalsa(page, { stock: STOCK_FALSO })
+      await page.goto('/telefonos/stock')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: /^Qué revisar/ }).click()
+      await page.getByRole('button', { name: /^Ver los móviles de / }).first().click()
+      await expect(page.getByRole('region', { name: 'Móviles del modelo-color' }).getByRole('row').nth(1)).toBeVisible()
+      await comparar(page, `stock-que-revisar-${ancho}.png`)
+    })
+
+    test('detalle de un IMEI con ficha y trabajos', async ({ page }) => {
+      await prepararApiFalsa(page, { stock: STOCK_FALSO })
+      await page.goto(`/reparaciones/imeis/${IMEI_DETALLE}`)
+      await expect(page.getByRole('region', { name: 'Ficha de NSYS' })).toBeVisible()
+      await expect(page.getByRole('row').nth(3)).toBeVisible()
+      await comparar(page, `imei-detalle-${ancho}.png`)
+    })
+
+    test('pedidos con datos: la tabla', async ({ page }) => {
+      await prepararApiFalsa(page, { pedidos: PEDIDOS_FALSOS })
+      await page.goto('/telefonos/pedidos')
+      await esperarCarga(page)
+      await expect(page.getByRole('region', { name: 'Tabla de pedidos' }).getByRole('row').nth(8)).toBeVisible()
+      await comparar(page, `pedidos-tabla-${ancho}.png`)
+    })
+
+    test('pedidos con datos: el panel de una fila', async ({ page }) => {
+      await prepararApiFalsa(page, { pedidos: PEDIDOS_FALSOS })
+      await page.goto('/telefonos/pedidos')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: 'W-1003' }).click()
+      await expect(page.getByRole('region', { name: 'Detalle del pedido' }).getByText('Nadie ha puesto IMEI todavía.')).toBeVisible()
+      await comparar(page, `pedidos-panel-${ancho}.png`)
+    })
+
+    test('pedidos con datos: la celda del IMEI con los recomendados', async ({ page }) => {
+      await prepararApiFalsa(page, { pedidos: PEDIDOS_FALSOS })
+      await page.goto('/telefonos/pedidos')
+      await esperarCarga(page)
+      await page.getByRole('row', { name: /W-1008/ }).getByRole('button', { name: 'pulsa para poner el IMEI…' }).click()
+      await page.getByRole('button', { name: 'Ver recomendados' }).click()
+      await expect(page.getByLabel('Recomendados').getByRole('button').nth(2)).toBeVisible()
+      await comparar(page, `pedidos-recomendados-${ancho}.png`)
     })
   })
 }
