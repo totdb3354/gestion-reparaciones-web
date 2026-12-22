@@ -3,8 +3,10 @@ import { credenciales } from './credenciales.ts'
 
 /**
  * «Pantalla rota» del formulario de glass (spec raíz 2026-12-21-captura-taller). ESCRIBE: con E2E_USER crea por la API Glass de
- * IMEIs sintéticos para TEC_USER; el técnico añade una fila de glass, marca «Rota al abrir» y termina; luego, por la API y como
- * supertécnico, se lee desde la G…, se cambia y se quita. afterAll borra todo lo que cuelga de cada IMEI.
+ * IMEIs sintéticos para TEC_USER; el técnico registra la llegada (por la API, con su token), añade una fila de glass, marca
+ * «Rota al abrir» y termina; luego, por la API y como supertécnico, se lee desde la G…, se cambia y se quita. Otro caso: una G…
+ * guardada desde la edición (sin asignación) no se engancha a una Glass posterior del mismo técnico e IMEI. afterAll borra todo
+ * lo que cuelga de cada IMEI.
  */
 test.describe.configure({ mode: 'serial' })
 
@@ -12,7 +14,14 @@ test.describe.configure({ mode: 'serial' })
 type RespuestaLote = { creadas: { idRep: string; imei: string; idTec: number; categoria: string }[]; conflictos: unknown[] }
 
 let api: { ctx: APIRequestContext; headers: Record<string, string> } | null = null
-const creados: { imei: string; idGlass: string }[] = []
+/** Lo que limpia afterAll: cada IMEI una vez, con su Glass si la hay (null: solo reparaciones y teléfono). */
+const creados: { imei: string; idGlass: string | null }[] = []
+
+function apuntarLimpieza(imei: string, idGlass: string | null) {
+  const ya = creados.find((c) => c.imei === imei)
+  if (!ya) creados.push({ imei, idGlass })
+  else if (idGlass !== null) ya.idGlass = idGlass
+}
 
 const imeiSintetico = () => `000000${String(Date.now()).slice(-9)}`
 
@@ -42,18 +51,42 @@ test.beforeAll(async ({ playwright }, testInfo) => {
   api = { ctx, headers: { Authorization: `Bearer ${token}` } }
 })
 
-/** Primer modelo con una Glass ACTIVA y con stock (el formulario de glass ofrece «Nueva Glass» solo con stock): la fila de glass
- *  que añade la prueba gasta una unidad del stock de preprod. Mismo cálculo de modelo que `modeloConOtro` de abrir-glass. */
-async function modeloConGlass(): Promise<string> {
+/** Primer modelo con una Glass ACTIVA y con stock (el formulario de glass ofrece «Nueva Glass» solo con stock), y el idCom de esa
+ *  Glass: la fila de glass que añade la prueba gasta una unidad del stock de preprod. Mismo cálculo de modelo que
+ *  `modeloConOtro` de abrir-glass. */
+async function glassConStock(): Promise<{ modelo: string; idCom: number }> {
   const r = await api!.ctx.get('/api/componentes/agrupados', { headers: api!.headers })
   expect(r.status(), 'GET /api/componentes/agrupados').toBe(200)
-  const agrupados = (await r.json()) as Record<string, { tipo: string; activo: boolean; stock: number }[]>
-  const modelo = (agrupados.g ?? [])
-    .filter((c) => c.activo && c.stock > 0)
-    .map((c) => modeloDeSku(c.tipo, 'g'))
-    .find((m): m is string => m !== null)
-  if (!modelo) throw new Error('Ningún modelo tiene una Glass activa con stock')
-  return modelo
+  const agrupados = (await r.json()) as Record<string, { idCom: number; tipo: string; activo: boolean; stock: number }[]>
+  for (const c of agrupados.g ?? []) {
+    const modelo = c.activo && c.stock > 0 ? modeloDeSku(c.tipo, 'g') : null
+    if (modelo !== null) return { modelo, idCom: c.idCom }
+  }
+  throw new Error('Ningún modelo tiene una Glass activa con stock')
+}
+
+/** idTec del técnico con la sesión abierta en `page`. */
+async function idTecDeLaSesion(page: Page): Promise<number> {
+  const idTec = await page.evaluate(() => (JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { idTec?: number }).idTec)
+  expect(typeof idTec, 'idTec del técnico en la sesión').toBe('number')
+  return idTec as number
+}
+
+/** Lote de una Glass para `idTec` (y el teléfono, con su modelo), como el supertécnico. Apunta la Glass para la limpieza. */
+async function loteGlass(imei: string, modelo: string, idTec: number): Promise<string> {
+  const r = await api!.ctx.post('/api/asignaciones/lote', {
+    headers: { ...api!.headers, 'Idempotency-Key': `e2e-pantalla-rota-${imei}-${Date.now()}` },
+    data: {
+      telefonos: [{ imei, modelo, idCli: null, clienteExplicito: false }],
+      asignaciones: [{ imei, categoria: 'G', idTec, comentario: 'e2e pantalla rota', esChasis: false }],
+    },
+  })
+  expect(r.status(), 'POST /api/asignaciones/lote').toBe(200)
+  const gla = ((await r.json()) as RespuestaLote).creadas.find((c) => c.categoria === 'G')
+  if (!gla) throw new Error(`El lote no creó la Glass del IMEI de prueba ${imei}`)
+  apuntarLimpieza(imei, gla.idRep)
+  test.info().annotations.push({ type: 'e2e-creado', description: `${gla.idRep} / IMEI ${imei} / modelo ${modelo}` })
+  return gla.idRep
 }
 
 async function entrar(page: Page, usuario: string, clave: string) {
@@ -67,23 +100,21 @@ async function entrar(page: Page, usuario: string, clave: string) {
 /** Una Glass (sin Reparación) de un IMEI sintético para el técnico con la sesión abierta en `page`. */
 async function crearGlass(page: Page): Promise<{ imei: string; idGlass: string; idTec: number }> {
   expect(api, 'sesión de API del supertécnico (beforeAll)').not.toBeNull()
-  const idTec = await page.evaluate(() => (JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { idTec?: number }).idTec)
-  expect(typeof idTec, 'idTec del técnico en la sesión').toBe('number')
+  const idTec = await idTecDeLaSesion(page)
   const imei = imeiSintetico()
-  const modelo = await modeloConGlass()
-  const r = await api!.ctx.post('/api/asignaciones/lote', {
-    headers: { ...api!.headers, 'Idempotency-Key': `e2e-pantalla-rota-${imei}` },
-    data: {
-      telefonos: [{ imei, modelo, idCli: null, clienteExplicito: false }],
-      asignaciones: [{ imei, categoria: 'G', idTec, comentario: 'e2e pantalla rota', esChasis: false }],
-    },
-  })
-  expect(r.status(), 'POST /api/asignaciones/lote').toBe(200)
-  const gla = ((await r.json()) as RespuestaLote).creadas.find((c) => c.categoria === 'G')
-  if (!gla) throw new Error(`El lote no creó la Glass del IMEI de prueba ${imei}`)
-  creados.push({ imei, idGlass: gla.idRep })
-  test.info().annotations.push({ type: 'e2e-creado', description: `${gla.idRep} / IMEI ${imei} / modelo ${modelo}` })
-  return { imei, idGlass: gla.idRep, idTec: idTec as number }
+  const { modelo } = await glassConStock()
+  const idGlass = await loteGlass(imei, modelo, idTec)
+  return { imei, idGlass, idTec }
+}
+
+/** «Marcar que llegó» como el técnico de la Glass, por la API y con SU token (el de la sesión del navegador; la web lo guarda
+ *  en localStorage['fsgr.sesion'].token): la entrega queda firmada por él (ENTREGADO_POR). Sin reparación normal abierta en el
+ *  IMEI no crea el «Abrir» (SIN_NORMAL); si lo creara, la limpieza lo borra con todo lo del IMEI. */
+async function marcarLlegada(page: Page, idGlass: string) {
+  const token = await page.evaluate(() => (JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { token?: string }).token)
+  expect(typeof token, 'token del técnico en la sesión').toBe('string')
+  const r = await api!.ctx.patch(`/api/reparaciones/asignaciones/${idGlass}/llegada`, { headers: { Authorization: `Bearer ${token}` } })
+  expect(r.status(), `PATCH /api/reparaciones/asignaciones/${idGlass}/llegada (técnico)`).toBe(200)
 }
 
 const leerMarca = async (idRep: string) => {
@@ -111,6 +142,8 @@ test('marcar «Rota al abrir» al terminar; desde la edición se cambia y se qui
   const { usuario, clave } = credenciales('TEC_USER', 'TEC_PASS')
   await entrar(page, usuario, clave)
   const { imei, idGlass, idTec } = await crearGlass(page)
+  // Con la entrega firmada por el técnico, «Rota al abrir» se carga a él (sin entrega se cargaría a nadie).
+  await marcarLlegada(page, idGlass)
 
   const formulario = await abrirFormularioGlass(page, imei)
   // Sin trabajo la zona de guardar no sale: se añade la fila de glass («Nueva Glass», como en el formulario de glass).
@@ -127,12 +160,43 @@ test('marcar «Rota al abrir» al terminar; desde la edición se cambia y se qui
   expect(hist.status(), 'GET /api/reparaciones/imei').toBe(200)
   const g = ((await hist.json()) as { idRep: string }[]).find((r) => r.idRep.startsWith('G'))
   expect(g, `Terminar con una fila de glass debe crear la G… de ${idGlass}`).toBeTruthy()
-  expect(await leerMarca(g!.idRep)).toEqual({ pantallaRota: 'ABRIR', editable: true, idTecCargado: null }) // sin entrega
+  expect(await leerMarca(g!.idRep)).toEqual({ pantallaRota: 'ABRIR', editable: true, idTecCargado: idTec }) // quien firmó la entrega
 
   await cambiarMarca(g!.idRep, 'GLASS')
   expect(await leerMarca(g!.idRep)).toEqual({ pantallaRota: 'GLASS', editable: true, idTecCargado: idTec })
   await cambiarMarca(g!.idRep, null)
   expect(await leerMarca(g!.idRep)).toEqual({ pantallaRota: null, editable: true, idTecCargado: null })
+})
+
+test('una G… guardada desde la edición (sin asignación) no se engancha a una Glass posterior: no editable', async ({ page }) => {
+  credenciales('E2E_USER', 'E2E_PASS')
+  const { usuario, clave } = credenciales('TEC_USER', 'TEC_PASS')
+  await entrar(page, usuario, clave)
+  const idTec = await idTecDeLaSesion(page)
+  const imei = imeiSintetico()
+  const { modelo, idCom } = await glassConStock()
+  apuntarLimpieza(imei, null) // antes de escribir: si algo falla a medias, afterAll borra lo que haya quedado del IMEI
+  // Como «Guardar cambios» de la edición de un glass: `completa` sin asignación y con categoría G. Reutilizada y cantidad 0:
+  // no toca el stock. `completa` da de alta el teléfono si no existe; el lote de después le pone el modelo.
+  const completa = await api!.ctx.post('/api/reparaciones/completa', {
+    headers: { ...api!.headers, 'Idempotency-Key': `e2e-pantalla-rota-g-${imei}` },
+    data: {
+      filas: [{
+        idCom, cantidad: 0, reutilizado: true, observacion: null, prefijo: 'g',
+        esSolicitud: false, descripcionSolicitud: null, estadoSolicitud: null, enCamino: false,
+      }],
+      imei, idTec, idRepAnterior: null, idAsignacion: null, categoria: 'G',
+    },
+  })
+  expect(completa.status(), 'POST /api/reparaciones/completa (G desde la edición)').toBe(201)
+  const hist = await api!.ctx.get(`/api/reparaciones/imei/${imei}`, { headers: api!.headers })
+  expect(hist.status(), 'GET /api/reparaciones/imei').toBe(200)
+  const g = ((await hist.json()) as { idRep: string }[]).find((r) => r.idRep.startsWith('G'))
+  expect(g, `completa con categoría G debe crear una G… en el IMEI ${imei}`).toBeTruthy()
+  // FECHA_ASIG y FECHA_FIN van al segundo: la Glass de después debe empezar en un segundo posterior al fin de la G.
+  await page.waitForTimeout(1500)
+  await loteGlass(imei, modelo, idTec) // Glass abierta, posterior, del mismo técnico e IMEI
+  expect(await leerMarca(g!.idRep)).toEqual({ pantallaRota: null, editable: false, idTecCargado: null })
 })
 
 test('móvil a 390 px: «Pantalla rota» sin desplazamiento lateral', async ({ browser }, testInfo) => {
@@ -163,8 +227,8 @@ test.afterAll(async () => {
     const motivo = { motivo: 'Limpieza del smoke e2e' }
     for (const restante of restantes) {
       const ruta = `/api/reparaciones/asignaciones/${restante.idGlass}`
-      const abierta = await sesion.ctx.get(ruta, { headers: sesion.headers })
-      if (abierta.status() !== 404) {
+      const abierta = restante.idGlass === null ? null : await sesion.ctx.get(ruta, { headers: sesion.headers })
+      if (abierta !== null && abierta.status() !== 404) {
         expect.soft(abierta.status(), `limpieza GET ${ruta}`).toBe(200)
         if (abierta.ok()) {
           const r = await sesion.ctx.delete(ruta, { headers: sesion.headers, data: motivo })
