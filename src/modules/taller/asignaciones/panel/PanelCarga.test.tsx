@@ -9,7 +9,7 @@ import { INTERVALO_CARGA_MS } from '@/shared/api/refresco'
 import {
   abrirPanelCarga, CLAVE_PANEL_CARGA, cerrarPanelCarga, minimizarPanelCarga, moverPanelCarga, panelCarga, recibirFiltroPorTecnico,
 } from '@/shared/lib/panelCarga'
-import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC, SESION_TEC_RENDIMIENTO } from '@/test/render'
 import { server } from '@/test/server'
 import { desglose, filaCarga } from '../../test/fabrica'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
@@ -120,6 +120,14 @@ describe('PanelCarga: RENDIMIENTO sin LOGISTICA', () => {
     expect(within(lista).queryAllByRole('button')).toHaveLength(0)
     await userEvent.click(within(panel()).getByText('Técnico A'))
     expect(screen.getByRole('region', { name: 'Carga de técnicos' })).toBeInTheDocument()
+  })
+})
+
+describe('PanelCarga: técnico con RENDIMIENTO', () => {
+  it('ve el panel como RENDIMIENTO aunque también sea técnico', async () => {
+    servirCarga()
+    montar(SESION_TEC_RENDIMIENTO)
+    expect(await esperarLista()).toBeInTheDocument()
   })
 })
 

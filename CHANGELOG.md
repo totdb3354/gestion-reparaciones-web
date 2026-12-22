@@ -24,7 +24,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   está en **Apoyo** queda fuera de las cifras del equipo, pero lo que hace suma en lo que genera el taller.
 - En Gestión › Usuarios, la columna **Grupo** (Taller / Apoyo) solo la cambia el administrador. «Cambiar roles» ya no lleva
   el grupo.
-- Menú de Estadísticas: «Rendimiento» (la pantalla del taller, solo administrador) y «Carga por puntos».
+- **Rendimiento también para un técnico.** Se puede dar Rendimiento a quien ya es Técnico (desde el 22/12): conserva todo lo
+  del técnico y ve además Carga por puntos, los puntos del panel y Gestión › Usuarios con el reloj ⏱, como cualquier
+  Rendimiento. Antes «Cambiar roles» lo rechazaba.
+- Menú de Estadísticas: «Rendimiento" (la pantalla del taller, solo administrador) y «Carga por puntos».
 
 ## [1.17.2] - 2026-12-22 — Arreglos de la revisión del ERP
 

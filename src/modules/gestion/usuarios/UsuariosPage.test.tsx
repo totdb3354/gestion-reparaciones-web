@@ -9,7 +9,6 @@ import type { Sesion } from '@/shared/session/storage'
 import { renderConProviders, SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER } from '@/test/render'
 import { server } from '@/test/server'
 import { UsuariosPage } from './UsuariosPage'
-import { MSG_RENDIMIENTO_CON_TECNICO, MSG_TECNICO_CON_RENDIMIENTO } from './validacion'
 
 const usuarios: UsuarioVista[] = [
   { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'TALLER', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
@@ -521,19 +520,16 @@ describe('UsuariosPage · Cambiar roles', () => {
   const conGrupo = (papel: UsuarioVista['papelEstadistica'] = 'TALLER') => server.use(http.get('*/api/usuarios', () =>
     HttpResponse.json([{ ...usuarios[0], papelEstadistica: papel }, usuarios[1]])))
 
-  it('Rendimiento desactivada con Técnico marcado, con el motivo; y al revés', async () => {
+  it('Técnico y Rendimiento se pueden marcar juntos, sin casillas desactivadas', async () => {
     conGrupo()
     montar()
     const dlg = await abrirRoles('Persona A')
     const rendimiento = within(dlg).getByRole('checkbox', { name: 'Rendimiento' })
-    expect(rendimiento).toBeDisabled()
-    expect(rendimiento.closest('label')).toHaveAttribute('title', MSG_RENDIMIENTO_CON_TECNICO)
-    await userEvent.click(within(dlg).getByRole('checkbox', { name: 'Técnico' }))
     expect(rendimiento).toBeEnabled()
     await userEvent.click(rendimiento)
-    const tecnico = within(dlg).getByRole('checkbox', { name: 'Técnico' })
-    expect(tecnico).toBeDisabled()
-    expect(tecnico.closest('label')).toHaveAttribute('title', MSG_TECNICO_CON_RENDIMIENTO)
+    expect(rendimiento).toBeChecked()
+    expect(within(dlg).getByRole('checkbox', { name: 'Técnico' })).toBeEnabled()
+    expect(within(dlg).getByRole('checkbox', { name: 'Técnico' })).toBeChecked()
   })
   it('«Cambiar roles» ya no tiene «Grupo»: el grupo se cambia en su columna de la tabla', async () => {
     conGrupo()
