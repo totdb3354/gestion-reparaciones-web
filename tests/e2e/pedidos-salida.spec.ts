@@ -96,7 +96,7 @@ test.beforeAll(async ({ browser }, info) => {
   expect(await page.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
   token = await page.evaluate(() => (JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { token?: string }).token ?? '')
   expect(token, 'hay sesión').not.toBe('')
-  const respuesta = page.waitForResponse((r) => /\/api\/pedidos\/filas\?/.test(r.url()) && r.request().method() === 'GET')
+  const respuesta = page.waitForResponse((r) => /\/api\/pedidos\/filas\?/.test(r.url()) && !r.url().includes('vista=') && r.request().method() === 'GET')
   await page.getByRole('navigation', { name: 'Sub-navegación' }).getByRole('link', { name: 'Pedidos', exact: true }).click()
   const r = await respuesta
   const url = new URL(r.url())

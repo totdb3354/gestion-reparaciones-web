@@ -1,9 +1,10 @@
 import { useRef, useState, type Dispatch } from 'react'
-import { esErrorGestionadoGlobalmente, mensajeDeError, StaleDataError } from '@/shared/api/errors'
+import { ConexionError, esErrorGestionadoGlobalmente, mensajeDeError, StaleDataError } from '@/shared/api/errors'
 import { useSession } from '@/shared/session/SessionProvider'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { useAgotarComponente, useCompleta, useEditarReparacion, useGuardarFila } from './api'
 import { crearClavesIdempotencia } from '@/shared/lib/clavesIdempotencia'
+import { accionEnvioGuardado, cambioTrasElFallo, clasificarFallo, textoCambiosNoGuardados, textoReenvioFallido, type EnvioFila } from './guardadosDudosos'
 import {
   accionPideConfirmacion, cuerpoGuardarAccion, cuerpoGuardarFila, planGuardarCambios, planTerminar, reducir, avisoAntesDeGuardar,
   type AccionFormulario, type EstadoFormulario,
@@ -41,9 +42,38 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
   // Una instancia por formulario abierto: el inicializador perezoso solo se evalúa una vez, en el primer render
   // (no se recrea en cada render como pasaría pasándole `crearClavesIdempotencia()` directamente).
   const [claves] = useState(() => crearClavesIdempotencia())
+  // Guardados por separado que fallaron sin saber si el servidor los escribió, por operación. Viven lo que el formulario abierto.
+  const dudosos = useRef(new Map<string, EnvioFila>())
 
   function avisar(e: unknown, literal: string) {
     if (!esErrorGestionadoGlobalmente(e)) mostrarError(literal)
+  }
+
+  /** POST /filas de una fila o una acción. Anota si el fallo deja la duda de si se guardó; un rechazo del servidor la resuelve
+   *  (no se escribió) y uno de sesión o permisos la deja como estaba. */
+  async function enviar(envio: EnvioFila): Promise<string> {
+    try {
+      const idRep = await guardarFilaMut.mutateAsync({ idAsignacion: envio.idAsignacion, cuerpo: envio.cuerpo, clave: envio.clave })
+      claves.hecha(envio.operacion)
+      dudosos.current.delete(envio.operacion)
+      return idRep
+    } catch (e) {
+      const fallo = clasificarFallo(e)
+      if (fallo === 'dudoso') dudosos.current.set(envio.operacion, envio)
+      else if (fallo === 'rechazado') dudosos.current.delete(envio.operacion)
+      throw e
+    }
+  }
+
+  /** Envía lo de ahora o, si el intento anterior quedó en duda, repite aquel; si entretanto se cambió, avisa de que lo guardado
+   *  es lo primero. */
+  async function guardarPorSeparado(nuevo: EnvioFila) {
+    const dudoso = dudosos.current.get(nuevo.operacion)
+    const envio = dudoso ?? nuevo
+    const cambiada = dudoso !== undefined && cambioTrasElFallo(estado, dudoso)
+    const idRep = await enviar(envio)
+    dispatch(accionEnvioGuardado(envio, idRep, fechaGuardado(new Date()), cambiada))
+    if (cambiada) mostrarError(textoCambiosNoGuardados([envio.nombre]))
   }
 
   async function ejecutarGuardarFila(idAsignacion: string, prefijo: string) {
@@ -51,10 +81,8 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
     try {
       const cuerpo = cuerpoGuardarFila(estado, prefijo, idTecSesion)
       const operacion = `fila:${prefijo}`
-      const clave = claves.para(operacion, cuerpo)
-      const idRep = await guardarFilaMut.mutateAsync({ idAsignacion, cuerpo, clave })
-      claves.hecha(operacion)
-      dispatch({ tipo: 'FILA_GUARDADA', prefijo, idRep, fecha: fechaGuardado(new Date()) })
+      const nombre = `«${estado.filas.find((f) => f.prefijo === prefijo)?.nombre ?? prefijo}»`
+      await guardarPorSeparado({ operacion, destino: { tipo: 'fila', prefijo }, nombre, idAsignacion, cuerpo, clave: claves.para(operacion, cuerpo) })
     } catch (e) {
       dispatch({ tipo: 'FALLO_GUARDAR_FILA', prefijo })
       avisar(e, `No se pudo guardar la fila: ${mensajeDeError(e)}`)
@@ -80,10 +108,8 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
     dispatch({ tipo: 'INICIO_GUARDAR_ACCION', id })
     try {
       const operacion = `accion:${id}`
-      const clave = claves.para(operacion, cuerpo)
-      const idRep = await guardarFilaMut.mutateAsync({ idAsignacion, cuerpo, clave })
-      claves.hecha(operacion)
-      dispatch({ tipo: 'ACCION_GUARDADA', id, idRep, fecha: fechaGuardado(new Date()) })
+      const nombre = `la acción «${cuerpo.filas[0].observacion ?? ''}»`
+      await guardarPorSeparado({ operacion, destino: { tipo: 'accion', id }, nombre, idAsignacion, cuerpo, clave: claves.para(operacion, cuerpo) })
     } catch (e) {
       dispatch({ tipo: 'FALLO_GUARDAR_ACCION', id })
       avisar(e, `No se pudo guardar la acción: ${mensajeDeError(e)}`)
@@ -104,14 +130,46 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
     void ejecutarGuardarAccion(estado.idAsignacion, id)
   }
 
-  /** "Terminar asignación": primero un agotar-componente por cada agotado local AÚN NO registrado, en orden de filas y uno a uno;
+  /** Antes de terminar, sale de dudas con cada guardado dudoso repitiéndolo tal cual (misma clave y mismo cuerpo): el servidor
+   *  devuelve el resultado de la primera vez o lo hace ahora. Sin esto la pieza viajaría otra vez dentro de `completa` y se
+   *  descontaría dos veces. Devuelve el estado con lo guardado, o null si no se puede terminar todavía (ya avisado). */
+  async function resolverDudosos(): Promise<EstadoFormulario | null> {
+    let actual = estado
+    const cambiadas: string[] = []
+    for (const envio of [...dudosos.current.values()]) {
+      const cambiada = cambioTrasElFallo(actual, envio)
+      try {
+        const guardado = accionEnvioGuardado(envio, await enviar(envio), fechaGuardado(new Date()), cambiada)
+        dispatch(guardado)
+        actual = reducir(actual, guardado)
+        if (cambiada) cambiadas.push(envio.nombre)
+      } catch (e) {
+        dispatch({ tipo: 'FALLO_GUARDADO' })
+        const avisos = cambiadas.length > 0 ? [textoCambiosNoGuardados(cambiadas)] : []
+        // El corte de conexión ya abre su diálogo, pero no dice qué ha quedado en duda: este aviso lo sustituye.
+        if (e instanceof ConexionError || !esErrorGestionadoGlobalmente(e)) avisos.push(textoReenvioFallido(envio, e))
+        if (avisos.length > 0) mostrarError(avisos.join('\n\n'))
+        return null
+      }
+    }
+    if (cambiadas.length === 0) return actual
+    // Se guardó lo primero, no lo que hay ahora en pantalla: que el técnico lo vea antes de cerrar la asignación.
+    dispatch({ tipo: 'FALLO_GUARDADO' })
+    mostrarError(`${textoCambiosNoGuardados(cambiadas)}\n\nLa asignación no se ha terminado: revísala y vuelve a terminar.`)
+    return null
+  }
+
+  /** "Terminar asignación": primero los guardados dudosos (resolverDudosos); después un agotar-componente por
+   *  cada agotado local AÚN NO registrado, en orden de filas y uno a uno;
    *  cada éxito se anota con AGOTADO_REGISTRADO y el plan se RECALCULA con el estado resultante (no se guarda una copia del plan
    *  del clic): `actual` avanza con el mismo reductor que el estado de la vista, así que un fallo a mitad y su reintento parten
    *  siempre de lo ya registrado. Después `completa`, salvo que el plan diga que no hay nada que completar (solo agotados:
    *  `completa: null`, estén registrados o no). Lo ya hecho no se deshace. */
   async function terminar(idAsignacion: string) {
     dispatch({ tipo: 'INICIO_GUARDADO' })
-    let actual = estado
+    const resuelto = await resolverDudosos()
+    if (resuelto === null) return
+    let actual = resuelto
     for (;;) {
       const agotado = planTerminar(actual, idTecSesion).agotados[0]
       if (agotado === undefined) break

@@ -490,7 +490,7 @@ function ArnesFilas() {
 }
 
 describe('useGuardado · claves de idempotencia · guardar fila', () => {
-  it('el reintento con el mismo cuerpo reutiliza la clave; si el cuerpo cambia, clave nueva; otra fila usa otra clave', async () => {
+  it('el reintento con el mismo cuerpo reutiliza la clave; si el cuerpo cambia tras un rechazo, clave nueva; otra fila usa otra clave', async () => {
     const cabeceras: (string | null)[] = []
     server.use(...conRegistro().handlers)
     let intentos = 0
@@ -498,7 +498,8 @@ describe('useGuardado · claves de idempotencia · guardar fila', () => {
       http.post('*/api/reparaciones/:idAsignacion/filas', async ({ request }) => {
         cabeceras.push(request.headers.get('Idempotency-Key'))
         intentos++
-        if (intentos <= 2) return HttpResponse.json({ message: 'boom' }, { status: 500 })
+        if (intentos === 1) return HttpResponse.json({ message: 'boom' }, { status: 500 })
+        if (intentos === 2) return HttpResponse.json({ message: 'boom' }, { status: 422 })
         return HttpResponse.json({ value: 'R20260916_9' }, { status: 201 })
       }),
     )
@@ -516,7 +517,7 @@ describe('useGuardado · claves de idempotencia · guardar fila', () => {
     await waitFor(() => expect(cabeceras).toHaveLength(2))
     expect(cabeceras[1]).toBe(cabeceras[0])
     await userEvent.click(await screen.findByRole('button', { name: 'Aceptar' }))
-    // El cuerpo cambia (otra unidad) antes de reintentar: clave nueva.
+    // El 422 dice que no se guardó. El cuerpo cambia (otra unidad) antes de reintentar: clave nueva.
     await pulsar('sumar bat')
     await pulsar('guardar bat')
     await pulsar('guardar bat')
@@ -529,6 +530,142 @@ describe('useGuardado · claves de idempotencia · guardar fila', () => {
     await pulsar('guardar cam')
     await waitFor(() => expect(cabeceras).toHaveLength(4))
     expect(cabeceras[3]).not.toBe(cabeceras[2])
+  })
+})
+
+/** Servidor con idempotencia y la red caída en los primeros `perdidas` POST /filas: escribe (una vez por clave) pero la
+ *  respuesta no llega. Con `rechazo`, en vez de perderse, el primero da ese 409 y no escribe nada. */
+function filasConRespuestaPerdida({ perdidas = 1, rechazo }: { perdidas?: number; rechazo?: string } = {}) {
+  const { handlers, llamadas } = conRegistro()
+  server.use(...handlers)
+  const envios: { clave: string | null; cuerpo: unknown }[] = []
+  const escritas = new Map<string | null, unknown>()
+  server.use(
+    http.post('*/api/reparaciones/:idAsignacion/filas', async ({ request }) => {
+      const clave = request.headers.get('Idempotency-Key')
+      const cuerpo = await request.json()
+      envios.push({ clave, cuerpo })
+      if (rechazo !== undefined && envios.length === 1) return HttpResponse.json({ message: rechazo }, { status: 409 })
+      if (!escritas.has(clave)) escritas.set(clave, cuerpo)
+      return envios.length <= perdidas ? HttpResponse.error() : HttpResponse.json({ value: 'R20260916_9' }, { status: 201 })
+    }),
+  )
+  const completas = () => llamadas.filter((l) => l.ruta.endsWith('/completa')).map((l) => (l.cuerpo as { filas: unknown[] }).filas)
+  return { envios, escritas, completas }
+}
+const aceptar = async () => userEvent.click(await screen.findByRole('button', { name: 'Aceptar' }))
+
+describe('useGuardado · guardado dudoso y después "Terminar asignación"', () => {
+  it('respuesta perdida: repite la fila con la misma clave y el mismo cuerpo y termina sin volver a mandarla', async () => {
+    const { envios, escritas, completas } = filasConRespuestaPerdida()
+    const onGuardado = vi.fn()
+    renderConProviders(<ArnesAccion onGuardado={onGuardado} />, { sesion: SESION_TEC })
+    await pulsar('sumar')
+    await pulsar('guardar fila')
+    await pulsar('guardar fila')
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
+    expect(envios).toHaveLength(2)
+    expect(envios[1]).toEqual(envios[0])
+    expect(escritas.size).toBe(1)
+    expect(leer().guardada?.idRep).toBe('R20260916_9')
+    expect(completas()).toEqual([[]])
+  })
+
+  it('una acción con la respuesta perdida, igual', async () => {
+    const { envios, escritas, completas } = filasConRespuestaPerdida()
+    const onGuardado = vi.fn()
+    renderConProviders(<ArnesAccion onGuardado={onGuardado} />, { sesion: SESION_TEC })
+    await pulsar('añadir')
+    await pulsar('escribir')
+    await pulsar('guardar acción')
+    await pulsar('guardar acción')
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
+    expect(envios[1]).toEqual(envios[0])
+    expect(escritas.size).toBe(1)
+    expect(completas()).toEqual([[]])
+  })
+
+  it('si el reenvío también falla, no termina y lo dice; al volver a terminar, sigue con la misma clave', async () => {
+    const { envios, escritas, completas } = filasConRespuestaPerdida({ perdidas: 2 })
+    const onGuardado = vi.fn()
+    renderConProviders(<ArnesAccion onGuardado={onGuardado} />, { sesion: SESION_TEC })
+    await pulsar('sumar')
+    await pulsar('guardar fila')
+    await pulsar('guardar fila')
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    expect(await screen.findByText(/no se sabe si se guardó «Batería»/)).toBeInTheDocument()
+    expect(completas()).toEqual([])
+    expect(onGuardado).not.toHaveBeenCalled()
+    expect(leerGuardado()).toEqual({ clics: 0, textoConfirmacion: true, enCurso: false })
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
+    expect(envios.map((e) => e.clave)).toEqual([envios[0].clave, envios[0].clave, envios[0].clave])
+    expect(escritas.size).toBe(1)
+    expect(completas()).toEqual([[]])
+  })
+
+  it('un 409 no deja duda: terminar no reenvía la fila y la manda dentro de "completa", como siempre', async () => {
+    const { envios, completas } = filasConRespuestaPerdida({ rechazo: 'Stock insuficiente' })
+    const onGuardado = vi.fn()
+    renderConProviders(<ArnesAccion onGuardado={onGuardado} />, { sesion: SESION_TEC })
+    await pulsar('sumar')
+    await pulsar('guardar fila')
+    await pulsar('guardar fila')
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
+    expect(envios).toHaveLength(1)
+    expect(completas()).toEqual([[FILA_BAT]])
+  })
+
+  it('fila cambiada tras el fallo: repite la original, avisa y no termina hasta que se vuelve a pulsar', async () => {
+    const { envios, escritas, completas } = filasConRespuestaPerdida()
+    const onGuardado = vi.fn()
+    renderConProviders(<ArnesAccion onGuardado={onGuardado} />, { sesion: SESION_TEC })
+    await pulsar('sumar')
+    await pulsar('guardar fila')
+    await pulsar('guardar fila')
+    await aceptar()
+    await pulsar('sumar')
+    await pulsar('terminar')
+    await pulsar('terminar')
+    expect(await screen.findByText(/Ya consta guardado con los datos del primer intento: «Batería»/)).toBeInTheDocument()
+    expect(envios[1]).toEqual(envios[0])
+    expect(escritas.size).toBe(1)
+    expect(leer().guardada?.idRep).toBe('R20260916_9')
+    expect(completas()).toEqual([])
+    expect(onGuardado).not.toHaveBeenCalled()
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
+    expect(completas()).toEqual([[]])
+  })
+
+  it('fila cambiada tras el fallo y otra vez "✓ Guardar fila": tampoco la escribe dos veces', async () => {
+    const { envios, escritas } = filasConRespuestaPerdida()
+    renderConProviders(<ArnesAccion onGuardado={() => {}} />, { sesion: SESION_TEC })
+    await pulsar('sumar')
+    await pulsar('guardar fila')
+    await pulsar('guardar fila')
+    await aceptar()
+    await pulsar('sumar')
+    await pulsar('guardar fila')
+    await pulsar('guardar fila')
+    expect(await screen.findByText(/Ya consta guardado con los datos del primer intento: «Batería»/)).toBeInTheDocument()
+    expect(envios[1]).toEqual(envios[0])
+    expect(escritas.size).toBe(1)
   })
 })
 

@@ -105,16 +105,17 @@ describe('PulidosPendientesPage (ficha docs/paridad/pendientes.md, pestaña Puli
     await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
     expect(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_2' })).toHaveAttribute('aria-checked', 'false')
   })
-  it('una recarga con la confirmación abierta vacía la selección, pero se completa lo que se estaba confirmando', async () => {
+  it('una recarga con la confirmación abierta que se lleva el pulido lo quita de la selección, pero se completa lo que se estaba confirmando', async () => {
     let ids: unknown = null
     server.use(http.post('*/api/pulidos/asignaciones/completar-lote', async ({ request }) => { ids = await request.json(); return new HttpResponse(null, { status: 204 }) }))
     const { queryClient } = abrir()
     await screen.findByText('AP20260916_1')
     await userEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_1' }))
     await userEvent.click(screen.getByRole('button', { name: 'Completar seleccionados' }))
+    server.use(http.get('*/api/pulidos/asignaciones', () => HttpResponse.json([filas[1]])))
     await queryClient.invalidateQueries({ queryKey: claveAsignaciones('PULIDO') })
     // hidden: con el diálogo abierto, Radix oculta el resto de la página a la accesibilidad.
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_1', hidden: true })).toHaveAttribute('aria-checked', 'false'))
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Seleccionar AP20260916_1', hidden: true })).not.toBeInTheDocument())
     const dlg = screen.getByRole('dialog', { name: 'Completar 1 pulido' })
     await userEvent.click(within(dlg).getByRole('button', { name: 'Completar 1 pulido' }))
     await waitFor(() => expect(ids).toEqual({ ids: ['AP20260916_1'] }))
@@ -164,16 +165,29 @@ describe('PulidosPendientesPage (ficha docs/paridad/pendientes.md, pestaña Puli
     expect(peticiones).toBe(1)
     expect(lecturas).toBe(lecturasAntes)
   })
-  it('recargar sin completar (Actualizado) también vacía la selección', async () => {
-    abrir()
+  it('una recarga conserva lo marcado y solo quita los pulidos que ya no están', async () => {
+    const tercero = resumen({ idRep: 'AP20260916_3', imei: '351200000000039', modelo: null })
+    let ids: unknown = null
+    server.use(http.post('*/api/pulidos/asignaciones/completar-lote', async ({ request }) => { ids = await request.json(); return new HttpResponse(null, { status: 204 }) }))
+    const { queryClient } = abrir()
     await screen.findByText('AP20260916_1')
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_1' }))
-    expect(screen.getByRole('button', { name: 'Completar seleccionados' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Seleccionar todo' }))
+    // Otro cierra el primero y entra uno nuevo: la lista se recarga sola (aviso en directo o sondeo).
+    server.use(http.get('*/api/pulidos/asignaciones', () => HttpResponse.json([filas[1], tercero])))
+    await queryClient.invalidateQueries({ queryKey: claveAsignaciones('PULIDO') })
+    expect(await screen.findByRole('checkbox', { name: 'Seleccionar AP20260916_3' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.queryByText('AP20260916_1')).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_2' })).toHaveAttribute('aria-checked', 'true')
+    // El que se fue salió de la selección: si vuelve a la lista, vuelve sin marcar.
+    server.use(http.get('*/api/pulidos/asignaciones', () => HttpResponse.json([...filas, tercero])))
     await userEvent.click(screen.getByRole('button', { name: /^Actualizado/ }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Completar seleccionados' })).toBeDisabled())
-    expect(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_1' })).toHaveAttribute('aria-checked', 'false')
+    expect(await screen.findByRole('checkbox', { name: 'Seleccionar AP20260916_1' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_2' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Completar seleccionados' }))
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Completar 1 pulido' })).getByRole('button', { name: 'Completar 1 pulido' }))
+    await waitFor(() => expect(ids).toEqual({ ids: ['AP20260916_2'] }))
   })
-  it('un sondeo que falla también vacía la selección (cargar() la vacía antes de pedir la lista)', async () => {
+  it('un sondeo que falla conserva la selección', async () => {
     const { queryClient } = abrir()
     await screen.findByText('AP20260916_1')
     await userEvent.click(screen.getByRole('button', { name: 'Seleccionar todo' }))
@@ -184,12 +198,14 @@ describe('PulidosPendientesPage (ficha docs/paridad/pendientes.md, pestaña Puli
     void queryClient.invalidateQueries({ queryKey: claveAsignaciones('PULIDO') })
     await waitFor(() => expect(estaConectado()).toBe(false))
     expect(fallos).toBe(1)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Completar seleccionados' })).toBeDisabled())
-    // Las filas siguen (el fallo conserva los datos), ya desmarcadas.
-    expect(screen.getAllByRole('checkbox').map((c) => c.getAttribute('aria-checked'))).toEqual(['false', 'false'])
+    // La etiqueta del pie en ámbar: el fallo ya ha llegado a la vista.
+    await screen.findByRole('button', { name: /^Sin actualizar desde/ })
+    // Las filas siguen (el fallo conserva los datos), con sus marcas.
+    expect(screen.getAllByRole('checkbox').map((c) => c.getAttribute('aria-checked'))).toEqual(['true', 'true'])
+    expect(screen.getByRole('button', { name: 'Completar seleccionados' })).toBeEnabled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
-  it('"Actualizado" que falla por conexión muestra el diálogo y también vacía la selección', async () => {
+  it('"Actualizado" que falla por conexión muestra el diálogo y conserva la selección', async () => {
     abrir()
     await screen.findByText('AP20260916_1')
     await userEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_1' }))
@@ -198,8 +214,8 @@ describe('PulidosPendientesPage (ficha docs/paridad/pendientes.md, pestaña Puli
     await userEvent.click(screen.getByRole('button', { name: /^Actualizado/ }))
     expect(await screen.findByRole('dialog', { name: 'Error' })).toHaveTextContent('Sin conexión con el servidor: HTTP 503')
     await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }))
-    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_1' })).toHaveAttribute('aria-checked', 'false'))
-    expect(screen.getByRole('button', { name: 'Completar seleccionados' })).toBeDisabled()
+    expect(screen.getByRole('checkbox', { name: 'Seleccionar AP20260916_1' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: 'Completar seleccionados' })).toBeEnabled()
   })
   it('la papelera del supertécnico borra la asignación de pulido con su texto', async () => {
     let borrado = false

@@ -23,7 +23,7 @@ import { useRegistrarExportable } from '@/shared/ui/exportable'
 import { FiltroImei } from '@/shared/ui/FiltroImei'
 import { MultiSelect } from '@/shared/ui/MultiSelect'
 import { PildoraContador } from '@/shared/ui/PildoraContador'
-import { useAsignaciones, useBorrarAsignacion, useBorrarIncidenciaActiva, useDeshacerLlegada, useEntregaGlass, useMarcarLlegada, usePorCerrar } from '../api'
+import { useAsignaciones, useBorrarAsignacion, useCancelarIncidencia, useDeshacerLlegada, useEntregaGlass, useMarcarLlegada, usePorCerrar } from '../api'
 import { BadgesEstadoPendiente } from '../componentes/BadgesEstadoPendiente'
 import { BotonPapelera } from '../componentes/BotonPapelera'
 import { CeldaImeiPendiente } from '../componentes/CeldaImeiPendiente'
@@ -62,7 +62,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const llegada = useMarcarLlegada()
   const deshacerLlegada = useDeshacerLlegada()
   const borrarAsignacion = useBorrarAsignacion()
-  const borrarIncidencia = useBorrarIncidenciaActiva()
+  const cancelarIncidencia = useCancelarIncidencia()
   const movil = useEsMovil()
   const [hojaDe, setHojaDe] = useState<ReparacionResumen | null>(null)
   const [botonHoja, setBotonHoja] = useState<HTMLElement | null>(null)
@@ -132,7 +132,8 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
     if (!aBorrar) return
     const rep = aBorrar
     setABorrar(null)
-    if (rep.esIncidencia) borrarIncidencia.mutate({ imei: rep.imei, tipo: glass ? 'G' : 'R' })
+    // Por la incidencia de la que viene la fila, no por IMEI: el móvil puede tener abiertas asignaciones de otros técnicos.
+    if (rep.esIncidencia && rep.idRepAnterior) cancelarIncidencia.mutate(rep.idRepAnterior)
     else borrarAsignacion.mutate(rep.idRep)
   }
 
@@ -179,7 +180,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
       <ConfirmDialog
         abierto={aBorrar !== null}
         titulo={`Borrar asignación ${aBorrar?.idRep ?? ''}`}
-        descripcion={aBorrar?.esIncidencia ? 'El técnico dejará de verla en su lista de pendientes y la incidencia se marcará como no activa en la tabla principal.' : 'El técnico dejará de verla en su lista de pendientes.'}
+        descripcion={aBorrar?.esIncidencia && aBorrar.idRepAnterior ? 'El técnico dejará de verla en su lista de pendientes y la incidencia se marcará como no activa en la tabla principal.' : 'El técnico dejará de verla en su lista de pendientes.'}
         textoAccion="Borrar asignación"
         onCancelar={() => setABorrar(null)}
         onConfirmar={confirmarBorrado}

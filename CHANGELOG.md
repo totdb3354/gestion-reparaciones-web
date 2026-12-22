@@ -12,8 +12,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Rol nuevo **Rendimiento**. Ve **Estadísticas › Carga por puntos**, con el nivel y el **objetivo del mes** de cada técnico,
   la comparación con la semana y el mes anteriores, y las dos tablas de puntos (por tipo de asignación y por fila). En
   **Gestión › Usuarios** solo ve el reloj ⏱ de cada técnico.
-- Las tablas de puntos las calcula el ERP. El valor calculado sale en gris; el que se pone a mano sale en negro, con una «×»
-  para volver al del ERP.
+- La estimación por tipo de asignación la calcula el ERP cada noche; en la tabla de puntos por fila, glass, marco y láser se
+  igualan cada mes y lo demás se cambia a mano. El valor calculado sale en gris; el que se pone a mano sale en negro, con una
+  «×» para volver al del ERP.
+- La **tapa trasera** que va con un chasis en la misma reparación ya no suma puntos (cambiar el chasis ya incluye la tapa).
 - **Días que no viene**: en el reloj ⏱ de Gestión › Usuarios se marcan días enteros. Ese día el técnico sale atenuado y abajo
   en el panel como «Ausente», y la glass automática no le asigna nada. Si registra una reparación ese día, la marca de hoy
   se quita sola.
@@ -23,6 +25,18 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - En Gestión › Usuarios, la columna **Grupo** (Taller / Apoyo) solo la cambia el administrador. «Cambiar roles» ya no lleva
   el grupo.
 - Menú de Estadísticas: «Rendimiento» (la pantalla del taller, solo administrador) y «Carga por puntos».
+
+## [1.17.2] - 2026-12-22 — Arreglos de la revisión del ERP
+
+- **Papelera de una incidencia** (Pendientes y Asignaciones): quita solo esa incidencia y las asignaciones que vienen de ella. Antes
+  borraba también las demás reparaciones abiertas del mismo móvil, aunque fueran de otro técnico.
+- **Formulario de reparación:** si se corta la conexión al guardar y se cambia la fila antes de reintentar, primero se confirma lo que
+  se envió; la fila vuelve a esos datos y avisa. Así una pieza no se descuenta dos veces.
+- **Pedidos:** poner un IMEI ya no tapa la pantalla mientras se guarda (el lector puede seguir). La píldora de ShippyPro avisa también
+  si fallan las reservas, la fecha de salida o el Simulador, o si no llega ningún pedido. El móvil de una fila cancelada
+  queda libre para otro pedido, también con la etiqueta impresa.
+- **Mis pulidos pendientes:** la selección ya no se pierde cuando la lista se recarga sola. Solo se pueden completar los propios.
+- **Solicitudes de pieza:** una rechazada ya no tapa a la que ya se ha recibido.
 
 ## [1.17.1] - 2026-12-21 — Móvil: fechas a 16 px y el panel de carga minimizado
 

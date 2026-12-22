@@ -9,8 +9,9 @@ import { emitirError } from '@/shared/ui/alertas'
 declare module '@tanstack/react-query' {
   interface Register {
     queryMeta: { silenciarError?: boolean; sinCapa?: boolean }
-    /** `silenciarConexion`: tampoco abre el diálogo ante un corte de conexión (5xx, red, timeout); la vista lo avisa por su cuenta (ver Pedidos). */
-    mutationMeta: { silenciarError?: boolean; silenciarConexion?: boolean }
+    /** `sinCapa`: la escritura no enciende el overlay, que corta el teclado (el IMEI de Pedidos: el lector sigue con la fila siguiente).
+     *  `silenciarConexion`: tampoco abre el diálogo ante un corte de conexión (5xx, red, timeout); la vista lo avisa por su cuenta (ver Pedidos). */
+    mutationMeta: { silenciarError?: boolean; silenciarConexion?: boolean; sinCapa?: boolean }
   }
 }
 
