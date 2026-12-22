@@ -31,16 +31,20 @@ export function useListaPedidosVenta({ cerrados }: { cerrados: boolean }): UseQu
 /** Mutación de escritura: manda `Idempotency-Key` (misma operación y mismo cuerpo = misma clave, un reintento; la clave se
  *  suelta al terminar bien), devuelve el pedido releído y al terminar recarga el Simulador y las filas de Pedidos. Los fallos
  *  (409 incluido) salen por la vía normal con el mensaje del servidor. */
-function useEscritura<V>(operacion: (v: V) => string, cuerpo: (v: V) => unknown, enviar: (v: V, clave: string) => Promise<PedidoVentaVista | undefined>) {
+function useEscritura<V, R = PedidoVentaVista>(
+  operacion: (v: V) => string, cuerpo: (v: V) => unknown, enviar: (v: V, clave: string) => Promise<R | undefined>,
+  /** Qué hacer si el servidor no devuelve cuerpo: por defecto es un error; `cancelar` lo usa para resolver `null` (204). */
+  sinDatos: () => R = () => { throw new Error('El servidor no devolvió el pedido') },
+) {
   const qc = useQueryClient()
   const [claves] = useState(() => crearClavesIdempotencia())
   return useMutation({
-    mutationFn: async (v: V): Promise<PedidoVentaVista> => {
+    mutationFn: async (v: V): Promise<R> => {
       const op = operacion(v)
       const data = await enviar(v, claves.para(op, cuerpo(v)))
-      if (!data) throw new Error('El servidor no devolvió el pedido')
+      const resultado = data ?? sinDatos()
       claves.hecha(op)
-      return data
+      return resultado
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: CLAVE_VENTAS })
@@ -104,19 +108,23 @@ export function useResolverConflicto() {
   )
 }
 
+/** Fuera de CLAVE_VENTAS/CLAVE_FILAS a propósito: ninguna escritura ni IMEI picado recarga el catálogo mientras el formulario está abierto. */
+export const CLAVE_CATALOGO_VENTAS = ['ventas-catalogo'] as const
+
 /** GET /api/ventas/simulador/catalogo: móviles, complementos y clientes que ofrece el formulario del pedido. */
 export function useCatalogoVentas(): UseQueryResult<CatalogoVentas | null> {
   return useQuery({
-    queryKey: [...CLAVE_VENTAS, 'catalogo'],
+    queryKey: CLAVE_CATALOGO_VENTAS,
     queryFn: async ({ signal }) => (await api.GET('/api/ventas/simulador/catalogo', { signal })).data ?? null,
     staleTime: 5 * 60_000,
+    meta: { silenciarError: true }, // el formulario sigue valiendo con texto libre
   })
 }
 
 /** POST /api/ventas/simulador/pedidos: crea un pedido de venta (se escribe en la hoja). */
 export function useCrearPedidoVenta() {
-  return useEscritura(
-    (_: { cliente: string; lineas: LineaPedidoVenta[] }) => 'crear-pedido',
+  return useEscritura<{ cliente: string; lineas: LineaPedidoVenta[] }>(
+    () => 'crear-pedido',
     ({ cliente, lineas }) => ({ cliente, lineas }),
     async ({ cliente, lineas }, clave) => (await api.POST('/api/ventas/simulador/pedidos', {
       params: { header: { 'Idempotency-Key': clave } }, body: { cliente, lineas },
@@ -149,20 +157,12 @@ export function useQuitarLineaVenta() {
 /** POST /api/ventas/simulador/pedidos/{orderId}/cancelar: resuelve `null` si el pedido quedó cancelado (204) o el pedido releído
  *  si se quedaron líneas (200: tienen OK o un IMEI picado). */
 export function useCancelarPedidoVenta() {
-  const qc = useQueryClient()
-  const [claves] = useState(() => crearClavesIdempotencia())
-  return useMutation({
-    mutationFn: async ({ orderId }: { orderId: string }): Promise<PedidoVentaVista | null> => {
-      const op = `cancelar-pedido:${orderId}`
-      const { data } = await api.POST('/api/ventas/simulador/pedidos/{orderId}/cancelar', {
-        params: { path: { orderId }, header: { 'Idempotency-Key': claves.para(op, {}) } },
-      })
-      claves.hecha(op)
-      return data ?? null
-    },
-    onSettled: () => {
-      void qc.invalidateQueries({ queryKey: CLAVE_VENTAS })
-      void qc.invalidateQueries({ queryKey: CLAVE_FILAS })
-    },
-  })
+  return useEscritura<{ orderId: string }, PedidoVentaVista | null>(
+    ({ orderId }) => `cancelar-pedido:${orderId}`,
+    () => ({}),
+    async ({ orderId }, clave) => (await api.POST('/api/ventas/simulador/pedidos/{orderId}/cancelar', {
+      params: { path: { orderId }, header: { 'Idempotency-Key': clave } },
+    })).data,
+    () => null,
+  )
 }

@@ -120,6 +120,17 @@ describe('api de la vista Simulador', () => {
     await waitFor(() => expect(r.result.current.data).toEqual(cat))
   })
 
+  it('una escritura de ventas no recarga el catálogo', async () => {
+    let cargas = 0
+    server.use(http.get('*/api/ventas/simulador/catalogo', () => { cargas++; return HttpResponse.json({ moviles: [], complementos: [], clientes: [] }) }))
+    server.use(http.put('*/api/ventas/simulador/pedidos/:id/nota', () => HttpResponse.json(pedido())))
+    const r = renderHook(() => ({ cat: useCatalogoVentas(), nota: usePonerNotaPedido() }), { wrapper: envoltorio() })
+    await waitFor(() => expect(r.result.current.cat.data).toBeTruthy())
+    await r.result.current.nota.mutateAsync({ orderId: 'P1', nota: 'x' })
+    await new Promise(res => setTimeout(res, 50))
+    expect(cargas).toBe(1)
+  })
+
   it('useCrearPedidoVenta hace POST de cliente y líneas con Idempotency-Key', async () => {
     const llamadas: Llamada[] = []
     espiar('post', '*/api/ventas/simulador/pedidos', llamadas)
@@ -136,7 +147,7 @@ describe('api de la vista Simulador', () => {
     const lineas = [{ idVFila: 5, sku: 'GLS24', cantidad: 1 }]
     const r = renderHook(() => useEditarPedidoVenta(), { wrapper: envoltorio() })
     await r.result.current.mutateAsync({ orderId: 'P1', lineas })
-    expect(llamadas[0]).toMatchObject({ metodo: 'PUT', url: '/api/ventas/simulador/pedidos/P1/lineas', cuerpo: { lineas } })
+    expect(llamadas[0]).toMatchObject({ metodo: 'PUT', url: '/api/ventas/simulador/pedidos/P1/lineas', cuerpo: { cliente: '', lineas } })
     expect(llamadas[0].clave).toBeTruthy()
   })
 
