@@ -19,8 +19,8 @@ const P6606 = pedidoVenta({
     linea({ idFila: 505, pedido: '6606', sku: 'i12mini64RojoC' }, { idVFila: null }),
   ],
   complementos: [
-    { sku: 'GLS24', cantidad: 2, precio: null, idVFila: 21, porCrear: false },
-    { sku: 'GLS72', cantidad: 1, precio: 5, idVFila: null, porCrear: false },
+    { sku: 'GLS24', cantidad: 2, precio: null, idVFila: 21, porCrear: false, avisoHoja: null },
+    { sku: 'GLS72', cantidad: 1, precio: 5, idVFila: null, porCrear: false, avisoHoja: null },
   ],
 })
 

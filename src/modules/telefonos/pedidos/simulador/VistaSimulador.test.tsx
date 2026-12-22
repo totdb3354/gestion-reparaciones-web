@@ -457,6 +457,25 @@ describe('Simulador fase 2: pedidos creados en el ERP (entrega 2)', () => {
     expect(within(fila('iSE64BlancoB')).queryByText('⏳ pendiente de volcar')).not.toBeInTheDocument()
   })
 
+  it('con `avisoHoja` la línea y el complemento enseñan el aviso en lugar de «⏳ por crear en la hoja»', async () => {
+    const [a, b, c, d, e] = P6606.lineas
+    abiertos = listaVenta([{
+      ...P6606,
+      lineas: [a, b, c, { ...d, avisoHoja: 'La fila 12 de la hoja ya está ocupada' }, e],
+      complementos: [P6606.complementos[0], { ...P6606.complementos[1], avisoHoja: 'No se pudo escribir en la hoja' }],
+    }])
+    abrir()
+    await cabecera('6606')
+    const linea = within(fila('iSE64BlancoB'))
+    expect(linea.getByText('⚠ La fila 12 de la hoja ya está ocupada')).toBeInTheDocument()
+    expect(linea.queryByText('⏳ por crear en la hoja')).not.toBeInTheDocument()
+    const complemento = within(fila('12M10'))
+    expect(complemento.getByText('⚠ No se pudo escribir en la hoja')).toBeInTheDocument()
+    expect(complemento.queryByText('⏳ por crear en la hoja')).not.toBeInTheDocument()
+    // Con `avisoHoja` nulo, lo de siempre.
+    expect(within(fila('i12mini64RojoA')).getByText('⏳ por quitar de la hoja')).toBeInTheDocument()
+  })
+
   it('con `numeroCambiadoDe` la cabecera dice «Número cambiado de 6606 a 6607»', async () => {
     abiertos = listaVenta([{ ...P6606, orderId: '6607', numeroCambiadoDe: '6606' }])
     abrir()

@@ -3123,6 +3123,7 @@ export interface components {
             /** Format: int32 */
             idVFila: number | null;
             porCrear: boolean;
+            avisoHoja: string | null;
         };
         DetalleAviso: {
             sim: string | null;
@@ -3205,6 +3206,7 @@ export interface components {
             idVFila: number | null;
             porCrear: boolean;
             porBorrar: boolean;
+            avisoHoja: string | null;
         };
         PedidoVentaVista: {
             orderId: string;

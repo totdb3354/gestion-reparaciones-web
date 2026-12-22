@@ -27,6 +27,8 @@ const COLOR_ESTADO: Record<EstadoLinea['tipo'], string> = {
 const POR_CREAR = '⏳ por crear en la hoja'
 const POR_QUITAR = '⏳ por quitar de la hoja'
 const TAG_HOJA = 'bg-[#f1f3f6] text-azul-gris'
+/** `avisoHoja`: la fila no se pudo escribir o quitar en la hoja (conflicto o error final): sustituye a la etiqueta «⏳ …». */
+const TAG_AVISO_HOJA = 'bg-[#FDECEA] text-[#B71C1C]'
 
 /** Lo que se va a quitar del pedido (el ✕ pide confirmación). */
 type AQuitar = { idVFila: number; sku: string }
@@ -83,7 +85,8 @@ export function LineasPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
                 <td className={cn(TD, 'bg-[#fcfcfd] text-right')}>{precio(c.precio)}</td>
                 <td className={cn(TD, 'bg-[#fcfcfd]')}>—</td>
                 <td className={cn(TD, 'bg-[#fcfcfd]')} />
-                <td className={cn(TD, 'bg-[#fcfcfd]')}>{c.porCrear && <span className={cn(TAG, TAG_HOJA)}>{POR_CREAR}</span>}</td>
+                <td className={cn(TD, 'bg-[#fcfcfd]')}>{c.avisoHoja ? <span title={c.avisoHoja} className={cn(TAG, TAG_AVISO_HOJA)}>⚠ {c.avisoHoja}</span>
+                  : c.porCrear && <span className={cn(TAG, TAG_HOJA)}>{POR_CREAR}</span>}</td>
                 <td className={cn(TD, 'bg-[#fcfcfd] px-1 text-center')}>
                   {idQuitar !== null && (
                     <BotonQuitar sku={c.sku} deshabilitado={quitar.isPending} onQuitar={() => pedirQuitar({ idVFila: idQuitar, sku: c.sku })} />
@@ -159,8 +162,9 @@ function FilaLinea({ pedido: p, linea: l, abierta, onAbrir, fallo, noValido, qui
             )}
             {l.conflictoColumna && <span className={cn(TAG, 'bg-[#c2410c] text-superficie')}>Cambiada en el Simulador</span>}
             {errorVolcado && <span title={volcar ?? undefined} className={cn(TAG, 'bg-[#FDECEA] text-[#B71C1C]')}>⚠ sin volcar</span>}
-            {hoja && !errorVolcado && <span title={volcar ?? undefined} className={cn(TAG, TAG_HOJA)}>{hoja}</span>}
-            {volcar && !errorVolcado && !hoja && <span title={volcar} className={cn(TAG, TAG_HOJA)}>⏳ pendiente de volcar</span>}
+            {l.avisoHoja && <span title={l.avisoHoja} className={cn(TAG, TAG_AVISO_HOJA)}>⚠ {l.avisoHoja}</span>}
+            {hoja && !errorVolcado && !l.avisoHoja && <span title={volcar ?? undefined} className={cn(TAG, TAG_HOJA)}>{hoja}</span>}
+            {volcar && !errorVolcado && !hoja && !l.avisoHoja && <span title={volcar} className={cn(TAG, TAG_HOJA)}>⏳ pendiente de volcar</span>}
           </div>
         </td>
         <td className={cn(td, 'px-1 text-center')}>

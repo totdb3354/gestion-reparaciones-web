@@ -6638,7 +6638,7 @@
         }
       },
       "ComplementoVista" : {
-        "required" : [ "cantidad", "idVFila", "porCrear", "precio", "sku" ],
+        "required" : [ "avisoHoja", "cantidad", "idVFila", "porCrear", "precio", "sku" ],
         "type" : "object",
         "properties" : {
           "sku" : {
@@ -6660,6 +6660,10 @@
           },
           "porCrear" : {
             "type" : "boolean"
+          },
+          "avisoHoja" : {
+            "type" : "string",
+            "nullable" : true
           }
         }
       },
@@ -6851,7 +6855,7 @@
         }
       },
       "LineaVentaVista" : {
-        "required" : [ "avisoPrecio", "conflictoColumna", "conflictoErp", "conflictoHoja", "errorVolcado", "fila", "idVFila", "intentos", "nota", "ok", "okEn", "pendiente", "pendienteDesde", "porBorrar", "porCrear", "precio", "ultimoError" ],
+        "required" : [ "avisoHoja", "avisoPrecio", "conflictoColumna", "conflictoErp", "conflictoHoja", "errorVolcado", "fila", "idVFila", "intentos", "nota", "ok", "okEn", "pendiente", "pendienteDesde", "porBorrar", "porCrear", "precio", "ultimoError" ],
         "type" : "object",
         "properties" : {
           "fila" : {
@@ -6918,6 +6922,10 @@
           },
           "porBorrar" : {
             "type" : "boolean"
+          },
+          "avisoHoja" : {
+            "type" : "string",
+            "nullable" : true
           }
         }
       },
