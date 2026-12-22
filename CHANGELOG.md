@@ -4,7 +4,18 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.18.0] - Sin publicar — Carga por puntos y Estadísticas con un solo equipo
+## [1.20.0] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
+
+- **Puntos por fila se calibra sola el día 1 de cada mes** con los días mezclados del mes anterior: cada día de un técnico
+  de Taller es una cuenta (los minutos que trabajó = la suma de lo que hizo × lo que cuesta cada tarea). La batería es la
+  referencia (1 punto) y la velocidad de cada técnico se tiene en cuenta.
+- Solo cambian solas las filas que se miden con precisión (al menos 40 casos, margen de ±20 % como mucho y un cambio de 0,05
+  o más). Las demás y las que se ponen a mano no se tocan. Después se igualan glass, marco y láser y se rehace el mes.
+- La columna **Medido** de Estadísticas › Carga por puntos › Puntos por fila dice en cada fila qué midió el ERP y si lo
+  aplicó, o por qué no.
+- Si la calibración falla, se reintenta cada hora, la igualación de glass espera y queda una línea al día en el Log.
+
+## [1.18.0] - 2026-12-22 — Carga por puntos y Estadísticas con un solo equipo
 
 - El panel **Carga de técnicos** cuenta **puntos** en vez de asignaciones. La barra verde son los puntos de lo que cada uno
   ya ha hecho hoy, con la valoración v7. La de arriba son los puntos estimados de lo que tiene asignado y sin cerrar. El
