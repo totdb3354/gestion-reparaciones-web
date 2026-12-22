@@ -9,7 +9,7 @@ import { estadoNsys, fila, fuente } from '../test/fabrica'
 import { estadoPedidos } from './estado'
 import { haceUnMes, rangoDe } from './filas'
 import { PedidosPage } from './PedidosPage'
-import { congelarHoy } from '../test/hoy'
+import { congelarHoy, HOY_PEDIDOS } from '../test/hoy'
 
 congelarHoy()
 
@@ -152,7 +152,8 @@ describe('Pedidos: buscador', () => {
     abrir()
     await screen.findByRole('button', { name: '4 filas' })
     const pedidas = urls.length
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    // Con `Date`: esta llamada sustituye a la de `congelarHoy`; sin ella vuelve la fecha real, cambia el periodo y se piden otra vez las filas.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: HOY_PEDIDOS })
     try {
       fireEvent.change(buscador(), { target: { value: '3' } })
       await act(async () => { vi.advanceTimersByTime(1000) })

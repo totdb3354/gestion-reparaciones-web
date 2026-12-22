@@ -229,20 +229,19 @@ export function useCambiarTipo() {
 }
 
 /**
- * Borrar la asignación son tres endpoints distintos según la fila (calco de
- * PendientesSuperTecnicoController): el pulido tiene el suyo; una incidencia no se borra por id sino
- * desactivándola por IMEI (así deja de ser activa también en el historial); y el resto, A… y AG…, van por el
- * borrado de asignación de reparaciones. La vista no pide motivo, así que ninguna manda cuerpo.
+ * Borrar la asignación son tres endpoints distintos según la fila: el pulido tiene el suyo; una incidencia se
+ * cancela por el trabajo del que viene (`idRepAnterior`), que deja de ser incidencia activa también en el historial
+ * y pierde solo las asignaciones abiertas enlazadas a él (el JavaFX lo hacía por IMEI y borraba también las de otros
+ * técnicos); y el resto, A… y AG…, van por el borrado de asignación de reparaciones. El servidor marca
+ * `esIncidencia` cuando hay `idRepAnterior`; si faltara, se borra solo esa asignación por su id. La vista no pide
+ * motivo, así que ninguna manda cuerpo.
  */
 function borrarSegunTipo(fila: ReparacionResumen) {
-  const tipo = tipoDe(fila.idRep)
-  if (tipo === 'PULIDO') {
+  if (tipoDe(fila.idRep) === 'PULIDO') {
     return api.DELETE('/api/pulidos/asignaciones/{idAP}', { params: { path: { idAP: fila.idRep } } })
   }
-  if (fila.esIncidencia) {
-    return api.DELETE('/api/reparaciones/imei/{imei}/incidencia-activa', {
-      params: { path: { imei: fila.imei }, query: { tipo: tipo === 'GLASS' ? 'G' : 'R' } },
-    })
+  if (fila.esIncidencia && fila.idRepAnterior) {
+    return api.DELETE('/api/reparacion-componentes/{idRep}/incidencia', { params: { path: { idRep: fila.idRepAnterior } } })
   }
   return api.DELETE('/api/reparaciones/asignaciones/{idAsig}', { params: { path: { idAsig: fila.idRep } } })
 }
