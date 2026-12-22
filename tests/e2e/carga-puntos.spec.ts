@@ -79,11 +79,19 @@ async function sesion(
   return { ctx, headers: { Authorization: `Bearer ${token}` }, idTec }
 }
 
+/** El nginx deja 4 logins seguidos y después uno cada 12 s (deploy/nginx/default.conf: 5r/m, burst 3); el beforeAll ya
+ *  gasta 4, así que el login de la vista choca con el límite: si sale el aviso, espera y vuelve a pulsar. */
 async function entrar(page: Page, usuario: string, clave: string) {
   await page.goto('/login')
   await page.getByPlaceholder('Usuario').fill(usuario)
   await page.getByPlaceholder('Contraseña').fill(clave)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
+  const limite = page.getByText('Demasiados intentos de inicio de sesión')   // MSG_LIMITE_LOGIN de src/shared/api/errors.ts
+  for (let intento = 0; intento < 5; intento++) {
+    await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
+    await expect(page.getByText('FSGR:').or(limite).first()).toBeVisible()
+    if (!(await limite.isVisible())) break
+    await page.waitForTimeout(13_000)
+  }
   await expect(page.getByText('FSGR:')).toBeVisible()
 }
 
@@ -371,8 +379,15 @@ test('la vista: cuatro pestañas', async ({ page }) => {
   await page.getByRole('tab', { name: 'Estimación por asignación' }).click()
   await expect(page.getByRole('table', { name: 'Estimación por asignación' })).toBeVisible()
 
+  // La vista previa sale solo con un valor distinto del guardado: se cambia el peso del mejor y se descarta (no guarda nada).
   await page.getByRole('tab', { name: 'Objetivos' }).click()
+  const pesoMejor = page.getByRole('textbox', { name: 'Peso del mejor (%)' })
+  const pesoAntes = await pesoMejor.inputValue()
+  await pesoMejor.fill(String(Number(pesoAntes) + 5))
   await expect(page.getByRole('table', { name: 'Vista previa de objetivos' })).toBeVisible()
+  await page.getByRole('button', { name: 'Descartar' }).click()
+  await expect(pesoMejor).toHaveValue(pesoAntes)
+  await expect(page.getByRole('table', { name: 'Vista previa de objetivos' })).toHaveCount(0)
 
   // Con ADMIN, /estadisticas lleva a la 1.15.0 y en el menú solo «Carga por puntos» está activo en esta ruta.
   await page.goto('/estadisticas')
