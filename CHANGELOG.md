@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.17.2] - Sin publicar — Arreglos de la revisión del ERP
+## [1.17.2] - 2026-12-22 — Arreglos de la revisión del ERP
 
 - **Papelera de una incidencia** (Pendientes y Asignaciones): quita solo esa incidencia y las asignaciones que vienen de ella. Antes
   borraba también las demás reparaciones abiertas del mismo móvil, aunque fueran de otro técnico.
