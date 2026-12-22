@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.20.0] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
+## [1.18.2] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
 
 - **Puntos por fila se calibra sola el día 1 de cada mes** con los días mezclados del mes anterior: cada día de un técnico
   de Taller es una cuenta (los minutos que trabajó = la suma de lo que hizo × lo que cuesta cada tarea). La batería es la
