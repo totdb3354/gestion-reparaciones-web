@@ -141,6 +141,24 @@ describe('api de la vista Simulador', () => {
     expect(llamadas[0].clave).toBeTruthy()
   })
 
+  it('useCrearPedidoVenta: tras un 500, el reintento con el mismo cuerpo lleva la MISMA clave; tras crearlo, otro pedido lleva otra', async () => {
+    const claves: (string | null)[] = []
+    server.use(http.post('*/api/ventas/simulador/pedidos', ({ request }) => {
+      claves.push(request.headers.get('Idempotency-Key'))
+      return claves.length === 1 ? HttpResponse.json({ message: 'Error interno' }, { status: 500 }) : HttpResponse.json(pedido())
+    }))
+    const cuerpo = { cliente: 'Cliente Uno SL', lineas: [{ idVFila: null, sku: 'GLS24', cantidad: 1 }] }
+    const r = renderHook(() => useCrearPedidoVenta(), { wrapper: envoltorio() })
+    await expect(r.result.current.mutateAsync(cuerpo)).rejects.toThrow()
+    await r.result.current.mutateAsync(cuerpo)
+    await r.result.current.mutateAsync(cuerpo)
+    expect(claves).toHaveLength(3)
+    expect(claves[0]).toBeTruthy()
+    expect(claves[1]).toBe(claves[0])
+    expect(claves[2]).toBeTruthy()
+    expect(claves[2]).not.toBe(claves[1])
+  })
+
   it('useEditarPedidoVenta hace PUT de las líneas del pedido', async () => {
     const llamadas: Llamada[] = []
     espiar('put', '*/api/ventas/simulador/pedidos/:id/lineas', llamadas)

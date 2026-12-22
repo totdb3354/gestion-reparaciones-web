@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fila as filaFabrica } from '../../test/fabrica'
 import { imeiValido } from '../../test/imeiValido'
 import { server } from '@/test/server'
-import { renderConProviders, SESION_SUPER } from '@/test/render'
+import { renderConProviders, renderConRouter, SESION_SUPER } from '@/test/render'
 import type { ListaPedidosVenta } from '@/shared/api/client'
 import { AvisoBreveHost } from '@/shared/ui/AvisoBreve'
 import { estadoPedidos } from '../estado'
@@ -323,6 +323,47 @@ describe('Simulador fase 2: pedidos creados en el ERP (entrega 2)', () => {
     expect(m6606.getByRole('menuitem', { name: 'Cancelar pedido…' })).toBeInTheDocument()
     await userEvent.click(m6606.getByRole('menuitem', { name: 'Editar…' }))
     expect(await screen.findByRole('dialog', { name: 'Editar pedido 6606' })).toBeInTheDocument()
+  })
+
+  it('si el pedido se va de la lista en la recarga (cancelado en otro sitio), «Editar pedido» sigue abierto con lo escrito', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      // Con un router de datos: el aviso al salir del formulario (useBlocker) lo necesita en cuanto hay cambios.
+      renderConRouter([{ path: '/telefonos/pedidos', element: <VistaSimulador /> }], { sesion: SESION_SUPER, ruta: '/telefonos/pedidos' })
+      await cabecera('6606')
+      await userEvent.click((await menu('6606')).getByRole('menuitem', { name: 'Editar…' }))
+      const dialogo = await screen.findByRole('dialog', { name: 'Editar pedido 6606' })
+      await userEvent.click(within(dialogo).getByRole('button', { name: '+ Añadir línea' }))
+      const nueva = within(dialogo).getAllByRole('combobox', { name: /^SKU de la línea/ }).at(-1)!
+      await userEvent.type(nueva, 'GLS72')
+      abiertos = listaVenta([P6605])
+      const antes = getsLista
+      await act(async () => { await vi.advanceTimersByTimeAsync(21_000) })
+      await waitFor(() => expect(getsLista).toBeGreaterThan(antes))
+      await waitFor(() => expect(screen.queryByLabelText(/^(Plegar|Desplegar) pedido 6606$/)).not.toBeInTheDocument())
+      expect(screen.getByRole('dialog', { name: 'Editar pedido 6606' })).toBeInTheDocument()
+      expect(screen.getByDisplayValue('GLS72')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('si el pedido se va de la lista en la recarga, «Nota del pedido» sigue abierta con lo escrito', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      abrir()
+      await cabecera('6606')
+      await userEvent.click((await menu('6606')).getByRole('menuitem', { name: 'Nota del pedido…' }))
+      await escribir(await screen.findByLabelText('Nota del pedido'), 'Llamar antes')
+      abiertos = listaVenta([P6605])
+      const antes = getsLista
+      await act(async () => { await vi.advanceTimersByTimeAsync(21_000) })
+      await waitFor(() => expect(getsLista).toBeGreaterThan(antes))
+      await waitFor(() => expect(screen.queryByLabelText(/^(Plegar|Desplegar) pedido 6606$/)).not.toBeInTheDocument())
+      expect(screen.getByLabelText('Nota del pedido')).toHaveValue('Llamar antes')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('«Cancelar pedido…» pide confirmación y manda POST /pedidos/6606/cancelar; cancelado del todo, sin aviso', async () => {

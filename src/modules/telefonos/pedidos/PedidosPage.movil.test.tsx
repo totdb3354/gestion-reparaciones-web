@@ -8,8 +8,11 @@ import { renderConProviders, SESION_SUPER } from '@/test/render'
 import { simularMovil } from '@/test/movil'
 import { candidato, estadoNsys, fila, fuente } from '../test/fabrica'
 import { congelarHoy } from '../test/hoy'
+import { crearQueryClient } from '@/shared/api/queryClient'
+import { listaVenta, P6602, P6605 } from '../test/datosSimulador'
 import { estadoPedidos } from './estado'
 import { PedidosPage } from './PedidosPage'
+import { CLAVE_VENTAS } from './simulador/api'
 
 congelarHoy()
 
@@ -102,5 +105,52 @@ describe('Pedidos en el móvil', () => {
     abrir()
     expect(await screen.findByRole('region', { name: 'Tabla de pedidos' })).toBeInTheDocument()
     expect(screen.queryByRole('article')).toBeNull()
+  })
+})
+
+describe('Pedidos en el móvil con la fase 2 del Simulador encendida: como en main (la fase 2 es solo del escritorio)', () => {
+  const SIM = { canal: 'SIMULADOR', editable: false } as const
+  let simulador: ReturnType<typeof fila>[] = []
+  let vistas: (string | null)[] = []
+  beforeEach(() => {
+    simulador = []
+    vistas = []
+    server.use(
+      http.get('*/api/pedidos/filas', ({ request }) => {
+        const vista = new URL(request.url).searchParams.get('vista')
+        vistas.push(vista)
+        return HttpResponse.json({ filas: vista === 'simulador' ? simulador : FILAS, hayMas: false })
+      }),
+      http.get('*/api/ventas/simulador/pedidos', () => HttpResponse.json(listaVenta([P6605, P6602]))),
+    )
+  })
+  // La lista de ventas ya cargada al entrar (fase 2 encendida, 3 móviles pendientes): así no hay carrera con la de la fase 1.
+  const abrirConFase2 = () => {
+    const queryClient = crearQueryClient({ retry: false })
+    queryClient.setQueryData([...CLAVE_VENTAS, 'pedidos', false], listaVenta([P6605, P6602]))
+    return renderConProviders(<PedidosPage />, { sesion: SESION_SUPER, ruta: '/telefonos/pedidos', queryClient })
+  }
+
+  it('con líneas de la fase 1, «Simulador (n)» cuenta las de la fase 1 y abre sus tarjetas (no los bloques)', async () => {
+    simulador = [fila({ idFila: 11, pedido: '6572', ...SIM, imei: null }), fila({ idFila: 12, pedido: '6572', ...SIM, imei: '350000000000012' })]
+    abrirConFase2()
+    await screen.findByRole('article', { name: 'Pedido W-1' })
+    await userEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    const hoja = screen.getByRole('dialog', { name: 'Filtros' })
+    await userEvent.click(await within(hoja).findByRole('button', { name: 'Simulador (1)' }))
+    await userEvent.click(within(hoja).getByRole('button', { name: /^Ver \d+ filas?$/ }))
+    expect(await screen.findByRole('article', { name: 'Pedido 6572 1/2' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Pedidos de venta' })).toBeNull()
+  })
+
+  it('sin líneas de la fase 1, la hoja «Filtros» no tiene «Vista» (como en main)', async () => {
+    abrirConFase2()
+    await screen.findByRole('article', { name: 'Pedido W-1' })
+    await waitFor(() => expect(vistas).toContain('simulador'))
+    await new Promise((r) => setTimeout(r, 50))
+    await userEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    const hoja = screen.getByRole('dialog', { name: 'Filtros' })
+    expect(within(hoja).getByRole('region', { name: 'Periodo' })).toBeInTheDocument()
+    expect(within(hoja).queryByRole('group', { name: 'Vista' })).toBeNull()
   })
 })

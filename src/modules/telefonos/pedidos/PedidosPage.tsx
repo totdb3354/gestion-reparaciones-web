@@ -60,7 +60,8 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
   const nSimulador = fase2 ? pendientesSimulador(ventas.data) : simulador?.n
   // Sin líneas del Simulador en el periodo no hay selector (salvo que ya se esté en esa vista, para poder volver). Con la fase 2
   // sale siempre: sin pedidos de venta, es el camino a «+ Nuevo pedido».
-  const verSelector = !!simulador?.hay || e.vista === 'simulador' || fase2
+  const verSelectorFase1 = !!simulador?.hay || e.vista === 'simulador'
+  const verSelector = verSelectorFase1 || fase2
   const recibidas = useMemo(() => lista.data?.filas ?? [], [lista.data])
   // Lecturas no válidas (spec 2026-11-25 §2): las de este navegador al entrar; y se quitan las de filas que ya tienen otro IMEI.
   useEffect(() => { cargarNoValidos() }, [])
@@ -194,7 +195,8 @@ export function PedidosPage({ umbralVentana = UMBRAL_VENTANA }: { /** Filas a la
       avisoImei: e.avisoImei, onCerrarAvisoImei: () => setE((s) => ({ ...s, avisoImei: null })),
       hoja: {
         fechas: { periodo: e.periodo, rango: e.rango, onPeriodo: cambiarPeriodo, onRango: cambiarRango, atenuado: buscando },
-        vista: verSelector ? { actual: e.vista, nSimulador, onCambiar: cambiarVista } : null,
+        // La fase 2 es solo del escritorio: en el móvil, el selector y su número de la fase 1 (como en main).
+        vista: verSelectorFase1 ? { actual: e.vista, nSimulador: simulador?.n, onCambiar: cambiarVista } : null,
         tienda: propsTienda, sku: propsSku, enviado: propsEnviado, imei: propsImei,
         orden: { valor: e.ordenSku, onCambiar: (ordenSku) => setE((s) => ({ ...s, ordenSku })), textos: TEXTOS_ORDEN_SKU },
         yaNoEsta: !buscando && (nYaNoEsta > 0 || e.verYaNoEsta) ? { ver: e.verYaNoEsta, n: nYaNoEsta, onCambiar: () => setE((s) => ({ ...s, verYaNoEsta: !s.verYaNoEsta })) } : null,

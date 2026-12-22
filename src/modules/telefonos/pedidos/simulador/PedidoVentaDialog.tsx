@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { PedidoVentaVista } from '@/shared/api/client'
 import { esErrorGestionadoGlobalmente, mensajeDeError } from '@/shared/api/errors'
 import { hoyMadrid } from '@/shared/lib/fechas'
@@ -36,6 +36,9 @@ export function PedidoVentaDialog({ pedido, onCerrar }: { pedido?: PedidoVentaVi
   const [inicial] = useState(() => cambiosDe(lineas))
   const [error, setError] = useState<string | null>(null)
   const enviando = crear.isPending || guardarEdicion.isPending
+  // Cerrojo síncrono: `isPending` llega al botón un instante después de `mutateAsync`, y un doble clic rápido mandaba dos veces
+  // (el segundo, un 409 «en curso» en el formulario con el primero aún en marcha).
+  const enVuelo = useRef(false)
 
   const datos = catalogo.data
   const opcionesSku = useMemo(() => opcionesDe([...(datos?.moviles ?? []), ...(datos?.complementos ?? [])]), [datos])
@@ -62,6 +65,7 @@ export function PedidoVentaDialog({ pedido, onCerrar }: { pedido?: PedidoVentaVi
   }
 
   async function confirmar() {
+    if (enVuelo.current) return
     const fallo = validarPedidoVenta(cliente, lineas)
     if (fallo !== null) {
       setError(fallo)
@@ -69,6 +73,7 @@ export function PedidoVentaDialog({ pedido, onCerrar }: { pedido?: PedidoVentaVi
     }
     setError(null)
     const cuerpo = cuerpoPedido(cliente, lineas)
+    enVuelo.current = true
     try {
       if (pedido) await guardarEdicion.mutateAsync({ orderId: pedido.orderId, lineas: cuerpo.lineas })
       else await crear.mutateAsync(cuerpo)
@@ -76,6 +81,8 @@ export function PedidoVentaDialog({ pedido, onCerrar }: { pedido?: PedidoVentaVi
     } catch (e) {
       // Un corte de conexión o la sesión caducada ya los avisa la app (banner, login): aquí no se repiten.
       setError(esErrorGestionadoGlobalmente(e) ? null : mensajeDeError(e))
+    } finally {
+      enVuelo.current = false
     }
   }
 

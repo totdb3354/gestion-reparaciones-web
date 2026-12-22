@@ -88,6 +88,30 @@ describe('PedidoVentaDialog · nuevo', () => {
     expect(llamadas[0].clave).toBeTruthy()
   })
 
+  it('dos clics seguidos en «Crear pedido» mandan un solo POST (isPending aún no ha llegado al botón)', async () => {
+    // Se cuentan al llegar (antes de leer el cuerpo); el primero tarda un poco, como en la red; el segundo sería el 409 «en curso».
+    let posts = 0
+    server.use(http.post('*/api/ventas/simulador/pedidos', async () => {
+      posts++
+      if (posts > 1) return HttpResponse.json({ message: 'Esa petición ya está en curso' }, { status: 409 })
+      await new Promise((r) => setTimeout(r, 50))
+      return HttpResponse.json(P6606)
+    }))
+    const onCerrar = abrir()
+    await userEvent.type(await screen.findByRole('combobox', { name: 'Cliente' }), 'Cliente Nuevo SL')
+    await userEvent.type(sku(1), 'i13128NegroA')
+    const boton = screen.getByRole('button', { name: 'Crear pedido' })
+    // Los dos clics en el mismo act: React no repinta entre uno y otro, así que el botón aún no está desactivado en el segundo.
+    act(() => {
+      boton.click()
+      boton.click()
+    })
+    await vi.waitFor(() => expect(onCerrar).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 50))
+    expect(posts).toBe(1)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('el SKU sugiere móviles y complementos del catálogo; el cliente, los clientes', async () => {
     abrir()
     await userEvent.type(await screen.findByRole('combobox', { name: 'Cliente' }), 'tienda')

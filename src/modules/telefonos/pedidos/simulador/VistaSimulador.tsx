@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
+import type { PedidoVentaVista } from '@/shared/api/client'
 import { useStore } from '@/shared/lib/store'
 import { BotonPrimario } from '@/shared/ui/Botones'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { estadoPedidos } from '../estado'
 import { useListaPedidosVenta } from './api'
 import { clientes, pendientes, SIN_FILTROS_VENTAS, textoLectura, visible, type FiltrosVentas } from './bloques'
-import { CabeceraPedidoVenta } from './CabeceraPedidoVenta'
+import { CabeceraPedidoVenta, NotaPedidoDialog, type DialogoPedido } from './CabeceraPedidoVenta'
 import { LineasPedidoVenta } from './LineasPedidoVenta'
 import { PedidoVentaDialog } from './PedidoVentaDialog'
 
@@ -33,6 +34,10 @@ export function VistaSimulador() {
   // Plegado a mano por Order id; sin tocar, desplegado si tiene pendientes (y no está facturado).
   const [plegado, setPlegado] = useState<Record<string, boolean>>({})
   const [nuevo, setNuevo] = useState(false)
+  // «Editar…» y «Nota del pedido…» del ⋮, aquí y no dentro del bloque: si una recarga lo saca de la lista (filtros puestos y alguien
+  // pica el último IMEI, o lo cancelan en otro sitio) el diálogo sigue abierto con lo escrito; al guardar, el servidor dice qué pasa.
+  const [dialogo, setDialogo] = useState<{ tipo: DialogoPedido; pedido: PedidoVentaVista } | null>(null)
+  const cerrarDialogo = () => setDialogo(null)
   const [, setPulso] = useState(0)
   useEffect(() => {
     const t = setInterval(() => setPulso((n) => n + 1), REPINTAR_MS)
@@ -56,7 +61,8 @@ export function VistaSimulador() {
     const abierto = desplegado(p.orderId, pendientes(p) > 0 && !p.facturado)
     return (
       <section key={p.orderId} aria-label={`Pedido ${p.orderId}`} className="border-b border-fila-sep last:border-b-0">
-        <CabeceraPedidoVenta pedido={p} desplegado={abierto} onAlternar={() => setPlegado((s) => ({ ...s, [p.orderId]: abierto }))} />
+        <CabeceraPedidoVenta pedido={p} desplegado={abierto} onAlternar={() => setPlegado((s) => ({ ...s, [p.orderId]: abierto }))}
+          onDialogo={(tipo) => setDialogo({ tipo, pedido: p })} />
         {abierto && <LineasPedidoVenta pedido={p} />}
       </section>
     )
@@ -96,6 +102,8 @@ export function VistaSimulador() {
         </div>
       )}
       {nuevo && <PedidoVentaDialog onCerrar={() => setNuevo(false)} />}
+      {dialogo?.tipo === 'editar' && <PedidoVentaDialog key={dialogo.pedido.orderId} pedido={dialogo.pedido} onCerrar={cerrarDialogo} />}
+      {dialogo?.tipo === 'nota' && <NotaPedidoDialog key={dialogo.pedido.orderId} pedido={dialogo.pedido} onCerrar={cerrarDialogo} />}
       <div role="region" aria-label="Pedidos de venta" className="min-h-0 flex-1 overflow-auto rounded-md border border-borde-input bg-superficie">
         {cuerpo}
       </div>

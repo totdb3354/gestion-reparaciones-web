@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { avisos, BOTON_DIALOGO, editable, etiquetaOrigen, moviles, pendientes, textoCancelacionParcial } from './bloques'
 import { useCancelarPedidoVenta, usePonerEspera, usePonerNotaPedido } from './api'
-import { PedidoVentaDialog } from './PedidoVentaDialog'
 
 /** VARCHAR(200) de la nota del pedido de venta. */
 const MAX_NOTA_PEDIDO = 200
@@ -30,11 +29,14 @@ function Punto() {
 /** «14/12» de una fecha `yyyy-MM-dd`. */
 const diaMes = (f: string) => `${f.slice(8, 10)}/${f.slice(5, 7)}`
 
-type Props = { pedido: PedidoVentaVista; desplegado: boolean; onAlternar: () => void }
+/** Los diálogos del ⋮ que se escriben: los abre VistaSimulador, fuera del bloque, para que no se cierren si el bloque se va. */
+export type DialogoPedido = 'editar' | 'nota'
+
+type Props = { pedido: PedidoVentaVista; desplegado: boolean; onAlternar: () => void; onDialogo: (d: DialogoPedido) => void }
 
 /** Cabecera de un pedido de venta: una línea de 40 px como la de los bloques de compras (mismas clases). La flecha y el título
  *  pliegan y despliegan; ⚠ cuenta las líneas con algo que mirar; el ⋮ lleva la espera y la nota del pedido. */
-export function CabeceraPedidoVenta({ pedido: p, desplegado, onAlternar }: Props) {
+export function CabeceraPedidoVenta({ pedido: p, desplegado, onAlternar, onDialogo }: Props) {
   const av = avisos(p)
   return (
     <div data-cabecera className="flex h-10 items-center gap-2 overflow-hidden border-b border-fila-sep bg-fila-maestro-bg pr-1.5 pl-1 text-[12px] whitespace-nowrap text-azul-medio">
@@ -71,19 +73,18 @@ export function CabeceraPedidoVenta({ pedido: p, desplegado, onAlternar }: Props
         </span>
       )}
       <span className="flex-1" />
-      <MenuPedidoVenta pedido={p} />
+      <MenuPedidoVenta pedido={p} onDialogo={onDialogo} />
     </div>
   )
 }
 
 /** El ⋮ del pedido: «Poner en espera» / «Quitar espera» y «Nota del pedido…». Facturado, nada se puede tocar. En un pedido creado en
  *  el ERP (`editable`), también «Editar…» (el formulario con el pedido) y «Cancelar pedido…» (quita de la hoja las líneas sin OK ni
- *  IMEI; si se queda alguna, lo avisa). */
-function MenuPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
+ *  IMEI; si se queda alguna, lo avisa). La nota y el formulario de editar los pinta VistaSimulador (`onDialogo`): si una recarga
+ *  saca el bloque de la lista mientras se escribe, el diálogo sigue abierto con lo escrito. */
+function MenuPedidoVenta({ pedido: p, onDialogo }: { pedido: PedidoVentaVista; onDialogo: (d: DialogoPedido) => void }) {
   const espera = usePonerEspera()
   const cancelar = useCancelarPedidoVenta()
-  const [nota, setNota] = useState(false)
-  const [editar, setEditar] = useState(false)
   const [confirmarCancelar, setConfirmarCancelar] = useState(false)
   const cancelarPedido = () => {
     setConfirmarCancelar(false)
@@ -101,18 +102,16 @@ function MenuPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
           <DropdownMenuItem disabled={p.facturado || espera.isPending} onSelect={() => espera.mutate({ orderId: p.orderId, espera: !p.enEspera })}>
             {p.enEspera ? 'Quitar espera' : 'Poner en espera'}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={p.facturado} onSelect={() => setNota(true)}>Nota del pedido…</DropdownMenuItem>
+          <DropdownMenuItem disabled={p.facturado} onSelect={() => onDialogo('nota')}>Nota del pedido…</DropdownMenuItem>
           {editable(p) && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => setEditar(true)}>Editar…</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => onDialogo('editar')}>Editar…</DropdownMenuItem>
               <DropdownMenuItem disabled={cancelar.isPending} onSelect={() => setConfirmarCancelar(true)}>Cancelar pedido…</DropdownMenuItem>
             </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      {nota && <NotaPedidoDialog pedido={p} onCerrar={() => setNota(false)} />}
-      {editar && <PedidoVentaDialog pedido={p} onCerrar={() => setEditar(false)} />}
       <ConfirmDialog abierto={confirmarCancelar} titulo={`Cancelar el pedido ${p.orderId}`}
         descripcion="Se quitan de la hoja las líneas sin OK ni IMEI. Las que tienen OK o IMEI se quedan." textoAccion="Cancelar pedido" textoCancelar="Volver"
         onConfirmar={cancelarPedido} onCancelar={() => setConfirmarCancelar(false)} />
@@ -121,7 +120,7 @@ function MenuPedidoVenta({ pedido: p }: { pedido: PedidoVentaVista }) {
 }
 
 /** «Nota del pedido…»: recortada; vacía = sin nota. Si falla, el diálogo se queda (el error sale por la vía normal). */
-function NotaPedidoDialog({ pedido: p, onCerrar }: { pedido: PedidoVentaVista; onCerrar: () => void }) {
+export function NotaPedidoDialog({ pedido: p, onCerrar }: { pedido: PedidoVentaVista; onCerrar: () => void }) {
   const guardar = usePonerNotaPedido()
   const [texto, setTexto] = useState(p.nota ?? '')
   const enviar = () => {

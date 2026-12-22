@@ -475,6 +475,8 @@ test('E1: nuevo pedido (móvil × 2 y GLS24 × 1): filas escritas en la copia, s
   const t0 = Date.now()
   const creado = await llamar<Pedido>(page, 'POST', '/api/ventas/simulador/pedidos',
     { cliente, lineas: [{ idVFila: null, sku: movil, cantidad: 2 }, { idVFila: null, sku: GLS24, cantidad: 1 }] })
+  // El número, antes de marcarlo: si la marca falla, queda en el log para cancelarlo a mano.
+  console.log(`E1 creado el pedido ${creado.orderId} (aún sin la marca de prueba)`)
   // La marca del pedido de prueba, justo después: sin ella, «Limpieza E2» no lo encuentra.
   await llamar(page, 'PUT', `/api/ventas/simulador/pedidos/${creado.orderId}/nota`, { nota: MARCA_E2 })
   console.log(`E1 creado ${resumen(creado)}`)
@@ -596,8 +598,9 @@ test('E7: cancelar con una línea con OK: se quitan las demás, la del OK se que
   const conOk = vivas(p0).find((l) => l.fila.sku === movil)
   expect(conOk, `falta una línea de ${movil}: ${resumen(p0)}`).toBeTruthy()
   const otras = vivas(p0).filter((l) => l.fila.idFila !== conOk!.fila.idFila)
-  // Una nota en la L también cuenta como «con IMEI» para quitar o cancelar: las otras líneas tienen que llegar sin nota (E9).
-  expect(otras.filter((l) => l.nota), 'las otras líneas sin nota (quitar la del E9 antes)').toEqual([])
+  // Para quitar o cancelar solo cuenta un IMEI de 15 cifras en la L (servidor 557f7c16): una nota (la del E9) no la retiene y la
+  // línea se quita con las demás.
+  console.log(`E7 otras líneas: ${otras.map((l) => `#${l.fila.idFila}${l.nota ? ' con nota' : ''}`).join(', ') || 'ninguna'}`)
   const id = conOk!.fila.idFila
   const imei = conOk!.fila.imei ?? process.env.VENTAS_E2_IMEI ?? conOk!.fila.imeiReservado
   test.skip(!imei, 'La línea no tiene reserva ni hay VENTAS_E2_IMEI en el entorno')
@@ -664,7 +667,8 @@ test('Limpieza E2: quita OK, IMEI y nota de los pedidos de prueba y los cancela 
     }
     const r = await llamar<Pedido | null>(page, 'POST', `/api/ventas/simulador/pedidos/${p.orderId}/cancelar`)
     console.log(`Limpieza E2 cancelar ${p.orderId}: ${r ? `NO del todo: ${resumen(r)}` : 'cancelado (204)'}`)
-    expect(r, 'el pedido de prueba queda cancelado del todo (204)').toBeNull()
+    // Blando: un pedido que no se cancela del todo no corta la limpieza de los siguientes; la prueba falla igual al final.
+    expect.soft(r, `el pedido de prueba ${p.orderId} queda cancelado del todo (204)`).toBeNull()
   }
   // El borrado de las filas en la hoja lo hace el volcador (cada 20 s); el pedido ya no sale, así que se espera un rato y se
   // comprueba con el bloque de medidas (Venta_fila sin CREAR ni BORRAR) y en la copia.
