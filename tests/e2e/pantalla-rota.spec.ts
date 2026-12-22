@@ -131,7 +131,8 @@ const cambiarMarca = async (idRep: string, pantallaRota: 'GLASS' | 'ABRIR' | nul
 /** Abre el formulario de su glass desde la pestaña Glass («Añadir glass»; el título del diálogo es el de siempre). */
 async function abrirFormularioGlass(page: Page, imei: string) {
   await page.goto('/reparaciones/pendientes/glass')
-  await page.getByRole('row').filter({ hasText: imei }).getByRole('button', { name: 'Añadir glass' }).click()
+  // En el ordenador es una fila de la tabla; en el móvil (desde la 1.9.0), una tarjeta.
+  await page.locator('tr, article').filter({ hasText: imei }).getByRole('button', { name: 'Añadir glass' }).click()
   const formulario = page.getByRole('dialog', { name: /^Nueva reparación — IMEI / })
   await expect(formulario.getByTestId('pantalla-rota')).toBeVisible()
   return formulario
