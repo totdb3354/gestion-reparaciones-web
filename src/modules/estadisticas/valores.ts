@@ -1,4 +1,4 @@
-/** Valores de puntos de la valoración v7 (1.15.0, spec §5.4). Un punto son 15 minutos de trabajo estándar. */
+/** Valores de puntos de la valoración v7 (1.15.0, spec §5.4). Un punto es lo que cuesta una batería (desde la 1.18.2; antes, 15 minutos de trabajo estándar). */
 
 export const NOMBRES_TAREAS: [string, string, string?][] = [
   ['bateria', 'Batería'], ['chasis', 'Chasis'], ['pantalla', 'Pantalla'], ['glass', 'Glass'], ['marco', 'Marco'],

@@ -43,7 +43,7 @@ export function PestanaProductividad({ periodo, agrupacion, onAgrupacion }: { pe
   return (
     <>
       <TituloPestana>Productividad</TituloPestana>
-      <Entradilla>{p.etiqueta}. Teléfonos y puntos por jornada de 8 horas, en horario normal (un punto son 15 minutos de trabajo estándar); las horas extra, aparte.</Entradilla>
+      <Entradilla>{p.etiqueta}. Teléfonos y puntos por jornada de 8 horas, en horario normal (un punto es lo que cuesta una batería); las horas extra, aparte.</Entradilla>
       <Revisar controles={d.revisar} />
       {aviso && <Aviso><b>{aviso}</b> Los totales no se comparan tal cual con un periodo completo; lo que va por jornada, como estas tarjetas, no cambia con un festivo.</Aviso>}
       <Tarjetas>

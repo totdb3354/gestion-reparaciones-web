@@ -62,7 +62,7 @@ export function PestanaMetodo() {
       </Tabla>
 
       <Titulo>Cuánto vale cada trabajo</Titulo>
-      <Nota>Un punto son 15 minutos de trabajo estándar (valoración v7). Al guardar, el cambio queda en el Log y <b>se recalcula todo el histórico</b>, para que las semanas sigan siendo comparables. Guardar aquí marca como «puesto a mano» los valores que calcula el ERP: para devolver uno al valor del ERP, usa el botón <b>«↺ ERP»</b> en Estadísticas › Carga por puntos › Puntos.</Nota>
+      <Nota>Un punto es lo que cuesta una batería (valoración v7; desde la 1.18.2 el ERP mide cada mes cuánto cuesta cada tarea frente a ella). Al guardar, el cambio queda en el Log y <b>se recalcula todo el histórico</b>, para que las semanas sigan siendo comparables. Guardar aquí marca como «puesto a mano» los valores que calcula el ERP: para devolver uno al valor del ERP, usa el botón <b>«↺ ERP»</b> en Estadísticas › Carga por puntos › Puntos.</Nota>
       <ValoresForm />
 
       <Calibracion m={m} />
