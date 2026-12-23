@@ -3433,59 +3433,6 @@
         }
       }
     },
-    "/api/reparaciones/{idRep}/pantalla-rota" : {
-      "get" : {
-        "tags" : [ "reparacion-controller" ],
-        "operationId" : "getPantallaRota",
-        "parameters" : [ {
-          "name" : "idRep",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ReparacionPantallaRotaVista"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch" : {
-        "tags" : [ "reparacion-controller" ],
-        "operationId" : "editarPantallaRota",
-        "parameters" : [ {
-          "name" : "idRep",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ReparacionPantallaRotaRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
     "/api/reparaciones/cliente" : {
       "patch" : {
         "tags" : [ "reparacion-controller" ],
@@ -3655,33 +3602,9 @@
       }
     },
     "/api/reparaciones/asignaciones/{idRep}/pantalla-rota" : {
-      "get" : {
+      "put" : {
         "tags" : [ "reparacion-controller" ],
-        "operationId" : "getPantallaRotaAsignacion",
-        "parameters" : [ {
-          "name" : "idRep",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ReparacionPantallaRotaVista"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch" : {
-        "tags" : [ "reparacion-controller" ],
-        "operationId" : "marcarPantallaRotaAsignacion",
+        "operationId" : "ponerPantallaRota",
         "parameters" : [ {
           "name" : "idRep",
           "in" : "path",
@@ -3694,7 +3617,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ReparacionPantallaRotaRequest"
+                "$ref" : "#/components/schemas/PantallaRotaRequest"
               }
             }
           },
@@ -6634,6 +6557,17 @@
   },
   "components" : {
     "schemas" : {
+      "PantallaRotaRequest" : {
+        "required" : [ "tipo" ],
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string",
+            "nullable" : true,
+            "enum" : [ "GLASS", "ABRIR" ]
+          }
+        }
+      },
       "ValorDificultad" : {
         "required" : [ "clave", "puntos" ],
         "type" : "object",
@@ -9112,17 +9046,6 @@
           }
         }
       },
-      "ReparacionPantallaRotaRequest" : {
-        "required" : [ "pantallaRota" ],
-        "type" : "object",
-        "properties" : {
-          "pantallaRota" : {
-            "type" : "string",
-            "nullable" : true,
-            "enum" : [ "GLASS", "ABRIR" ]
-          }
-        }
-      },
       "ReparacionCorregirClienteRequest" : {
         "required" : [ "idCli", "idReps", "imei" ],
         "type" : "object",
@@ -11149,25 +11072,6 @@
           }
         }
       },
-      "ReparacionPantallaRotaVista" : {
-        "required" : [ "editable", "idTecCargado", "pantallaRota" ],
-        "type" : "object",
-        "properties" : {
-          "pantallaRota" : {
-            "type" : "string",
-            "nullable" : true,
-            "enum" : [ "GLASS", "ABRIR" ]
-          },
-          "editable" : {
-            "type" : "boolean"
-          },
-          "idTecCargado" : {
-            "type" : "integer",
-            "format" : "int32",
-            "nullable" : true
-          }
-        }
-      },
       "ReparacionDAODetalleEdicion" : {
         "required" : [ "cantidad", "esReutilizado", "idCom", "idTec", "imei", "observacion", "updatedAt" ],
         "type" : "object",
@@ -11300,7 +11204,7 @@
         }
       },
       "ReparacionResumen" : {
-        "required" : [ "capacidad", "cliente", "clienteTelefono", "color", "comentarioAsignacion", "descripcionSolicitud", "enCamino", "entregadoAt", "entregadoPor", "entregadoPorNombre", "esChasis", "esEsim", "esIncidencia", "esResuelto", "esReutilizado", "esSolicitud", "estadoSolicitud", "fechaAsig", "fechaFin", "glassAbierta", "glassEntregadoAt", "glassEntregadoPor", "glassEntregadoPorNombre", "glassTecnicoNombre", "idRep", "idRepAnterior", "idTec", "imei", "incidencia", "modelo", "nombreTecnico", "nombreTecnicoAsigna", "normalAbierta", "normalTecnicoNombre", "observacionTelefono", "observaciones", "porCerrar", "stockSolicitud", "telefonoUpdatedAt", "tieneAsignaciones", "tipoComponente", "tipoSolicitud", "tiposSolicitud", "updatedAt", "urgente" ],
+        "required" : [ "capacidad", "cliente", "clienteTelefono", "color", "comentarioAsignacion", "descripcionSolicitud", "enCamino", "entregadoAt", "entregadoPor", "entregadoPorNombre", "esChasis", "esEsim", "esIncidencia", "esResuelto", "esReutilizado", "esSolicitud", "estadoSolicitud", "fechaAsig", "fechaFin", "glassAbierta", "glassEntregadoAt", "glassEntregadoPor", "glassEntregadoPorNombre", "glassTecnicoNombre", "idRep", "idRepAnterior", "idTec", "imei", "incidencia", "modelo", "nombreTecnico", "nombreTecnicoAsigna", "normalAbierta", "normalTecnicoNombre", "observacionTelefono", "observaciones", "pantallaRota", "porCerrar", "stockSolicitud", "telefonoUpdatedAt", "tieneAsignaciones", "tipoComponente", "tipoSolicitud", "tiposSolicitud", "updatedAt", "urgente" ],
         "type" : "object",
         "properties" : {
           "idRep" : {
@@ -11399,6 +11303,11 @@
           },
           "esChasis" : {
             "type" : "boolean"
+          },
+          "pantallaRota" : {
+            "type" : "string",
+            "nullable" : true,
+            "enum" : [ "GLASS", "ABRIR" ]
           },
           "porCerrar" : {
             "type" : "boolean"

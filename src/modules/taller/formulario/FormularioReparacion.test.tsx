@@ -41,12 +41,6 @@ async function elegirModelo(nombre: string) {
 }
 
 describe('FormularioReparacion · cabecera, avisos y cierre (ficha docs/paridad/formulario.md)', () => {
-  it('el formulario de reparación no tiene «Pantalla rota»', async () => {
-    abrir({ modeloTelefono: '13' })
-    await screen.findByTestId('fila-bat')
-    expect(screen.queryByTestId('pantalla-rota')).not.toBeInTheDocument()
-  })
-
   it('sin modelo: cabecera de columnas visible y "Selecciona un modelo de iPhone para continuar"', async () => {
     abrir()
     expect(await screen.findByRole('dialog', { name: TITULO })).toBeInTheDocument()
@@ -821,94 +815,6 @@ describe('FormularioReparacion — variante glass', () => {
     })
     expect((await screen.findByTestId('banda-conflicto')).textContent).toBe('⚠ Este IMEI también está asignado a — Reparación: Técnico H · Pulido: Técnico A (tú)')
   })
-
-  /** Deja la asignación con trabajo (fila Glass guardada + Marco activa): sin trabajo la zona de guardar no sale. */
-  async function conTrabajo() {
-    await userEvent.click(await screen.findByRole('button', { name: 'Nueva Glass' }))
-    await userEvent.click(screen.getByTestId('boton-derecho-g'))
-    await userEvent.click(screen.getByTestId('boton-derecho-g'))
-    await waitFor(() => expect(screen.getByTestId('fila-g')).toHaveAttribute('data-estado', 'guardada'))
-    await userEvent.click(screen.getByRole('button', { name: 'Nueva Marco' }))
-  }
-
-  it('«Terminar» con «Rota al abrir» llama al PATCH de la asignación ANTES de completa', async () => {
-    const { llamadas, onCerrar } = abrirGlass()
-    await conTrabajo()
-    await userEvent.click(screen.getByRole('button', { name: 'Rota al abrir' }))
-    await userEvent.click(botonZona())
-    await userEvent.click(botonZona())
-    await waitFor(() => expect(onCerrar).toHaveBeenCalledTimes(1))
-    const lista = escrituras(llamadas).map((l) => `${l.metodo} ${l.ruta}`)
-    const patch = 'PATCH /api/reparaciones/asignaciones/AG20260916_2/pantalla-rota'
-    expect(lista.filter((l) => l === patch)).toHaveLength(1)
-    expect(lista.indexOf(patch)).toBeLessThan(lista.indexOf('POST /api/reparaciones/completa'))
-    expect(escrituras(llamadas).find((l) => l.metodo === 'PATCH')!.cuerpo).toEqual({ pantallaRota: 'ABRIR' })
-  })
-
-  it('sin marca, «Terminar» no llama al PATCH', async () => {
-    const { llamadas, onCerrar } = abrirGlass()
-    await conTrabajo()
-    await userEvent.click(botonZona())
-    await userEvent.click(botonZona())
-    await waitFor(() => expect(onCerrar).toHaveBeenCalledTimes(1))
-    const lista = escrituras(llamadas)
-    expect(lista.some((l) => l.ruta.endsWith('/pantalla-rota'))).toBe(false)
-    expect(lista.some((l) => l.ruta === '/api/reparaciones/completa')).toBe(true)
-  })
-
-  it('la línea parte de la marca ya guardada en la asignación', async () => {
-    abrirGlass({ pantallaRotaAsignacion: 'ABRIR' })
-    expect(await screen.findByRole('button', { name: /Rota al abrir/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Rota en glass' })).toHaveAttribute('aria-pressed', 'false')
-  })
-
-  it('quitar la marca guardada y «Terminar» manda { pantallaRota: null } ANTES de completa', async () => {
-    const { llamadas, onCerrar } = abrirGlass({ pantallaRotaAsignacion: 'ABRIR' })
-    await conTrabajo()
-    await userEvent.click(screen.getByRole('button', { name: /Rota al abrir/ }))
-    expect(screen.getByRole('button', { name: 'Rota al abrir' })).toHaveAttribute('aria-pressed', 'false')
-    await userEvent.click(botonZona())
-    await userEvent.click(botonZona())
-    await waitFor(() => expect(onCerrar).toHaveBeenCalledTimes(1))
-    const lista = escrituras(llamadas).map((l) => `${l.metodo} ${l.ruta}`)
-    const patch = 'PATCH /api/reparaciones/asignaciones/AG20260916_2/pantalla-rota'
-    expect(lista.filter((l) => l === patch)).toHaveLength(1)
-    expect(lista.indexOf(patch)).toBeLessThan(lista.indexOf('POST /api/reparaciones/completa'))
-    expect(escrituras(llamadas).find((l) => l.metodo === 'PATCH')!.cuerpo).toEqual({ pantallaRota: null })
-  })
-
-  it('con la marca guardada y sin tocarla, «Terminar» no llama al PATCH', async () => {
-    const { llamadas, onCerrar } = abrirGlass({ pantallaRotaAsignacion: 'ABRIR' })
-    await conTrabajo()
-    await userEvent.click(botonZona())
-    await userEvent.click(botonZona())
-    await waitFor(() => expect(onCerrar).toHaveBeenCalledTimes(1))
-    const lista = escrituras(llamadas)
-    expect(lista.some((l) => l.ruta.endsWith('/pantalla-rota'))).toBe(false)
-    expect(lista.some((l) => l.ruta === '/api/reparaciones/completa')).toBe(true)
-  })
-
-  it('si completa falla tras el PATCH, el reintento no repite el PATCH', async () => {
-    const { llamadas, onCerrar } = abrirGlass()
-    let completas = 0
-    server.use(http.post('*/api/reparaciones/completa', () => {
-      completas++
-      return completas === 1 ? HttpResponse.json({ message: 'fallo' }, { status: 422 }) : new HttpResponse(null, { status: 201 })
-    }))
-    await conTrabajo()
-    await userEvent.click(screen.getByRole('button', { name: 'Rota en glass' }))
-    await userEvent.click(botonZona())
-    await userEvent.click(botonZona())
-    await screen.findByText(/No se pudo guardar: fallo/)
-    await cerrarAviso()
-    expect(onCerrar).not.toHaveBeenCalled()
-    await userEvent.click(botonZona())
-    await userEvent.click(botonZona())
-    await waitFor(() => expect(onCerrar).toHaveBeenCalledTimes(1))
-    expect(completas).toBe(2)
-    const patches = escrituras(llamadas).filter((l) => l.metodo === 'PATCH')
-    expect(patches).toEqual([{ metodo: 'PATCH', ruta: '/api/reparaciones/asignaciones/AG20260916_2/pantalla-rota', cuerpo: { pantallaRota: 'GLASS' } }])
-  })
 })
 
 /** `extra`: handlers que deben ganar a los del escenario. Van en una SEGUNDA llamada a `server.use` (en una misma llamada gana
@@ -1054,34 +960,5 @@ describe('FormularioReparacion — modo edición', () => {
     await waitFor(() => expect(onCerrar).toHaveBeenCalledTimes(1))
     expect(screen.queryByRole('dialog', { name: /^Editar reparación/ })).not.toBeInTheDocument()
     expect(screen.queryByTestId('fila-bat')).not.toBeInTheDocument()
-  })
-})
-
-describe('FormularioReparacion — edición de un glass: pantalla rota', () => {
-  it('quitar la marca enseña «Guardar cambios» y manda el PATCH de la G con null', async () => {
-    const { llamadas } = abrirEditar({ pantallaRota: { pantallaRota: 'GLASS', editable: true, idTecCargado: 7 } }, 'G20260916_5')
-    const glass = await screen.findByRole('button', { name: 'Rota en glass' })
-    expect(glass).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.queryByTestId('zona-guardar')).not.toBeInTheDocument()
-    await userEvent.click(glass)
-    await userEvent.click(botonZona())
-    await userEvent.click(botonZona())
-    await waitFor(() => expect(escrituras(llamadas).map((l) => `${l.metodo} ${l.ruta}`)).toEqual([
-      'PATCH /api/reparaciones/G20260916_5/pantalla-rota',
-    ]))
-    expect(escrituras(llamadas)[0].cuerpo).toEqual({ pantallaRota: null })
-  })
-
-  it('un glass sin su asignación no enseña la línea', async () => {
-    abrirEditar({ pantallaRota: { pantallaRota: null, editable: false, idTecCargado: null } }, 'G20260916_5')
-    expect(await screen.findByRole('dialog', { name: 'Editar reparación — G20260916_5' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByTestId('pantalla-rota')).not.toBeInTheDocument())
-  })
-
-  it('editar una reparación (R…) no pide la marca ni enseña la línea', async () => {
-    const { llamadas } = abrirEditar()
-    expect(await screen.findByRole('dialog', { name: 'Editar reparación — R20260916_5' })).toBeInTheDocument()
-    expect(screen.queryByTestId('pantalla-rota')).not.toBeInTheDocument()
-    expect(llamadas.some((l) => l.ruta.endsWith('/pantalla-rota'))).toBe(false)
   })
 })

@@ -860,78 +860,54 @@ describe('useGuardado · Nueva sin stock y sin pedir (0.9.19)', () => {
   })
 })
 
-/** Arnés de glass: como ArnesAccion, con la línea «Pantalla rota» (1.17.3), sin marca guardada en la AG y la fila de glass `g` (gi13). */
+/** Arnés de glass: como ArnesAccion, en modo glass con la fila de glass `g` (gi13). */
 function ArnesGlass({ onGuardado }: { onGuardado: () => void }) {
-  const [estado, dispatch] = useReducer(reducir, { ...DATOS, modo: 'glass', idAsignacion: 'AG20260916_2', pantallaRota: null } as DatosNuevo, estadoInicial)
+  const [estado, dispatch] = useReducer(reducir, { ...DATOS, modo: 'glass', idAsignacion: 'AG20260916_2' } as DatosNuevo, estadoInicial)
   const { guardarFila, pulsarGuardar } = useGuardado({ estado, dispatch, onGuardado })
   return (
     <div>
       <button onClick={() => dispatch(sumarOElegir(estado, 'g'))}>sumar</button>
       <button onClick={() => guardarFila('g')}>guardar fila</button>
-      <button onClick={() => dispatch({ tipo: 'MARCAR_PANTALLA_ROTA', valor: 'GLASS' })}>rota en glass</button>
       <button onClick={pulsarGuardar}>terminar</button>
     </div>
   )
 }
 
-describe('useGuardado · guardado dudoso y «Pantalla rota» al terminar (1.17.2 + 1.17.3)', () => {
-  it('primero repite la fila dudosa con la misma clave, después manda la marca una sola vez y al final "completa"', async () => {
+describe('useGuardado · guardado dudoso al terminar en glass (1.17.2)', () => {
+  it('repite la fila dudosa con la misma clave y al final "completa"', async () => {
     const { envios, escritas, completas } = filasConRespuestaPerdida()
-    const marcas: unknown[] = []
-    const orden: string[] = []
-    server.use(
-      http.patch('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ request }) => {
-        marcas.push(await request.json())
-        orden.push('marca')
-        return new HttpResponse(null, { status: 204 })
-      }),
-    )
     const onGuardado = vi.fn()
     renderConProviders(<ArnesGlass onGuardado={onGuardado} />, { sesion: SESION_TEC })
     await pulsar('sumar')
     await pulsar('guardar fila')
     await pulsar('guardar fila')
     await aceptar()
-    orden.push(`filas:${envios.length}`)
-    await pulsar('rota en glass')
     await pulsar('terminar')
     await pulsar('terminar')
     await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
     expect(envios).toHaveLength(2)
     expect(envios[1]).toEqual(envios[0])
     expect(escritas.size).toBe(1)
-    expect(marcas).toEqual([{ pantallaRota: 'GLASS' }])
-    expect(orden).toEqual(['filas:1', 'marca'])
     expect(completas()).toEqual([[]])
   })
 
-  it('si el reenvío de la fila dudosa falla, no manda la marca; al volver a terminar, la manda una vez', async () => {
+  it('si el reenvío de la fila dudosa falla, no termina; al volver a terminar, termina una vez', async () => {
     const { envios, completas } = filasConRespuestaPerdida({ perdidas: 2 })
-    const marcas: unknown[] = []
-    server.use(
-      http.patch('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ request }) => {
-        marcas.push(await request.json())
-        return new HttpResponse(null, { status: 204 })
-      }),
-    )
     const onGuardado = vi.fn()
     renderConProviders(<ArnesGlass onGuardado={onGuardado} />, { sesion: SESION_TEC })
     await pulsar('sumar')
     await pulsar('guardar fila')
     await pulsar('guardar fila')
     await aceptar()
-    await pulsar('rota en glass')
     await pulsar('terminar')
     await pulsar('terminar')
     expect(await screen.findByText(/no se sabe si se guardó/)).toBeInTheDocument()
-    expect(marcas).toEqual([])
     expect(completas()).toEqual([])
     await aceptar()
     await pulsar('terminar')
     await pulsar('terminar')
     await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
     expect(envios).toHaveLength(3)
-    expect(marcas).toEqual([{ pantallaRota: 'GLASS' }])
     expect(completas()).toEqual([[]])
   })
 })

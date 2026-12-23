@@ -4,7 +4,6 @@ import { filaVisible, filasVisibles, type AccionFormulario, type EstadoFormulari
 import { LineaComponente } from './LineaComponente'
 import { lineasAbiertasIniciales } from './lineasAbiertas'
 import { OtrasAcciones } from './OtrasAcciones'
-import { PantallaRota } from './PantallaRota'
 import { ZonaGuardar } from './ZonaGuardar'
 
 type Props = {
@@ -51,7 +50,6 @@ export function VistaMovilFormulario({ estado, dispatch, conflicto, onCerrar, on
         ) : (
           <p className="px-4 py-10 text-center text-[14px] text-azul-gris">Selecciona un modelo de iPhone para continuar</p>
         )}
-        <PantallaRota estado={estado} dispatch={dispatch} movil />
         <OtrasAcciones estado={estado} dispatch={dispatch} onGuardarAccion={onGuardarAccion} />
       </div>
       <ZonaGuardar estado={estado} onPulsar={onPulsarGuardar} />

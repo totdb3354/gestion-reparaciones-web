@@ -2,11 +2,11 @@ import { useRef, useState, type Dispatch } from 'react'
 import { ConexionError, esErrorGestionadoGlobalmente, mensajeDeError, StaleDataError } from '@/shared/api/errors'
 import { useSession } from '@/shared/session/SessionProvider'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
-import { useAgotarComponente, useCompleta, useEditarPantallaRota, useEditarReparacion, useGuardarFila, useMarcarPantallaRotaAsignacion } from './api'
+import { useAgotarComponente, useCompleta, useEditarReparacion, useGuardarFila } from './api'
 import { crearClavesIdempotencia } from '@/shared/lib/clavesIdempotencia'
 import { accionEnvioGuardado, cambioTrasElFallo, clasificarFallo, textoCambiosNoGuardados, textoReenvioFallido, type EnvioFila } from './guardadosDudosos'
 import {
-  accionPideConfirmacion, cuerpoGuardarAccion, cuerpoGuardarFila, pantallaRotaAlTerminar, planGuardarCambios, planTerminar, reducir, avisoAntesDeGuardar,
+  accionPideConfirmacion, cuerpoGuardarAccion, cuerpoGuardarFila, planGuardarCambios, planTerminar, reducir, avisoAntesDeGuardar,
   type AccionFormulario, type EstadoFormulario,
 } from './estado'
 
@@ -34,8 +34,6 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
   const agotarMut = useAgotarComponente()
   const completaMut = useCompleta()
   const editarMut = useEditarReparacion()
-  const marcarPantallaMut = useMarcarPantallaRotaAsignacion()
-  const editarPantallaMut = useEditarPantallaRota()
   // En flujo nuevo y glass el servidor toma el técnico del token; el contrato exige el campo y se envía el de la sesión.
   const idTecSesion = sesion?.idTec ?? 0
   // Re-entrada en "terminar": el JavaFX llamaba al servidor en el hilo de la interfaz (nunca dos veces a la vez); aquí
@@ -172,22 +170,6 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
     const resuelto = await resolverDudosos()
     if (resuelto === null) return
     let actual = resuelto
-    // «Pantalla rota» (spec 2026-12-21): tras salir de dudas y antes de agotados y `completa`, para que se guarde aunque luego
-    // `completa` no se llame (solo agotados). Solo
-    // si cambió respecto a la guardada (null = quitarla); con éxito pasa a ser la guardada, así un reintento no la repite.
-    const marca = pantallaRotaAlTerminar(actual)
-    if (marca !== null) {
-      try {
-        await marcarPantallaMut.mutateAsync({ idAsignacion, valor: marca.valor })
-      } catch (e) {
-        dispatch({ tipo: 'FALLO_GUARDADO' })
-        avisar(e, `No se pudo guardar la pantalla rota: ${mensajeDeError(e)}`)
-        return
-      }
-      const guardada = { tipo: 'PANTALLA_ROTA_GUARDADA', valor: marca.valor } as const
-      dispatch(guardada)
-      actual = reducir(actual, guardada)
-    }
     for (;;) {
       const agotado = planTerminar(actual, idTecSesion).agotados[0]
       if (agotado === undefined) break
@@ -245,7 +227,6 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
       if (plan.editarFila) await editarMut.mutateAsync({ idRep, cuerpo: plan.editarFila, clave: claves.para('editarFila', plan.editarFila) })
       if (plan.completaFilas) await completaMut.mutateAsync({ cuerpo: plan.completaFilas, clave: claves.para('completaFilas', plan.completaFilas) })
       if (plan.completaAcciones) await completaMut.mutateAsync({ cuerpo: plan.completaAcciones, clave: claves.para('completaAcciones', plan.completaAcciones) })
-      if (plan.pantallaRota) await editarPantallaMut.mutateAsync({ idRep, valor: plan.pantallaRota.valor })
     } catch (e) {
       // clics = 0 y enCurso = false; el texto sigue en "✓  Confirmar terminar" y hacen falta otros dos clics.
       dispatch({ tipo: 'FALLO_GUARDADO' })

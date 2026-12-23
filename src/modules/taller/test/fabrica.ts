@@ -18,6 +18,8 @@ export function resumen(parcial: Partial<ReparacionResumen> = {}): ReparacionRes
     glassEntregadoPorNombre: null, glassEntregadoPor: null, glassTecnicoNombre: null, normalAbierta: false, normalTecnicoNombre: null,
     // 0.9.21: sin NSYS por defecto (la lista dice el modelo solo, como antes). 0.9.24: sin eSIM.
     capacidad: null, color: null, esEsim: false,
+    // Etiqueta «Pantalla rota» del IMEI (spec 2026-12-23): sin marca por defecto.
+    pantallaRota: null,
     ...parcial,
   }
 }

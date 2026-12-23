@@ -1,6 +1,6 @@
 import type {
   AgotarRequest, AsignacionActiva, Componente, ComponentesAgrupados, DetalleEdicion, EditarReparacionRequest, FilaReparacion,
-  GuardarFilaRequest, InsertarCompletaRequest, PantallaRotaVista, SolicitudAsignacion,
+  GuardarFilaRequest, InsertarCompletaRequest, SolicitudAsignacion,
 } from '@/shared/api/client'
 import { PREFIJO_CHASIS, PREFIJO_TAPA, PREFIJOS_CON_COLOR, leerSku, mismoColor } from '../lib/colores'
 import { MODELOS_ORDENADOS, extraerModelo, modelosDisponibles } from '../lib/modelos'
@@ -13,8 +13,6 @@ import { PREFIJO_OTRO, nombreTipo, prefijosDeFila } from '../lib/piezas'
 
 export type ModoFormulario = 'nuevo' | 'glass' | 'editar'
 export type Categoria = 'R' | 'G'
-/** Marca «Pantalla rota» del formulario de glass (spec 2026-12-21-captura-taller). */
-export type PantallaRota = 'GLASS' | 'ABRIR'
 
 /** Marca "✓ Guardada": vive solo en el borrador. */
 export type Guardada = { idRep: string; fecha: string } // fecha 'dd/MM HH:mm' local del navegador
@@ -105,12 +103,6 @@ export type EstadoFormulario = {
   /** El IMEI tiene una asignación de glass (AG) abierta: el teléfono sigue en glass y aún no toca cerrarlo; el atajo
    *  «+ Cerrar» espera a que la glass se complete o se elimine. false en edición y en glass. */
   glassAbiertaEnImei: boolean
-  /** «Pantalla rota» (spec 2026-12-21-captura-taller): solo en glass y en la edición de una G… con su asignación. */
-  pantallaRota: PantallaRota | null
-  /** La ya guardada: en edición, la de la G…; en glass, la de la asignación al abrir (y la del último PATCH con éxito); null
-   *  en nuevo. Un cambio respecto a ella es lo que se manda (y, en edición, un cambio sin guardar). */
-  pantallaRotaOriginal: PantallaRota | null
-  pantallaRotaVisible: boolean
   siguienteIdAccion: number
   edicion: EdicionEstado | null
   guardado: GuardadoEstado
@@ -135,7 +127,6 @@ export type DatosNuevo = {
   modeloTelefono: string | null // '' o fuera de la lista = null; solo se usa si tras las solicitudes no hay modelo
   accionesImei?: string[] // acciones «otro» guardadas del IMEI (reparación + glass), para «+ Cerrar»; sin el campo, []
   glassAbiertaEnImei?: boolean // hay una AG abierta en el IMEI (de quien sea): «+ Cerrar» no sale; sin el campo, false
-  pantallaRota?: PantallaRota | null // solo glass: la marca ya guardada en la asignación; sin el campo (o si falló), null
 }
 export type DatosEditar = {
   modo: 'editar'
@@ -144,8 +135,6 @@ export type DatosEditar = {
   agrupados: ComponentesAgrupados
   yaReparados: number[]
   accionesYaReparadas: string[]
-  /** Marca del glass editado (solo G…); sin el campo o con `editable: false`, la línea no sale. */
-  pantallaRota?: PantallaRotaVista
 }
 
 export type AccionFormulario =
@@ -182,8 +171,6 @@ export type AccionFormulario =
   // borrador
   | { tipo: 'REEMPLAZAR'; estado: EstadoFormulario } // resultado de aplicarBorrador; no sube revision
   | { tipo: 'DESBLOQUEAR_BORRADAS'; idsExistentes: string[] } // filas/acciones guardadas cuyo idRep ya no existe
-  | { tipo: 'MARCAR_PANTALLA_ROTA'; valor: PantallaRota } // el mismo valor que ya está la quita
-  | { tipo: 'PANTALLA_ROTA_GUARDADA'; valor: PantallaRota | null } // PATCH de «Terminar» con éxito: pasa a ser la guardada
 
 // ───────────────────────────── Filas: construcción ─────────────────────────────
 
@@ -243,7 +230,6 @@ type DatosBase = {
   incidencia: string | null
   agrupados: ComponentesAgrupados
   glass: boolean
-  pantallaRota?: PantallaRota | null // solo cuenta en glass: la marca ya guardada en la asignación
 }
 
 /** Modelos con algún SKU (activo o no) de cada tipo de fila, sin repetir. */
@@ -279,9 +265,6 @@ function estadoBase(d: DatosBase): EstadoFormulario {
     otros: [],
     accionesImei: [],
     glassAbiertaEnImei: false,
-    pantallaRota: d.modo === 'glass' ? (d.pantallaRota ?? null) : null,
-    pantallaRotaOriginal: d.modo === 'glass' ? (d.pantallaRota ?? null) : null,
-    pantallaRotaVisible: d.modo === 'glass',
     siguienteIdAccion: 1,
     edicion: null,
     guardado: { clics: 0, textoConfirmacion: false, enCurso: false },
@@ -371,7 +354,6 @@ function inicialNuevo(datos: DatosNuevo): EstadoFormulario {
     incidencia: datos.incidencia,
     agrupados: datos.agrupados,
     glass: datos.modo === 'glass',
-    pantallaRota: datos.pantallaRota,
   })
   const vivas = datos.solicitudes.filter((s) => s.estadoSolicitud !== RECHAZADA)
   const rechazadas = datos.solicitudes.filter((s) => s.estadoSolicitud === RECHAZADA)
@@ -471,9 +453,6 @@ function inicialEditar(datos: DatosEditar): EstadoFormulario {
     filas,
     otros,
     siguienteIdAccion: otros.length + 1,
-    pantallaRota: glass && datos.pantallaRota?.editable ? (datos.pantallaRota.pantallaRota ?? null) : null,
-    pantallaRotaOriginal: glass && datos.pantallaRota?.editable ? (datos.pantallaRota.pantallaRota ?? null) : null,
-    pantallaRotaVisible: glass && datos.pantallaRota?.editable === true,
     edicion: {
       idRep: datos.idRep,
       tipo: esAccion ? 'accion' : 'pieza',
@@ -1023,13 +1002,6 @@ export function reducir(estado: EstadoFormulario, accion: AccionFormulario): Est
       return accion.estado
     case 'DESBLOQUEAR_BORRADAS':
       return desbloquearBorradas(estado, accion.idsExistentes)
-    case 'MARCAR_PANTALLA_ROTA':
-      if (!estado.pantallaRotaVisible || estado.guardado.enCurso) return estado
-      return { ...estado, pantallaRota: estado.pantallaRota === accion.valor ? null : accion.valor, revision: estado.revision + 1 }
-    case 'PANTALLA_ROTA_GUARDADA':
-      // No es un cambio de datos (no sube revision): solo recuerda lo que ya está en el servidor, para que un reintento de
-      // «Terminar» no repita el PATCH y quitar la marca después sí mande null.
-      return { ...estado, pantallaRotaOriginal: accion.valor }
     default:
       return estado
   }
@@ -1235,7 +1207,6 @@ function filasNuevasEnEdicion(e: EstadoFormulario): FilaEstado[] {
 function zonaVisibleEnEdicion(e: EstadoFormulario): boolean {
   if (filaEditadaInvalida(e) || accionEditadaInvalida(e)) return false
   return (
-    (e.pantallaRotaVisible && e.pantallaRota !== e.pantallaRotaOriginal) ||
     hayCambioEnFilaEditada(e) || hayCambioEnAccionEditada(e) || filasNuevasEnEdicion(e).length > 0 || accionesPendientes(e).length > 0 ||
     e.filas.some((f) => f.rol === 'normal' && (filaElegidaSinSku(f) || filaNuevaSinStock(f)))
   )
@@ -1346,26 +1317,18 @@ export function planTerminar(e: EstadoFormulario, idTecSesion: number): PlanTerm
   }
 }
 
-/** Lo que «Terminar asignación» manda a PATCH …/asignaciones/{id}/pantalla-rota antes de los agotados y de `completa`:
- *  solo en glass y solo si la marca cambió respecto a la guardada (`{ valor: null }` = quitarla). null = no hay que llamar. */
-export function pantallaRotaAlTerminar(e: EstadoFormulario): { valor: PantallaRota | null } | null {
-  if (e.modo !== 'glass' || !e.pantallaRotaVisible || e.pantallaRota === e.pantallaRotaOriginal) return null
-  return { valor: e.pantallaRota }
-}
-
 export type PlanGuardarCambios = {
   editarAccion: EditarReparacionRequest | null // paso 0
   editarFila: EditarReparacionRequest | null // paso 1
   completaFilas: InsertarCompletaRequest | null // paso 2
   completaAcciones: InsertarCompletaRequest | null // paso 3
-  pantallaRota: { valor: PantallaRota | null } | null // paso 4: PATCH …/{idRep}/pantalla-rota
 }
 
 /** "Guardar cambios", en orden. Las filas y acciones nuevas conservan el técnico ORIGINAL de la reparación editada y van
  *  sin idAsignacion ni idRepAnterior; `categoria` es 'G' solo si se edita una G…. */
 export function planGuardarCambios(e: EstadoFormulario): PlanGuardarCambios {
   const edicion = e.edicion
-  if (e.modo !== 'editar' || edicion === null) return { editarAccion: null, editarFila: null, completaFilas: null, completaAcciones: null, pantallaRota: null }
+  if (e.modo !== 'editar' || edicion === null) return { editarAccion: null, editarFila: null, completaFilas: null, completaAcciones: null }
   const completa = (filas: FilaReparacion[]): InsertarCompletaRequest | null =>
     filas.length === 0
       ? null
@@ -1402,6 +1365,5 @@ export function planGuardarCambios(e: EstadoFormulario): PlanGuardarCambios {
         : null,
     completaFilas: completa(filasNuevasEnEdicion(e).map(filaDeCuerpo)),
     completaAcciones: completa(filasDeAcciones(e)),
-    pantallaRota: e.pantallaRotaVisible && e.pantallaRota !== e.pantallaRotaOriginal ? { valor: e.pantallaRota } : null,
   }
 }

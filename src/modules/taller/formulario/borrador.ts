@@ -1,4 +1,4 @@
-import { componenteDe, controlesIniciales, enlazarAlAbrir, reducir, type ControlesFila, type Eleccion, type EstadoFormulario, type FilaEstado, type OtraAccion, type PantallaRota } from './estado'
+import { componenteDe, controlesIniciales, enlazarAlAbrir, reducir, type ControlesFila, type Eleccion, type EstadoFormulario, type FilaEstado, type OtraAccion } from './estado'
 
 /** Borrador del formulario con el MISMO JSON que escribe el cliente de escritorio (BorradorContenido, campo a campo): los dos
  *  clientes leen y escriben el mismo borrador de una asignación. El servidor lo guarda opaco. */
@@ -17,7 +17,7 @@ export type BorradorFila = {
   fechaGuardado?: string
 }
 export type BorradorAccion = { descripcion: string; guardada: boolean; idRepGenerado?: string; fechaGuardado?: string }
-export type BorradorContenido = { modelo?: string; filas: BorradorFila[]; otros: BorradorAccion[]; pantallaRota?: PantallaRota }
+export type BorradorContenido = { modelo?: string; filas: BorradorFila[]; otros: BorradorAccion[] }
 
 // Las claves van en el orden de declaración del cliente de escritorio: así la cadena serializada es idéntica a la suya.
 // Booleanos y números siempre presentes; las cadenas sin valor quedan a undefined y JSON.stringify las descarta.
@@ -51,13 +51,12 @@ export function capturar(e: EstadoFormulario): BorradorContenido {
     modelo: e.modelo ?? undefined,
     filas: e.filas.map(capturarFila).filter((f): f is BorradorFila => f !== null),
     otros: e.otros.map(capturarAccion).filter((a): a is BorradorAccion => a !== null),
-    pantallaRota: e.pantallaRota ?? undefined,
   }
 }
 
-/** Vacío = sin filas, sin acciones y sin marca de pantalla rota; el modelo solo no cuenta (se autorrellena al abrir). */
+/** Vacío = sin filas y sin acciones; el modelo solo no cuenta (se autorrellena al abrir). */
 export function borradorVacio(b: BorradorContenido): boolean {
-  return b.filas.length === 0 && b.otros.length === 0 && b.pantallaRota === undefined
+  return b.filas.length === 0 && b.otros.length === 0
 }
 
 /** Cadena para PUT …/borrador, o null si el borrador está vacío (entonces toca DELETE). */
@@ -103,7 +102,6 @@ export function leerBorrador(json: string | null): BorradorContenido | null {
     modelo: cadena(crudo.modelo),
     filas: filas.map(leerFila).filter((f): f is BorradorFila => f !== null),
     otros: otros.map(leerAccion).filter((a): a is BorradorAccion => a !== null),
-    pantallaRota: crudo.pantallaRota === 'GLASS' || crudo.pantallaRota === 'ABRIR' ? crudo.pantallaRota : undefined,
   }
   return borradorVacio(b) ? null : b
 }
@@ -182,6 +180,5 @@ export function aplicarBorrador(e: EstadoFormulario, b: BorradorContenido): Esta
   return enlazarAlAbrir({
     ...estado, filas, otros: [...estado.otros, ...recuperadas], siguienteIdAccion, borradorRecuperado: true, revision: e.revision,
     volcados: e.volcados,
-    pantallaRota: b.pantallaRota !== undefined && estado.pantallaRotaVisible ? b.pantallaRota : estado.pantallaRota,
   })
 }

@@ -1,12 +1,12 @@
 import { useCallback } from 'react'
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import {
-  api, type AgotarRequest, type AsignacionActiva, type EditarReparacionRequest, type GuardarFilaRequest, type InsertarCompletaRequest, type PantallaRotaVista,
+  api, type AgotarRequest, type AsignacionActiva, type EditarReparacionRequest, type GuardarFilaRequest, type InsertarCompletaRequest,
 } from '@/shared/api/client'
 import { CLAVE_FICHA_MOVIL, CLAVE_POR_PASAR_NSYS, CLAVE_RASTRO_MOVIL, CLAVE_STOCK_TELEFONOS } from '@/shared/api/nsys'
 import { MSG_NO_ENCONTRADO, NoEncontradoError, PermisoError } from '@/shared/api/errors'
 import { CLAVE_CONTADORES, claveAsignaciones, claveHistorial } from '../api'
-import type { DatosEditar, DatosNuevo, PantallaRota } from './estado'
+import type { DatosEditar, DatosNuevo } from './estado'
 
 export const claveCargaNuevo = (idAsignacion: string) => ['formulario', 'nuevo', idAsignacion] as const
 export const claveCargaEditar = (idRep: string) => ['formulario', 'editar', idRep] as const
@@ -25,14 +25,14 @@ async function accionesDelImei(imei: string, categoria: 'R' | 'G', desde: string
 
 /** Carga del flujo nuevo y Glass. 1) La asignación, para conocer el IMEI (vale igual con F5 o acceso directo por URL; su
  *  404 llega como NoEncontradoError). 2) En paralelo: componentes, solicitudes e incidencia (un fallo rechaza la carga y la
- *  vista lo muestra) y, en silencio, asignaciones activas del IMEI (→ []; con una AG entre ellas, glassAbiertaEnImei), modelo del teléfono (→ null), acciones «otro» del IMEI (→ []; solo para una reparación, no para glass: reparación y glass, guardadas desde la asignación), marca «Pantalla rota» ya guardada (→ null; solo glass) y borrador (→ null),
+ *  vista lo muestra) y, en silencio, asignaciones activas del IMEI (→ []; con una AG entre ellas, glassAbiertaEnImei), modelo del teléfono (→ null), acciones «otro» del IMEI (→ []; solo para una reparación, no para glass: reparación y glass, guardadas desde la asignación) y borrador (→ null),
  *  SALVO un 403 del borrador, que se propaga: significa que la asignación no es del técnico de la sesión. */
 export async function cargarNuevo(idAsignacion: string): Promise<CargaNuevo> {
   const asignacion = (await api.GET('/api/reparaciones/asignaciones/{idRep}', { params: { path: { idRep: idAsignacion } } })).data
   if (!asignacion) throw new NoEncontradoError(404, MSG_NO_ENCONTRADO)
   const imei = asignacion.imei
   const glass = idAsignacion.startsWith('AG')
-  const [agrupados, solicitudes, incidencia, asignacionesActivas, modeloTelefono, borradorJson, accionesImei, pantallaRota] = await Promise.all([
+  const [agrupados, solicitudes, incidencia, asignacionesActivas, modeloTelefono, borradorJson, accionesImei] = await Promise.all([
     pedirAgrupados(),
     api.GET('/api/reparaciones/asignaciones/{idAsignacion}/solicitudes', { params: { path: { idAsignacion } } }).then((r) => r.data ?? []),
     api
@@ -60,49 +60,32 @@ export async function cargarNuevo(idAsignacion: string): Promise<CargaNuevo> {
       : Promise.all([accionesDelImei(imei, 'R', asignacion.fechaAsig), accionesDelImei(imei, 'G', asignacion.fechaAsig)])
           .then(([rep, gl]) => [...rep, ...gl])
           .catch((): string[] => []),
-    // «Pantalla rota» (solo glass): la marca ya guardada en la asignación, para que la línea parta de ella; en silencio → null.
-    glass
-      ? api
-          .GET('/api/reparaciones/asignaciones/{idRep}/pantalla-rota', { params: { path: { idRep: idAsignacion } } })
-          .then((r): PantallaRota | null => r.data?.pantallaRota ?? null)
-          .catch((): PantallaRota | null => null)
-      : Promise.resolve(undefined),
   ])
   // «+ Cerrar» espera a que el teléfono vuelva de glass: con una AG abierta en el IMEI (de quien sea) no sale.
   const glassAbiertaEnImei = !glass && asignacionesActivas.some((a) => a.idRep.startsWith('AG'))
   return {
-    datos: {
-      modo: glass ? 'glass' : 'nuevo', idAsignacion, imei, agrupados, solicitudes, incidencia, modeloTelefono, accionesImei, glassAbiertaEnImei,
-      ...(glass ? { pantallaRota } : {}),
-    },
+    datos: { modo: glass ? 'glass' : 'nuevo', idAsignacion, imei, agrupados, solicitudes, incidencia, modeloTelefono, accionesImei, glassAbiertaEnImei },
     asignacionesActivas,
     borradorJson,
   }
 }
 
 /** Carga del modo edición: el detalle y, después, en paralelo, componentes, piezas ya reparadas en el IMEI (sin contar la
- *  editada), en silencio (→ []) las acciones "otro" de otras reparaciones del IMEI en la misma categoría y, solo en glass y
- *  en silencio (→ sin dato: la línea no sale), la marca «Pantalla rota» de su asignación. */
+ *  editada) y, en silencio (→ []), las acciones "otro" de otras reparaciones del IMEI en la misma categoría. */
 export async function cargarEditar(idRep: string): Promise<DatosEditar> {
   const detalle = (await api.GET('/api/reparaciones/{idRep}/detalle-edicion', { params: { path: { idRep } } })).data
   if (!detalle) throw new NoEncontradoError(404, MSG_NO_ENCONTRADO)
   const imei = detalle.imei
   const categoria = idRep.startsWith('G') ? 'G' : 'R'
-  const [agrupados, yaReparados, accionesYaReparadas, pantallaRota] = await Promise.all([
+  const [agrupados, yaReparados, accionesYaReparadas] = await Promise.all([
     pedirAgrupados(),
     api.GET('/api/reparaciones/imei/{imei}/ya-reparados', { params: { path: { imei }, query: { excluir: idRep } } }).then((r) => r.data ?? []),
     api
       .GET('/api/reparaciones/imei/{imei}/acciones', { params: { path: { imei }, query: { categoria, excluir: idRep } } })
       .then((r) => r.data ?? [])
       .catch((): string[] => []),
-    categoria === 'G'
-      ? api
-          .GET('/api/reparaciones/{idRep}/pantalla-rota', { params: { path: { idRep } } })
-          .then((r): PantallaRotaVista | undefined => r.data)
-          .catch((): PantallaRotaVista | undefined => undefined)
-      : Promise.resolve<PantallaRotaVista | undefined>(undefined),
   ])
-  return { modo: 'editar', idRep, detalle, agrupados, yaReparados, accionesYaReparadas, pantallaRota }
+  return { modo: 'editar', idRep, detalle, agrupados, yaReparados, accionesYaReparadas }
 }
 
 // Una carga por apertura del formulario: no se comparte ni se reutiliza (gcTime 0: reabrir vuelve a pedirlo todo, una vez
@@ -164,26 +147,6 @@ export function useEditarReparacion(): UseMutationResult<void, unknown, { idRep:
   return useMutation<void, unknown, { idRep: string; cuerpo: EditarReparacionRequest; clave: string }>({
     mutationFn: async ({ idRep, cuerpo, clave }) => {
       await api.PUT('/api/reparaciones/{idRep}', { params: { path: { idRep }, header: { 'Idempotency-Key': clave } }, body: cuerpo })
-    },
-    meta: { silenciarError: true },
-  })
-}
-
-/** «Pantalla rota» de la asignación de glass, desde «Terminar asignación» (antes de agotados y `completa`). Idempotente. */
-export function useMarcarPantallaRotaAsignacion(): UseMutationResult<void, unknown, { idAsignacion: string; valor: PantallaRota | null }> {
-  return useMutation<void, unknown, { idAsignacion: string; valor: PantallaRota | null }>({
-    mutationFn: async ({ idAsignacion, valor }) => {
-      await api.PATCH('/api/reparaciones/asignaciones/{idRep}/pantalla-rota', { params: { path: { idRep: idAsignacion } }, body: { pantallaRota: valor } })
-    },
-    meta: { silenciarError: true },
-  })
-}
-
-/** «Pantalla rota» de un glass terminado (G…), desde «Guardar cambios» de la edición. Idempotente. */
-export function useEditarPantallaRota(): UseMutationResult<void, unknown, { idRep: string; valor: PantallaRota | null }> {
-  return useMutation<void, unknown, { idRep: string; valor: PantallaRota | null }>({
-    mutationFn: async ({ idRep, valor }) => {
-      await api.PATCH('/api/reparaciones/{idRep}/pantalla-rota', { params: { path: { idRep } }, body: { pantallaRota: valor } })
     },
     meta: { silenciarError: true },
   })

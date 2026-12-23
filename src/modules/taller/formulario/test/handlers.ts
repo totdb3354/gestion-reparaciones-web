@@ -14,9 +14,6 @@ export type EscenarioFormulario = {
   detalle?: DetalleEdicion
   yaReparados?: number[]
   acciones?: string[]
-  pantallaRota?: { pantallaRota: 'GLASS' | 'ABRIR' | null; editable: boolean; idTecCargado: number | null }
-  /** Marca ya guardada en la asignación de glass (GET …/asignaciones/{id}/pantalla-rota); por defecto null. */
-  pantallaRotaAsignacion?: 'GLASS' | 'ABRIR' | null
 }
 
 /** Registro de las escrituras recibidas, en orden, para comprobar orden y cuerpos. */
@@ -41,8 +38,6 @@ function construir(escenario: EscenarioFormulario, llamadas: LlamadaRegistrada[]
     // ── Lecturas (las rutas más específicas, antes) ──
     http.get('*/api/componentes/agrupados', () => HttpResponse.json(escenario.agrupados ?? agrupados())),
     http.get('*/api/reparaciones/asignaciones/:idAsignacion/solicitudes', () => HttpResponse.json(escenario.solicitudes ?? [])),
-    http.get('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', () =>
-      HttpResponse.json({ pantallaRota: escenario.pantallaRotaAsignacion ?? null, editable: true, idTecCargado: null })),
     // El idRep del escenario (por defecto 'A20260916_1') se pisa con el de la URL: así una sola asignación por defecto sirve
     // para cualquier id que pida el test (p. ej. 'AG20260916_2' en el escenario glass).
     http.get('*/api/reparaciones/asignaciones/:idRep', ({ params }) => HttpResponse.json({ ...asignacion, idRep: String(params.idRep) })),
@@ -53,8 +48,6 @@ function construir(escenario: EscenarioFormulario, llamadas: LlamadaRegistrada[]
     http.get('*/api/reparaciones/imei/:imei', () => HttpResponse.json(escenario.reparacionesImei ?? [])),
     http.get('*/api/telefonos/:imei/modelo', () => HttpResponse.json({ value: escenario.modeloTelefono ?? '' })),
     http.get('*/api/reparaciones/:idRep/borrador', () => HttpResponse.json({ contenido: escenario.borrador ?? null })),
-    http.get('*/api/reparaciones/:idRep/pantalla-rota', () =>
-      HttpResponse.json(escenario.pantallaRota ?? { pantallaRota: null, editable: false, idTecCargado: null })),
     http.get('*/api/reparaciones/:idRep/detalle-edicion', () => HttpResponse.json(escenario.detalle ?? detalleEdicion())),
     // ── Escrituras con éxito ──
     http.post('*/api/reparaciones/completa', async ({ request }) => {
@@ -76,14 +69,6 @@ function construir(escenario: EscenarioFormulario, llamadas: LlamadaRegistrada[]
     http.delete('*/api/reparaciones/:idRep/borrador', async ({ request }) => {
       await anotar(request)
       return new HttpResponse(null, { status: 200 })
-    }),
-    http.patch('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ request }) => {
-      await anotar(request)
-      return new HttpResponse(null, { status: 204 })
-    }),
-    http.patch('*/api/reparaciones/:idRep/pantalla-rota', async ({ request }) => {
-      await anotar(request)
-      return new HttpResponse(null, { status: 204 })
     }),
     http.put('*/api/reparaciones/:idRep', async ({ request }) => {
       await anotar(request)

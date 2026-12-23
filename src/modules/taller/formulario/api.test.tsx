@@ -57,23 +57,6 @@ describe('cargarNuevo', () => {
     expect((await cargarNuevo('A20260916_1')).datos.glassAbiertaEnImei).toBe(false)
   })
 
-  it('en glass trae la marca «Pantalla rota» ya guardada en la asignación (si falla, null); en reparación no la pide', async () => {
-    guardarSesion(SESION_TEC)
-    const pedidas: string[] = []
-    server.use(...handlersFormulario())
-    server.use(
-      http.get('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', ({ params }) => {
-        pedidas.push(String(params.idRep))
-        return HttpResponse.json({ pantallaRota: 'ABRIR', editable: true, idTecCargado: 12 })
-      }),
-    )
-    expect((await cargarNuevo('AG20260916_2')).datos.pantallaRota).toBe('ABRIR')
-    expect((await cargarNuevo('A20260916_1')).datos).not.toHaveProperty('pantallaRota')
-    expect(pedidas).toEqual(['AG20260916_2'])
-    server.use(http.get('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', () => HttpResponse.json({ message: 'fallo' }, { status: 403 })))
-    expect((await cargarNuevo('AG20260916_2')).datos.pantallaRota).toBeNull()
-  })
-
   it('en una asignación de glass (AG…) no pide las acciones del IMEI y accionesImei es []', async () => {
     guardarSesion(SESION_TEC)
     let llamadas = 0

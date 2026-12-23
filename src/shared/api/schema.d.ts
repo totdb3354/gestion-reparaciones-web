@@ -1396,22 +1396,6 @@ export interface paths {
         patch: operations["actualizarEstado_1"];
         trace?: never;
     };
-    "/api/reparaciones/{idRep}/pantalla-rota": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getPantallaRota"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["editarPantallaRota"];
-        trace?: never;
-    };
     "/api/reparaciones/cliente": {
         parameters: {
             query?: never;
@@ -1499,13 +1483,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["getPantallaRotaAsignacion"];
-        put?: never;
+        get?: never;
+        put: operations["ponerPantallaRota"];
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["marcarPantallaRotaAsignacion"];
+        patch?: never;
         trace?: never;
     };
     "/api/reparaciones/asignaciones/{idRep}/llegada": {
@@ -3128,6 +3112,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PantallaRotaRequest: {
+            /** @enum {string|null} */
+            tipo: "GLASS" | "ABRIR" | null;
+        };
         ValorDificultad: {
             clave: string;
             /** Format: double */
@@ -3982,10 +3970,6 @@ export interface components {
         SolicitudStockEstadoRequest: {
             estado: string;
         };
-        ReparacionPantallaRotaRequest: {
-            /** @enum {string|null} */
-            pantallaRota: "GLASS" | "ABRIR" | null;
-        };
         ReparacionCorregirClienteRequest: {
             imei: string;
             idReps: string[];
@@ -4666,13 +4650,6 @@ export interface components {
             /** Format: date-time */
             fecha: string;
         };
-        ReparacionPantallaRotaVista: {
-            /** @enum {string|null} */
-            pantallaRota: "GLASS" | "ABRIR" | null;
-            editable: boolean;
-            /** Format: int32 */
-            idTecCargado: number | null;
-        };
         ReparacionDAODetalleEdicion: {
             imei: string;
             /** Format: int32 */
@@ -4757,6 +4734,8 @@ export interface components {
             observacionTelefono: string | null;
             urgente: boolean;
             esChasis: boolean;
+            /** @enum {string|null} */
+            pantallaRota: "GLASS" | "ABRIR" | null;
             porCerrar: boolean;
             tieneAsignaciones: boolean;
             nombreTecnicoAsigna: string | null;
@@ -8722,52 +8701,6 @@ export interface operations {
             };
         };
     };
-    getPantallaRota: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                idRep: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ReparacionPantallaRotaVista"];
-                };
-            };
-        };
-    };
-    editarPantallaRota: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                idRep: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReparacionPantallaRotaRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     corregirCliente: {
         parameters: {
             query?: never;
@@ -8910,29 +8843,7 @@ export interface operations {
             };
         };
     };
-    getPantallaRotaAsignacion: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                idRep: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ReparacionPantallaRotaVista"];
-                };
-            };
-        };
-    };
-    marcarPantallaRotaAsignacion: {
+    ponerPantallaRota: {
         parameters: {
             query?: never;
             header?: never;
@@ -8943,7 +8854,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReparacionPantallaRotaRequest"];
+                "application/json": components["schemas"]["PantallaRotaRequest"];
             };
         };
         responses: {
