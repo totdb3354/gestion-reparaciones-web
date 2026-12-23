@@ -14,7 +14,7 @@ const FILAS: FilaEstimacionVista[] = [
   { tipo: 'PULIDO', nombre: 'Pulido', puntos: 0.75, puntosErp: 0.9, aMano: true, casos: 100 },
 ]
 
-describe('pestaña Estimación', () => {
+describe('tarjeta Estimación por asignación', () => {
   it('la tabla con los cuatro tipos y sus casos; cambiar un valor y confirmar manda el PUT', async () => {
     let cuerpo: unknown
     server.use(
@@ -24,6 +24,11 @@ describe('pestaña Estimación', () => {
     const user = userEvent.setup()
     renderConProviders(<TabEstimacion />, { sesion: SESION_RENDIMIENTO })
     expect(await screen.findByText('640 asignaciones')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Estimación por asignación' })).toBeInTheDocument()
+    // lo que calcula el ERP, atenuado; lo puesto a mano, en negrita con su botón «↺ ERP …»
+    expect(screen.getByRole('button', { name: 'Chasis: 3,38' })).toHaveClass('opacity-45')
+    expect(screen.getByRole('button', { name: 'Pulido: 0,75' })).toHaveClass('font-bold')
+    expect(screen.getByRole('button', { name: 'Volver al valor del ERP en Pulido (0,9)' })).toHaveTextContent('↺ ERP 0,9')
     expect(screen.getAllByText('pocas para calcular')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: 'Reparación normal: 1,14' }))
     const input = screen.getByRole('textbox', { name: 'Reparación normal' })

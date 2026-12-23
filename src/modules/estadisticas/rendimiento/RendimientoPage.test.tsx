@@ -23,21 +23,27 @@ describe('Rendimiento', () => {
       http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 })),
     )
   })
-  it('cuatro pestañas; «Técnicos» por defecto y la elegida en la URL', async () => {
+  it('tres pestañas; «Técnicos» por defecto y la elegida en la URL', async () => {
     const user = userEvent.setup()
     renderConProviders(<RendimientoPage />, { sesion: SESION_RENDIMIENTO, ruta: '/estadisticas/rendimiento' })
     // El título dice lo mismo que el menú (la de la 1.15.0 es «Rendimiento del taller»).
     expect(screen.getByRole('heading', { level: 1, name: 'Carga por puntos' })).toBeInTheDocument()
     const tabs = within(screen.getByRole('tablist')).getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent)).toEqual(['Técnicos', 'Puntos por fila', 'Estimación por asignación', 'Objetivos'])
+    expect(tabs.map((t) => t.textContent)).toEqual(['Técnicos', 'Puntos', 'Objetivos'])
     expect(screen.getByRole('tab', { name: 'Técnicos' })).toHaveAttribute('aria-selected', 'true')
     await user.click(screen.getByRole('tab', { name: 'Objetivos' }))
     expect(screen.getByRole('tab', { name: 'Objetivos' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getByRole('tab', { name: 'Técnicos' })).toHaveAttribute('aria-selected', 'false')
   })
   it('la pestaña de la URL se respeta', () => {
+    renderConProviders(<RendimientoPage />, { sesion: SESION_RENDIMIENTO, ruta: '/estadisticas/rendimiento?pestana=objetivos', patron: '/estadisticas/rendimiento' })
+    expect(screen.getByRole('tab', { name: 'Objetivos' })).toHaveAttribute('aria-selected', 'true')
+  })
+  it('?pestana=estimacion (enlaces viejos) abre «Puntos», con las dos tablas', async () => {
     renderConProviders(<RendimientoPage />, { sesion: SESION_RENDIMIENTO, ruta: '/estadisticas/rendimiento?pestana=estimacion', patron: '/estadisticas/rendimiento' })
-    expect(screen.getByRole('tab', { name: 'Estimación por asignación' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Puntos' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('table', { name: 'Puntos por fila' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Estimación por asignación' })).toBeInTheDocument()
   })
   it('el botón «Carga técnicos» abre el panel flotante', async () => {
     const user = userEvent.setup()

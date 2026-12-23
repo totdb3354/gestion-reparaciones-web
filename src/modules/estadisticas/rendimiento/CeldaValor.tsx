@@ -7,15 +7,15 @@ type Props = {
   valor: number
   erp: number | null
   aMano: boolean
-  /** Lo calcula el ERP: se puede devolver a su valor con «×». */
+  /** Lo calcula el ERP: sale atenuado y, si está a mano, se puede devolver a su valor con «↺ ERP». */
   medible: boolean
   /** Cambio sin guardar: un número, null (volver al ERP) o undefined (ninguno). */
   pendiente: number | null | undefined
   onCambio: (v: number | null) => void
 }
 
-/** Un valor de las tablas de Rendimiento (spec 2026-12-17 §10): lo calcula el ERP y se puede fijar a mano. A mano queda en
- *  negrita con «×» y el del ERP atenuado al lado, como la reserva de IMEI de Pedidos (CeldaImei). */
+/** Un valor de las tablas de Rendimiento (spec 2026-12-17 §10): lo calcula el ERP y se puede fijar a mano. Lo que calcula el
+ *  ERP sale atenuado; a mano queda en negrita con un botón «↺ ERP …» que lo devuelve al valor del ERP. */
 export function CeldaValor({ nombre, valor, erp, aMano, medible, pendiente, onCambio }: Props) {
   const [editando, setEditando] = useState(false)
   const [texto, setTexto] = useState('')
@@ -23,6 +23,8 @@ export function CeldaValor({ nombre, valor, erp, aMano, medible, pendiente, onCa
   const vuelveAlErp = pendiente === null
   const mostrado = pendiente === undefined ? valor : pendiente === null ? (erp ?? valor) : pendiente
   const manual = vuelveAlErp ? false : pendiente !== undefined ? medible : aMano
+
+  const volver = `Volver al valor del ERP en ${nombre}${erp != null ? ` (${fmtValor(erp)})` : ''}`
 
   function cerrar() {
     setEditando(false)
@@ -61,21 +63,21 @@ export function CeldaValor({ nombre, valor, erp, aMano, medible, pendiente, onCa
         type="button"
         aria-label={`${nombre}: ${fmtValor(mostrado)}`}
         onClick={() => { setTexto(fmtValor(mostrado)); setEditando(true) }}
-        className={cn('cursor-pointer text-[12px] text-azul-medio', manual && 'font-bold')}
+        className={cn('cursor-pointer text-[12px] text-azul-medio', manual && 'font-bold', medible && !manual && 'opacity-45')}
       >
         {fmtValor(mostrado)}
       </button>
       {medible && manual && (
         <button
           type="button"
-          aria-label={`Quitar el valor puesto a mano en ${nombre}`}
+          title={volver}
+          aria-label={volver}
           onClick={() => onCambio(null)}
-          className="cursor-pointer text-[12px] font-bold text-azul-gris hover:text-texto-error"
+          className="cursor-pointer whitespace-nowrap rounded-full border border-borde px-2 py-px text-[11px] text-azul-gris hover:text-azul-medio"
         >
-          ×
+          {erp != null ? `↺ ERP ${fmtValor(erp)}` : '↺ ERP'}
         </button>
       )}
-      {medible && manual && erp != null && <span className="text-[11px] text-azul-gris opacity-45">ERP {fmtValor(erp)}</span>}
     </span>
   )
 }
