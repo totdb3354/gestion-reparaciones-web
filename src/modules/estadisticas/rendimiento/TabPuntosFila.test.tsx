@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { TablaPuntos } from '@/shared/api/client'
 import { renderConProviders, SESION_RENDIMIENTO } from '@/test/render'
 import { server } from '@/test/server'
+import { TabPuntos } from './TabPuntos'
 import { TabPuntosFila } from './TabPuntosFila'
 
 const IGUALADO = 'igualado: día de glass 15,1 → día de reparación 16,4 (factor 1,09; 184 y 412 días)'
@@ -30,7 +31,7 @@ const TABLA: TablaPuntos = {
   ],
 }
 
-describe('pestaña Puntos por fila', () => {
+describe('pestaña Puntos', () => {
   let cuerpoPut: unknown
   beforeEach(() => {
     cuerpoPut = undefined
@@ -43,16 +44,14 @@ describe('pestaña Puntos por fila', () => {
     )
   })
 
-  it('la tabla, las reglas, «Medido» y el registro', async () => {
+  it('la tabla con solo Tarea y Puntos, las reglas y el registro', async () => {
     renderConProviders(<TabPuntosFila />, { sesion: SESION_RENDIMIENTO })
-    expect(await screen.findByText(IGUALADO)).toBeInTheDocument()
-    expect(screen.getByText('se iguala el día 1 con la línea de reparación')).toBeInTheDocument()
-    expect(screen.getByText('referencia · 1 punto = 20,5 min · 3.175 casos')).toBeInTheDocument()
-    expect(screen.getByText('medido 1,25 · ±35 % · 258 casos · poco preciso, no se aplica')).toBeInTheDocument()
-    expect(screen.getByText('medido 3,26 · ±7 % · manda el valor a mano')).toBeInTheDocument()
-    expect(screen.getAllByText('a mano')).toHaveLength(1)   // solo abrir
-    expect(screen.getAllByText('✓')).toHaveLength(2)        // pantalla y chasis
-    expect(screen.getByText('Cambio de pantalla completa')).toBeInTheDocument()
+    const tabla = await screen.findByRole('table', { name: 'Puntos por fila' })
+    expect(within(tabla).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Tarea', 'Puntos'])
+    expect(screen.getByText('Lo atenuado lo calcula el ERP el día 1 de cada mes. Al escribir un valor queda a mano, en negrita.')).toBeInTheDocument()
+    // «Medido», «Principal» y «Cómo la reconoce el ERP» ya no se enseñan
+    for (const oculto of [IGUALADO, 'a mano', 'Cambio de pantalla completa']) expect(screen.queryByText(oculto)).toBeNull()
+    expect(screen.queryByText('✓')).toBeNull()
     expect(screen.getByText('Cada pieza extra del mismo teléfono')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Segunda pieza: 0,5' })).toBeInTheDocument()
     expect(screen.getByText('10/12 11:30')).toBeInTheDocument()
@@ -61,23 +60,34 @@ describe('pestaña Puntos por fila', () => {
     expect(screen.getByText('Pantalla: 1,4 → 1,47')).toBeInTheDocument()
   })
 
+  it('la pestaña junta las dos tablas, cada una con sus botones', async () => {
+    server.use(http.get('*/api/rendimiento/estimacion', () => HttpResponse.json([
+      { tipo: 'NORMAL', nombre: 'Reparación normal', puntos: 1.14, puntosErp: 1.14, aMano: false, casos: 640 },
+    ])))
+    renderConProviders(<TabPuntos />, { sesion: SESION_RENDIMIENTO })
+    expect(await screen.findByRole('table', { name: 'Puntos por fila' })).toBeInTheDocument()
+    expect(await screen.findByRole('table', { name: 'Estimación por asignación' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Guardar cambios' })).toHaveLength(2)
+    expect(screen.getByRole('heading', { name: 'Reglas de combinación' })).toBeInTheDocument()
+  })
+
   it('guardar pide confirmar con la lista y el aviso del recálculo, y manda el PUT', async () => {
     server.use(http.put('*/api/rendimiento/puntos-fila', async ({ request }) => { cuerpoPut = await request.json(); return new HttpResponse(null, { status: 204 }) }))
     const user = userEvent.setup()
     renderConProviders(<TabPuntosFila />, { sesion: SESION_RENDIMIENTO })
-    // una calibrable cambiada queda a mano, con «×»
+    // una calibrable cambiada queda a mano, con su botón para volver al ERP
     await user.click(await screen.findByRole('button', { name: 'Pantalla: 1,5' }))
     const pantalla = screen.getByRole('textbox', { name: 'Pantalla' })
     await user.clear(pantalla)
     await user.type(pantalla, '1,6{Enter}')
-    expect(screen.getByRole('button', { name: 'Quitar el valor puesto a mano en Pantalla' })).toBeInTheDocument()
-    // abrir no tiene valor del ERP al que volver: sin «×»
+    expect(screen.getByRole('button', { name: 'Volver al valor del ERP en Pantalla (1,5)' })).toBeInTheDocument()
+    // abrir no tiene valor del ERP al que volver: sin botón
     await user.click(screen.getByRole('button', { name: 'Abrir: 0,375' }))
     const abrir = screen.getByRole('textbox', { name: 'Abrir' })
     await user.clear(abrir)
     await user.type(abrir, '0,4{Enter}')
-    expect(screen.queryByRole('button', { name: 'Quitar el valor puesto a mano en Abrir' })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Quitar el valor puesto a mano en Glass' }))
+    expect(screen.queryByRole('button', { name: /Volver al valor del ERP en Abrir/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Volver al valor del ERP en Glass (0,679)' }))
     await user.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     const dialogo = await screen.findByRole('dialog')
     expect(within(dialogo).getByText('Pantalla: 1,5 → 1,6 (a mano)')).toBeInTheDocument()
@@ -108,7 +118,7 @@ describe('pestaña Puntos por fila', () => {
   it('la calculadora: al pulsar piezas sale el total con cada línea', async () => {
     const user = userEvent.setup()
     renderConProviders(<TabPuntosFila />, { sesion: SESION_RENDIMIENTO })
-    await screen.findByText(IGUALADO)
+    await screen.findByRole('table', { name: 'Puntos por fila' })
     await user.click(screen.getByRole('button', { name: 'Batería' }))
     await user.click(screen.getByRole('button', { name: 'Pantalla' }))
     expect(await screen.findByText('Total 2,0')).toBeInTheDocument()
@@ -117,20 +127,19 @@ describe('pestaña Puntos por fila', () => {
     expect(screen.queryByText('Total 2,0')).toBeNull()
   })
 
-  it('las calibrables y glass llevan el valor del ERP y «×» a mano; abrir y batería, sin «×»; «Medido» se parte en el móvil', async () => {
+  it('lo que calcula el ERP sale atenuado; lo puesto a mano, en negrita con «↺ ERP …»; abrir y batería, normales y sin botón', async () => {
     renderConProviders(<TabPuntosFila />, { sesion: SESION_RENDIMIENTO })
-    const chasis = (await screen.findByText('medido 3,26 · ±7 % · manda el valor a mano')).closest('tr')!
-    expect(within(chasis).getByText('ERP 3,26')).toBeInTheDocument()
-    expect(within(chasis).getByRole('button', { name: 'Quitar el valor puesto a mano en Chasis' })).toBeInTheDocument()
-    const glass = screen.getByText(IGUALADO).closest('tr')!
-    expect(within(glass).getByText('ERP 0,679')).toBeInTheDocument()
-    // regla del móvil: el texto de «Medido» lleva su ancho mínimo solo en el móvil, en todas las filas
-    for (const texto of [IGUALADO, 'medido 3,26 · ±7 % · manda el valor a mano', 'a mano', 'referencia · 1 punto = 20,5 min · 3.175 casos'])
-      expect(screen.getByText(texto)).toHaveClass('whitespace-normal', 'max-md:min-w-56')
-    for (const tarea of ['Cambio de batería', '«Otro» que dice «abrir»']) {
-      const fila = screen.getByText(tarea).closest('tr')!
-      expect(within(fila).queryByText(/^ERP /)).toBeNull()
-      expect(within(fila).queryByRole('button', { name: /Quitar/ })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Pantalla: 1,5' })).toHaveClass('opacity-45')
+    expect(screen.getByRole('button', { name: 'Marco: 0,625' })).toHaveClass('opacity-45')
+    const chasis = screen.getByRole('button', { name: 'Chasis: 3,5' }).closest('tr')!
+    expect(screen.getByRole('button', { name: 'Chasis: 3,5' })).toHaveClass('font-bold')
+    expect(within(chasis).getByRole('button', { name: 'Volver al valor del ERP en Chasis (3,26)' })).toHaveTextContent('↺ ERP 3,26')
+    const glass = screen.getByRole('button', { name: 'Glass: 0,7' }).closest('tr')!
+    expect(within(glass).getByRole('button', { name: 'Volver al valor del ERP en Glass (0,679)' })).toHaveTextContent('↺ ERP 0,679')
+    for (const tarea of ['Batería: 1,0', 'Abrir: 0,375']) {
+      const celda = screen.getByRole('button', { name: tarea })
+      expect(celda).not.toHaveClass('opacity-45')
+      expect(within(celda.closest('tr')!).queryByRole('button', { name: /Volver al valor del ERP/ })).toBeNull()
     }
   })
 })

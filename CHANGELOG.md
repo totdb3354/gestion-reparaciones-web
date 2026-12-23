@@ -11,8 +11,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   referencia (1 punto) y la velocidad de cada técnico se tiene en cuenta.
 - Solo cambian solas las filas que se miden con precisión (al menos 40 casos, margen de ±20 % como mucho y un cambio de 0,05
   o más). Las demás y las que se ponen a mano no se tocan. Después se igualan glass, marco y láser y se rehace el mes.
-- La columna **Medido** de Estadísticas › Carga por puntos › Puntos por fila dice en cada fila qué midió el ERP y si lo
-  aplicó, o por qué no.
+- La pestaña «Estimación por asignación» se junta con «Puntos por fila» en una sola pestaña, **Puntos**. «Puntos por fila» se
+  queda con las columnas Tarea y Puntos. En las dos tablas lo que calcula el ERP sale atenuado y lo puesto a mano, en negrita,
+  con el botón «↺ ERP …» para volver al valor del ERP (antes, la «×»).
 - Si la calibración falla, se reintenta cada hora, la igualación de glass espera y queda una línea al día en el Log.
 
 ## [1.18.0] - 2026-12-22 — Carga por puntos y Estadísticas con un solo equipo

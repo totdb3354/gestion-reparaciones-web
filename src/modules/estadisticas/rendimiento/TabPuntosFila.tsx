@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ReglaNegocioError } from '@/shared/api/errors'
 import { formatear } from '@/shared/lib/fechas'
 import { Button } from '@/shared/ui/button'
@@ -12,11 +12,11 @@ const AVISO = 'Se recalculan el nivel y el objetivo de este mes de todos los té
 const TH = 'px-3 py-2 text-left text-[11px] font-semibold text-azul-gris'
 const TD = 'px-3 py-2 text-left text-[13px] text-azul-medio'
 
-/** Pestaña «Puntos por fila» (spec 2026-12-17 §10 y 2026-12-22 §8): la tabla de puntos de cada tarea (las calibrables las
- *  mide el ERP cada mes; glass, marco y láser los iguala; batería es la referencia; abrir, cerrar y revisión, a mano), las
- *  reglas de combinación, la calculadora y el registro de cambios. Los cambios quedan pendientes hasta «Guardar cambios» y
- *  su confirmación. */
-export function TabPuntosFila() {
+/** Pestaña «Puntos» (spec 2026-12-17 §10 y 2026-12-22 §8): la tabla de puntos de cada tarea (las calibrables las mide el ERP
+ *  cada mes; glass, marco y láser los iguala; batería es la referencia; abrir, cerrar y revisión, a mano), con otra tarjeta
+ *  al lado (`lateral`: la estimación por asignación), las reglas de combinación, la calculadora y el registro de cambios.
+ *  Los cambios quedan pendientes hasta «Guardar cambios» y su confirmación. */
+export function TabPuntosFila({ lateral }: { lateral?: ReactNode } = {}) {
   const { data } = useTablaPuntos()
   const guardar = useGuardarPuntos()
   const [pendientes, setPendientes] = useState<Pendientes>({})
@@ -57,43 +57,40 @@ export function TabPuntosFila() {
 
   return (
     <>
-      <div className="rounded-xl bg-superficie p-3 shadow-sm md:p-4">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[14px] font-bold text-azul-medio">Puntos por fila</h2>
-          <div className="flex gap-2">
-            <Button variant="outline" disabled={!hayCambios} onClick={() => setPendientes({})} className="h-auto rounded px-3 py-1.5 text-[12px]">Descartar</Button>
-            <Button disabled={!hayCambios} onClick={() => setConfirmando(true)} className="h-auto rounded bg-azul-noche px-4 py-1.5 text-[12px] font-bold text-crema hover:bg-azul-noche-hover disabled:opacity-50">
-              Guardar cambios
-            </Button>
+      <div className="grid items-start gap-4 md:grid-cols-2">
+        <div className="rounded-xl bg-superficie p-3 shadow-sm md:p-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[14px] font-bold text-azul-medio">Puntos por fila</h2>
+            <div className="flex gap-2">
+              <Button variant="outline" disabled={!hayCambios} onClick={() => setPendientes({})} className="h-auto rounded px-3 py-1.5 text-[12px]">Descartar</Button>
+              <Button disabled={!hayCambios} onClick={() => setConfirmando(true)} className="h-auto rounded bg-azul-noche px-4 py-1.5 text-[12px] font-bold text-crema hover:bg-azul-noche-hover disabled:opacity-50">
+                Guardar cambios
+              </Button>
+            </div>
+          </div>
+          <p className="mb-2 text-[12px] text-azul-gris">Lo atenuado lo calcula el ERP el día 1 de cada mes. Al escribir un valor queda a mano, en negrita.</p>
+          <div className="overflow-x-auto">
+            <table aria-label="Puntos por fila" className="w-full border-collapse">
+              <thead>
+                <tr>
+                  <th className={`${TH} sticky left-0 bg-superficie`}>Tarea</th>
+                  <th className={TH}>Puntos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.filas.map((f) => (
+                  <tr key={f.clave} className="border-t border-borde-input">
+                    <td className={`${TD} sticky left-0 bg-superficie font-semibold`}>{f.nombre}</td>
+                    <td className={TD}>
+                      <CeldaValor nombre={f.nombre} valor={f.puntos} erp={f.puntosErp} aMano={f.aMano} medible={f.medible} pendiente={pendientes[f.clave]} onCambio={(v) => cambiar(f.clave, f.puntos, v)} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table aria-label="Puntos por fila" className="w-full border-collapse">
-            <thead>
-              <tr>
-                <th className={`${TH} sticky left-0 bg-superficie`}>Tarea</th>
-                <th className={TH}>Puntos</th>
-                <th className={TH}>Medido</th>
-                <th className={TH}>Principal</th>
-                <th className={TH}>Cómo la reconoce el ERP</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.filas.map((f) => (
-                <tr key={f.clave} className="border-t border-borde-input">
-                  <td className={`${TD} sticky left-0 bg-superficie font-semibold`}>{f.nombre}</td>
-                  <td className={TD}>
-                    <CeldaValor nombre={f.nombre} valor={f.puntos} erp={f.puntosErp} aMano={f.aMano} medible={f.medible} pendiente={pendientes[f.clave]} onCambio={(v) => cambiar(f.clave, f.puntos, v)} />
-                  </td>
-                  {/* «Medido» lo escribe el servidor (spec 2026-12-22 §8): en el móvil se parte en líneas con su ancho mínimo */}
-                  <td className={`${TD} whitespace-normal text-azul-gris max-md:min-w-56`}>{f.medido}</td>
-                  <td className={TD}>{f.principal ? '✓' : ''}</td>
-                  <td className={`${TD} text-azul-gris max-md:min-w-64`}>{f.reconoce}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {lateral}
       </div>
 
       <div className="rounded-xl bg-superficie p-3 shadow-sm md:p-4">

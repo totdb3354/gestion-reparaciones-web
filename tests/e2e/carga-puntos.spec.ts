@@ -349,7 +349,7 @@ for (const clave of ['glass', 'chasis']) {
   })
 }
 
-test('la vista: cuatro pestañas', async ({ page }) => {
+test('la vista: tres pestañas', async ({ page }) => {
   const { usuario, clave } = credenciales('ADMIN_USER', 'ADMIN_PASS')
   await entrar(page, usuario, clave)
   // Desde la 1.15.0, /estadisticas es la pantalla del admin (va a /estadisticas/dia); la de la carga por puntos tiene su ruta.
@@ -360,15 +360,16 @@ test('la vista: cuatro pestañas', async ({ page }) => {
   await expect(page.getByText(/puntos al día este mes/)).toBeVisible()
   await expect(page.getByText(/^Lo que genera el taller este mes: /)).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Puntos por fila' }).click()
+  await expect(page.getByRole('tab')).toHaveText(['Técnicos', 'Puntos', 'Objetivos'])
+  await page.getByRole('tab', { name: 'Puntos', exact: true }).click()
   const puntos = page.getByRole('table', { name: 'Puntos por fila' })
   await expect(puntos).toBeVisible()
-  await expect(puntos.getByRole('row', { name: /^Glass/ }).first()).toContainText(/igualado: |se iguala el día 1/)
-  await expect(puntos.getByRole('row', { name: /^Batería/ }).first()).toContainText(/referencia · 1 punto = |se mide el día 1/)
-  await expect(puntos.getByRole('row', { name: /^Chasis/ }).first()).toContainText(/medido |pocos casos|se mide el día 1/)
-  await expect(puntos.getByRole('row', { name: /^Abrir/ }).first()).toContainText('a mano')
-
-  await page.getByRole('tab', { name: 'Estimación por asignación' }).click()
+  // Solo dos columnas: Tarea y Puntos (el «medido» ya no se enseña).
+  await expect(puntos.getByRole('columnheader')).toHaveText(['Tarea', 'Puntos'])
+  await expect(puntos.getByRole('row', { name: /^Glass/ }).first()).toBeVisible()
+  await expect(puntos.getByRole('row', { name: /^Batería/ }).first()).toBeVisible()
+  await expect(puntos.getByRole('row', { name: /^Abrir/ }).first()).toBeVisible()
+  // La estimación por asignación está en la misma pestaña.
   await expect(page.getByRole('table', { name: 'Estimación por asignación' })).toBeVisible()
 
   // La vista previa sale solo con un valor distinto del guardado: se cambia el peso del mejor y se descarta (no guarda nada).

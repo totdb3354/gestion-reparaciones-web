@@ -10,7 +10,7 @@ const AVISO = 'Cambia la barra de arriba del panel desde ya.'
 const TH = 'px-3 py-2 text-left text-[11px] font-semibold text-azul-gris'
 const TD = 'px-3 py-2 text-left text-[13px] text-azul-medio'
 
-/** Pestaña «Estimación por asignación»: lo que se espera de cada asignación abierta mientras no tiene filas. */
+/** Tarjeta «Estimación por asignación» de la pestaña «Puntos»: lo que se espera de cada asignación abierta mientras no tiene filas. */
 export function TabEstimacion() {
   const { data } = useEstimacion()
   const guardar = useGuardarEstimacion()
@@ -52,9 +52,7 @@ export function TabEstimacion() {
     <>
       <div className="rounded-xl bg-superficie p-3 shadow-sm md:p-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[12px] text-azul-gris">
-            Lo que se espera de cada asignación abierta mientras no tiene filas: la media real de los últimos 6 meses, recalculada cada noche.
-          </p>
+          <h2 className="text-[14px] font-bold text-azul-medio">Estimación por asignación</h2>
           <div className="flex gap-2">
             <Button variant="outline" disabled={!hayCambios} onClick={() => setPendientes({})} className="h-auto rounded px-3 py-1.5 text-[12px]">Descartar</Button>
             <Button disabled={!hayCambios} onClick={() => setConfirmando(true)} className="h-auto rounded bg-azul-noche px-4 py-1.5 text-[12px] font-bold text-crema hover:bg-azul-noche-hover disabled:opacity-50">
@@ -62,6 +60,9 @@ export function TabEstimacion() {
             </Button>
           </div>
         </div>
+        <p className="mb-2 text-[12px] text-azul-gris">
+          Lo que se espera de cada asignación abierta mientras no tiene filas: la media real de los últimos 6 meses, recalculada cada noche.
+        </p>
         <div className="overflow-x-auto">
           <table aria-label="Estimación por asignación" className="w-full border-collapse">
             <thead>

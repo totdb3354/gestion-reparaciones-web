@@ -305,8 +305,7 @@ for (const { ancho, alto, movil } of ANCHOS) {
     })
 
     for (const [id, etiqueta, tabla] of [
-      ['puntos', 'Puntos por fila', 'Puntos por fila'],
-      ['estimacion', 'Estimación por asignación', 'Estimación por asignación'],
+      ['puntos', 'Puntos', 'Puntos por fila'],
       ['objetivos', 'Objetivos', 'Vista previa de objetivos'],
     ] as const) {
       test(`Estadísticas › Rendimiento › ${etiqueta}`, async ({ page }) => {
@@ -319,21 +318,23 @@ for (const { ancho, alto, movil } of ANCHOS) {
         if (id === 'objetivos') await page.getByRole('textbox', { name: 'Peso de la media del grupo (%)' }).fill('15')
         const t = page.getByRole('table', { name: tabla })
         await expect(t).toBeVisible()
+        if (id === 'puntos') {
+          await expect(t.getByRole('columnheader')).toHaveText(['Tarea', 'Puntos'])
+          await expect(page.getByRole('table', { name: 'Estimación por asignación' })).toBeVisible()
+        }
         if (movil) {
           await sinDesbordeLateral(page)
           if (id === 'puntos') {
-            // La tabla se desplaza dentro de su marco con la columna de la tarea fija.
+            // La primera columna (la tarea) va fija al desplazar la tabla dentro de su marco.
             const primera = t.locator('tbody tr').first().locator('td').first()
             expect(await primera.evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
-            const marco = t.locator('xpath=..')
-            expect(await marco.evaluate((el) => el.scrollWidth > el.clientWidth), 'la tabla es más ancha que la pantalla').toBe(true)
+            // La estimación por asignación va debajo de «Puntos por fila», no al lado.
+            const estimacion = (await page.getByRole('table', { name: 'Estimación por asignación' }).boundingBox())!
+            expect(estimacion.y).toBeGreaterThan((await t.boundingBox())!.y + (await t.boundingBox())!.height - 1)
             // La calculadora va debajo de las reglas.
             const reglas = (await page.getByRole('heading', { name: 'Reglas de combinación' }).boundingBox())!
             const calculadora = (await page.getByRole('heading', { name: 'Calculadora' }).boundingBox())!
             expect(calculadora.y).toBeGreaterThan(reglas.y)
-            // «Medido» se parte en líneas con su ancho mínimo (224 px) y no ensancha la página
-            const medido = t.getByText('medido 3,26 · 66,6 min · ±7 % · 896 casos · aplicado el 01/01')
-            expect((await medido.boundingBox())!.width).toBeGreaterThanOrEqual(224)
           }
         }
         await captura(page, `cp-rendimiento-${id}-${ancho}.png`)
