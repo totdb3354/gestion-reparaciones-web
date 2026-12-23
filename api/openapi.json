@@ -3617,7 +3617,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/PantallaRotaRequest"
+                "$ref" : "#/components/schemas/ReparacionPantallaRotaRequest"
               }
             }
           },
@@ -6557,7 +6557,7 @@
   },
   "components" : {
     "schemas" : {
-      "PantallaRotaRequest" : {
+      "ReparacionPantallaRotaRequest" : {
         "required" : [ "tipo" ],
         "type" : "object",
         "properties" : {

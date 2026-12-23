@@ -3112,7 +3112,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        PantallaRotaRequest: {
+        ReparacionPantallaRotaRequest: {
             /** @enum {string|null} */
             tipo: "GLASS" | "ABRIR" | null;
         };
@@ -8854,7 +8854,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PantallaRotaRequest"];
+                "application/json": components["schemas"]["ReparacionPantallaRotaRequest"];
             };
         };
         responses: {
