@@ -86,33 +86,36 @@ const VISTA = {
   equipo: { nivel: 13.4, objetivo: 14.1, esteMes: 13.2, mesAnterior: 13.5, estaSemana: 13.6, semanaAnterior: 13.3, horasExtraMes: 2.5 },
   apoyo: [{ idTec: 3, nombre: 'Técnico 3', puntosMes: 21.5, telefonosMes: 14, puntosMesAnterior: 18, telefonosMesAnterior: 12, puntosSemana: 6.5, telefonosSemana: 4, puntosSemanaAnterior: 5, telefonosSemanaAnterior: 3 }],
 }
-// Desde el 22/12 solo glass, marco y láser los calcula el ERP (igualación); las demás van a mano (medible: false).
+// Calibración por días mezclados (spec 2026-12-22 §8): «Medido» lo escribe el servidor en cada fila.
 const IGUALADO = 'igualado: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días)'
-const filaPuntos = (clave: string, nombre: string, puntos: number, extra: Record<string, unknown> = {}) => ({
-  clave, nombre, puntos, puntosErp: null, aMano: false, medible: false, principal: false, minutos: null, casos: null, reconoce: `Pieza «${clave}…»`, igualado: null, ...extra,
+const filaPuntos = (clave: string, nombre: string, puntos: number, medido: string, extra: Record<string, unknown> = {}) => ({
+  clave, nombre, puntos, puntosErp: null, aMano: false, medible: false, principal: false, minutos: null, casos: null, reconoce: `Pieza «${clave}…»`, medido, ...extra,
 })
-const filaIgualada = (clave: string, nombre: string, puntos: number, extra: Record<string, unknown> = {}) =>
-  filaPuntos(clave, nombre, puntos, { puntosErp: puntos, medible: true, igualado: IGUALADO, ...extra })
+const filaDelErp = (clave: string, nombre: string, puntos: number, medido: string, extra: Record<string, unknown> = {}) =>
+  filaPuntos(clave, nombre, puntos, medido, { puntosErp: puntos, medible: true, ...extra })
 const TABLA_PUNTOS = {
   filas: [
-    filaPuntos('bateria', 'Batería', 1, { principal: true }),
-    filaPuntos('chasis', 'Chasis', 3, { principal: true }),
-    filaPuntos('pantalla', 'Pantalla', 1.6, { principal: true }),
-    filaPuntos('camara', 'Cámara', 0.7, { principal: true }),
-    filaPuntos('puerto_carga', 'Puerto de carga', 1.5, { principal: true }),
-    filaPuntos('otro', 'Otro', 0.75),
-    filaPuntos('pulido', 'Pulido', 0.75),
-    filaIgualada('glass', 'Glass', 0.7, { aMano: true, puntosErp: 0.688 }),
-    filaIgualada('marco', 'Marco', 0.688),
-    filaIgualada('laser', 'Láser', 0.275),
-    filaPuntos('abrir', 'Abrir', 0.375),
-    filaPuntos('revision', 'Revisión', 0.2),
+    filaPuntos('bateria', 'Batería', 1, 'referencia · 1 punto = 20,5 min · 3.175 casos', { principal: true, minutos: 20.5, casos: 3175 }),
+    filaDelErp('chasis', 'Chasis', 3.26, 'medido 3,26 · 66,6 min · ±7 % · 896 casos · aplicado el 01/01', { principal: true }),
+    filaDelErp('pantalla', 'Pantalla', 1.5, 'medido 1,25 · ±35 % · 258 casos · poco preciso, no se aplica', { principal: true }),
+    filaDelErp('camara', 'Cámara', 0.7, 'pocos casos (12; hacen falta 40)', { principal: true }),
+    filaDelErp('puerto_carga', 'Puerto de carga', 1.2, 'se mide el día 1 con los días de trabajo', { principal: true }),
+    filaDelErp('otro', 'Otro', 0.8, 'medido 0,82 · 16,8 min · ±9 % · 293 casos · igual'),
+    filaDelErp('pulido', 'Pulido', 0.75, 'medido 0,92 · ±12 % · manda el valor a mano', { aMano: true, puntosErp: 0.92 }),
+    filaDelErp('glass', 'Glass', 0.7, IGUALADO, { aMano: true, puntosErp: 0.688 }),
+    filaDelErp('marco', 'Marco', 0.688, IGUALADO),
+    filaDelErp('laser', 'Láser', 0.275, IGUALADO),
+    filaPuntos('abrir', 'Abrir', 0.375, 'a mano'),
+    filaPuntos('revision', 'Revisión', 0.2, 'a mano'),
   ],
   reglas: [
     { clave: 'comb_segunda', nombre: 'Segunda pieza principal', valor: 0.5, explicacion: 'Las principales que no son la de más puntos cuentan a la mitad' },
     { clave: 'comb_tope_telefono', nombre: 'Tope por teléfono', valor: 4, explicacion: 'Una reparación no pasa de 4 puntos' },
   ],
-  registro: [{ fecha: '2026-12-01T03:05:00', usuario: 'ERP', accion: 'IGUALACION_GLASS', detalle: 'Igualación de glass: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días). glass 0,7 (a mano; el ERP calcula 0,688); marco 0,625 → 0,688; laser 0,25 → 0,275' }],
+  registro: [
+    { fecha: '2026-12-01T03:05:00', usuario: 'ERP', accion: 'IGUALACION_GLASS', detalle: 'Igualación de glass: día de glass 12,0 → día de reparación 13,2 (factor 1,10; 150 y 300 días). glass 0,7 (a mano; el ERP calcula 0,688); marco 0,625 → 0,688; laser 0,25 → 0,275' },
+    { fecha: '2026-12-01T03:04:00', usuario: 'ERP', accion: 'CALIBRACION_PUNTOS', detalle: 'Calibración por días mezclados: 288 días, batería 20,5 min. chasis 3,0 → 3,26; pantalla: margen; camara: pocas; otro: igual; pulido: a mano' },
+  ],
 }
 const ESTIMACION = [
   { tipo: 'NORMAL', nombre: 'Reparación normal', puntos: 1.18, puntosErp: 1.18, aMano: false, casos: 812 },
@@ -302,8 +305,7 @@ for (const { ancho, alto, movil } of ANCHOS) {
     })
 
     for (const [id, etiqueta, tabla] of [
-      ['puntos', 'Puntos por fila', 'Puntos por fila'],
-      ['estimacion', 'Estimación por asignación', 'Estimación por asignación'],
+      ['puntos', 'Puntos', 'Puntos por fila'],
       ['objetivos', 'Objetivos', 'Vista previa de objetivos'],
     ] as const) {
       test(`Estadísticas › Rendimiento › ${etiqueta}`, async ({ page }) => {
@@ -316,14 +318,19 @@ for (const { ancho, alto, movil } of ANCHOS) {
         if (id === 'objetivos') await page.getByRole('textbox', { name: 'Peso de la media del grupo (%)' }).fill('15')
         const t = page.getByRole('table', { name: tabla })
         await expect(t).toBeVisible()
+        if (id === 'puntos') {
+          await expect(t.getByRole('columnheader')).toHaveText(['Tarea', 'Puntos'])
+          await expect(page.getByRole('table', { name: 'Estimación por asignación' })).toBeVisible()
+        }
         if (movil) {
           await sinDesbordeLateral(page)
           if (id === 'puntos') {
-            // La tabla se desplaza dentro de su marco con la columna de la tarea fija.
+            // La primera columna (la tarea) va fija al desplazar la tabla dentro de su marco.
             const primera = t.locator('tbody tr').first().locator('td').first()
             expect(await primera.evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
-            const marco = t.locator('xpath=..')
-            expect(await marco.evaluate((el) => el.scrollWidth > el.clientWidth), 'la tabla es más ancha que la pantalla').toBe(true)
+            // La estimación por asignación va debajo de «Puntos por fila», no al lado.
+            const estimacion = (await page.getByRole('table', { name: 'Estimación por asignación' }).boundingBox())!
+            expect(estimacion.y).toBeGreaterThan((await t.boundingBox())!.y + (await t.boundingBox())!.height - 1)
             // La calculadora va debajo de las reglas.
             const reglas = (await page.getByRole('heading', { name: 'Reglas de combinación' }).boundingBox())!
             const calculadora = (await page.getByRole('heading', { name: 'Calculadora' }).boundingBox())!

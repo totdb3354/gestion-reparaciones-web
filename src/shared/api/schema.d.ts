@@ -4945,7 +4945,7 @@ export interface components {
             /** Format: int32 */
             casos: number | null;
             reconoce: string;
-            igualado: string | null;
+            medido: string;
         };
         VistasRendimientoRegla: {
             clave: string;

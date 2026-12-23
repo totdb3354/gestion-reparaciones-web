@@ -1,15 +1,13 @@
 import { useSearchParams } from 'react-router'
 import { abrirPanelCarga } from '@/shared/lib/panelCarga'
 import { useVistaTecnicos } from './api'
-import { TabEstimacion } from './TabEstimacion'
 import { TabObjetivos } from './TabObjetivos'
-import { TabPuntosFila } from './TabPuntosFila'
+import { TabPuntos } from './TabPuntos'
 import { TabTecnicos } from './TabTecnicos'
 
 const PESTANAS = [
   { id: 'tecnicos', etiqueta: 'Técnicos' },
-  { id: 'puntos', etiqueta: 'Puntos por fila' },
-  { id: 'estimacion', etiqueta: 'Estimación por asignación' },
+  { id: 'puntos', etiqueta: 'Puntos' },
   { id: 'objetivos', etiqueta: 'Objetivos' },
 ] as const
 type IdPestana = (typeof PESTANAS)[number]['id']
@@ -20,10 +18,11 @@ function diaMes(iso: string): string {
   return `${dia}/${mes}`
 }
 
-/** Estadísticas › Rendimiento (spec 2026-12-17 §12.2): cuatro pestañas en `?pestana=`; en el móvil, un selector. */
+/** Estadísticas › Rendimiento (spec 2026-12-17 §12.2): tres pestañas en `?pestana=`; en el móvil, un selector. */
 export function RendimientoPage() {
   const [params, setParams] = useSearchParams()
-  const pedida = params.get('pestana')
+  // «estimacion» era una pestaña propia hasta la 1.18.2: los enlaces viejos abren «Puntos».
+  const pedida = params.get('pestana') === 'estimacion' ? 'puntos' : params.get('pestana')
   const actual: IdPestana = PESTANAS.find((p) => p.id === pedida)?.id ?? 'tecnicos'
   const vista = useVistaTecnicos()
   const elegir = (id: string) => setParams({ pestana: id }, { replace: true })
@@ -71,8 +70,7 @@ export function RendimientoPage() {
       </header>
       <section className="flex flex-1 flex-col gap-4 px-4 pb-8 md:px-12">
         {actual === 'tecnicos' && <TabTecnicos />}
-        {actual === 'puntos' && <TabPuntosFila />}
-        {actual === 'estimacion' && <TabEstimacion />}
+        {actual === 'puntos' && <TabPuntos />}
         {actual === 'objetivos' && <TabObjetivos />}
       </section>
     </div>

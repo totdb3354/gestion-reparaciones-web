@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.18.1] - sin publicar — Glass: pantalla rota
+## [1.18.3] - Sin publicar — Glass: pantalla rota
 
 - «Pantalla rota» es una **etiqueta del teléfono (IMEI)**, no una línea del formulario. El técnico de glass la pone desde el
   menú de su fila de glass («Pantalla rota en glass» o «Pantalla rota al abrir»).
@@ -13,7 +13,19 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Logística puede ponerla, cambiarla o quitarla en cualquier asignación abierta. Borrar la asignación de glass no la quita.
 - Al guardar una reparación del IMEI con una pieza de pantalla (nueva o reutilizada), la etiqueta se cierra sola.
 
-## [1.18.0] - Sin publicar — Carga por puntos y Estadísticas con un solo equipo
+## [1.18.2] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
+
+- **Puntos por fila se calibra sola el día 1 de cada mes** con los días mezclados del mes anterior: cada día de un técnico
+  de Taller es una cuenta (los minutos que trabajó = la suma de lo que hizo × lo que cuesta cada tarea). La batería es la
+  referencia (1 punto) y la velocidad de cada técnico se tiene en cuenta.
+- Solo cambian solas las filas que se miden con precisión (al menos 40 casos, margen de ±20 % como mucho y un cambio de 0,05
+  o más). Las demás y las que se ponen a mano no se tocan. Después se igualan glass, marco y láser y se rehace el mes.
+- La pestaña «Estimación por asignación» se junta con «Puntos por fila» en una sola pestaña, **Puntos**. «Puntos por fila» se
+  queda con las columnas Tarea y Puntos. En las dos tablas lo que calcula el ERP sale atenuado y lo puesto a mano, en negrita,
+  con el botón «↺ ERP …» para volver al valor del ERP (antes, la «×»).
+- Si la calibración falla, se reintenta cada hora, la igualación de glass espera y queda una línea al día en el Log.
+
+## [1.18.0] - 2026-12-22 — Carga por puntos y Estadísticas con un solo equipo
 
 - El panel **Carga de técnicos** cuenta **puntos** en vez de asignaciones. La barra verde son los puntos de lo que cada uno
   ya ha hecho hoy, con la valoración v7. La de arriba son los puntos estimados de lo que tiene asignado y sin cerrar. El
