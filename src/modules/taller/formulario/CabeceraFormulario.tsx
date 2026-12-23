@@ -1,5 +1,6 @@
 import type { Dispatch } from 'react'
 import { ComboNavy } from '@/shared/ui/ComboNavy'
+import { EtiquetaPantallaRota } from '../componentes/EtiquetaPantallaRota'
 import { traducirModelo } from '../lib/modelos'
 import { etiquetaImei, type AccionFormulario, type EstadoFormulario } from './estado'
 
@@ -60,10 +61,15 @@ export function CabeceraFormulario({ estado, conflicto, dispatch, onCerrar, movi
   )
 }
 
-/** Las tres bandas de aviso (conflicto, incidencia, borrador): las mismas en escritorio y en móvil. */
+/** La etiqueta «Pantalla rota» del IMEI y las tres bandas de aviso (conflicto, incidencia, borrador): las mismas en escritorio y en móvil. */
 function Bandas({ estado, conflicto }: { estado: EstadoFormulario; conflicto: string | null }) {
   return (
     <>
+      {estado.pantallaRota && (
+        <div className="px-4 py-[5px]">
+          <EtiquetaPantallaRota pantallaRota={estado.pantallaRota} />
+        </div>
+      )}
       {conflicto !== null && (
         <div data-testid="banda-conflicto" className="bg-aviso-conflicto-bg px-4 py-[5px] text-[12px] font-bold text-aviso-conflicto-text">
           {conflicto}

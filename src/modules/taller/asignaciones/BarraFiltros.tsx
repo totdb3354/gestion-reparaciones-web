@@ -15,6 +15,8 @@ const OPCIONES_ESTADO: { clave: EstadoAsignacion; etiqueta: string }[] = [
   { clave: 'SOLICITUD', etiqueta: 'Solicitudes pieza' },
   { clave: 'INCIDENCIA', etiqueta: 'Incidencias' },
   { clave: 'ASIGNACION', etiqueta: 'Asignaciones' },
+  // No es un estado de la asignación sino la etiqueta del IMEI; va aquí para no alargar la barra (se combina con Y).
+  { clave: 'PANTALLA_ROTA', etiqueta: 'Pantalla rota' },
 ]
 
 type Props = {
