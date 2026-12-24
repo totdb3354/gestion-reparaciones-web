@@ -10,6 +10,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Un solo objetivo en todo el ERP: Estadísticas (Equipo, Datos y método y los colores) usa el de Carga por puntos.
 - Técnicos: columnas Racha y Mejor semana, la referencia del mejor en la cabecera y unidades en los puntos del mes por tipo.
 - Objetivos: cuatro campos (peso de la media de rachas, peso de la referencia, jornadas de la racha y jornadas para contar en el equipo).
+- La referencia del mejor es su racha cuando su mejor semana no llega a ella o no tiene una semana válida (con 4 días trabajados o más).
+- Cada mes se queda con los cuatro valores con que se calculó: lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente, aunque el mes se rehaga antes. Al desplegar un técnico en Técnicos, la cuenta sale con los valores de su mes.
 
 ## [1.18.2] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
 
