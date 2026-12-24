@@ -4,6 +4,13 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [Sin publicar] — Objetivo del mes por racha y mejor semana
+
+- Objetivo del mes por racha y mejor semana, medido en el último año: objetivo = racha + 10 % hacia la media de rachas + 25 % hacia la referencia del mejor ((su mejor semana + su racha) ÷ 2). El mejor también tiene algo que subir y a quien hace más siempre se le pide más.
+- Un solo objetivo en todo el ERP: Estadísticas (Equipo, Datos y método y los colores) usa el de Carga por puntos.
+- Técnicos: columnas Racha y Mejor semana, la referencia del mejor en la cabecera y unidades en los puntos del mes por tipo.
+- Objetivos: cuatro campos (peso de la media de rachas, peso de la referencia, jornadas de la racha y jornadas para contar en el equipo).
+
 ## [1.18.2] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
 
 - **Puntos por fila se calibra sola el día 1 de cada mes** con los días mezclados del mes anterior: cada día de un técnico

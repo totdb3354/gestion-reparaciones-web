@@ -43,16 +43,16 @@ export function PestanaMetodo() {
       </Tabla>
 
       <Titulo>Objetivos de cada técnico</Titulo>
-      <Nota>Se recalculan con los últimos 6 meses de cada uno. Si está peor que la media del resto de su grupo (sin contarle a él), el objetivo es la mitad del camino entre su nivel y esa media; si está igual o mejor, mantener su nivel. Hacen falta 20 jornadas; el apoyo no tiene objetivo de ritmo.</Nota>
-      <Tabla etiqueta="Objetivos de cada técnico" cabeceras={['Técnico', 'Sus 6 meses', 'Resto del grupo', 'Objetivo de puntos/jornada']}>
+      <Nota>Un solo objetivo en todo el ERP: el del mes de Carga por puntos. Sale de su racha (sus mejores 20 jornadas seguidas del último año), un paso hacia la media de rachas del equipo y otro hacia la referencia del mejor ((su mejor semana + su racha) ÷ 2). Se fija el día 1 de cada mes; el apoyo no tiene objetivo de ritmo.</Nota>
+      <Tabla etiqueta="Objetivos de cada técnico" cabeceras={['Técnico', 'Nivel del año', 'Racha', 'Objetivo de puntos/jornada']}>
         {m.objetivos.length > 0 && <FilaGrupo columnas={4}>Taller</FilaGrupo>}
         {m.objetivos.map((o) => (
           <tr key={o.idTec}>
             <Celda>{o.nombre}</Celda>
             {o.objetivo ? (
               <>
-                <CeldaNum>{fmt(o.objetivo.nivel)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(o.objetivo.resto)}</CeldaNum>
-                <CeldaNum><b>{fmt(o.objetivo.objetivo)}</b>{o.objetivo.mantener && <span className="text-(--est-slate)"> mantener</span>}</CeldaNum>
+                <CeldaNum>{fmt(o.objetivo.nivel)}</CeldaNum><CeldaNum className="text-(--est-slate)">{fmt(o.objetivo.racha)}</CeldaNum>
+                <CeldaNum><b>{fmt(o.objetivo.objetivo)}</b></CeldaNum>
               </>
             ) : (
               <td colSpan={3} className="border-b border-(--est-rule) px-2.5 py-2 text-right whitespace-nowrap text-(--est-slate)">{SIN_OBJETIVO}</td>

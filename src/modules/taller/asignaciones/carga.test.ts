@@ -110,7 +110,7 @@ describe('puntos (solo con RENDIMIENTO)', () => {
   it('hechos / su 100 % de hoy, y la burbuja con la estimación, de dónde sale y el objetivo', () => {
     const f = filaCarga({ puntosHecho: 10.84, puntosPendiente: 3.1, puntosCien: 17.5, objetivoDia: 19.12, usaMediana: false })
     expect(textoPuntos(f)).toBe('10,8 / 17,5')
-    expect(lineasPuntos(f)).toEqual(['Puntos: 10,8 hechos + 3,1 estimados', '100 % de hoy: 17,5 (su media)', 'Objetivo de hoy: 19,1'])
+    expect(lineasPuntos(f)).toEqual(['Puntos: 10,8 hechos + 3,1 estimados', '100 % de hoy: 17,5 (su media del año)', 'Objetivo de hoy: 19,1'])
     expect(lineasPuntos({ ...f, usaMediana: true, objetivoDia: null })).toEqual([
       'Puntos: 10,8 hechos + 3,1 estimados', '100 % de hoy: 17,5 (mediana del taller)',
     ])

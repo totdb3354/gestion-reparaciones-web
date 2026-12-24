@@ -132,7 +132,7 @@ export function lineasPuntos(f: FilaCarga): string[] {
   if (f.puntosHecho == null || f.puntosCien == null) return []
   const lineas = [
     `Puntos: ${formatearPuntos(f.puntosHecho)} hechos + ${formatearPuntos(f.puntosPendiente ?? 0)} estimados`,
-    `100 % de hoy: ${formatearPuntos(f.puntosCien)} (${f.usaMediana ? 'mediana del taller' : 'su media'})`,
+    `100 % de hoy: ${formatearPuntos(f.puntosCien)} (${f.usaMediana ? 'mediana del taller' : 'su media del año'})`,
   ]
   if (f.objetivoDia != null) lineas.push(`Objetivo de hoy: ${formatearPuntos(f.objetivoDia)}`)
   return lineas
