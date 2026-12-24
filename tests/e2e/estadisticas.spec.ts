@@ -111,7 +111,7 @@ test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) =
   // Solo lee. Desde la entrega de la carga por puntos, la 1.15.0 tiene un único grupo (Taller) y el apoyo aparte.
   credenciales('ADMIN_USER', 'ADMIN_PASS')
   const e = (await (await adm!.ctx.get('/api/estadisticas/equipo?periodo=ult7&agrupacion=semana', { headers: adm!.headers })).json()) as
-    { grupos: { id: string; nombre: string; tecnicos: { papel: string }[] }[]; apoyo: { papel: string }[] }
+    { grupos: { id: string; nombre: string; tecnicos: { papel: string; objetivo: { objetivo: number } | null }[] }[]; apoyo: { papel: string }[] }
   expect(e.grupos.length).toBe(1)
   expect(e.grupos[0].id).toBe('grupo:taller')
   expect(e.grupos[0].nombre).toBe('Taller')
@@ -127,6 +127,17 @@ test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) =
   await page.goto('/estadisticas/equipo')
   await expect(page.getByRole('table', { name: 'Cada técnico, frente a su objetivo' })).toBeVisible()
   await expect(page.getByText('Taller', { exact: true }).first()).toBeVisible()
+  // El objetivo del mes de Carga por puntos bajo los puntos/jornada (spec 2026-12-23-objetivo-por-racha §11). La pantalla
+  // abre con el mismo periodo (ult7) que se acaba de leer por la API: si en preprod ningún técnico tiene objetivo
+  // (ninguno con racha este mes), no hay «obj.» que ver y se comprueba que no sale ninguno.
+  const tabla = page.getByRole('table', { name: 'Cada técnico, frente a su objetivo' })
+  const conObjetivo = e.grupos[0].tecnicos.filter((t) => t.objetivo != null).length
+  if (conObjetivo > 0) {
+    await expect(tabla.getByText(/^obj\. \d+,\d$/)).toHaveCount(conObjetivo)
+  } else {
+    test.info().annotations.push({ type: 'aviso', description: 'Ningún técnico de Taller tiene objetivo en ult7: sin «obj.» que comprobar' })
+    await expect(tabla.getByText(/^obj\./)).toHaveCount(0)
+  }
   await expect(page.getByText(/Línea de cristal/)).toHaveCount(0)
   await expect(page.getByText(/posventa/i)).toHaveCount(0)
 })

@@ -360,6 +360,28 @@ test('la vista: tres pestañas', async ({ page }) => {
   // Regla por racha (spec 2026-12-23-objetivo-por-racha): Racha y Mejor semana entre el Nivel y el Objetivo.
   await expect(page.getByRole('table', { name: 'Equipo' }).getByRole('columnheader')).toHaveText(
     ['Técnico', 'Nivel', 'Racha', 'Mejor semana', 'Objetivo', 'Este mes', 'Mes anterior', 'Esta semana', 'Semana anterior', 'Horas extra'])
+  // Desplegar el primer técnico y ver la cuenta (spec 2026-12-23-objetivo-por-racha §11). Solo lee: nada que limpiar.
+  // La primera línea es una de las de Explicacion (TabTecnicos.tsx): sin puntos propios, sin racha, la referencia del
+  // mejor o la cuenta de su objetivo; con racha, además la línea «Racha: N jornadas seguidas…» con los valores del mes.
+  const equipo = page.getByRole('table', { name: 'Equipo' })
+  const primero = equipo.getByRole('button').first()
+  await primero.click()
+  await expect(primero).toHaveAttribute('aria-expanded', 'true')
+  const explicacion = equipo.locator('td[colspan]').first()
+  await expect(explicacion).toBeVisible()
+  const N = String.raw`\d+,\d`
+  await expect(explicacion.locator('p').first()).toHaveText(new RegExp('^(' + [
+    'Sin jornadas con puntos propias: se usa la mediana del taller',
+    String.raw`Con menos de \d+ jornadas aún no tiene racha ni objetivo`,
+    String.raw`Es el mejor del equipo: referencia = (\(mejor semana ${N} \+ racha ${N}\) ÷ 2 = ${N}|su racha \(${N}\))`,
+    `Su objetivo es su racha: ${N}`,
+    String.raw`${N}( \+ \d+ % × \(${N} − ${N}\))+ = ${N}`,
+  ].join('|') + ')$'))
+  if (await explicacion.getByText(/^(Sin jornadas con puntos propias|Con menos de)/).count() === 0)
+    await expect(explicacion.getByText(/^Racha: /)).toHaveText(new RegExp(String.raw`^Racha: \d+ jornadas seguidas del \d{2}/\d{2} al \d{2}/\d{2} \(\d+ días\)`))
+  await expect(explicacion).not.toContainText(/undefined|NaN|null/)
+  await primero.click()
+  await expect(primero).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByText(/puntos al día este mes/)).toBeVisible()
   await expect(page.getByText(/^Lo que genera el taller este mes: /)).toBeVisible()
 
