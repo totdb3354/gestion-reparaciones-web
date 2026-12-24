@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [Sin publicar] — Objetivo del mes por racha y mejor semana
+## [1.18.4] - Sin publicar — Objetivo del mes por racha y mejor semana
 
 - Objetivo del mes por racha y mejor semana, medido en el último año: objetivo = racha + 10 % hacia la media de rachas + 25 % hacia la referencia del mejor ((su mejor semana + su racha) ÷ 2). El mejor también tiene algo que subir y a quien hace más siempre se le pide más.
 - Un solo objetivo en todo el ERP: Estadísticas (Equipo, Datos y método y los colores) usa el de Carga por puntos.
