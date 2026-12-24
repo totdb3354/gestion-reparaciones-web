@@ -3507,6 +3507,10 @@ export interface components {
             nivel: number;
             usaMediana: boolean;
             /** Format: double */
+            racha: number | null;
+            /** Format: double */
+            semana: number | null;
+            /** Format: double */
             objetivoActual: number | null;
             /** Format: double */
             objetivoNuevo: number | null;
@@ -4789,6 +4793,12 @@ export interface components {
             media: number | null;
             /** Format: double */
             mejor: number | null;
+            /** Format: double */
+            semanaMejor: number | null;
+            /** Format: double */
+            referencia: number | null;
+            /** Format: int32 */
+            idMejor: number | null;
             filas: components["schemas"]["VistaTecnicosFilaTecnico"][];
             equipo: components["schemas"]["VistaTecnicosEquipo"];
             apoyo: components["schemas"]["VistaTecnicosFilaApoyo"][];
@@ -4796,6 +4806,8 @@ export interface components {
         VistaTecnicosEquipo: {
             /** Format: double */
             nivel: number | null;
+            /** Format: double */
+            racha: number | null;
             /** Format: double */
             objetivo: number | null;
             /** Format: double */
@@ -4857,11 +4869,27 @@ export interface components {
             /** Format: double */
             mejorGrupo: number | null;
             mesPorCategoria: components["schemas"]["VistaTecnicosPorCategoria"][];
+            /** Format: double */
+            racha: number | null;
+            /** Format: date */
+            rachaDesde: string | null;
+            /** Format: date */
+            rachaHasta: string | null;
+            /** Format: int32 */
+            rachaDias: number | null;
+            /** Format: double */
+            semana: number | null;
+            /** Format: date */
+            semanaDesde: string | null;
+            /** Format: int32 */
+            semanaDias: number | null;
         };
         VistaTecnicosPorCategoria: {
             categoria: string;
             /** Format: double */
             puntos: number;
+            /** Format: int32 */
+            unidades: number;
         };
         VistaTecnicosProduccion: {
             /** Format: double */
@@ -5137,10 +5165,9 @@ export interface components {
             /** Format: double */
             nivel: number;
             /** Format: double */
-            resto: number;
+            racha: number;
             /** Format: double */
             objetivo: number;
-            mantener: boolean;
         };
         EstPeriodo: {
             id: string;
