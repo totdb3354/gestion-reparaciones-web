@@ -14,8 +14,9 @@ async function leer<T>(p: Promise<{ data?: T }>): Promise<T> {
 export function useVistaTecnicos() {
   return useQuery({ queryKey: [...CLAVE_RENDIMIENTO, 'tecnicos'], queryFn: () => leer<VistaTecnicos>(api.GET('/api/rendimiento/tecnicos')) })
 }
-export function useObjetivos() {
-  return useQuery({ queryKey: [...CLAVE_RENDIMIENTO, 'objetivos'], queryFn: () => leer<ObjetivosRendimiento>(api.GET('/api/rendimiento/objetivos')) })
+/** `enabled: false` no pide nada (Técnicos solo los necesita en un mes sin sus valores guardados). */
+export function useObjetivos({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: [...CLAVE_RENDIMIENTO, 'objetivos'], enabled, queryFn: () => leer<ObjetivosRendimiento>(api.GET('/api/rendimiento/objetivos')) })
 }
 export function useTablaPuntos() {
   return useQuery({ queryKey: [...CLAVE_RENDIMIENTO, 'puntos-fila'], queryFn: () => leer<TablaPuntos>(api.GET('/api/rendimiento/puntos-fila')) })

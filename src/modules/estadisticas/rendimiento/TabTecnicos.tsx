@@ -226,7 +226,8 @@ function Produccion({ p }: { p: ProduccionRendimiento }) {
  *  cuadra aunque se haya guardado otra cosa en Objetivos; solo un mes sin ellos guardados cae en los de Objetivos. */
 export function TabTecnicos() {
   const vista = useVistaTecnicos()
-  const objetivos = useObjetivos()
+  // Objetivos solo hace falta si el mes no trae sus valores: así no se pide nada que no se usa.
+  const objetivos = useObjetivos({ enabled: vista.data != null && vista.data.parametros == null })
   const error = <p role="alert" className="text-[13px] text-texto-error">No se pudieron cargar los datos de rendimiento.</p>
   const cargando = <p className="text-[13px] text-azul-gris">Cargando…</p>
   if (vista.isError) return error

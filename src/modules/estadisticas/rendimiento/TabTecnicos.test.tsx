@@ -129,6 +129,34 @@ describe('pestaña Técnicos', () => {
     expect(await screen.findByText('12/60 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+  it('con los valores del mes no pide Objetivos', async () => {
+    let lecturas = 0
+    server.use(http.get('*/api/rendimiento/objetivos', () => { lecturas++; return HttpResponse.json({ pesoMedia: 10, pesoMejor: 25, minEquipo: 60, minObjetivo: 20 }) }))
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    expect(await screen.findByText('12/60 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
+    expect(lecturas).toBe(0)
+  })
+  it('si falla la vista, el aviso en vez de «Cargando…»', async () => {
+    server.use(http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ mensaje: 'fallo' }, { status: 500 })))
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    // Un 5xx abre además el diálogo global de conexión (queryClient.test.tsx): se cierra antes de mirar la pestaña.
+    await userEvent.click(await screen.findByRole('button', { name: 'Aceptar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar los datos de rendimiento.')
+    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Equipo' })).not.toBeInTheDocument()
+  })
+  it('un mes sin valores guardados y un fallo al leer Objetivos: el aviso en vez de «Cargando…»', async () => {
+    server.use(
+      http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ ...VISTA, parametros: null })),
+      http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ mensaje: 'fallo' }, { status: 500 })),
+    )
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    // Un 5xx abre además el diálogo global de conexión (queryClient.test.tsx): se cierra antes de mirar la pestaña.
+    await userEvent.click(await screen.findByRole('button', { name: 'Aceptar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar los datos de rendimiento.')
+    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Equipo' })).not.toBeInTheDocument()
+  })
   it('la línea del Taller dice con qué compara cada flecha; sin cifra anterior, sin flecha', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     const linea = (await screen.findByText(/Taller/)).closest('p')

@@ -70,6 +70,7 @@ describe('Datos y método (1.15.0)', () => {
     expect(nota).toHaveTextContent('Se calcula el día 1 de cada mes con los valores de Objetivos de ese día, que quedan guardados para todo el mes')
     expect(nota).toHaveTextContent('lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente')
     expect(nota).not.toHaveTextContent('sus mejores 20 jornadas')
+    expect(nota).toHaveTextContent('((su mejor semana + su racha) ÷ 2, o su racha si no tiene semana válida o su semana queda por debajo)')
   })
 
   it('un solo grupo Taller; no sale «Línea de cristal» ni «Reparación (batería…)»', async () => {

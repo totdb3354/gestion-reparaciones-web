@@ -38,7 +38,7 @@ function validar(t: Texto): { valores: ObjetivosRendimiento | null; error: strin
 
 /** Pestaña «Objetivos»: pesos y mínimos del objetivo mensual, con vista previa de lo que cambiaría. */
 export function TabObjetivos() {
-  const { data } = useObjetivos()
+  const { data, isError } = useObjetivos()
   const guardar = useGuardarObjetivos()
   const previa = usePreviaObjetivos()
   const [texto, setTexto] = useState<Texto | null>(null)
@@ -57,7 +57,12 @@ export function TabObjetivos() {
     return () => clearTimeout(t)
   }, [clave, pedirPrevia, olvidarPrevia])
 
-  if (!data || !actual) return <p className="text-[13px] text-azul-gris">Cargando…</p>
+  // Como en Técnicos: si la lectura falla y no hay nada que enseñar, el aviso en vez de «Cargando…» para siempre.
+  if (!data || !actual) {
+    return isError
+      ? <p role="alert" className="text-[13px] text-texto-error">No se pudieron cargar los objetivos.</p>
+      : <p className="text-[13px] text-azul-gris">Cargando…</p>
+  }
 
   const cambiar = (id: Campo, v: string) => setTexto({ ...actual, [id]: v })
   const lineas = valores ? CAMPOS.filter((c) => valores[c.id] !== data[c.id]).map((c) => `${c.corto}: ${num(data[c.id])} → ${num(valores[c.id])}`) : []

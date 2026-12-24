@@ -16,6 +16,15 @@ async function cambiarPesoMejor(user: ReturnType<typeof userEvent.setup>, valor:
 }
 
 describe('pestaña Objetivos', () => {
+  it('si falla la lectura, el aviso en vez de «Cargando…» para siempre', async () => {
+    server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ mensaje: 'fallo' }, { status: 500 })))
+    renderConProviders(<TabObjetivos />, { sesion: SESION_RENDIMIENTO })
+    // Un 5xx abre además el diálogo global de conexión (queryClient.test.tsx): se cierra antes de mirar la pestaña.
+    await userEvent.click(await screen.findByRole('button', { name: 'Aceptar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudieron cargar los objetivos.')
+    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
+  })
   it('cuatro campos con los nombres nuevos y la fórmula con los pesos vigentes', async () => {
     server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json(GUARDADOS)))
     renderConProviders(<TabObjetivos />, { sesion: SESION_RENDIMIENTO })
