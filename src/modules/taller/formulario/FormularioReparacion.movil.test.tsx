@@ -50,6 +50,11 @@ describe('FormularioReparacion en el móvil', () => {
     expect(screen.queryByTestId(/^fila-/)).not.toBeInTheDocument()
   })
 
+  it('la etiqueta de pantalla rota sale también bajo la cabecera del móvil', async () => {
+    abrir({ modeloTelefono: '13', asignacion: { pantallaRota: 'GLASS' } })
+    expect(await screen.findByText('P.rota glass')).toBeInTheDocument()
+  })
+
   it('abrir la batería, «+ Nueva», «+» y «✓ Guardar fila» guardan la fila como en el escritorio', async () => {
     const { llamadas } = abrir()
     await userEvent.click(await screen.findByTestId('alternar-bat'))

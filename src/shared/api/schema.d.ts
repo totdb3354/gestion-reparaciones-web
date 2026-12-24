@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reparaciones/asignaciones/{idRep}/pantalla-rota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ponerPantallaRota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rendimiento/puntos-fila": {
         parameters: {
             query?: never;
@@ -3167,6 +3183,10 @@ export interface components {
         ReparacionBorradorRequest: {
             contenido: string;
         };
+        ReparacionPantallaRotaRequest: {
+            /** @enum {string|null} */
+            tipo: "GLASS" | "ABRIR" | null;
+        };
         VistasRendimientoCambioValor: {
             clave: string;
             /** Format: double */
@@ -4327,6 +4347,7 @@ export interface components {
             dato: string | null;
             origen: string | null;
             motivo: string | null;
+            usuario: string | null;
         };
         OpcionColor: {
             color: string;
@@ -4738,6 +4759,8 @@ export interface components {
             glassEntregadoPor: number | null;
             glassTecnicoNombre: string | null;
             normalAbierta: boolean;
+            /** @enum {string|null} */
+            pantallaRota: "GLASS" | "ABRIR" | null;
             normalTecnicoNombre: string | null;
             capacidad: string | null;
             color: string | null;
@@ -6180,6 +6203,30 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ponerPantallaRota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idRep: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReparacionPantallaRotaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
