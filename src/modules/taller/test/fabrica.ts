@@ -161,7 +161,7 @@ export function eventoRastro(p: Partial<EventoRastro> = {}): EventoRastro {
   return {
     fecha: '2026-09-12T13:01:00', soloDia: false, fuente: 'NSYS', tipo: 'UBICACION', lote: 'BT-9001', de: 'Caja · Glass',
     a: 'Caja · Listos', aNsys: 'CAJA LISTOS', idRep: null, tecnico: null, categoria: null, revision: null, loteAnterior: null,
-    dato: null, origen: null, motivo: null, ...p,
+    dato: null, origen: null, motivo: null, usuario: null, ...p,
   }
 }
 

@@ -7,7 +7,7 @@ import { hayAntesDelHistorico, NOTA_ANTES_DEL_HISTORICO, verEvento } from './ras
 
 const LEYENDA: [string, string][] = [
   ['bg-texto-suave', 'Lote'], ['bg-ambar', 'Revisión'], ['bg-tipo-reparacion-text', 'Cajas del taller'], ['bg-fila-recibido-brd', 'Caja · Listos'],
-  ['bg-fila-urgente-brd', 'De pedido'], ['bg-azul-noche', 'Vendido'], ['bg-fila-solicitud-brd', 'Devolución'], ['bg-gris-borde', 'No cuenta como stock'], ['bg-taller', 'Lo del taller'],
+  ['bg-fila-urgente-brd', 'De pedido'], ['bg-azul-noche', 'Vendido'], ['bg-fila-solicitud-brd', 'Devolución'], ['bg-gris-borde', 'No cuenta como stock'], ['bg-taller', 'Lo del taller'], ['bg-fila-parcial-brd', 'Pantalla rota'],
 ]
 
 /** La marca del evento de revisión (0.9.18, spec §5.3): un círculo verde con un ✓, en el rastro y en la leyenda. */

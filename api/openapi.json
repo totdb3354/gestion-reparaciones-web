@@ -10044,7 +10044,7 @@
         }
       },
       "EventoRastro" : {
-        "required" : [ "a", "aNsys", "categoria", "dato", "de", "fecha", "fuente", "idRep", "lote", "loteAnterior", "motivo", "origen", "revision", "soloDia", "tecnico", "tipo" ],
+        "required" : [ "a", "aNsys", "categoria", "dato", "de", "fecha", "fuente", "idRep", "lote", "loteAnterior", "motivo", "origen", "revision", "soloDia", "tecnico", "tipo", "usuario" ],
         "type" : "object",
         "properties" : {
           "fecha" : {
@@ -10105,6 +10105,10 @@
             "nullable" : true
           },
           "motivo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "usuario" : {
             "type" : "string",
             "nullable" : true
           }

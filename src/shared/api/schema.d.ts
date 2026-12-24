@@ -4343,6 +4343,7 @@ export interface components {
             dato: string | null;
             origen: string | null;
             motivo: string | null;
+            usuario: string | null;
         };
         OpcionColor: {
             color: string;

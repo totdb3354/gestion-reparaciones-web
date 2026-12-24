@@ -82,6 +82,15 @@ export function verEvento(e: EventoRastro): EventoVisible {
       return { fecha, titulo: `Trabajo de ${CATEGORIA[e.categoria ?? ''] ?? 'taller'} asignado a ${e.tecnico ?? '—'}`, detalle: null, color: 'bg-tipo-reparacion-text' }
     case 'TRABAJO_TERMINADO':
       return { fecha, titulo: `${mayuscula(CATEGORIA[e.categoria ?? ''] ?? 'trabajo')} terminado`, detalle: e.tecnico, color: 'bg-tipo-reparacion-text' }
+    // 1.18.3: la marca «Pantalla rota» del IMEI. En PANTALLA_ROTA la categoría trae el tipo (GLASS o ABRIR), `tecnico` a quién se
+    // carga y `usuario` quién la puso; en la cerrada va la R… que puso la pantalla (clicable) y en la quitada, quién la quitó.
+    case 'PANTALLA_ROTA':
+      return { fecha, titulo: e.categoria === 'ABRIR' ? 'Pantalla rota al abrir' : 'Pantalla rota en glass',
+        detalle: `cargada a ${e.tecnico ?? 'nadie'} · puesta por ${e.usuario ?? '—'}`, color: 'bg-fila-parcial-brd' }
+    case 'PANTALLA_ROTA_CERRADA':
+      return { fecha, titulo: `Pantalla rota cerrada · pantalla puesta en ${e.idRep ?? '—'}`, detalle: null, color: 'bg-fila-parcial-brd' }
+    case 'PANTALLA_ROTA_QUITADA':
+      return { fecha, titulo: 'Pantalla rota quitada', detalle: `por ${e.usuario ?? '—'}`, color: 'bg-fila-parcial-brd' }
     case 'TALLER_CAMBIO':
       return { fecha, titulo: `Taller: ${dato(e)} ${e.de ?? '—'} → ${e.a ?? '—'} ${comoTaller(e)}`, detalle: null, color: 'bg-taller' }
     case 'TALLER_VUELTA':

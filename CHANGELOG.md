@@ -12,6 +12,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   cabecera del formulario. Asignaciones tiene el filtro «Pantalla rota» dentro de «Estado».
 - Logística puede ponerla, cambiarla o quitarla en cualquier asignación abierta. Borrar la asignación de glass no la quita.
 - Al guardar una reparación del IMEI con una pieza de pantalla (nueva o reutilizada), la etiqueta se cierra sola.
+- El Rastro del teléfono enseña la pantalla rota: cuándo se puso, a quién se carga, y cuándo se cerró (con la R…) o se quitó.
 
 ## [1.18.2] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
 
