@@ -11461,7 +11461,7 @@
         }
       },
       "VistaTecnicos" : {
-        "required" : [ "apoyo", "equipo", "filas", "hasta", "idMejor", "media", "mejor", "produccion", "referencia", "semanaMejor", "taller" ],
+        "required" : [ "apoyo", "equipo", "filas", "hasta", "idMejor", "media", "mejor", "parametros", "produccion", "referencia", "semanaMejor", "taller" ],
         "type" : "object",
         "properties" : {
           "hasta" : {
@@ -11498,6 +11498,12 @@
             "type" : "integer",
             "format" : "int32",
             "nullable" : true
+          },
+          "parametros" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/VistasRendimientoObjetivos"
+            } ]
           },
           "filas" : {
             "type" : "array",

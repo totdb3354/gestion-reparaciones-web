@@ -4799,6 +4799,7 @@ export interface components {
             referencia: number | null;
             /** Format: int32 */
             idMejor: number | null;
+            parametros: components["schemas"]["VistasRendimientoObjetivos"] | null;
             filas: components["schemas"]["VistaTecnicosFilaTecnico"][];
             equipo: components["schemas"]["VistaTecnicosEquipo"];
             apoyo: components["schemas"]["VistaTecnicosFilaApoyo"][];
