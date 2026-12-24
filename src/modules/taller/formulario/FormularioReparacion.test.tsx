@@ -54,6 +54,15 @@ describe('FormularioReparacion · cabecera, avisos y cierre (ficha docs/paridad/
     expect(screen.queryByTestId('banda-incidencia')).not.toBeInTheDocument()
   })
 
+  it('la asignación con pantalla rota pone la etiqueta bajo la cabecera, sin pedir nada más; sin marca no hay etiqueta', async () => {
+    abrir({ asignacion: { pantallaRota: 'ABRIR' } })
+    expect(await screen.findByText('P.rota taller')).toBeInTheDocument()
+    cleanup()
+    abrir()
+    await screen.findByRole('dialog', { name: TITULO })
+    expect(screen.queryByText(/Pantalla rota/)).not.toBeInTheDocument()
+  })
+
   it('elegir modelo muestra las filas (data-testid fila-*) en el orden del servidor, sin glass, marco ni otro', async () => {
     abrir()
     await screen.findByRole('dialog', { name: TITULO })

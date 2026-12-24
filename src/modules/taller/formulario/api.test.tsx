@@ -74,7 +74,7 @@ describe('cargarNuevo', () => {
     const carga = await cargarNuevo('A20260916_1')
     expect(carga.datos).toEqual({
       modo: 'nuevo', idAsignacion: 'A20260916_1', imei: '355400000000222', agrupados: agrupados(), solicitudes, incidencia: 'R20260910_3',
-      modeloTelefono: '14', accionesImei: [], glassAbiertaEnImei: true,
+      modeloTelefono: '14', accionesImei: [], glassAbiertaEnImei: true, pantallaRota: null,
     })
     expect(Object.keys(carga.datos.agrupados)).toEqual(['bat', 'cha', 'g', 'mc', 'lcd', 'cam', 'otro'])
     expect(carga.asignacionesActivas).toEqual(activas)

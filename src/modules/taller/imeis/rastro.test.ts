@@ -101,4 +101,18 @@ describe('textos del rastro (spec pieza 1 §9.3)', () => {
     expect(verEvento(rep({ tipo: 'TALLER_BATERIA_USADA', dato: 'GRADO', de: 'n/a', a: 'A100', tecnico: null })))
       .toMatchObject({ titulo: 'Batería resuelta por el ERP · grado A100 (reparación R20261021_3)', color: 'bg-verde-ok' })
   })
+
+  it('«Pantalla rota» (1.18.3): puesta, cerrada con la R… y quitada, en lila', () => {
+    const rota = (p: Parameters<typeof eventoRastro>[0]) =>
+      eventoRastro({ fuente: 'ERP', lote: null, de: null, a: null, aNsys: null, ...p })
+    expect(verEvento(rota({ tipo: 'PANTALLA_ROTA', categoria: 'GLASS', tecnico: 'Técnico 1', usuario: 'Usuario 1' })))
+      .toMatchObject({ titulo: 'Pantalla rota en glass', detalle: 'cargada a Técnico 1 · puesta por Usuario 1', color: 'bg-fila-parcial-brd' })
+    expect(verEvento(rota({ tipo: 'PANTALLA_ROTA', categoria: 'ABRIR', tecnico: null, usuario: null })))
+      .toMatchObject({ titulo: 'Pantalla rota al abrir', detalle: 'cargada a nadie · puesta por —' })
+    expect(verEvento(rota({ tipo: 'PANTALLA_ROTA_CERRADA', idRep: 'R20261220_1' })))
+      .toMatchObject({ titulo: 'Pantalla rota cerrada · pantalla puesta en R20261220_1', detalle: null, color: 'bg-fila-parcial-brd' })
+    expect(verEvento(rota({ tipo: 'PANTALLA_ROTA_QUITADA', usuario: 'Usuario 2' })))
+      .toMatchObject({ titulo: 'Pantalla rota quitada', detalle: 'por Usuario 2', color: 'bg-fila-parcial-brd' })
+    expect(verEvento(rota({ tipo: 'PANTALLA_ROTA_QUITADA', usuario: null })).detalle).toBe('por —')
+  })
 })

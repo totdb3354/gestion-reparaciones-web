@@ -4,6 +4,7 @@ import { CLAVE_FICHA_MOVIL, CLAVE_POR_PASAR_NSYS, CLAVE_RASTRO_MOVIL, CLAVE_STOC
 import { useIntervaloRefrescoTaller } from '@/shared/api/refresco'
 import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
+import type { PantallaRota } from './lib/pantallaRota'
 
 export type TipoLista = 'REPARACION' | 'GLASS' | 'PULIDO'
 
@@ -143,6 +144,17 @@ export function useDeshacerLlegada() {
   return useMutation({
     mutationFn: async (idRep: string): Promise<ResultadoEntregaGlass | null> =>
       (await api.DELETE('/api/reparaciones/asignaciones/{idRep}/llegada', { params: { path: { idRep } } })).data ?? null,
+    onSettled: recargar,
+  })
+}
+/** «Pantalla rota» del IMEI desde una de sus asignaciones abiertas (spec 2026-12-23 §3): `tipo` null la quita. Recarga lo mismo
+ *  que la entrega a glass y además la vista completa de Asignaciones: la marca viaja en todas las filas abiertas del IMEI. */
+export function useMarcarPantallaRota() {
+  // El prefijo ['asignaciones'] cubre las listas de Pendientes y la vista completa de Asignaciones (['asignaciones','todas']).
+  const recargar = useRecargarSinEsperar(['asignaciones'], CLAVE_CONTADORES, claveHistorial('REPARACION'))
+  return useMutation({
+    mutationFn: ({ idRep, tipo }: { idRep: string; tipo: PantallaRota | null }) =>
+      api.PUT('/api/reparaciones/asignaciones/{idRep}/pantalla-rota', { params: { path: { idRep } }, body: { tipo } }),
     onSettled: recargar,
   })
 }

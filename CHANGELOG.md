@@ -4,6 +4,16 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.18.3] - Sin publicar — Glass: pantalla rota
+
+- «Pantalla rota» es una **etiqueta del teléfono (IMEI)**, no una línea del formulario. El técnico de glass la pone desde el
+  menú de su fila de glass («Pantalla rota en glass» o «Pantalla rota al abrir»).
+- La etiqueta («P.rota glass» o «P.rota taller», en lila) sale en todas las asignaciones abiertas del IMEI (glass y reparación), en Pendientes, Asignaciones y la
+  cabecera del formulario. Asignaciones tiene el filtro «Pantalla rota» dentro de «Estado».
+- Logística puede ponerla, cambiarla o quitarla en cualquier asignación abierta. Borrar la asignación de glass no la quita.
+- Al guardar una reparación del IMEI con una pieza de pantalla (nueva o reutilizada), la etiqueta se cierra sola.
+- El Rastro del teléfono enseña la pantalla rota: cuándo se puso, a quién se carga, y cuándo se cerró (con la R…) o se quitó.
+
 ## [1.18.2] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
 
 - **Puntos por fila se calibra sola el día 1 de cada mes** con los días mezclados del mes anterior: cada día de un técnico

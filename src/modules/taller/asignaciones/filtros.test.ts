@@ -88,4 +88,15 @@ describe('incorporarClientesNuevos (calco de poblarFiltroCliente)', () => {
     const f = { ...FILTROS_VACIOS, clientes: [SIN_CLIENTE] }
     expect(incorporarClientesNuevos(f, [SIN_CLIENTE, 'CLI_A'], [SIN_CLIENTE, 'CLI_A'])).toBeNull()
   })
+
+  it('«Pantalla rota» deja solo las filas con marca y se combina (Y) con el resto de estados', () => {
+    const con = [
+      fila({ idRep: 'A1', pantallaRota: 'GLASS' }),
+      fila({ idRep: 'AG2', pantallaRota: 'ABRIR', esIncidencia: true }),
+      fila({ idRep: 'A3', pantallaRota: null }),
+      fila({ idRep: 'A4' }),
+    ]
+    expect(ids(aplicarFiltros(con, { ...FILTROS_VACIOS, estados: ['PANTALLA_ROTA'] }))).toEqual(['A1', 'AG2'])
+    expect(ids(aplicarFiltros(con, { ...FILTROS_VACIOS, estados: ['PANTALLA_ROTA', 'INCIDENCIA'] }))).toEqual(['AG2'])
+  })
 })
