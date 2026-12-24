@@ -56,7 +56,7 @@ describe('FormularioReparacion · cabecera, avisos y cierre (ficha docs/paridad/
 
   it('la asignación con pantalla rota pone la etiqueta bajo la cabecera, sin pedir nada más; sin marca no hay etiqueta', async () => {
     abrir({ asignacion: { pantallaRota: 'ABRIR' } })
-    expect(await screen.findByText('Pantalla rota · al abrir')).toBeInTheDocument()
+    expect(await screen.findByText('P.rota taller')).toBeInTheDocument()
     cleanup()
     abrir()
     await screen.findByRole('dialog', { name: TITULO })

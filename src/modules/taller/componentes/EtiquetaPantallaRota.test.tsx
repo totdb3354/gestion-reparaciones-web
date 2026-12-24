@@ -10,8 +10,8 @@ describe('EtiquetaPantallaRota', () => {
 
   it('GLASS y ABRIR llevan el tipo en el texto', () => {
     const { rerender } = render(<EtiquetaPantallaRota pantallaRota="GLASS" />)
-    expect(screen.getByText('Pantalla rota · en glass')).toBeInTheDocument()
+    expect(screen.getByText('P.rota glass')).toBeInTheDocument()
     rerender(<EtiquetaPantallaRota pantallaRota="ABRIR" />)
-    expect(screen.getByText('Pantalla rota · al abrir')).toBeInTheDocument()
+    expect(screen.getByText('P.rota taller')).toBeInTheDocument()
   })
 })

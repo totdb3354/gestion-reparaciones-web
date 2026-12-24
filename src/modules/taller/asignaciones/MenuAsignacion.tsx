@@ -7,7 +7,7 @@ import { MenuCopiarCelda } from '@/shared/ui/MenuCopiarCelda'
 // (Task 7), así que se reutiliza su cálculo en vez de duplicar la tabla de la hoja de contrato §6.
 import { textoCeldaPendiente } from '../pendientes/textoCelda'
 import { useMarcarPantallaRota } from '../api'
-import { marcaDeOpcion, opcionesPantallaRota, TEXTO_PANTALLA_ROTA, type ClaveOpcionPantalla } from '../lib/pantallaRota'
+import { AVISO_PANTALLA_ROTA, marcaDeOpcion, opcionesPantallaRota, type ClaveOpcionPantalla } from '../lib/pantallaRota'
 import { useChasis, useUrgente } from './api'
 import { tipoDe } from './filtros'
 import type { AccionReversible } from './useAccionConDeshacer'
@@ -77,7 +77,7 @@ export function MenuAsignacion({ fila, celda, soloLectura, ejecutar, onEditarCom
     const nueva = marcaDeOpcion(clave)
     const anterior = fila.pantallaRota ?? null
     ejecutar({
-      texto: `IMEI ${fila.imei}: pantalla rota ${nueva ? TEXTO_PANTALLA_ROTA[nueva].replace('Pantalla rota · ', '') : 'quitada'}`,
+      texto: `IMEI ${fila.imei}: pantalla rota ${nueva ? AVISO_PANTALLA_ROTA[nueva] : 'quitada'}`,
       hacer: () => pantallaRota.mutateAsync({ idRep: fila.idRep, tipo: nueva }),
       deshacer: () => pantallaRota.mutateAsync({ idRep: fila.idRep, tipo: anterior }),
     })

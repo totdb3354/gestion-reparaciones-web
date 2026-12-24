@@ -3,13 +3,21 @@ import type { ReparacionResumen } from '@/shared/api/client'
 /** Etiqueta «Pantalla rota» del IMEI (spec 2026-12-23): vive en el IMEI y la llevan todas sus asignaciones abiertas. */
 export type PantallaRota = NonNullable<ReparacionResumen['pantallaRota']>
 
+/** Texto corto de la etiqueta (Imad 23/12: cabe en la columna Estado de 100 px). «Taller» = rota al abrir. */
 export const TEXTO_PANTALLA_ROTA: Record<PantallaRota, string> = {
-  GLASS: 'Pantalla rota · en glass',
-  ABRIR: 'Pantalla rota · al abrir',
+  GLASS: 'P.rota glass',
+  ABRIR: 'P.rota taller',
 }
 
-/** Azul neutro aprobado el 21/12 (marcado del antiguo selector del formulario de glass); nunca rojo. */
-export const CLASES_PANTALLA_ROTA = 'bg-azul-medio text-superficie'
+/** Cómo se nombra cada marca en el aviso de «Deshacer» de Asignaciones («IMEI …: pantalla rota en glass»). */
+export const AVISO_PANTALLA_ROTA: Record<PantallaRota, string> = {
+  GLASS: 'en glass',
+  ABRIR: 'al abrir',
+}
+
+/** Lila suave (Imad 23/12): ni el azul de la fila seleccionada (`bg-azul-medio`) ni rojo. Claro, se ve también sobre la
+ *  fila seleccionada. */
+export const CLASES_PANTALLA_ROTA = 'bg-fila-parcial-bg text-fila-parcial-brd'
 
 export type ClaveOpcionPantalla = 'pantallaGlass' | 'pantallaAbrir' | 'quitarPantalla'
 export type OpcionPantalla = { clave: ClaveOpcionPantalla; texto: string }

@@ -136,24 +136,24 @@ test('el técnico marca «Pantalla rota en glass»; sale en la AG y en la A; log
   await page.goto('/reparaciones/pendientes/glass')
   await filaDe(page, imei).getByText(imei).click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Pantalla rota en glass' }).click()
-  await expect(filaDe(page, imei)).toContainText('Pantalla rota · en glass')
+  await expect(filaDe(page, imei)).toContainText('P.rota glass')
   // …y la etiqueta sale también en la A del mismo IMEI (Pendientes › Reparaciones).
   await page.goto('/reparaciones/pendientes')
-  await expect(filaDe(page, imei)).toContainText('Pantalla rota · en glass')
+  await expect(filaDe(page, imei)).toContainText('P.rota glass')
 
   // 2) Logística, por la API, en la A: la etiqueta cambia; sin marca desaparece.
   await ponerMarca(idNormal, 'ABRIR')
   await page.reload()
-  await expect(filaDe(page, imei)).toContainText('Pantalla rota · al abrir')
+  await expect(filaDe(page, imei)).toContainText('P.rota taller')
   await ponerMarca(idNormal, null)
   await page.reload()
   await expect(filaDe(page, imei)).toBeVisible()
-  await expect(filaDe(page, imei)).not.toContainText('Pantalla rota')
+  await expect(filaDe(page, imei)).not.toContainText('P.rota')
 
   // 3) Se vuelve a marcar y se guarda una reparación del IMEI con una pieza `lcd…`: la marca se cierra sola.
   await ponerMarca(idNormal, 'GLASS')
   await page.reload()
-  await expect(filaDe(page, imei)).toContainText('Pantalla rota · en glass')
+  await expect(filaDe(page, imei)).toContainText('P.rota glass')
   const { idCom, prefijo } = await pantallaLcd()
   const idTec = await idTecDeLaSesion(page)
   // Reutilizada y cantidad 0: no toca el stock. Sin asignación (como una edición): `completa` no cierra la A; la limpia afterAll.
@@ -167,7 +167,7 @@ test('el técnico marca «Pantalla rota en glass»; sale en la AG y en la A; log
   expect(completa.status(), 'POST /api/reparaciones/completa (pieza lcd)').toBe(201)
   await page.reload()
   await expect(filaDe(page, imei)).toBeVisible()
-  await expect(filaDe(page, imei)).not.toContainText('Pantalla rota')
+  await expect(filaDe(page, imei)).not.toContainText('P.rota')
 })
 
 test('móvil a 390 px: la etiqueta en la tarjeta y la opción en la hoja «⋯», sin desplazamiento lateral', async ({ browser }, testInfo) => {
@@ -182,7 +182,7 @@ test('móvil a 390 px: la etiqueta en la tarjeta y la opción en la hoja «⋯»
     const tarjeta = page.locator('article').filter({ hasText: imei })
     await tarjeta.getByRole('button', { name: 'Más acciones' }).click()
     await page.getByText('Pantalla rota en glass', { exact: true }).click()
-    await expect(tarjeta).toContainText('Pantalla rota · en glass')
+    await expect(tarjeta).toContainText('P.rota glass')
     // Como texto: el tsconfig de las E2E no trae los tipos del DOM.
     expect(await page.evaluate<number>('document.documentElement.scrollWidth'), 'sin desplazamiento lateral').toBeLessThanOrEqual(390)
     await page.screenshot({ path: testInfo.outputPath('pantalla-rota-390.png'), fullPage: true })
