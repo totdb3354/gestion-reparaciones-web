@@ -79,6 +79,16 @@ describe('pestaña Técnicos', () => {
     expect(screen.getByText('Es el mejor del equipo: referencia = (mejor semana 24,0 + racha 21,0) ÷ 2 = 22,5')).toBeInTheDocument()
     expect(screen.getByText('21,0 + 25 % × (22,5 − 21,0) = 21,4')).toBeInTheDocument()
   })
+  it.each([
+    ['sin mejor semana', null],
+    ['con la mejor semana por debajo de la racha', 18.0],
+  ])('el mejor %s: la referencia es su racha', async (_caso, semanaMejor) => {
+    server.use(http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ ...VISTA, semanaMejor, referencia: 21.0 })))
+    const user = userEvent.setup()
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    await user.click(await screen.findByRole('button', { name: /Técnico A/ }))
+    expect(screen.getByText('Es el mejor del equipo: referencia = su racha (21,0)')).toBeInTheDocument()
+  })
   it('sin racha: aún no tiene racha ni objetivo', async () => {
     const user = userEvent.setup()
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })

@@ -48,8 +48,12 @@ function Explicacion({ f, obj, v }: { f: FilaTecnicoRendimiento; obj: ObjetivosR
   } else if (f.racha == null || f.objetivo == null) {
     lineas.push({ texto: `Con menos de ${obj.minObjetivo} jornadas aún no tiene racha ni objetivo` })
   } else {
-    if (f.idTec === v.idMejor && v.referencia != null)
-      lineas.push({ cuenta: true, texto: `Es el mejor del equipo: referencia = (mejor semana ${fmt(v.semanaMejor)} + racha ${fmt(v.mejor)}) ÷ 2 = ${fmt(v.referencia)}` })
+    if (f.idTec === v.idMejor && v.referencia != null) {
+      const promedia = v.semanaMejor != null && v.mejor != null && (v.semanaMejor + v.mejor) / 2 >= v.mejor
+      lineas.push({ cuenta: true, texto: promedia
+        ? `Es el mejor del equipo: referencia = (mejor semana ${fmt(v.semanaMejor)} + racha ${fmt(v.mejor)}) ÷ 2 = ${fmt(v.referencia)}`
+        : `Es el mejor del equipo: referencia = su racha (${fmt(v.referencia)})` })
+    }
     const terminos: string[] = []
     if (v.media != null && v.media > f.racha) terminos.push(`${obj.pesoMedia} % × (${fmt(v.media)} − ${fmt(f.racha)})`)
     if (v.referencia != null && v.referencia > f.racha) terminos.push(`${obj.pesoMejor} % × (${fmt(v.referencia)} − ${fmt(f.racha)})`)

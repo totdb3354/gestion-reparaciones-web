@@ -372,9 +372,9 @@ test('la vista: tres pestañas', async ({ page }) => {
   // La estimación por asignación está en la misma pestaña.
   await expect(page.getByRole('table', { name: 'Estimación por asignación' })).toBeVisible()
 
-  // La vista previa sale solo con un valor distinto del guardado: se cambia el peso del mejor y se descarta (no guarda nada).
+  // La vista previa sale solo con un valor distinto del guardado: se cambia el peso de la referencia del mejor y se descarta (no guarda nada).
   await page.getByRole('tab', { name: 'Objetivos' }).click()
-  const pesoMejor = page.getByRole('textbox', { name: 'Peso del mejor (%)' })
+  const pesoMejor = page.getByRole('textbox', { name: 'Peso de la referencia del mejor (%)' })
   const pesoAntes = await pesoMejor.inputValue()
   await pesoMejor.fill(String(Number(pesoAntes) + 5))
   await expect(page.getByRole('table', { name: 'Vista previa de objetivos' })).toBeVisible()
