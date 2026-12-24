@@ -12,6 +12,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Objetivos: cuatro campos (peso de la media de rachas, peso de la referencia, jornadas de la racha y jornadas para contar en el equipo).
 - La referencia del mejor es su racha cuando su mejor semana no llega a ella o no tiene una semana válida (con 4 días trabajados o más).
 - Cada mes se queda con los cuatro valores con que se calculó: lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente, aunque el mes se rehaga antes. Al desplegar un técnico en Técnicos, la cuenta sale con los valores de su mes.
+- El panel de carga mide a cada persona contra su objetivo del mes (a quien no lo tiene, contra su nivel).
 
 ## [1.18.3] - Sin publicar — Glass: pantalla rota
 

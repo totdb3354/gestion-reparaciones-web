@@ -127,15 +127,14 @@ export function textoPuntos(f: FilaCarga): string | null {
   return `${formatearPuntos(f.puntosHecho)} / ${formatearPuntos(f.puntosCien)}`
 }
 
-/** Líneas de la burbuja con los puntos: hecho y estimado, el 100 % y de dónde sale, y el objetivo del día si lo tiene. */
+/** Líneas de la burbuja con los puntos: hecho y estimado, y el 100 % con su origen (su objetivo de hoy, su nivel o la mediana del taller). */
 export function lineasPuntos(f: FilaCarga): string[] {
   if (f.puntosHecho == null || f.puntosCien == null) return []
-  const lineas = [
-    `Puntos: ${formatearPuntos(f.puntosHecho)} hechos + ${formatearPuntos(f.puntosPendiente ?? 0)} estimados`,
-    `100 % de hoy: ${formatearPuntos(f.puntosCien)} (${f.usaMediana ? 'mediana del taller' : 'su media del año'})`,
-  ]
-  if (f.objetivoDia != null) lineas.push(`Objetivo de hoy: ${formatearPuntos(f.objetivoDia)}`)
-  return lineas
+  const cien = formatearPuntos(f.puntosCien)
+  const origen = f.objetivoDia != null ? `100 % = su objetivo de hoy: ${cien} puntos`
+    : f.usaMediana ? `100 % = la mediana del taller: ${cien} puntos`
+    : `100 % = su nivel: ${cien} puntos`
+  return [`Puntos: ${formatearPuntos(f.puntosHecho)} hechos + ${formatearPuntos(f.puntosPendiente ?? 0)} estimados`, origen]
 }
 
 /** Hoy no viene (spec §12.1 y §17): abajo, aparte, para todos los roles. */

@@ -85,7 +85,7 @@ export function TabObjetivos() {
       <div className="flex flex-col gap-3 rounded-xl bg-superficie p-3 text-[13px] text-azul-medio shadow-sm md:p-4">
         <p>Cada día 1 se calcula el objetivo del mes de cada técnico con lo que ha hecho en el último año (desde el 06/07/2026 mientras no haya un año de datos), solo en su horario:</p>
         <ul className="list-disc pl-5">
-          <li><b>Nivel</b>: puntos ÷ jornadas de 8 h del año. Es su 100 % en el panel de carga.</li>
+          <li><b>Nivel</b>: puntos ÷ jornadas de 8 h del año. Es la base del objetivo y el rojo de los colores; el 100 % del panel de carga es su objetivo (quien no lo tiene, su nivel).</li>
           <li><b>Racha</b>: {`su mejor media de ${num(data.minObjetivo)} jornadas seguidas del año (los días que no trabaja no la cortan). Con menos de ${num(data.minObjetivo)} jornadas no tiene racha ni objetivo.`}</li>
           <li><b>Mejor semana</b>: su semana de lunes a domingo con más puntos por jornada del año, con 4 días trabajados o más.</li>
           <li><b>Referencia</b> = (mejor semana del mejor + racha del mejor) ÷ 2, o su racha si no tiene semana válida o su semana queda por debajo. El mejor es el de racha más alta entre los que cuentan en el equipo.</li>
