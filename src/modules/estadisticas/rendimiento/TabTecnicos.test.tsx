@@ -11,44 +11,79 @@ const VISTA: VistaTecnicos = {
   hasta: '2026-12-15',
   taller: { esteMes: 120.5, mesAnterior: 110.2, estaSemana: 118, semanaAnterior: 121 },
   produccion: { puntos: 1240, telefonos: 412, puntosExtra: 96, telefonosExtra: 30, puntosApoyo: 21.5, telefonosApoyo: 9 },
-  media: 16.3, mejor: 18.6,
+  media: 17.7, mejor: 21.0, semanaMejor: 24.0, referencia: 22.5, idMejor: 3,
   filas: [
-    { idTec: 1, nombre: 'Técnico A', nivel: 15.4, jornadas: 80, usaMediana: false, objetivo: 16.6, esteMes: 17.0, mesAnterior: 15.0,
-      estaSemana: 16.0, semanaAnterior: null, horasExtraMes: 3, horarioPropio: true, mediaGrupo: 17.6, mejorGrupo: 20.2,
-      mesPorCategoria: [{ categoria: 'Pantalla', puntos: 120.5 }, { categoria: 'Batería', puntos: 60 }] },
-    { idTec: 2, nombre: 'Técnico B', nivel: 12.3, jornadas: 12, usaMediana: false, objetivo: null, esteMes: null, mesAnterior: null,
-      estaSemana: null, semanaAnterior: null, horasExtraMes: 0, horarioPropio: false, mediaGrupo: null, mejorGrupo: null, mesPorCategoria: [] },
+    { idTec: 1, nombre: 'Técnico D', nivel: 14.8, jornadas: 168, usaMediana: false, objetivo: 17.8, esteMes: 15.9, mesAnterior: 15.3,
+      estaSemana: 16.2, semanaAnterior: null, horasExtraMes: 0, horarioPropio: true, mediaGrupo: 17.7, mejorGrupo: 21.0,
+      mesPorCategoria: [{ categoria: 'Batería', puntos: 88, unidades: 92 }, { categoria: 'Chasis', puntos: 63.8, unidades: 20 }],
+      racha: 16.0, rachaDesde: '2026-10-06', rachaHasta: '2026-11-12', rachaDias: 27, semana: 18.4, semanaDesde: '2026-10-19', semanaDias: 5 },
+    { idTec: 2, nombre: 'Técnico F', nivel: 15.5, jornadas: 12, usaMediana: false, objetivo: null, esteMes: null, mesAnterior: null,
+      estaSemana: null, semanaAnterior: null, horasExtraMes: 0, horarioPropio: false, mediaGrupo: 17.7, mejorGrupo: 21.0,
+      mesPorCategoria: [], racha: null, rachaDesde: null, rachaHasta: null, rachaDias: null, semana: null, semanaDesde: null, semanaDias: null },
+    { idTec: 3, nombre: 'Técnico A', nivel: 19.2, jornadas: 221, usaMediana: false, objetivo: 21.375, esteMes: 21.6, mesAnterior: 20.7,
+      estaSemana: 20.1, semanaAnterior: 22.0, horasExtraMes: 3.5, horarioPropio: false, mediaGrupo: 17.7, mejorGrupo: 21.0,
+      mesPorCategoria: [], racha: 21.0, rachaDesde: '2026-11-25', rachaHasta: '2026-12-22', rachaDias: 20, semana: 24.0,
+      semanaDesde: '2026-12-14', semanaDias: 5 },
   ],
-  equipo: { nivel: 16.9, objetivo: 17.8, esteMes: 17.1, mesAnterior: 16.2, estaSemana: 17.5, semanaAnterior: 16.8, horasExtraMes: 1.5 },
+  equipo: { nivel: 16.2, racha: 17.7, objetivo: 19.0, esteMes: 17.3, mesAnterior: 17.0, estaSemana: 17.1, semanaAnterior: 16.4, horasExtraMes: 4.5 },
   apoyo: [{ idTec: 9, nombre: 'Técnico Z', puntosMes: 21.5, telefonosMes: 9, puntosMesAnterior: 12, telefonosMesAnterior: 5,
             puntosSemana: 4, telefonosSemana: 2, puntosSemanaAnterior: 0, telefonosSemanaAnterior: 0 }],
 }
+const TEXTO_CABECERA = 'media de rachas 17,7 · mejor: Técnico A (racha 21,0 · mejor semana 24,0) · referencia 22,5'
 
 describe('pestaña Técnicos', () => {
   beforeEach(() => server.use(
     http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json(VISTA)),
-    http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 })),
+    http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 10, pesoMejor: 25, minEquipo: 60, minObjetivo: 20 })),
   ))
   it('el taller arriba, la tabla del equipo con su media y su mejor, y la fila «Media del equipo»', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
-    expect(await screen.findByText('Técnico A')).toBeInTheDocument()
+    expect(await screen.findByText('Técnico D')).toBeInTheDocument()
     expect(screen.getByText(/Taller/)).toBeInTheDocument()
     expect(screen.getByText('120,5')).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Equipo' })).toBeInTheDocument()
     expect(screen.getByText('Media del equipo')).toBeInTheDocument()
-    expect(screen.getByText(/media 16,3 · mejor 18,6/)).toBeInTheDocument()
+    expect(screen.getByText(TEXTO_CABECERA)).toBeInTheDocument()
   })
   it('las etiquetas: aún no cuenta en el equipo y jornada reducida', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     expect(await screen.findByText('12/60 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
     expect(screen.getByText('jornada reducida')).toBeInTheDocument()
   })
-  it('al pulsar un técnico, cómo sale su objetivo y sus puntos del mes por tipo', async () => {
+  it('columnas Racha y Mejor semana con sus fechas', async () => {
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    const tabla = await screen.findByRole('table', { name: 'Equipo' })
+    expect(within(tabla).getByRole('columnheader', { name: 'Racha' })).toBeInTheDocument()
+    expect(within(tabla).getByRole('columnheader', { name: 'Mejor semana' })).toBeInTheDocument()
+    expect(within(tabla).getByText('06/10 – 12/11')).toBeInTheDocument()
+    expect(within(tabla).getByText('sem. del 19/10')).toBeInTheDocument()
+  })
+  it('si el mejor ya no está entre las filas, la cabecera sale sin nombre', async () => {
+    server.use(http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ ...VISTA, idMejor: 99 })))
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    expect(await screen.findByText('media de rachas 17,7 · mejor: racha 21,0 · mejor semana 24,0 · referencia 22,5')).toBeInTheDocument()
+  })
+  it('al pulsar un técnico, la cuenta de su objetivo con racha, media y referencia, y los puntos por tipo con unidades', async () => {
+    const user = userEvent.setup()
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    await user.click(await screen.findByRole('button', { name: /Técnico D/ }))
+    expect(screen.getByText('16,0 + 10 % × (17,7 − 16,0) + 25 % × (22,5 − 16,0) = 17,8')).toBeInTheDocument()
+    expect(screen.getByText(/Racha: 20 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
+    const linea = screen.getByText(/Puntos del mes por tipo/)
+    expect(linea.textContent).toContain('Batería 88,0 (92 u.)')
+  })
+  it('el mejor ve primero de dónde sale la referencia', async () => {
     const user = userEvent.setup()
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     await user.click(await screen.findByRole('button', { name: /Técnico A/ }))
-    expect(screen.getByText('15,4 + 10 % × (17,6 − 15,4) + 20 % × (20,2 − 15,4) = 16,6')).toBeInTheDocument()
-    expect(screen.getByText('Pantalla')).toBeInTheDocument()
+    expect(screen.getByText('Es el mejor del equipo: referencia = (mejor semana 24,0 + racha 21,0) ÷ 2 = 22,5')).toBeInTheDocument()
+    expect(screen.getByText('21,0 + 25 % × (22,5 − 21,0) = 21,4')).toBeInTheDocument()
+  })
+  it('sin racha: aún no tiene racha ni objetivo', async () => {
+    const user = userEvent.setup()
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    await user.click(await screen.findByRole('button', { name: /Técnico F/ }))
+    expect(screen.getByText('Con menos de 20 jornadas aún no tiene racha ni objetivo')).toBeInTheDocument()
   })
   it('la línea del Taller dice con qué compara cada flecha; sin cifra anterior, sin flecha', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
@@ -69,7 +104,7 @@ describe('pestaña Técnicos', () => {
     const apoyo = screen.getByRole('table', { name: 'Apoyo' })
     expect(within(apoyo).getByText('Técnico Z')).toBeInTheDocument()
     expect(within(apoyo).getByText('21,5 (9)')).toBeInTheDocument()
-    expect(screen.getByText(/media 16,3 · mejor 18,6/)).toBeInTheDocument()
+    expect(screen.getByText(TEXTO_CABECERA)).toBeInTheDocument()
   })
   it('lo que genera el taller: horario, horas extra y apoyo aparte', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })

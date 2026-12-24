@@ -3,7 +3,7 @@ import type { EquipoRendimiento, FilaApoyoRendimiento, FilaTecnicoRendimiento, O
 import { useObjetivos, useVistaTecnicos } from './api'
 import { CLASE_COLOR, colorCifra, flecha, fmt } from './formato'
 
-const CABECERAS = ['Técnico', 'Nivel', 'Objetivo', 'Este mes', 'Mes anterior', 'Esta semana', 'Semana anterior', 'Horas extra']
+const CABECERAS = ['Técnico', 'Nivel', 'Racha', 'Mejor semana', 'Objetivo', 'Este mes', 'Mes anterior', 'Esta semana', 'Semana anterior', 'Horas extra']
 const CELDA = 'px-3 py-2 text-right text-[13px] whitespace-nowrap'
 
 function Flecha({ actual, anterior }: { actual: number | null; anterior: number | null }) {
@@ -28,31 +28,46 @@ function Cifra({ valor, clase, anterior }: { valor: number | null; clase: string
   )
 }
 
-/** Cómo sale el objetivo del técnico (spec §12.2): cada término solo si su referencia existe y supera su nivel. */
-function Explicacion({ f, obj }: { f: FilaTecnicoRendimiento; obj: ObjetivosRendimiento }) {
-  const lineas: string[] = []
-  if (f.usaMediana) {
-    lineas.push('Sin jornadas con puntos propias: se usa la mediana del taller')
-  } else if (f.objetivo == null) {
-    lineas.push(`Con menos de ${obj.minObjetivo} jornadas aún no tiene objetivo`)
-  } else {
-    const terminos: string[] = []
-    if (f.mediaGrupo != null && f.mediaGrupo > f.nivel) terminos.push(`${obj.pesoMedia} % × (${fmt(f.mediaGrupo)} − ${fmt(f.nivel)})`)
-    if (f.mejorGrupo != null && f.mejorGrupo > f.nivel) terminos.push(`${obj.pesoMejor} % × (${fmt(f.mejorGrupo)} − ${fmt(f.nivel)})`)
-    if (terminos.length === 0) lineas.push('Es el mejor del equipo: su objetivo es su nivel')
-    else lineas.push(`${[fmt(f.nivel), ...terminos].join(' + ')} = ${fmt(f.objetivo)}`)
-  }
-  if (f.jornadas < obj.minEquipo) lineas.push(`Hasta ${obj.minEquipo} jornadas no cuenta en la media, el mejor ni la mediana del equipo`)
+/** «2026-10-06» → «06/10». */
+const dm = (iso: string | null | undefined) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : '')
+
+function CeldaTramo({ valor, debajo }: { valor: number | null | undefined; debajo: string }) {
   return (
-    <div className="flex flex-col gap-1">
-      {lineas.map((l) => <p key={l} className="text-[12px] text-azul-medio">{l}</p>)}
+    <td className={CELDA}>
+      {fmt(valor)}
+      {valor != null && <span className="block text-[10px] text-azul-gris">{debajo}</span>}
+    </td>
+  )
+}
+
+/** Cómo sale el objetivo del técnico (spec §8): su racha, más una parte de lo que la media y la referencia superan a su racha. */
+function Explicacion({ f, obj, v }: { f: FilaTecnicoRendimiento; obj: ObjetivosRendimiento; v: VistaTecnicos }) {
+  const lineas: { texto: string; cuenta?: boolean }[] = []
+  if (f.usaMediana) {
+    lineas.push({ texto: 'Sin jornadas con puntos propias: se usa la mediana del taller' })
+  } else if (f.racha == null || f.objetivo == null) {
+    lineas.push({ texto: `Con menos de ${obj.minObjetivo} jornadas aún no tiene racha ni objetivo` })
+  } else {
+    if (f.idTec === v.idMejor && v.referencia != null)
+      lineas.push({ cuenta: true, texto: `Es el mejor del equipo: referencia = (mejor semana ${fmt(v.semanaMejor)} + racha ${fmt(v.mejor)}) ÷ 2 = ${fmt(v.referencia)}` })
+    const terminos: string[] = []
+    if (v.media != null && v.media > f.racha) terminos.push(`${obj.pesoMedia} % × (${fmt(v.media)} − ${fmt(f.racha)})`)
+    if (v.referencia != null && v.referencia > f.racha) terminos.push(`${obj.pesoMejor} % × (${fmt(v.referencia)} − ${fmt(f.racha)})`)
+    lineas.push({ cuenta: true, texto: terminos.length === 0 ? `Su objetivo es su racha: ${fmt(f.objetivo)}` : `${[fmt(f.racha), ...terminos].join(' + ')} = ${fmt(f.objetivo)}` })
+    const semana = f.semana != null ? ` · Mejor semana: ${fmt(f.semana)} la del ${dm(f.semanaDesde)} (${f.semanaDias} días)` : ''
+    lineas.push({ texto: `Racha: ${obj.minObjetivo} jornadas seguidas del ${dm(f.rachaDesde)} al ${dm(f.rachaHasta)} (${f.rachaDias} días)${semana} · Nivel: ${fmt(f.nivel)} en ${fmt(f.jornadas, 0)} jornadas del año` })
+  }
+  if (f.jornadas < obj.minEquipo) lineas.push({ texto: `Hasta ${obj.minEquipo} jornadas no cuenta en la media, el mejor ni la mediana del equipo` })
+  return (
+    <div className="sticky left-4 flex max-w-[calc(100vw-4rem)] flex-col gap-1">
+      {lineas.map((l) => <p key={l.texto} className={`text-[12px] text-azul-medio ${l.cuenta ? 'font-semibold' : ''}`}>{l.texto}</p>)}
       {f.mesPorCategoria.length > 0 && (
         <p className="text-[12px] text-azul-gris">
           Puntos del mes por tipo:{' '}
           {f.mesPorCategoria.map((c, i) => (
             <Fragment key={c.categoria}>
               {i > 0 && ' · '}
-              <span>{c.categoria}</span> <span>{fmt(c.puntos)}</span>
+              <span>{c.categoria}</span> <span>{fmt(c.puntos)}</span> <span>({c.unidades} u.)</span>
             </Fragment>
           ))}
         </p>
@@ -61,7 +76,7 @@ function Explicacion({ f, obj }: { f: FilaTecnicoRendimiento; obj: ObjetivosRend
   )
 }
 
-function FilaTecnico({ f, obj }: { f: FilaTecnicoRendimiento; obj: ObjetivosRendimiento }) {
+function FilaTecnico({ f, obj, v }: { f: FilaTecnicoRendimiento; obj: ObjetivosRendimiento; v: VistaTecnicos }) {
   const [abierta, setAbierta] = useState(false)
   const color = (v: number | null) => CLASE_COLOR[colorCifra(v, f.nivel, f.objetivo)]
   const etiqueta = f.usaMediana
@@ -80,6 +95,8 @@ function FilaTecnico({ f, obj }: { f: FilaTecnicoRendimiento; obj: ObjetivosRend
           {f.horarioPropio && <div className="text-[10px] text-azul-gris">jornada reducida</div>}
         </td>
         <td className={CELDA}>{fmt(f.nivel)}</td>
+        <CeldaTramo valor={f.racha} debajo={`${dm(f.rachaDesde)} – ${dm(f.rachaHasta)}`} />
+        <CeldaTramo valor={f.semana} debajo={`sem. del ${dm(f.semanaDesde)}`} />
         <td className={CELDA}>{fmt(f.objetivo)}</td>
         <Cifra valor={f.esteMes} clase={color(f.esteMes)} anterior={f.mesAnterior} />
         <Cifra valor={f.mesAnterior} clase={color(f.mesAnterior)} />
@@ -90,7 +107,7 @@ function FilaTecnico({ f, obj }: { f: FilaTecnicoRendimiento; obj: ObjetivosRend
       {abierta && (
         <tr className="bg-fondo-gestion">
           <td colSpan={CABECERAS.length} className="px-4 py-2.5">
-            <Explicacion f={f} obj={obj} />
+            <Explicacion f={f} obj={obj} v={v} />
           </td>
         </tr>
       )}
@@ -103,6 +120,8 @@ function FilaEquipo({ e }: { e: EquipoRendimiento }) {
     <tr className="border-t-2 border-borde-input italic text-azul-gris">
       <td className="sticky left-0 bg-superficie px-3 py-2 text-left text-[13px]">Media del equipo</td>
       <td className={CELDA}>{fmt(e.nivel)}</td>
+      <td className={CELDA}>{fmt(e.racha)}</td>
+      <td className={CELDA}>—</td>
       <td className={CELDA}>{fmt(e.objetivo)}</td>
       <td className={CELDA}>{fmt(e.esteMes)}</td>
       <td className={CELDA}>{fmt(e.mesAnterior)}</td>
@@ -113,12 +132,22 @@ function FilaEquipo({ e }: { e: EquipoRendimiento }) {
   )
 }
 
+function textoEquipo(v: VistaTecnicos): string | null {
+  if (v.media == null) return null
+  const mejor = v.filas.find((f) => f.idTec === v.idMejor)
+  const partes = [`media de rachas ${fmt(v.media)}`]
+  if (mejor) partes.push(`mejor: ${mejor.nombre} (racha ${fmt(v.mejor)} · mejor semana ${fmt(v.semanaMejor)})`)
+  else if (v.mejor != null) partes.push(`mejor: racha ${fmt(v.mejor)} · mejor semana ${fmt(v.semanaMejor)}`)
+  if (v.referencia != null) partes.push(`referencia ${fmt(v.referencia)}`)
+  return partes.join(' · ')
+}
+
 function TablaEquipo({ v, obj }: { v: VistaTecnicos; obj: ObjetivosRendimiento }) {
   return (
     <div className="rounded-xl bg-superficie p-3 shadow-sm md:p-4">
       <div className="mb-2 flex flex-wrap items-baseline gap-x-3">
         <h2 className="text-[14px] font-bold text-azul-medio">Equipo</h2>
-        {(v.media != null || v.mejor != null) && <span className="text-[12px] text-azul-gris">{`media ${fmt(v.media)} · mejor ${fmt(v.mejor)}`}</span>}
+        {textoEquipo(v) && <span className="text-[12px] text-azul-gris">{textoEquipo(v)}</span>}
       </div>
       <div className="overflow-x-auto">
         <table aria-label="Equipo" className="w-full border-collapse">
@@ -130,7 +159,7 @@ function TablaEquipo({ v, obj }: { v: VistaTecnicos; obj: ObjetivosRendimiento }
             </tr>
           </thead>
           <tbody>
-            {v.filas.map((f) => <FilaTecnico key={f.idTec} f={f} obj={obj} />)}
+            {v.filas.map((f) => <FilaTecnico key={f.idTec} f={f} obj={obj} v={v} />)}
             <FilaEquipo e={v.equipo} />
           </tbody>
         </table>
