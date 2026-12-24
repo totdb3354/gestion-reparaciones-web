@@ -221,12 +221,18 @@ function Produccion({ p }: { p: ProduccionRendimiento }) {
   )
 }
 
-/** Pestaña «Técnicos»: un solo equipo (Taller) con su media, su mejor y la fila «Media del equipo», y el apoyo aparte. */
+/** Pestaña «Técnicos»: un solo equipo (Taller) con su media, su mejor y la fila «Media del equipo», y el apoyo aparte.
+ *  La explicación usa los valores con que se calculó el mes (`parametros`, spec §6 «el día 1 de verdad»), así la cuenta
+ *  cuadra aunque se haya guardado otra cosa en Objetivos; solo un mes sin ellos guardados cae en los de Objetivos. */
 export function TabTecnicos() {
   const vista = useVistaTecnicos()
   const objetivos = useObjetivos()
-  if (vista.isError || objetivos.isError) return <p role="alert" className="text-[13px] text-texto-error">No se pudieron cargar los datos de rendimiento.</p>
-  if (!vista.data || !objetivos.data) return <p className="text-[13px] text-azul-gris">Cargando…</p>
+  const error = <p role="alert" className="text-[13px] text-texto-error">No se pudieron cargar los datos de rendimiento.</p>
+  const cargando = <p className="text-[13px] text-azul-gris">Cargando…</p>
+  if (vista.isError) return error
+  if (!vista.data) return cargando
+  const obj = vista.data.parametros ?? objetivos.data
+  if (!obj) return objetivos.isError ? error : cargando
   const { taller, produccion, apoyo } = vista.data
   return (
     <>
@@ -237,7 +243,7 @@ export function TabTecnicos() {
         <Comparacion actual={taller.estaSemana} anterior={taller.semanaAnterior} />
       </p>
       <Produccion p={produccion} />
-      <TablaEquipo v={vista.data} obj={objetivos.data} />
+      <TablaEquipo v={vista.data} obj={obj} />
       <TablaApoyo filas={apoyo} />
     </>
   )

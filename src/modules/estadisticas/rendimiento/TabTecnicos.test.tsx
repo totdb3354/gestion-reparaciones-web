@@ -12,6 +12,7 @@ const VISTA: VistaTecnicos = {
   taller: { esteMes: 120.5, mesAnterior: 110.2, estaSemana: 118, semanaAnterior: 121 },
   produccion: { puntos: 1240, telefonos: 412, puntosExtra: 96, telefonosExtra: 30, puntosApoyo: 21.5, telefonosApoyo: 9 },
   media: 17.7, mejor: 21.0, semanaMejor: 24.0, referencia: 22.5, idMejor: 3,
+  parametros: { pesoMedia: 10, pesoMejor: 25, minEquipo: 60, minObjetivo: 20 },
   filas: [
     { idTec: 1, nombre: 'Técnico D', nivel: 14.8, jornadas: 168, usaMediana: false, objetivo: 17.8, esteMes: 15.9, mesAnterior: 15.3,
       estaSemana: 16.2, semanaAnterior: null, horasExtraMes: 0, horarioPropio: true, mediaGrupo: 17.7, mejorGrupo: 21.0,
@@ -94,6 +95,39 @@ describe('pestaña Técnicos', () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     await user.click(await screen.findByRole('button', { name: /Técnico F/ }))
     expect(screen.getByText('Con menos de 20 jornadas aún no tiene racha ni objetivo')).toBeInTheDocument()
+  })
+  it('la explicación usa los valores con que se calculó el mes, no los guardados después en Objetivos', async () => {
+    server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 30, pesoMejor: 40, minEquipo: 90, minObjetivo: 35 })))
+    const user = userEvent.setup()
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    expect(await screen.findByText('12/60 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Técnico D/ }))
+    expect(screen.getByText('16,0 + 10 % × (17,7 − 16,0) + 25 % × (22,5 − 16,0) = 17,8')).toBeInTheDocument()
+    expect(screen.getByText(/Racha: 20 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Técnico F/ }))
+    expect(screen.getByText('Con menos de 20 jornadas aún no tiene racha ni objetivo')).toBeInTheDocument()
+    expect(screen.getByText('Hasta 60 jornadas no cuenta en la media, el mejor ni la mediana del equipo')).toBeInTheDocument()
+    expect(screen.queryByText(/30 %|40 %|35 jornadas|90 jornadas/)).not.toBeInTheDocument()
+  })
+  it('un mes sin valores guardados explica con los de Objetivos', async () => {
+    server.use(
+      http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ ...VISTA, parametros: null })),
+      http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 15, pesoMejor: 30, minEquipo: 50, minObjetivo: 25 })),
+    )
+    const user = userEvent.setup()
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    expect(await screen.findByText('12/50 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Técnico D/ }))
+    expect(screen.getByText(/^16,0 \+ 15 % × \(17,7 − 16,0\) \+ 30 % × \(22,5 − 16,0\) = /)).toBeInTheDocument()
+    expect(screen.getByText(/Racha: 25 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /Técnico F/ }))
+    expect(screen.getByText('Con menos de 25 jornadas aún no tiene racha ni objetivo')).toBeInTheDocument()
+  })
+  it('con los valores del mes, un fallo al leer Objetivos no impide ver la pestaña', async () => {
+    server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ mensaje: 'fallo' }, { status: 500 })))
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    expect(await screen.findByText('12/60 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
   it('la línea del Taller dice con qué compara cada flecha; sin cifra anterior, sin flecha', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
