@@ -83,7 +83,7 @@ export function TabObjetivos() {
           <li><b>Nivel</b>: puntos ÷ jornadas de 8 h del año. Es su 100 % en el panel de carga.</li>
           <li><b>Racha</b>: {`su mejor media de ${num(data.minObjetivo)} jornadas seguidas del año (los días que no trabaja no la cortan). Con menos de ${num(data.minObjetivo)} jornadas no tiene racha ni objetivo.`}</li>
           <li><b>Mejor semana</b>: su semana de lunes a domingo con más puntos por jornada del año, con 4 días trabajados o más.</li>
-          <li><b>Referencia</b> = (mejor semana del mejor + racha del mejor) ÷ 2. El mejor es el de racha más alta entre los que cuentan en el equipo.</li>
+          <li><b>Referencia</b> = (mejor semana del mejor + racha del mejor) ÷ 2, o su racha si no tiene semana válida o su semana queda por debajo. El mejor es el de racha más alta entre los que cuentan en el equipo.</li>
         </ul>
         <p className="font-semibold">
           {`objetivo = racha + ${num(data.pesoMedia)} % × (media de rachas − racha) + ${num(data.pesoMejor)} % × (referencia − racha), cada parte solo si es positiva`}
