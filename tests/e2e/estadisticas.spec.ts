@@ -6,7 +6,8 @@ import { entrar } from './entrar.ts'
  * Estadísticas › Rendimiento (1.15.0, spec 2026-12-15-estadisticas-base). Solo contra PREPRODUCCIÓN (letrero).
  * ESCRIBE y lo deja como estaba (afterAll):
  * - con ADMIN_USER sube 0,25 el valor del pulido y comprueba que las estadísticas se recalculan al momento (el afterAll
- *   le devuelve su valor exacto: el pulido es solo a mano desde el 22/12, no hay valor del ERP al que volver);
+ *   le devuelve su valor: si lo calculaba el ERP (desde la 1.18.2 la calibración por días mezclados vuelve a calcular el
+ *   pulido), lo devuelve al ERP como «↺ ERP»; si ya estaba a mano, le pone su valor exacto);
  * - pone a E2E_TEC_PRUEBA en el grupo Apoyo y comprueba que sale del equipo (Taller) y entra en el apoyo.
  * Con E2E_USER comprueba que un técnico recibe 403.
  */
@@ -20,6 +21,7 @@ type Grupo = { tecnicos: { idTec: number; nombre: string }[] }
 let tec: Sesion | null = null
 let adm: Sesion | null = null
 let pulidoAntes: number | null = null // se pone antes del PUT: el afterAll le devuelve este valor exacto
+let pulidoAMano = true // si lo calculaba el ERP (false), el afterAll lo devuelve al ERP en vez de dejarlo a mano
 let papelAntes: { idUsu: number; papel: string } | null = null
 
 async function sesion(playwright: { request: { newContext: (o: { baseURL: string }) => Promise<APIRequestContext> } }, baseURL: string, usuario: string, password: string): Promise<Sesion> {
@@ -50,10 +52,11 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
 test.afterAll(async () => {
   try {
     if (adm && pulidoAntes != null) {
-      // El pulido ya no lo calcula el ERP (calibración por tiempo apagada el 22/12): el PUT no lo marca «a mano» y se
-      // devuelve tal cual, con el mismo PUT.
-      const r = await adm.ctx.put('/api/valores-dificultad', { headers: adm.headers, data: [{ clave: 'pulido', puntos: pulidoAntes }] })
-      expect.soft(r.status(), 'limpieza: devolver el valor del pulido').toBe(200)
+      // Si lo calculaba el ERP, vuelve al ERP («↺ ERP»: puntos null); si estaba a mano, se le pone su valor exacto.
+      const r = pulidoAMano
+        ? await adm.ctx.put('/api/valores-dificultad', { headers: adm.headers, data: [{ clave: 'pulido', puntos: pulidoAntes }] })
+        : await adm.ctx.put('/api/rendimiento/puntos-fila', { headers: adm.headers, data: [{ clave: 'pulido', puntos: null }] })
+      expect.soft(r.status(), 'limpieza: devolver el pulido').toBe(pulidoAMano ? 200 : 204)
     }
     if (adm && papelAntes) {
       const r = await adm.ctx.put(`/api/usuarios/${papelAntes.idUsu}/papel-estadistica`, { headers: adm.headers, data: { papel: papelAntes.papel } })
@@ -100,11 +103,13 @@ test('cambiar un valor de puntos recalcula al momento', async () => {
   const antes = await pulidos()
   test.skip(!antes.some((p) => p > 0), 'No hay pulidos en los últimos 6 meses de preprod: nada que recalcular')
   pulidoAntes = actual
+  pulidoAMano = fila.aMano
   expect((await adm!.ctx.put('/api/valores-dificultad', { headers: adm!.headers, data: [{ clave: 'pulido', puntos: actual + 0.25 }] })).status()).toBe(200)
   const despues = await pulidos()
   expect(despues).not.toEqual(antes)
   const cambiada = (await (await adm!.ctx.get('/api/rendimiento/puntos-fila', { headers: adm!.headers })).json()) as typeof tabla
-  expect(cambiada.filas.find((f) => f.clave === 'pulido')!.aMano, 'sin marca «a mano»: el ERP no lo recalcula').toBe(fila.aMano)
+  // Guardar aquí lo deja «a mano» (el ERP ya no lo cambia en la calibración del mes); el afterAll lo devuelve.
+  expect(cambiada.filas.find((f) => f.clave === 'pulido')!.aMano, 'tras guardarlo a mano').toBe(true)
 })
 
 test('un solo equipo: «Taller», sin «Línea de cristal»', async ({ page }) => {
