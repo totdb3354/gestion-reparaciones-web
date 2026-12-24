@@ -68,22 +68,26 @@ function calendario(desde: string, hasta: string) {
 
 const tecnico = (idTec: number, nombre: string, nivel: number, jornadas: number, objetivo: number | null, mes: number[], extra = {}) => ({
   idTec, nombre, nivel, jornadas, usaMediana: false, objetivo, esteMes: mes[0], mesAnterior: mes[1], estaSemana: mes[2], semanaAnterior: mes[3],
-  horasExtraMes: 2.5, horarioPropio: false, mediaGrupo: 13.6, mejorGrupo: 16, mesPorCategoria: [{ categoria: 'Pantalla', puntos: 48.5 }, { categoria: 'Batería', puntos: 31 }],
+  horasExtraMes: 2.5, horarioPropio: false, mediaGrupo: 13.6, mejorGrupo: 16, mesPorCategoria: [{ categoria: 'Pantalla', puntos: 48.5, unidades: 40 }, { categoria: 'Batería', puntos: 31, unidades: 31 }],
+  racha: 16, rachaDesde: '2026-10-06', rachaHasta: '2026-11-12', rachaDias: 27, semana: 18.4, semanaDesde: '2026-10-19', semanaDias: 5,
   ...extra,
 })
 const VISTA = {
   hasta: '2026-12-13',
   taller: { esteMes: 61.4, mesAnterior: 58.9, estaSemana: 63, semanaAnterior: 60.2 },
   produccion: { puntos: 812.5, telefonos: 540, puntosExtra: 46, telefonosExtra: 31, puntosApoyo: 21.5, telefonosApoyo: 14 },
-  media: 13.4,
-  mejor: 16,
+  media: 17.7,
+  mejor: 21,
+  semanaMejor: 24,
+  referencia: 22.5,
+  idMejor: 2,
   filas: [
     tecnico(1, 'Técnico 1', 12, 98, 13, [12.6, 11.8, 13.1, 12.2], { horarioPropio: true }),
-    tecnico(2, 'Técnico 2', 16, 104, 16, [15.2, 16.4, 14.8, 16.1]),
+    tecnico(2, 'Técnico 2', 16, 104, 21.4, [15.2, 16.4, 14.8, 16.1], { racha: 21, rachaDesde: '2026-11-25', rachaHasta: '2026-12-22', rachaDias: 20, semana: 24, semanaDesde: '2026-12-14', semanaDias: 5 }),
     tecnico(4, 'Técnico 4', 12.3, 87.5, 13.2, [11.9, 12.4, 12.8, 11.5]),
-    tecnico(5, 'Técnico 5', 11, 14, null, [10.2, null, 10.9, 9.8], { usaMediana: false }),
+    tecnico(5, 'Técnico 5', 11, 14, null, [10.2, null, 10.9, 9.8], { usaMediana: false, racha: null, rachaDesde: null, rachaHasta: null, rachaDias: null, semana: null, semanaDesde: null, semanaDias: null }),
   ],
-  equipo: { nivel: 13.4, objetivo: 14.1, esteMes: 13.2, mesAnterior: 13.5, estaSemana: 13.6, semanaAnterior: 13.3, horasExtraMes: 2.5 },
+  equipo: { nivel: 13.4, racha: 17.7, objetivo: 14.1, esteMes: 13.2, mesAnterior: 13.5, estaSemana: 13.6, semanaAnterior: 13.3, horasExtraMes: 2.5 },
   apoyo: [{ idTec: 3, nombre: 'Técnico 3', puntosMes: 21.5, telefonosMes: 14, puntosMesAnterior: 18, telefonosMesAnterior: 12, puntosSemana: 6.5, telefonosSemana: 4, puntosSemanaAnterior: 5, telefonosSemanaAnterior: 3 }],
 }
 // Calibración por días mezclados (spec 2026-12-22 §8): «Medido» lo escribe el servidor en cada fila.
@@ -123,8 +127,8 @@ const ESTIMACION = [
   { tipo: 'GLASS', nombre: 'Glass', puntos: 1.43, puntosErp: 1.43, aMano: false, casos: 23 },
   { tipo: 'PULIDO', nombre: 'Pulido', puntos: 0.75, puntosErp: 0.75, aMano: false, casos: 401 },
 ]
-const OBJETIVOS = { pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 }
-const PREVIA = VISTA.filas.map((f) => ({ idTec: f.idTec, nombre: f.nombre, papel: 'TALLER', nivel: f.nivel, usaMediana: false, objetivoActual: f.objetivo, objetivoNuevo: f.objetivo }))
+const OBJETIVOS = { pesoMedia: 10, pesoMejor: 25, minEquipo: 60, minObjetivo: 20 }
+const PREVIA = VISTA.filas.map((f) => ({ idTec: f.idTec, nombre: f.nombre, papel: 'TALLER', nivel: f.nivel, usaMediana: false, racha: f.racha, semana: f.semana, objetivoActual: f.objetivo, objetivoNuevo: f.objetivo }))
 const CALCULO = { lineas: [{ clave: 'pantalla', nombre: 'Pantalla', base: 1.6, puntos: 1.6 }, { clave: 'bateria', nombre: 'Batería', base: 1, puntos: 0.5 }], total: 2.1 }
 
 // ── Sesiones y rutas ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -301,6 +305,8 @@ for (const { ancho, alto, movil } of ANCHOS) {
         await expect(page.getByRole('tablist', { name: 'Pestañas de Rendimiento' })).toBeHidden()
         await sinDesbordeLateral(page)
       }
+      // Se despliega un técnico para que salga su explicación de la racha.
+      await page.getByRole('button', { name: /Técnico 2/ }).first().click()
       await captura(page, `cp-rendimiento-tecnicos-${ancho}.png`)
     })
 
@@ -315,7 +321,7 @@ for (const { ancho, alto, movil } of ANCHOS) {
         if (movil) await page.getByRole('combobox', { name: 'Pestaña' }).selectOption(id)
         else await page.getByRole('tab', { name: etiqueta }).click()
         // La vista previa de objetivos solo sale al cambiar un peso.
-        if (id === 'objetivos') await page.getByRole('textbox', { name: 'Peso de la media del grupo (%)' }).fill('15')
+        if (id === 'objetivos') await page.getByRole('textbox', { name: 'Peso de la referencia del mejor (%)' }).fill('30')
         const t = page.getByRole('table', { name: tabla })
         await expect(t).toBeVisible()
         if (id === 'puntos') {

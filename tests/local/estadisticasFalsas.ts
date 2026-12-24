@@ -10,7 +10,7 @@ const tec = (i: number, p: Partial<ReturnType<typeof fila>> = {}) => fila({
   kpi: kpi({ telefonos: 40 + i * 3, telefonosTotal: 45 + i * 3, telefonosExtra: 5, jornadas: 4 + i * 0.25, puntos: 70 + i * 4, puntosExtra: 9, horasExtra: 3.5,
     telPorJornada: 9.5 - i * 0.3, puntosPorTelefono: 1.6 + i * 0.05, puntosPorJornada: 17 - i, puntosPorHoraExtra: 2.1 }),
   referencia: kpi({ jornadas: 24, puntosPorJornada: 16.5, telPorJornada: 9.2 }),
-  objetivo: { nivel: 16, resto: 17, objetivo: 16.5, mantener: false },
+  objetivo: { nivel: 15, racha: 16, objetivo: 17.8 },
   color: i % 2 ? 'malo' : 'bueno', cumple: i % 2 === 0, tendencia: ocho(16), ...p,
 })
 const GRUPO = (id: string, nombre: string, desde: number, hasta: number) => ({
@@ -75,7 +75,7 @@ export const METODO = {
   controles: [{ estado: 'REVISAR', control: 'Técnicos con muchos menos días de lo normal en la última semana', valor: '1', umbral: '0', detalle: 'Técnico B: 0 días (lo normal, 5).' },
               { estado: 'OK', control: 'Líneas duplicadas quitadas', valor: '14', umbral: 'informativo', detalle: '' }],
   objetivos: NOMBRES.map((nombre, i) => ({ idTec: i + 1, nombre, grupo: 'taller', papel: 'TALLER',
-    objetivo: { nivel: 15, resto: 17, objetivo: 16, mantener: false } })),
+    objetivo: { nivel: 15, racha: 16, objetivo: 17.8 } })),
   calibracion: [{ tarea: 'Batería', puntos: 1, estandarMin: 15, medidoMin: 20, desviacionPct: 33.3, base: '4 técnicos', porUnidades: false },
                 { tarea: 'otro', puntos: 0.75, estandarMin: 11, medidoMin: 12, desviacionPct: 8, base: '4 técnicos', porUnidades: false }],
   anotacion: NOMBRES.slice(0, 3).map((nombre, i) => ({ ambitoId: `tec:${i + 1}`, nombre, media: false, telefonos: 120, lineasPorTelefono: 1.5, pctTareaComentada: 30, pctLavado: 6,
