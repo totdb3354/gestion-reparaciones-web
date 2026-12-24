@@ -6,24 +6,49 @@ import { renderConProviders, SESION_RENDIMIENTO } from '@/test/render'
 import { server } from '@/test/server'
 import { TabObjetivos } from './TabObjetivos'
 
-const GUARDADOS = { pesoMedia: 10, pesoMejor: 20, minEquipo: 60, minObjetivo: 20 }
-const PREVIA = [{ idTec: 1, nombre: 'Técnico A', papel: 'TALLER', nivel: 15.4, usaMediana: false, objetivoActual: 16.58, objetivoNuevo: 17.8 }]
+const GUARDADOS = { pesoMedia: 10, pesoMejor: 25, minEquipo: 60, minObjetivo: 20 }
+const PREVIA = [{ idTec: 1, nombre: 'Técnico A', papel: 'TALLER', nivel: 15.4, usaMediana: false, racha: 16.0, semana: 18.4, objetivoActual: 16.58, objetivoNuevo: 17.8 }]
 
 async function cambiarPesoMejor(user: ReturnType<typeof userEvent.setup>, valor: string) {
-  const campo = await screen.findByLabelText('Peso del mejor (%)')
+  const campo = await screen.findByLabelText('Peso de la referencia del mejor (%)')
   await user.clear(campo)
   await user.type(campo, valor)
 }
 
 describe('pestaña Objetivos', () => {
-  it('enseña los cuatro valores y la fórmula', async () => {
+  it('cuatro campos con los nombres nuevos y la fórmula con los pesos vigentes', async () => {
     server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json(GUARDADOS)))
     renderConProviders(<TabObjetivos />, { sesion: SESION_RENDIMIENTO })
-    expect(await screen.findByLabelText('Peso de la media del grupo (%)')).toHaveValue('10')
-    expect(screen.getByLabelText('Peso del mejor (%)')).toHaveValue('20')
-    expect(screen.getByLabelText('Jornadas para contar en el equipo')).toHaveValue('60')
-    expect(screen.getByLabelText('Jornadas para tener objetivo propio')).toHaveValue('20')
-    expect(screen.getByText('objetivo = nivel + 10 % × (media − nivel) + 20 % × (mejor − nivel), cada parte solo si es mayor que su nivel')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Peso de la media de rachas (%)')).toHaveValue('10')
+    expect(screen.getByLabelText('Peso de la referencia del mejor (%)')).toHaveValue('25')
+    expect(screen.getByLabelText('Jornadas seguidas de la racha')).toHaveValue('20')
+    expect(screen.getByLabelText('Jornadas mínimas para contar en el equipo')).toHaveValue('60')
+    expect(screen.getByText('objetivo = racha + 10 % × (media de rachas − racha) + 25 % × (referencia − racha), cada parte solo si es positiva')).toBeInTheDocument()
+  })
+
+  it('los dos pesos juntos tienen que sumar menos de 100', async () => {
+    server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json(GUARDADOS)))
+    const user = userEvent.setup()
+    renderConProviders(<TabObjetivos />, { sesion: SESION_RENDIMIENTO })
+    await cambiarPesoMejor(user, '90')
+    expect(screen.getByRole('alert')).toHaveTextContent('Los dos pesos juntos tienen que sumar menos de 100.')
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+  })
+
+  it('la vista previa enseña racha y mejor semana', async () => {
+    server.use(
+      http.get('*/api/rendimiento/objetivos', () => HttpResponse.json(GUARDADOS)),
+      http.post('*/api/rendimiento/objetivos/previa', () => HttpResponse.json([
+        { idTec: 1, nombre: 'Técnico D', papel: 'TALLER', nivel: 14.8, usaMediana: false, racha: 16.0, semana: 18.4, objetivoActual: 17.8, objetivoNuevo: 18.12 },
+      ])),
+    )
+    const user = userEvent.setup()
+    renderConProviders(<TabObjetivos />, { sesion: SESION_RENDIMIENTO })
+    await cambiarPesoMejor(user, '30')
+    const tabla = await screen.findByRole('table', { name: 'Vista previa de objetivos' })
+    expect(within(tabla).getByRole('columnheader', { name: 'Racha' })).toBeInTheDocument()
+    expect(within(tabla).getByText('18,4')).toBeInTheDocument()
+    expect(within(tabla).getByText('17,8 → 18,1')).toBeInTheDocument()
   })
 
   it('al cambiar un valor sale la vista previa (sin guardar nada)', async () => {
@@ -56,7 +81,7 @@ describe('pestaña Objetivos', () => {
     await cambiarPesoMejor(user, '50')
     await user.click(screen.getByRole('button', { name: 'Guardar' }))
     const dialogo = await screen.findByRole('dialog')
-    expect(within(dialogo).getByText('Peso del mejor: 20 → 50')).toBeInTheDocument()
+    expect(within(dialogo).getByText('Peso de la referencia del mejor: 25 → 50')).toBeInTheDocument()
     expect(within(dialogo).getByText('Se aplica el día 1 del mes que viene.')).toBeInTheDocument()
     await user.click(within(dialogo).getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(cuerpo).toEqual({ ...GUARDADOS, pesoMejor: 50 }))

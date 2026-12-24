@@ -10,10 +10,10 @@ type Campo = keyof ObjetivosRendimiento
 type Texto = Record<Campo, string>
 
 const CAMPOS: { id: Campo; etiqueta: string; corto: string }[] = [
-  { id: 'pesoMedia', etiqueta: 'Peso de la media del grupo (%)', corto: 'Peso de la media' },
-  { id: 'pesoMejor', etiqueta: 'Peso del mejor (%)', corto: 'Peso del mejor' },
-  { id: 'minEquipo', etiqueta: 'Jornadas para contar en el equipo', corto: 'Jornadas para contar en el equipo' },
-  { id: 'minObjetivo', etiqueta: 'Jornadas para tener objetivo propio', corto: 'Jornadas para tener objetivo propio' },
+  { id: 'pesoMedia', etiqueta: 'Peso de la media de rachas (%)', corto: 'Peso de la media de rachas' },
+  { id: 'pesoMejor', etiqueta: 'Peso de la referencia del mejor (%)', corto: 'Peso de la referencia del mejor' },
+  { id: 'minObjetivo', etiqueta: 'Jornadas seguidas de la racha', corto: 'Jornadas seguidas de la racha' },
+  { id: 'minEquipo', etiqueta: 'Jornadas mínimas para contar en el equipo', corto: 'Jornadas mínimas para contar en el equipo' },
 ]
 const AVISO = 'Se aplica el día 1 del mes que viene.'
 const TH = 'px-3 py-2 text-left text-[11px] font-semibold text-azul-gris'
@@ -26,11 +26,13 @@ const aTexto = (o: ObjetivosRendimiento): Texto => ({
 /** «1,5» o «1.5» → número; vacío o basura → NaN. */
 const leerNumero = (t: string) => (t.trim() === '' ? NaN : Number(t.trim().replace(',', '.')))
 
-/** Los mismos límites que el servidor: pesos 0-100, jornadas 1-250. */
+/** Los mismos límites que el servidor (spec 2026-12-23-objetivo-por-racha §6). */
 function validar(t: Texto): { valores: ObjetivosRendimiento | null; error: string | null } {
   const v = { pesoMedia: leerNumero(t.pesoMedia), pesoMejor: leerNumero(t.pesoMejor), minEquipo: leerNumero(t.minEquipo), minObjetivo: leerNumero(t.minObjetivo) }
   if (!(v.pesoMedia >= 0 && v.pesoMedia <= 100 && v.pesoMejor >= 0 && v.pesoMejor <= 100)) return { valores: null, error: 'Los pesos van de 0 a 100.' }
-  if (!(v.minEquipo >= 1 && v.minEquipo <= 250 && v.minObjetivo >= 1 && v.minObjetivo <= 250)) return { valores: null, error: 'Las jornadas mínimas van de 1 a 250.' }
+  if (Math.round(v.pesoMedia) + Math.round(v.pesoMejor) >= 100) return { valores: null, error: 'Los dos pesos juntos tienen que sumar menos de 100.' }
+  if (!(v.minObjetivo >= 5 && v.minObjetivo <= 120)) return { valores: null, error: 'Las jornadas de la racha van de 5 a 120.' }
+  if (!(v.minEquipo >= 1 && v.minEquipo <= 250)) return { valores: null, error: 'Las jornadas mínimas para contar en el equipo van de 1 a 250.' }
   return { valores: v, error: null }
 }
 
@@ -76,12 +78,18 @@ export function TabObjetivos() {
   return (
     <>
       <div className="flex flex-col gap-3 rounded-xl bg-superficie p-3 text-[13px] text-azul-medio shadow-sm md:p-4">
-        <p>Cada día 1 se calcula el objetivo del mes de cada técnico con su nivel (puntos por jornada de 8 h en los últimos 6 meses, solo en su horario):</p>
+        <p>Cada día 1 se calcula el objetivo del mes de cada técnico con lo que ha hecho en el último año (desde el 06/07/2026 mientras no haya un año de datos), solo en su horario:</p>
+        <ul className="list-disc pl-5">
+          <li><b>Nivel</b>: puntos ÷ jornadas de 8 h del año. Es su 100 % en el panel de carga.</li>
+          <li><b>Racha</b>: {`su mejor media de ${num(data.minObjetivo)} jornadas seguidas del año (los días que no trabaja no la cortan). Con menos de ${num(data.minObjetivo)} jornadas no tiene racha ni objetivo.`}</li>
+          <li><b>Mejor semana</b>: su semana de lunes a domingo con más puntos por jornada del año, con 4 días trabajados o más.</li>
+          <li><b>Referencia</b> = (mejor semana del mejor + racha del mejor) ÷ 2. El mejor es el de racha más alta entre los que cuentan en el equipo.</li>
+        </ul>
         <p className="font-semibold">
-          {`objetivo = nivel + ${num(data.pesoMedia)} % × (media − nivel) + ${num(data.pesoMejor)} % × (mejor − nivel), cada parte solo si es mayor que su nivel`}
+          {`objetivo = racha + ${num(data.pesoMedia)} % × (media de rachas − racha) + ${num(data.pesoMejor)} % × (referencia − racha), cada parte solo si es positiva`}
         </p>
         <p className="text-azul-gris">
-          {`El nivel de cada técnico es lo suyo desde su primera jornada. Con ${num(data.minObjetivo)} jornadas tiene objetivo; con ${num(data.minEquipo)} cuenta en la media, el mejor y la mediana del grupo, así un nuevo no rebaja la media. Sin tope.`}
+          {`Con ${num(data.minEquipo)} jornadas en el año cuenta en la media, el mejor y la mediana del equipo, así un nuevo no rebaja la media. Los dos pesos juntos, menos de 100: así a quien hace más siempre se le pide más.`}
         </p>
         <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end">
           {CAMPOS.map((c) => (
@@ -111,6 +119,8 @@ export function TabObjetivos() {
                   <th className={TH}>Técnico</th>
                   <th className={TH}>Grupo</th>
                   <th className={TH}>Nivel</th>
+                  <th className={TH}>Racha</th>
+                  <th className={TH}>Mejor semana</th>
                   <th className={TH}>Objetivo de este mes</th>
                   <th className={TH}>Objetivo con estos valores</th>
                 </tr>
@@ -124,6 +134,8 @@ export function TabObjetivos() {
                     </td>
                     <td className={TD}>{ETIQUETA_GRUPO[f.papel] ?? f.papel}</td>
                     <td className={TD}>{fmt(f.nivel)}</td>
+                    <td className={TD}>{fmt(f.racha)}</td>
+                    <td className={TD}>{fmt(f.semana)}</td>
                     <td className={TD}>{fmt(f.objetivoActual)}</td>
                     <td className={`${TD} whitespace-nowrap font-semibold`}>
                       {f.objetivoActual != null && f.objetivoNuevo != null ? `${fmt(f.objetivoActual)} → ${fmt(f.objetivoNuevo)}` : fmt(f.objetivoNuevo)}
