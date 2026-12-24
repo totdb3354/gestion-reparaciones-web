@@ -62,6 +62,16 @@ describe('Datos y método (1.15.0)', () => {
     expect(within(t).queryByText(/mantener/)).not.toBeInTheDocument()
   })
 
+  it('la nota de objetivos no da un número fijo de jornadas y dice que el mes guarda sus valores desde el día 1', async () => {
+    server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
+    renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
+    const nota = await screen.findByText(/^Un solo objetivo en todo el ERP/)
+    expect(nota).toHaveTextContent('sus mejores N jornadas seguidas del último año: las que fija Carga por puntos › Objetivos, 20 de partida')
+    expect(nota).toHaveTextContent('Se calcula el día 1 de cada mes con los valores de Objetivos de ese día, que quedan guardados para todo el mes')
+    expect(nota).toHaveTextContent('lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente')
+    expect(nota).not.toHaveTextContent('sus mejores 20 jornadas')
+  })
+
   it('un solo grupo Taller; no sale «Línea de cristal» ni «Reparación (batería…)»', async () => {
     server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
     renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
