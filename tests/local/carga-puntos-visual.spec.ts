@@ -81,6 +81,8 @@ const VISTA = {
   semanaMejor: 24,
   referencia: 22.5,
   idMejor: 2,
+  // Los valores con que se calculó el mes (spec §6): la explicación de Técnicos sale con estos.
+  parametros: { pesoMedia: 10, pesoMejor: 25, minEquipo: 60, minObjetivo: 20 },
   filas: [
     tecnico(1, 'Técnico 1', 12, 98, 13, [12.6, 11.8, 13.1, 12.2], { horarioPropio: true }),
     tecnico(2, 'Técnico 2', 16, 104, 21.4, [15.2, 16.4, 14.8, 16.1], { racha: 21, rachaDesde: '2026-11-25', rachaHasta: '2026-12-22', rachaDias: 20, semana: 24, semanaDesde: '2026-12-14', semanaDias: 5 }),
@@ -127,7 +129,7 @@ const ESTIMACION = [
   { tipo: 'GLASS', nombre: 'Glass', puntos: 1.43, puntosErp: 1.43, aMano: false, casos: 23 },
   { tipo: 'PULIDO', nombre: 'Pulido', puntos: 0.75, puntosErp: 0.75, aMano: false, casos: 401 },
 ]
-const OBJETIVOS = { pesoMedia: 10, pesoMejor: 25, minEquipo: 60, minObjetivo: 20 }
+const OBJETIVOS = { ...VISTA.parametros }
 const PREVIA = VISTA.filas.map((f) => ({ idTec: f.idTec, nombre: f.nombre, papel: 'TALLER', nivel: f.nivel, usaMediana: false, racha: f.racha, semana: f.semana, objetivoActual: f.objetivo, objetivoNuevo: f.objetivo }))
 const CALCULO = { lineas: [{ clave: 'pantalla', nombre: 'Pantalla', base: 1.6, puntos: 1.6 }, { clave: 'bateria', nombre: 'Batería', base: 1, puntos: 0.5 }], total: 2.1 }
 
@@ -307,6 +309,15 @@ for (const { ancho, alto, movil } of ANCHOS) {
       }
       // Se despliega un técnico para que salga su explicación de la racha.
       await page.getByRole('button', { name: /Técnico 2/ }).first().click()
+      // La fila desplegada parte sus líneas al ancho de la pantalla (spec §10): no empuja la página de lado.
+      // Las jornadas de la racha salen de los valores del mes (`parametros`).
+      const racha = page.getByText(/^Racha: 20 jornadas seguidas del /)
+      await expect(racha).toBeVisible()
+      if (movil) {
+        await sinDesbordeLateral(page)
+        const caja = await racha.locator('..').boundingBox()
+        expect(caja!.x + caja!.width, 'la explicación cabe en la pantalla').toBeLessThanOrEqual(390)
+      }
       await captura(page, `cp-rendimiento-tecnicos-${ancho}.png`)
     })
 
