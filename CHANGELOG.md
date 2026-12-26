@@ -10,7 +10,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   trabajo, los avisos, el cliente, el comentario y quién la asignó. El **técnico se ve en la tarjeta**: un toque abre la lista
   de técnicos con su % de carga y reasigna al momento, con «Deshacer» como en el ordenador.
 - El «⋯» de cada tarjeta tiene el resto: cambiar a glass o a reparación, editar comentario, modelo o cliente, marcar urgente o
-  chasis, copiar el IMEI y borrar. Los filtros van en una hoja «Filtros» desde abajo.
+  chasis, la pantalla rota (poner, cambiar o quitar, como en el ordenador), copiar el IMEI y borrar. La etiqueta lila
+  «P.rota glass» / «P.rota taller» sale en la tarjeta con los demás avisos. Los filtros van en una hoja «Filtros» desde abajo,
+  con la casilla «Pantalla rota».
 - **Asignar trabajos** va por pasos: la lista de IMEIs y, al meter uno o tocar una fila, su detalle a pantalla completa;
   «Asignar →» pasa al siguiente rojo. El gesto de atrás en un detalle vuelve a la lista sin preguntar. En Pulido se escanea de
   seguido. **Técnicos de glass** y los buscadores, a tamaño de dedo (44 px) y con letra de 16 px para que el iPhone no haga zoom.
@@ -18,6 +20,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   tienen su vista del móvil.
 - En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Asignaciones con filas, «Asignar trabajos» y
   «Técnicos de glass»). Solo cambia el texto de dos avisos de error de «Deshacer»: «Recarga la lista» en vez de «la tabla».
+
+## [1.18.3] - Sin publicar — Glass: pantalla rota
+
+- «Pantalla rota» es una **etiqueta del teléfono (IMEI)**, no una línea del formulario. El técnico de glass la pone desde el
+  menú de su fila de glass («Pantalla rota en glass» o «Pantalla rota al abrir»).
+- La etiqueta («P.rota glass» o «P.rota taller», en lila) sale en todas las asignaciones abiertas del IMEI (glass y reparación), en Pendientes, Asignaciones y la
+  cabecera del formulario. Asignaciones tiene el filtro «Pantalla rota» dentro de «Estado».
+- Logística puede ponerla, cambiarla o quitarla en cualquier asignación abierta. Borrar la asignación de glass no la quita.
+- Al guardar una reparación del IMEI con una pieza de pantalla (nueva o reutilizada), la etiqueta se cierra sola.
+- El Rastro del teléfono enseña la pantalla rota: cuándo se puso, a quién se carga, y cuándo se cerró (con la R…) o se quitó.
 
 ## [1.18.2] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
 

@@ -53,11 +53,11 @@ const textos = async (props: Parameters<typeof Banco>[0]) => (await abrirMenu(pr
 describe('MenuAsignacion', () => {
   it('en una reparación salen copiar, los dos editores que le tocan, urgente y chasis', async () => {
     // La spec §10 no da "Editar modelo" a la reparación: es de pulido.
-    expect(await textos({ fila: reparacion })).toEqual([TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Marcar chasis'])
+    expect(await textos({ fila: reparacion })).toEqual([TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Marcar chasis', 'Pantalla rota en glass', 'Pantalla rota al abrir'])
   })
 
   it('en glass no sale chasis', async () => {
-    expect(await textos({ fila: glass })).toEqual([TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente'])
+    expect(await textos({ fila: glass })).toEqual([TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Pantalla rota en glass', 'Pantalla rota al abrir'])
   })
 
   it('en pulido sale editar modelo y no salen urgente ni chasis', async () => {
@@ -71,7 +71,7 @@ describe('MenuAsignacion', () => {
 
   it('el texto alterna entre Marcar y Quitar según el estado de la fila', async () => {
     expect(await textos({ fila: resumen({ idRep: 'A20260916_1', urgente: true, esChasis: true }) })).toEqual([
-      TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Quitar urgente', 'Quitar chasis',
+      TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Quitar urgente', 'Quitar chasis', 'Pantalla rota en glass', 'Pantalla rota al abrir',
     ])
   })
 
@@ -136,5 +136,58 @@ describe('MenuAsignacion', () => {
     expect(onInteraccion.mock.calls).toEqual([[true]])
     resultado.unmount()
     expect(onInteraccion.mock.calls).toEqual([[true], [false]])
+  })
+
+  describe('pantalla rota', () => {
+    it('sin marca, en reparación y en glass: las dos opciones, después de urgente/chasis', async () => {
+      expect(await textos({ fila: reparacion })).toEqual([
+        TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Marcar chasis', 'Pantalla rota en glass', 'Pantalla rota al abrir',
+      ])
+    })
+
+    it('en glass con marca GLASS: cambiar a «al abrir» y quitar', async () => {
+      expect(await textos({ fila: resumen({ idRep: 'AG20260916_2', pantallaRota: 'GLASS' }) })).toEqual([
+        TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Cambiar a rota al abrir', 'Quitar pantalla rota',
+      ])
+    })
+
+    it('con marca ABRIR: «Cambiar a rota en glass» y quitar', async () => {
+      const t = await textos({ fila: resumen({ idRep: 'A20260916_1', pantallaRota: 'ABRIR' }) })
+      expect(t.slice(-2)).toEqual(['Cambiar a rota en glass', 'Quitar pantalla rota'])
+    })
+
+    it('el pulido y el ADMIN no las ven', async () => {
+      expect((await textos({ fila: resumen({ idRep: 'AP20260916_3' }) })).join('|')).not.toContain('Pantalla rota')
+    })
+
+    it('marcar manda {tipo} al servidor, avisa y «Deshacer» devuelve la marca anterior', async () => {
+      const cuerpos: unknown[] = []
+      server.use(
+        http.put('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ request }) => {
+          cuerpos.push(await request.json())
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      await abrirMenu({ fila: reparacion })
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Pantalla rota en glass' }))
+      expect(await screen.findByText('IMEI 000000000000001: pantalla rota en glass')).toBeInTheDocument()
+      expect(cuerpos).toEqual([{ tipo: 'GLASS' }])
+      fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+      await vi.waitFor(() => expect(cuerpos).toEqual([{ tipo: 'GLASS' }, { tipo: null }]))
+    })
+
+    it('«Quitar pantalla rota» manda tipo null', async () => {
+      const cuerpos: unknown[] = []
+      server.use(
+        http.put('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ request }) => {
+          cuerpos.push(await request.json())
+          return new HttpResponse(null, { status: 204 })
+        }),
+      )
+      await abrirMenu({ fila: resumen({ idRep: 'A20260916_1', imei: '000000000000001', pantallaRota: 'ABRIR' }) })
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Quitar pantalla rota' }))
+      expect(await screen.findByText('IMEI 000000000000001: pantalla rota quitada')).toBeInTheDocument()
+      expect(cuerpos).toEqual([{ tipo: null }])
+    })
   })
 })

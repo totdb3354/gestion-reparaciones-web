@@ -859,3 +859,55 @@ describe('useGuardado · Nueva sin stock y sin pedir (0.9.19)', () => {
     expect(escrituras(llamadas)).toEqual([])
   })
 })
+
+/** Arnés de glass: como ArnesAccion, en modo glass con la fila de glass `g` (gi13). */
+function ArnesGlass({ onGuardado }: { onGuardado: () => void }) {
+  const [estado, dispatch] = useReducer(reducir, { ...DATOS, modo: 'glass', idAsignacion: 'AG20260916_2' } as DatosNuevo, estadoInicial)
+  const { guardarFila, pulsarGuardar } = useGuardado({ estado, dispatch, onGuardado })
+  return (
+    <div>
+      <button onClick={() => dispatch(sumarOElegir(estado, 'g'))}>sumar</button>
+      <button onClick={() => guardarFila('g')}>guardar fila</button>
+      <button onClick={pulsarGuardar}>terminar</button>
+    </div>
+  )
+}
+
+describe('useGuardado · guardado dudoso al terminar en glass (1.17.2)', () => {
+  it('repite la fila dudosa con la misma clave y al final "completa"', async () => {
+    const { envios, escritas, completas } = filasConRespuestaPerdida()
+    const onGuardado = vi.fn()
+    renderConProviders(<ArnesGlass onGuardado={onGuardado} />, { sesion: SESION_TEC })
+    await pulsar('sumar')
+    await pulsar('guardar fila')
+    await pulsar('guardar fila')
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
+    expect(envios).toHaveLength(2)
+    expect(envios[1]).toEqual(envios[0])
+    expect(escritas.size).toBe(1)
+    expect(completas()).toEqual([[]])
+  })
+
+  it('si el reenvío de la fila dudosa falla, no termina; al volver a terminar, termina una vez', async () => {
+    const { envios, completas } = filasConRespuestaPerdida({ perdidas: 2 })
+    const onGuardado = vi.fn()
+    renderConProviders(<ArnesGlass onGuardado={onGuardado} />, { sesion: SESION_TEC })
+    await pulsar('sumar')
+    await pulsar('guardar fila')
+    await pulsar('guardar fila')
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    expect(await screen.findByText(/no se sabe si se guardó/)).toBeInTheDocument()
+    expect(completas()).toEqual([])
+    await aceptar()
+    await pulsar('terminar')
+    await pulsar('terminar')
+    await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
+    expect(envios).toHaveLength(3)
+    expect(completas()).toEqual([[]])
+  })
+})

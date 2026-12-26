@@ -18,6 +18,8 @@ export function resumen(parcial: Partial<ReparacionResumen> = {}): ReparacionRes
     glassEntregadoPorNombre: null, glassEntregadoPor: null, glassTecnicoNombre: null, normalAbierta: false, normalTecnicoNombre: null,
     // 0.9.21: sin NSYS por defecto (la lista dice el modelo solo, como antes). 0.9.24: sin eSIM.
     capacidad: null, color: null, esEsim: false,
+    // Etiqueta «Pantalla rota» del IMEI (spec 2026-12-23): sin marca por defecto.
+    pantallaRota: null,
     ...parcial,
   }
 }
@@ -159,7 +161,7 @@ export function eventoRastro(p: Partial<EventoRastro> = {}): EventoRastro {
   return {
     fecha: '2026-09-12T13:01:00', soloDia: false, fuente: 'NSYS', tipo: 'UBICACION', lote: 'BT-9001', de: 'Caja · Glass',
     a: 'Caja · Listos', aNsys: 'CAJA LISTOS', idRep: null, tecnico: null, categoria: null, revision: null, loteAnterior: null,
-    dato: null, origen: null, motivo: null, ...p,
+    dato: null, origen: null, motivo: null, usuario: null, ...p,
   }
 }
 

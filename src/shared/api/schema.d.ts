@@ -1476,6 +1476,22 @@ export interface paths {
         patch: operations["actualizarPorCerrar"];
         trace?: never;
     };
+    "/api/reparaciones/asignaciones/{idRep}/pantalla-rota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ponerPantallaRota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reparaciones/asignaciones/{idRep}/llegada": {
         parameters: {
             query?: never;
@@ -3096,6 +3112,10 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ReparacionPantallaRotaRequest: {
+            /** @enum {string|null} */
+            tipo: "GLASS" | "ABRIR" | null;
+        };
         ValorDificultad: {
             clave: string;
             /** Format: double */
@@ -4323,6 +4343,7 @@ export interface components {
             dato: string | null;
             origen: string | null;
             motivo: string | null;
+            usuario: string | null;
         };
         OpcionColor: {
             color: string;
@@ -4714,6 +4735,8 @@ export interface components {
             observacionTelefono: string | null;
             urgente: boolean;
             esChasis: boolean;
+            /** @enum {string|null} */
+            pantallaRota: "GLASS" | "ABRIR" | null;
             porCerrar: boolean;
             tieneAsignaciones: boolean;
             nombreTecnicoAsigna: string | null;
@@ -8809,6 +8832,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReparacionPorCerrarRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ponerPantallaRota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idRep: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReparacionPantallaRotaRequest"];
             };
         };
         responses: {

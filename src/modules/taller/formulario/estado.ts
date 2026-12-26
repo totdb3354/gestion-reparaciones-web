@@ -2,6 +2,7 @@ import type {
   AgotarRequest, AsignacionActiva, Componente, ComponentesAgrupados, DetalleEdicion, EditarReparacionRequest, FilaReparacion,
   GuardarFilaRequest, InsertarCompletaRequest, SolicitudAsignacion,
 } from '@/shared/api/client'
+import type { PantallaRota } from '../lib/pantallaRota'
 import { PREFIJO_CHASIS, PREFIJO_TAPA, PREFIJOS_CON_COLOR, leerSku, mismoColor } from '../lib/colores'
 import { MODELOS_ORDENADOS, extraerModelo, modelosDisponibles } from '../lib/modelos'
 import { PREFIJO_OTRO, nombreTipo, prefijosDeFila } from '../lib/piezas'
@@ -103,6 +104,8 @@ export type EstadoFormulario = {
   /** El IMEI tiene una asignación de glass (AG) abierta: el teléfono sigue en glass y aún no toca cerrarlo; el atajo
    *  «+ Cerrar» espera a que la glass se complete o se elimine. false en edición y en glass. */
   glassAbiertaEnImei: boolean
+  /** Etiqueta «Pantalla rota» del IMEI, tal como venía en la asignación al abrir (solo se muestra; null en edición). */
+  pantallaRota: PantallaRota | null
   siguienteIdAccion: number
   edicion: EdicionEstado | null
   guardado: GuardadoEstado
@@ -127,6 +130,7 @@ export type DatosNuevo = {
   modeloTelefono: string | null // '' o fuera de la lista = null; solo se usa si tras las solicitudes no hay modelo
   accionesImei?: string[] // acciones «otro» guardadas del IMEI (reparación + glass), para «+ Cerrar»; sin el campo, []
   glassAbiertaEnImei?: boolean // hay una AG abierta en el IMEI (de quien sea): «+ Cerrar» no sale; sin el campo, false
+  pantallaRota?: PantallaRota | null // etiqueta del IMEI que trae la asignación; sin el campo, null
 }
 export type DatosEditar = {
   modo: 'editar'
@@ -265,6 +269,7 @@ function estadoBase(d: DatosBase): EstadoFormulario {
     otros: [],
     accionesImei: [],
     glassAbiertaEnImei: false,
+    pantallaRota: null,
     siguienteIdAccion: 1,
     edicion: null,
     guardado: { clics: 0, textoConfirmacion: false, enCurso: false },
@@ -374,6 +379,7 @@ function inicialNuevo(datos: DatosNuevo): EstadoFormulario {
     filas,
     accionesImei: datos.accionesImei ?? [],
     glassAbiertaEnImei: datos.glassAbiertaEnImei ?? false,
+    pantallaRota: datos.pantallaRota ?? null,
   }
 }
 

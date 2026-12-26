@@ -23,13 +23,14 @@ import { useRegistrarExportable } from '@/shared/ui/exportable'
 import { FiltroImei } from '@/shared/ui/FiltroImei'
 import { MultiSelect } from '@/shared/ui/MultiSelect'
 import { PildoraContador } from '@/shared/ui/PildoraContador'
-import { useAsignaciones, useBorrarAsignacion, useCancelarIncidencia, useDeshacerLlegada, useEntregaGlass, useMarcarLlegada, usePorCerrar } from '../api'
+import { useAsignaciones, useBorrarAsignacion, useCancelarIncidencia, useDeshacerLlegada, useEntregaGlass, useMarcarLlegada, useMarcarPantallaRota, usePorCerrar } from '../api'
 import { BadgesEstadoPendiente } from '../componentes/BadgesEstadoPendiente'
 import { BotonPapelera } from '../componentes/BotonPapelera'
 import { CeldaImeiPendiente } from '../componentes/CeldaImeiPendiente'
 import { TogglesPendientes } from '../componentes/TogglesPendientes'
 import { filtroImeiPendientes, tipoPendientes } from '../estado'
 import { avisoDeshacer, avisoEntrega, avisoLlegada } from '../lib/entregaGlass'
+import { marcaDeOpcion } from '../lib/pantallaRota'
 import { etiquetaContador, ordenarPendientes, pasaImeis, pasaTipo, type TipoPendiente } from '../lib/filtros'
 import { descripcionTrabajo } from '../lib/modelos'
 import { opcionesPendiente, type ClaveOpcionPendiente } from '../lib/opcionesPendiente'
@@ -60,6 +61,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const porCerrar = usePorCerrar()
   const entrega = useEntregaGlass()
   const llegada = useMarcarLlegada()
+  const pantallaRota = useMarcarPantallaRota()
   const deshacerLlegada = useDeshacerLlegada()
   const borrarAsignacion = useBorrarAsignacion()
   const cancelarIncidencia = useCancelarIncidencia()
@@ -109,6 +111,9 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
         onSuccess: (res) => { if (res) avisar(entregar ? avisoEntrega(res, r.glassTecnicoNombre) : avisoDeshacer(res, false)) },
       })
     },
+    pantallaGlass: (r: ReparacionResumen) => pantallaRota.mutate({ idRep: r.idRep, tipo: marcaDeOpcion('pantallaGlass') }),
+    pantallaAbrir: (r: ReparacionResumen) => pantallaRota.mutate({ idRep: r.idRep, tipo: marcaDeOpcion('pantallaAbrir') }),
+    quitarPantalla: (r: ReparacionResumen) => pantallaRota.mutate({ idRep: r.idRep, tipo: marcaDeOpcion('quitarPantalla') }),
     llegada: (r: ReparacionResumen) => llegada.mutate(r.idRep, { onSuccess: (res) => { if (res) avisar(avisoLlegada(res)) } }),
     deshacerLlegada: (r: ReparacionResumen) =>
       deshacerLlegada.mutate(r.idRep, { onSuccess: (res) => { if (res) avisar(avisoDeshacer(res, true)) } }),

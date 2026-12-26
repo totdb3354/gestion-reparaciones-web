@@ -3,12 +3,14 @@ import type { ReparacionResumen, Tecnico } from '@/shared/api/client'
 import { tipoDe } from '@/shared/lib/tipoTrabajo'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { CLAVE_ASIGNACIONES_TODAS, tieneReasignacionOptimistaSinConfirmar, useCambiarTipo, useChasis, useReasignar, useUrgente } from './api'
+import { useMarcarPantallaRota } from '../api'
+import { AVISO_PANTALLA_ROTA, marcaDeOpcion, type ClaveOpcionPantalla } from '../lib/pantallaRota'
 import { ETIQUETA_DESTINO, type TipoCambiable } from './cambioTipo'
 import type { AccionReversible } from './useAccionConDeshacer'
 
 /**
  * Las escrituras con «Deshacer» de Asignaciones, comunes a la tabla del escritorio y a la vista del móvil: reasignar
- * técnico, cambiar el tipo y los interruptores urgente/chasis. Cada hook devuelve una función que recibe la fila.
+ * técnico, cambiar el tipo, los interruptores urgente/chasis y la pantalla rota. Cada hook devuelve una función que recibe la fila.
  */
 
 /** Reasignar: elegir otro técnico reasigna al instante, sin diálogo, con el aviso con «Deshacer» (D2). */
@@ -107,9 +109,11 @@ export function useCambiarTipoConDeshacer({ ejecutar, onCambiado }: {
 export function useInterruptoresAsignacion(ejecutar: (accion: AccionReversible) => void): {
   alternarUrgente: (fila: ReparacionResumen) => void
   alternarChasis: (fila: ReparacionResumen) => void
+  ponerPantallaRota: (fila: ReparacionResumen, clave: ClaveOpcionPantalla) => void
 } {
   const urgente = useUrgente()
   const chasis = useChasis()
+  const pantallaRota = useMarcarPantallaRota()
 
   function alternarUrgente(fila: ReparacionResumen) {
     const nuevo = !fila.urgente
@@ -133,5 +137,16 @@ export function useInterruptoresAsignacion(ejecutar: (accion: AccionReversible) 
     })
   }
 
-  return { alternarUrgente, alternarChasis }
+  /** Como el urgente, la marca es del IMEI y se ve en todas sus filas abiertas; la inversa devuelve la marca que tenía la fila. */
+  function ponerPantallaRota(fila: ReparacionResumen, clave: ClaveOpcionPantalla) {
+    const nueva = marcaDeOpcion(clave)
+    const anterior = fila.pantallaRota ?? null
+    ejecutar({
+      texto: `IMEI ${fila.imei}: pantalla rota ${nueva ? AVISO_PANTALLA_ROTA[nueva] : 'quitada'}`,
+      hacer: () => pantallaRota.mutateAsync({ idRep: fila.idRep, tipo: nueva }),
+      deshacer: () => pantallaRota.mutateAsync({ idRep: fila.idRep, tipo: anterior }),
+    })
+  }
+
+  return { alternarUrgente, alternarChasis, ponerPantallaRota }
 }

@@ -6,6 +6,7 @@ import { MenuCopiarCelda } from '@/shared/ui/MenuCopiarCelda'
 // El texto que copia cada columna es el mismo que en Pendientes del técnico y las columnas comparten id
 // (Task 7), así que se reutiliza su cálculo en vez de duplicar la tabla de la hoja de contrato §6.
 import { textoCeldaPendiente } from '../pendientes/textoCelda'
+import { opcionesPantallaRota } from '../lib/pantallaRota'
 import { useInterruptoresAsignacion } from './escriturasConDeshacer'
 import { tipoDe } from './filtros'
 import type { AccionReversible } from './useAccionConDeshacer'
@@ -34,7 +35,7 @@ type Props = {
  * escriben con vuelta atrás (D2) en vez de a pelo.
  */
 export function MenuAsignacion({ fila, celda, soloLectura, ejecutar, onEditarComentario, onEditarModelo, onEditarCliente, onInteraccion }: Props) {
-  const { alternarUrgente, alternarChasis } = useInterruptoresAsignacion(ejecutar)
+  const { alternarUrgente, alternarChasis, ponerPantallaRota } = useInterruptoresAsignacion(ejecutar)
   const tipo = tipoDe(fila.idRep)
   const esRep = tipo === 'REPARACION'
   const esPulido = tipo === 'PULIDO'
@@ -58,6 +59,9 @@ export function MenuAsignacion({ fila, celda, soloLectura, ejecutar, onEditarCom
           {/* Los dos interruptores van después de los "Editar…", como en el JavaFX. */}
           {!esPulido && <ContextMenuItem onSelect={() => alternarUrgente(fila)}>{fila.urgente ? 'Quitar urgente' : 'Marcar urgente'}</ContextMenuItem>}
           {esRep && <ContextMenuItem onSelect={() => alternarChasis(fila)}>{fila.esChasis ? 'Quitar chasis' : 'Marcar chasis'}</ContextMenuItem>}
+          {!esPulido && opcionesPantallaRota(fila.pantallaRota).map((o) => (
+            <ContextMenuItem key={o.clave} onSelect={() => ponerPantallaRota(fila, o.clave)}>{o.texto}</ContextMenuItem>
+          ))}
         </>
       )}
     </>

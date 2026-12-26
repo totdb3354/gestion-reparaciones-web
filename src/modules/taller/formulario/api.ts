@@ -64,7 +64,7 @@ export async function cargarNuevo(idAsignacion: string): Promise<CargaNuevo> {
   // «+ Cerrar» espera a que el teléfono vuelva de glass: con una AG abierta en el IMEI (de quien sea) no sale.
   const glassAbiertaEnImei = !glass && asignacionesActivas.some((a) => a.idRep.startsWith('AG'))
   return {
-    datos: { modo: glass ? 'glass' : 'nuevo', idAsignacion, imei, agrupados, solicitudes, incidencia, modeloTelefono, accionesImei, glassAbiertaEnImei },
+    datos: { modo: glass ? 'glass' : 'nuevo', idAsignacion, imei, agrupados, solicitudes, incidencia, modeloTelefono, accionesImei, glassAbiertaEnImei, pantallaRota: asignacion.pantallaRota ?? null },
     asignacionesActivas,
     borradorJson,
   }

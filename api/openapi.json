@@ -3601,6 +3601,35 @@
         }
       }
     },
+    "/api/reparaciones/asignaciones/{idRep}/pantalla-rota" : {
+      "put" : {
+        "tags" : [ "reparacion-controller" ],
+        "operationId" : "ponerPantallaRota",
+        "parameters" : [ {
+          "name" : "idRep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReparacionPantallaRotaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/reparaciones/asignaciones/{idRep}/llegada" : {
       "delete" : {
         "tags" : [ "reparacion-controller" ],
@@ -6528,6 +6557,17 @@
   },
   "components" : {
     "schemas" : {
+      "ReparacionPantallaRotaRequest" : {
+        "required" : [ "tipo" ],
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string",
+            "nullable" : true,
+            "enum" : [ "GLASS", "ABRIR" ]
+          }
+        }
+      },
       "ValorDificultad" : {
         "required" : [ "clave", "puntos" ],
         "type" : "object",
@@ -10004,7 +10044,7 @@
         }
       },
       "EventoRastro" : {
-        "required" : [ "a", "aNsys", "categoria", "dato", "de", "fecha", "fuente", "idRep", "lote", "loteAnterior", "motivo", "origen", "revision", "soloDia", "tecnico", "tipo" ],
+        "required" : [ "a", "aNsys", "categoria", "dato", "de", "fecha", "fuente", "idRep", "lote", "loteAnterior", "motivo", "origen", "revision", "soloDia", "tecnico", "tipo", "usuario" ],
         "type" : "object",
         "properties" : {
           "fecha" : {
@@ -10065,6 +10105,10 @@
             "nullable" : true
           },
           "motivo" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "usuario" : {
             "type" : "string",
             "nullable" : true
           }
@@ -11164,7 +11208,7 @@
         }
       },
       "ReparacionResumen" : {
-        "required" : [ "capacidad", "cliente", "clienteTelefono", "color", "comentarioAsignacion", "descripcionSolicitud", "enCamino", "entregadoAt", "entregadoPor", "entregadoPorNombre", "esChasis", "esEsim", "esIncidencia", "esResuelto", "esReutilizado", "esSolicitud", "estadoSolicitud", "fechaAsig", "fechaFin", "glassAbierta", "glassEntregadoAt", "glassEntregadoPor", "glassEntregadoPorNombre", "glassTecnicoNombre", "idRep", "idRepAnterior", "idTec", "imei", "incidencia", "modelo", "nombreTecnico", "nombreTecnicoAsigna", "normalAbierta", "normalTecnicoNombre", "observacionTelefono", "observaciones", "porCerrar", "stockSolicitud", "telefonoUpdatedAt", "tieneAsignaciones", "tipoComponente", "tipoSolicitud", "tiposSolicitud", "updatedAt", "urgente" ],
+        "required" : [ "capacidad", "cliente", "clienteTelefono", "color", "comentarioAsignacion", "descripcionSolicitud", "enCamino", "entregadoAt", "entregadoPor", "entregadoPorNombre", "esChasis", "esEsim", "esIncidencia", "esResuelto", "esReutilizado", "esSolicitud", "estadoSolicitud", "fechaAsig", "fechaFin", "glassAbierta", "glassEntregadoAt", "glassEntregadoPor", "glassEntregadoPorNombre", "glassTecnicoNombre", "idRep", "idRepAnterior", "idTec", "imei", "incidencia", "modelo", "nombreTecnico", "nombreTecnicoAsigna", "normalAbierta", "normalTecnicoNombre", "observacionTelefono", "observaciones", "pantallaRota", "porCerrar", "stockSolicitud", "telefonoUpdatedAt", "tieneAsignaciones", "tipoComponente", "tipoSolicitud", "tiposSolicitud", "updatedAt", "urgente" ],
         "type" : "object",
         "properties" : {
           "idRep" : {
@@ -11263,6 +11307,11 @@
           },
           "esChasis" : {
             "type" : "boolean"
+          },
+          "pantallaRota" : {
+            "type" : "string",
+            "nullable" : true,
+            "enum" : [ "GLASS", "ABRIR" ]
           },
           "porCerrar" : {
             "type" : "boolean"

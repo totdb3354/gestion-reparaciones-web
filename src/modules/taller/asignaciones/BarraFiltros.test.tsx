@@ -89,6 +89,14 @@ describe('BarraFiltros', () => {
     expect(screen.getByRole('textbox', { name: 'Filtrar por IMEI' })).toHaveValue('')
   })
 
+  it('«Pantalla rota» es una casilla más de «Estado»', async () => {
+    const onCambio = vi.fn()
+    render(<Barra onCambio={onCambio} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Estado' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Pantalla rota' }))
+    expect(onCambio).toHaveBeenLastCalledWith({ ...FILTROS_VACIOS, estados: ['PANTALLA_ROTA'] })
+  })
+
   it('abrir un desplegable avisa de interacción abierta', async () => {
     const onInteraccion = vi.fn()
     render(<Barra onInteraccion={onInteraccion} />)

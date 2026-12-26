@@ -58,7 +58,7 @@ describe('AsignacionesPage · el ADMIN (incluye LOGISTICA) tiene los controles d
     expect(within(filaDe('A20260916_1')).getByRole('button', { name: 'Borrar asignación' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Técnico de A20260916_1' })).toBeInTheDocument()
     expect(await abrirMenuContextual()).toEqual(
-      [TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Marcar chasis'],
+      [TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Marcar chasis', 'Pantalla rota en glass', 'Pantalla rota al abrir'],
     )
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('menuitem')).not.toBeInTheDocument())
@@ -106,7 +106,7 @@ describe('AsignacionesPage · el SUPERTECNICO conserva todos los controles', () 
     expect(within(filaDe('A20260916_1')).getByRole('button', { name: 'Borrar asignación' })).toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: 'Técnico de A20260916_1' })).toBeInTheDocument()
     expect(await abrirMenuContextual()).toEqual(
-      [TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Marcar chasis'],
+      [TEXTO_COPIAR_CELDA, 'Editar comentario', 'Editar cliente', 'Marcar urgente', 'Marcar chasis', 'Pantalla rota en glass', 'Pantalla rota al abrir'],
     )
     fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('menuitem')).not.toBeInTheDocument())

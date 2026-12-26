@@ -193,17 +193,40 @@ describe('PendientesPage (ficha docs/paridad/pendientes.md)', () => {
     expect(within(screen.getByRole('row', { name: /AG20260916_1/ })).queryByRole('button', { name: 'Añadir glass' })).not.toBeInTheDocument()
     expect(within(screen.getByRole('row', { name: /AG20260916_2/ })).getByRole('button', { name: 'Añadir glass' })).toBeInTheDocument()
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('AG20260916_1') })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Marcar que llegó'])
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Marcar que llegó', 'Pantalla rota en glass', 'Pantalla rota al abrir'])
     await userEvent.click(screen.getByRole('menuitem', { name: 'Marcar que llegó' }))
     await waitFor(() => expect(llegadaLlamada).toBe(true))
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('AG20260916_2') })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Deshacer llegada'])
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Deshacer llegada', 'Pantalla rota en glass', 'Pantalla rota al abrir'])
     await userEvent.click(screen.getByRole('menuitem', { name: 'Deshacer llegada' }))
     await waitFor(() => expect(deshacerLlamada).toBe(true))
     unmount()
     server.use(http.get('*/api/glass/asignaciones', () => HttpResponse.json([])))
     renderConProviders(<PendientesPage tipo="GLASS" />, { sesion: SESION_TEC, ruta: '/reparaciones/pendientes/glass' })
     expect(await screen.findByText('No tienes asignaciones pendientes')).toBeInTheDocument()
+  })
+  it('pestaña Glass: el técnico marca, cambia y quita la pantalla rota de su AG; la etiqueta sale en la fila', async () => {
+    const sinMarca = { ...glass(null), idRep: 'AG20260916_1', imei: '351111111111111' }
+    const conMarca = { ...glass(null), idRep: 'AG20260916_2', imei: '352222222222222', pantallaRota: 'GLASS' as const }
+    const cuerpos: Record<string, unknown> = {}
+    server.use(
+      http.get('*/api/glass/asignaciones', () => HttpResponse.json([sinMarca, conMarca])),
+      http.put('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ params, request }) => {
+        cuerpos[String(params.idRep)] = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderConProviders(<PendientesPage tipo="GLASS" />, { sesion: SESION_TEC, ruta: '/reparaciones/pendientes/glass' })
+    await screen.findByText('AG20260916_1')
+    expect(within(screen.getByRole('row', { name: /AG20260916_2/ })).getByText('P.rota glass')).toBeInTheDocument()
+    expect(within(screen.getByRole('row', { name: /AG20260916_1/ })).queryByText(/P\.rota/)).not.toBeInTheDocument()
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('AG20260916_1') })
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Pantalla rota al abrir' }))
+    await waitFor(() => expect(cuerpos).toEqual({ AG20260916_1: { tipo: 'ABRIR' } }))
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('AG20260916_2') })
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Cambiar a rota al abrir', 'Quitar pantalla rota'])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Quitar pantalla rota' }))
+    await waitFor(() => expect(cuerpos).toEqual({ AG20260916_1: { tipo: 'ABRIR' }, AG20260916_2: { tipo: null } }))
   })
   it('la papelera solo la ve el supertécnico y borra la asignación o cancela la incidencia de la que viene', async () => {
     let borrada: string | null = null
