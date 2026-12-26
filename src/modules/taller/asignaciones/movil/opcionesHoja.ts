@@ -1,8 +1,9 @@
 import type { ReparacionResumen } from '@/shared/api/client'
 import type { OpcionHoja } from '@/shared/ui/HojaAcciones'
+import { opcionesPantallaRota, type ClaveOpcionPantalla } from '../../lib/pantallaRota'
 import { tipoDe } from '../filtros'
 
-export type ClaveHojaAsignacion = 'tipo' | 'comentario' | 'modelo' | 'cliente' | 'urgente' | 'chasis' | 'copiar' | 'borrar'
+export type ClaveHojaAsignacion = 'tipo' | 'comentario' | 'modelo' | 'cliente' | 'urgente' | 'chasis' | ClaveOpcionPantalla | 'copiar' | 'borrar'
 type Opcion = OpcionHoja & { clave: ClaveHojaAsignacion }
 
 /** Las opciones del «⋯» de una tarjeta de Asignaciones (móvil, spec 2026-12-21): las mismas que en el escritorio dan el
@@ -18,6 +19,7 @@ export function opcionesHojaAsignacion(fila: ReparacionResumen, soloLectura: boo
   ops.push({ clave: 'cliente', texto: 'Editar cliente' })
   if (tipo !== 'PULIDO') ops.push({ clave: 'urgente', texto: fila.urgente ? 'Quitar urgente' : 'Marcar urgente' })
   if (tipo === 'REPARACION') ops.push({ clave: 'chasis', texto: fila.esChasis ? 'Quitar chasis' : 'Marcar chasis' })
+  if (tipo !== 'PULIDO') ops.push(...opcionesPantallaRota(fila.pantallaRota))
   ops.push(copiar, { clave: 'borrar', texto: 'Borrar asignación', peligro: true })
   return ops
 }

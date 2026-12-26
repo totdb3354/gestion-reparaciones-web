@@ -31,6 +31,10 @@ describe('TarjetaAsignacion', () => {
     expect(props.onMas).toHaveBeenCalledTimes(1)
     expect(props.onSeleccionar).not.toHaveBeenCalled()
   })
+  it('con la pantalla rota puesta lleva la etiqueta lila «P.rota glass»', () => {
+    renderConProviders(<TarjetaAsignacion {...props} fila={{ ...fila, pantallaRota: 'GLASS' }} />, { sesion: SESION_SUPER })
+    expect(within(screen.getByRole('article')).getByText('P.rota glass')).toBeInTheDocument()
+  })
   it('en solo lectura el técnico es texto', () => {
     renderConProviders(<TarjetaAsignacion {...props} soloLectura />, { sesion: SESION_SUPER })
     expect(screen.queryByRole('button', { name: /^Técnico de/ })).toBeNull()
@@ -69,6 +73,8 @@ describe('HojaFiltrosAsignaciones', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Incidencias' }))
     await userEvent.click(screen.getByRole('button', { name: 'OTRO' }))
     expect(JSON.parse(screen.getByTestId('f').textContent!)).toMatchObject({ tecnicos: [2], tipos: ['GLASS'], estados: ['INCIDENCIA'], clientes: ['CLIENTE DEMO'] })
+    await userEvent.click(screen.getByRole('button', { name: 'Pantalla rota' }))
+    expect(JSON.parse(screen.getByTestId('f').textContent!)).toMatchObject({ estados: ['INCIDENCIA', 'PANTALLA_ROTA'] })
     await userEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }))
     expect(JSON.parse(screen.getByTestId('f').textContent!)).toEqual(FILTROS_VACIOS)
     expect(screen.getByRole('button', { name: 'Ver 7 asignaciones' })).toBeInTheDocument()

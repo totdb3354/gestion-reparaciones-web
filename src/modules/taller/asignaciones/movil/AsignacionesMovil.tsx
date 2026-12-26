@@ -31,7 +31,7 @@ export function AsignacionesMovil({ filas, hoy, asignadosPorImei, soloLectura, t
   const [boton, setBoton] = useState<HTMLElement | null>(null)
   const reasignar = useReasignarConDeshacer({ tecnicos, ejecutar })
   const cambiarTipo = useCambiarTipoConDeshacer({ ejecutar, onCambiado: onTipoCambiado })
-  const { alternarUrgente, alternarChasis } = useInterruptoresAsignacion(ejecutar)
+  const { alternarUrgente, alternarChasis, ponerPantallaRota } = useInterruptoresAsignacion(ejecutar)
   const { mostrarAviso } = useAlerta()
   const abierta = tecnicoDe !== null || hojaDe !== null
   useEffect(() => {
@@ -53,6 +53,7 @@ export function AsignacionesMovil({ filas, hoy, asignadosPorImei, soloLectura, t
       case 'cliente': editores.editarCliente(f); return
       case 'urgente': alternarUrgente(f); return
       case 'chasis': alternarChasis(f); return
+      case 'pantallaGlass': case 'pantallaAbrir': case 'quitarPantalla': ponerPantallaRota(f, clave); return
       case 'copiar': void copiarAlPortapapeles(f.imei); avisar({ texto: `IMEI ${f.imei} copiado`, tipo: 'ok' }); return
       case 'borrar': onBorrar(f); return
     }

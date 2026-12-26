@@ -55,6 +55,17 @@ describe('Asignaciones en el móvil', () => {
     expect(await screen.findByRole('dialog', { name: 'Borrar asignación AP20260916_3' })).toHaveTextContent('Borrar asignación AP20260916_3')
   })
 
+  it('el «⋯» pone la pantalla rota con el aviso «Deshacer», como el menú del escritorio', async () => {
+    const cuerpos: unknown[] = []
+    server.use(http.put('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ request }) => { cuerpos.push(await request.json()); return new HttpResponse(null, { status: 204 }) }))
+    abrir()
+    const t = await screen.findByRole('article', { name: 'Asignación A20260916_1' })
+    await userEvent.click(within(t).getByRole('button', { name: 'Más acciones' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Pantalla rota en glass' }))
+    expect(await screen.findByText('IMEI 000000000000001: pantalla rota en glass')).toBeInTheDocument()
+    expect(cuerpos).toEqual([{ tipo: 'GLASS' }])
+  })
+
   it('«Filtros» cuenta los puestos y filtra las tarjetas', async () => {
     abrir()
     await screen.findByRole('article', { name: 'Asignación A20260916_1' })
