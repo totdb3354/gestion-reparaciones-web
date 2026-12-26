@@ -225,6 +225,9 @@ test.describe(`escritorio a ${ancho} px`, () => {
       // la consulta ha terminado cuando la fila del IMEI enseña ya el modelo (el falso responde «13»)
       await expect(filaConModelo(page, IMEIS_NUEVOS[1])).toBeVisible()
       await expect(page.getByText('Buscando…')).toHaveCount(0)
+      // El foco vuelve al campo de escaneo tras «Asignar →» y, según cuándo llegue, el navegador desplaza o no unos píxeles
+      // la ventana (más alta que la pantalla): se deja arriba para que la captura no dependa de esa carrera.
+      await page.getByRole('dialog').evaluate((d) => { for (const el of [d, ...d.querySelectorAll('*')]) if (el.scrollTop) el.scrollTop = 0 })
       await comparar(page, `asignar-trabajos-${ancho}.png`)
     })
 
