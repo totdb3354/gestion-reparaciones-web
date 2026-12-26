@@ -18,7 +18,7 @@ const equipo: EstEquipo = {
   tallerAnterior: kpi({ telefonosTotal: 448, diasTrabajados: 3, puntosPorJornada: 15.1 }), taller6m: kpi({ puntosPorJornada: 15 }),
   destacable: [{ tono: 'mal', nombre: 'Técnico A', texto: '12,0 puntos por jornada, un 25 % por debajo de sus 6 meses (16,0).' }],
   grupos: [grupo({ total: kpi({ puntosPorJornada: 16 }), tendencia: [15, 16, null, 16, 15, 16, 17, 16],
-    tecnicos: [fila({ kpi: kpi({ telefonosTotal: 40, jornadas: 4, puntosPorJornada: 12 }), objetivo: { nivel: 16, resto: 17, objetivo: 16.5, mantener: false }, color: 'malo', cumple: false, tendencia: [16, 15, 16, 16, 15, 16, 14, 12] }),
+    tecnicos: [fila({ kpi: kpi({ telefonosTotal: 40, jornadas: 4, puntosPorJornada: 12 }), objetivo: { nivel: 16, racha: 17, objetivo: 16.5 }, color: 'malo', cumple: false, tendencia: [16, 15, 16, 16, 15, 16, 14, 12] }),
                fila({ idTec: 3, nombre: 'Técnico P', kpi: kpi({ telefonosTotal: 20, jornadas: 4, puntosPorJornada: 7 }) })] })],
   apoyo: [], evolucion: { agrupacion: 'semana', etiquetas: ['2-nov', '9-nov'], series: [{ nombre: 'Técnico A', valores: [16, 15] }] }, revisar: [],
 }
@@ -103,7 +103,7 @@ function Mando() {
   )
 }
 
-const OBJ = { nivel: 16, resto: 17, objetivo: 16.5, mantener: false }
+const OBJ = { nivel: 16, racha: 17, objetivo: 16.5 }
 
 describe('Equipo: cargas, laborables y casos de la tabla', () => {
   it('al cambiar solo la agrupación, las tarjetas y el panel abierto siguen en pantalla', async () => {

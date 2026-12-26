@@ -14,7 +14,7 @@ const metodo: EstMetodo = {
     { estado: 'OK', control: 'Líneas duplicadas quitadas', valor: '14', umbral: 'informativo', detalle: '' },
   ],
   objetivos: [
-    { idTec: 1, nombre: 'Técnico A', grupo: 'taller', papel: 'TALLER', objetivo: { nivel: 15, resto: 17, objetivo: 16, mantener: false } },
+    { idTec: 1, nombre: 'Técnico A', grupo: 'taller', papel: 'TALLER', objetivo: { nivel: 15, racha: 16, objetivo: 17.8 } },
     { idTec: 2, nombre: 'Técnico N', grupo: 'taller', papel: 'TALLER', objetivo: null },
   ],
   calibracion: [
@@ -53,12 +53,32 @@ describe('Datos y método (1.15.0)', () => {
     expect(nota).toHaveTextContent('devolver uno al valor del ERP, usa el botón «↺ ERP» en Estadísticas › Carga por puntos › Puntos')
   })
 
+  it('la tabla de objetivos enseña nivel, racha y objetivo, sin «mantener»', async () => {
+    server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
+    renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
+    const t = await screen.findByRole('table', { name: 'Objetivos de cada técnico' })
+    for (const c of ['Nivel del año', 'Racha', 'Objetivo de puntos/jornada']) expect(within(t).getByRole('columnheader', { name: c })).toBeInTheDocument()
+    expect(within(t).getByText('16,0')).toBeInTheDocument()
+    expect(within(t).queryByText(/mantener/)).not.toBeInTheDocument()
+  })
+
+  it('la nota de objetivos no da un número fijo de jornadas y dice que el mes guarda sus valores desde el día 1', async () => {
+    server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
+    renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
+    const nota = await screen.findByText(/^Un solo objetivo en todo el ERP/)
+    expect(nota).toHaveTextContent('sus mejores N jornadas seguidas del último año: las que fija Carga por puntos › Objetivos, 20 de partida')
+    expect(nota).toHaveTextContent('Se calcula el día 1 de cada mes con los valores de Objetivos de ese día, que quedan guardados para todo el mes')
+    expect(nota).toHaveTextContent('lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente')
+    expect(nota).not.toHaveTextContent('sus mejores 20 jornadas')
+    expect(nota).toHaveTextContent('((su mejor semana + su racha) ÷ 2, o su racha si no tiene semana válida o su semana queda por debajo)')
+  })
+
   it('un solo grupo Taller; no sale «Línea de cristal» ni «Reparación (batería…)»', async () => {
     server.use(http.get('*/api/estadisticas/metodo', () => HttpResponse.json(metodo)), http.get('*/api/valores-dificultad', () => HttpResponse.json([])))
     renderConProviders(<PestanaMetodo />, { sesion: SESION_ADMIN })
     const obj = await screen.findByRole('table', { name: 'Objetivos de cada técnico' })
     expect(within(obj).getAllByRole('row').map((r) => r.textContent)).toEqual([
-      'TécnicoSus 6 mesesResto del grupoObjetivo de puntos/jornada', 'Taller', 'Técnico A15,017,016,0', 'Técnico Nsin datos suficientes',
+      'TécnicoNivel del añoRachaObjetivo de puntos/jornada', 'Taller', 'Técnico A15,016,017,8', 'Técnico Nsin datos suficientes',
     ])
     expect(screen.queryByText(/Línea de cristal/)).toBeNull()
     expect(screen.queryByText(/Reparación \(batería/)).toBeNull()

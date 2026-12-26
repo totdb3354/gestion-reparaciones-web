@@ -85,8 +85,8 @@ export function PestanaEquipo({ periodo, agrupacion, onAgrupacion }: { periodo: 
       </Tabla>
       <Nota>
         Teléfonos: en total (entre paréntesis, los de horas extra); puntos por jornada, solo horario normal. <b>Verde</b>: cumple su objetivo.{' '}
-        <b>Rojo</b>: va claramente peor que su propio nivel de los últimos 6 meses (puntos por jornada un 15 % por debajo). Sin color: entre los dos.
-        El objetivo se recalcula cada día (en Datos y método, el de cada uno). El apoyo no tiene objetivo de ritmo y no entra en «Todo el equipo».
+        <b>Rojo</b>: va claramente peor que su propio nivel del último año (puntos por jornada un 15 % por debajo). Sin color: entre los dos.
+        El objetivo es el del mes de Carga por puntos (en Datos y método, el de cada uno). El apoyo no tiene objetivo de ritmo y no entra en «Todo el equipo».
         Con menos de {fmt(min, min % 1 ? 1 : 0)} jornadas en el periodo, guion.
       </Nota>
       <Desplegable titulo="Evolución por técnico">
