@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
+import { entrarEnPreprod } from './entrar.ts'
 
 // pedidos-tabla.spec.ts (0.9.32, spec «Pedidos como la hoja»): el técnico no tiene «Pedidos» en Teléfonos (ni en la columna, ni por
 // URL, ni por la API) y el supertécnico ve la hoja con sus siete columnas y puede poner un IMEI recomendado en una fila viva sin IMEI.
@@ -10,17 +11,7 @@ import { credenciales } from './credenciales.ts'
 // (sin depender de la página ni de los fixtures de la prueba) y se comprueba que respondió 2xx. No apunta ningún IMEI,
 // pedido ni cliente en el código: todo se lee de la pantalla.
 // Como todas las E2E, solo contra PREPRODUCCIÓN: se niega a seguir sin el letrero.
-const LETRERO_PRE = 'PREPRODUCCIÓN · datos de prueba'
 const COLUMNAS = ['Fecha', 'Plataforma', 'SKU', 'IMEI', 'Pedido', 'Enviado', 'Fecha compra']
-
-async function entrar(page: Page, usuario: string, clave: string) {
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(usuario)
-  await page.getByPlaceholder('Contraseña').fill(clave)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-  await expect(page.getByText('FSGR:')).toBeVisible()
-  expect(await page.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
-}
 
 /** Llamada a la API con el token de la sesión de la página (misma origin que la app; patrón de roles-stock.spec.ts). */
 async function llamar(page: Page, metodo: string, ruta: string, cuerpo?: unknown): Promise<number> {
@@ -56,7 +47,7 @@ async function sinDesbordar(page: Page, donde: string, conPanel = false) {
 
 test('el técnico no tiene Pedidos en Teléfonos: ni en la columna, ni por URL, ni por la API', async ({ page }) => {
   const { usuario, clave } = credenciales('TEC_USER', 'TEC_PASS')
-  await entrar(page, usuario, clave)
+  await entrarEnPreprod(page, usuario, clave)
   const columna = page.getByRole('navigation', { name: 'Sub-navegación' })
   await expect(columna.getByRole('link', { name: 'Pedidos', exact: true })).toHaveCount(0)
   await page.goto('/telefonos/pedidos')
@@ -86,7 +77,7 @@ test('el supertécnico ve la hoja de Pedidos y pone y quita un IMEI recomendado 
   pendiente = null
   test.setTimeout(90_000)
   const { usuario, clave } = credenciales('E2E_USER', 'E2E_PASS')
-  await entrar(page, usuario, clave)
+  await entrarEnPreprod(page, usuario, clave)
   // El token se lee ahora, con la página viva: la limpieza del `afterEach` ya no la necesita.
   const token = await page.evaluate(() => (JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { token?: string }).token ?? '')
   expect(token, 'hay sesión').not.toBe('')

@@ -1,5 +1,10 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
+import { entrarEnPreprod } from './entrar.ts'
+import {
+  apiDePagina, escapar, esImeiSintetico, estadoPantalla, filaPorApi as filaApi, imeiSintetico, limpiarAlTerminar, limpiarRestos, pedidoVisible,
+  sesionPorApi, sinStock, textoTienda, tiendaDe, visibles as filasVisibles, type Api, type Fila,
+} from './pedidos-comun.ts'
 
 // pedidos-marcas.spec.ts (0.9.35): lo que la hoja de Pedidos hace con un lector de códigos que se equivoca (cifra suelta, cifra de control), las marcas
 // de la fila (En espera de stock, «Cancelar móvil» del panel, filtro «Con marca», historial) y las filas de Amazon sin asociar con la píldora de los libros.
@@ -11,39 +16,29 @@ import { credenciales } from './credenciales.ts'
 //     lector saltaría en la tabla que se ve), y apunta sus ids;
 //   - al terminar (`afterAll`, también si una comprobación falla a mitad) las deja como estaban por la API: quita el IMEI con
 //     `PUT /imei {imei:null, imeiAnterior}` y la marca con `PUT /marca {marca:null, marcaAnterior}`, con su Idempotency-Key, y comprueba
-//     que responde 2xx y que la fila vuelve a no tener IMEI ni marca (los apuntes del historial no se pueden borrar).
+//     que responde 2xx y que la fila vuelve a no tener IMEI ni marca (los apuntes del historial no se pueden borrar); si la sesión de la
+//     página ya no llega a la API (401 o «Failed to fetch», p. ej. tras suspenderse el PC), vuelve a entrar por la API y lo reintenta;
+//   - antes de elegir, quita los restos de una pasada anterior que se cortó sin su `afterAll` (IMEI 0099…, marcas de prueba:
+//     `limpiarRestos` de pedidos-comun.ts), y justo antes de escribir en cada fila comprueba que sigue sin reserva (si no, se salta).
 // Los IMEI son sintéticos (0099…, con cifra de control válida): no están en el stock (no sueltan ninguna reserva) y saldrán en naranja
 // «no está en NSYS», que es lo esperado. Las lecturas no válidas solo se apuntan en este navegador (localStorage del contexto de la prueba).
-const LETRERO_PRE = 'PREPRODUCCIÓN · datos de prueba'
+const PREFIJO = 'e2e-marcas'
 
-type Fila = {
-  idFila: number; canal: string | null; pedido: string | null; imei: string | null; imeiReservado: string | null; marca: string | null
-  marcaNota: string | null; estado: string; editable: boolean; fecha: string; asociadaEn: string | null; faltaEnviarEn: string | null
-}
 /** `orden`: el lugar de la fila entre las que se ven con ese mismo texto de pedido, en la vista reducida de las pruebas 1-4 y en la entera. */
 type Elegida = { id: number; pedido: string; orden: { reducida: number; todo: number } }
 
-/** IMEI sintético con la cifra de control de Luhn buena y un prefijo que no existe en la realidad (0099). Calculado aquí, sin el código de producción. */
-function imeiSintetico(): string {
-  const base = '0099' + String(Math.floor(Math.random() * 1e10)).padStart(10, '0')
-  let suma = 0
-  for (let i = 0; i < base.length; i++) {
-    let d = Number(base[base.length - 1 - i])
-    if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9 }
-    suma += d
-  }
-  return base + String((10 - (suma % 10)) % 10)
-}
 /** El mismo IMEI con la última cifra cambiada: la cifra de control no cuadra. */
 const conLuhnMalo = (imei: string) => imei.slice(0, 14) + String((Number(imei[14]) + 1) % 10)
-const escapar = (c: string) => c.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&')
-const clave = () => `e2e-marcas-${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 test.describe.configure({ mode: 'serial' })
 
 let contexto: BrowserContext
 let page: Page
 let token = ''
+let api: Api
+let base = ''
+let usuario = ''
+let pass = ''
 let rutaFilas = ''
 let filas: Locator
 // P (prev, tambien para los errores de lectura) → M (marcada, el lector la salta) → N (next, que tambien es la que se cancela).
@@ -54,20 +49,23 @@ let hayAmazonSinAsociar = false
 /** Las pruebas 1-4 van con la vista reducida a «N sin stock» (y, si hace falta, una tienda); desde la 5, sin filtros. */
 let enVistaReducida = true
 
-async function api(metodo: 'GET' | 'PUT', ruta: string, cuerpo?: unknown): Promise<{ status: number; json: unknown }> {
-  return page.evaluate(async ([m, r, c, t, k]) => {
-    const cab: Record<string, string> = { Authorization: `Bearer ${t}` }
-    if (c) { cab['Content-Type'] = 'application/json'; cab['Idempotency-Key'] = k as string }
-    const res = await fetch(r as string, { method: m as string, headers: cab, body: (c as string | undefined) ?? undefined })
-    return { status: res.status, json: await res.json().catch(() => null) }
-  }, [metodo, ruta, cuerpo === undefined ? undefined : JSON.stringify(cuerpo), token, clave()] as const)
+const filaPorApi = (id: number) => filaApi(api, rutaFilas, id)
+/** Los PUT /imei que manda la web, por fila: para comprobar que una lectura no válida no envía nada. */
+const putsImei: number[] = []
+const putsDe = (e: Elegida) => putsImei.filter((id) => id === e.id).length
+/** Si una fila elegida deja de estar libre (alguien o la pasada de reservas le pone un móvil reservado, un IMEI o una marca), las
+ *  pruebas que usan las filas se saltan desde ahí: escribir en ella soltaría la reserva (1.5.2) sin vuelta atrás. */
+let parada: string | null = null
+const seguir = () => test.skip(!!parada, parada ?? '')
+/** Justo antes de la primera escritura en una fila elegida. */
+async function sigueLibre(e: Elegida) {
+  const f = await filaPorApi(e.id)
+  if (f.imeiReservado || f.imei || f.marca) parada = `la fila ${e.id} ya no está libre (reserva ${f.imeiReservado ?? '-'}, IMEI ${f.imei ?? '-'}, marca ${f.marca ?? '-'}): no se escribe en ella`
+  seguir()
 }
-async function filaPorApi(id: number): Promise<Fila> {
-  const r = await api('GET', rutaFilas)
-  const f = ((r.json as { filas: Fila[] }).filas).find((x) => x.idFila === id)
-  expect(f, `la fila ${id} sigue en la lista`).toBeTruthy()
-  return f as Fila
-}
+// La fila por su pedido y su orden entre las del mismo pedido. `orden.todo` cuenta sobre todas las filas que se ven, así que da por
+// hecho que la tabla las pinta todas: con más de UMBRAL_VENTANA (5000, TablaFilas.tsx) filas a la vista la tabla solo pinta las del
+// hueco visible y este `nth` ya no sería la fila buscada (hoy el último mes de preprod tiene ~2.000).
 const celdaDe = (e: Elegida) => filas.filter({ has: page.locator('td:nth-child(5)', { hasText: new RegExp('^\\s*' + escapar(e.pedido) + '\\s*$') }) }).nth(enVistaReducida ? e.orden.reducida : e.orden.todo)
 const celdaImei = (e: Elegida) => celdaDe(e).getByRole('cell').nth(3)
 const celdaEnvio = (e: Elegida) => celdaDe(e).getByRole('cell').nth(5)
@@ -142,40 +140,41 @@ async function sinFiltros() {
   await expect(quitar).toBeHidden()
   enVistaReducida = false
 }
-/** La tienda de una fila y su texto en el filtro de Plataforma (`tiendaDe` y `TIENDAS` de filas.ts). */
-const TIENDAS: Record<string, string> = { AMAZON: 'AMZ', AMAZON_STOCKROOM: 'FNSK', DISTRIBUIDORES: 'Fonestockroom', PARTICULARES: 'Fonestore', BACKIPHONE: 'BackiPhone' }
-const tiendaDe = (f: Fila) => (f.canal && f.canal in TIENDAS ? f.canal : 'OTROS')
-/** Lo que deja el contador «N sin stock» (`sinStock` de filas.ts): pendiente (o falta por enviar), editable, sin IMEI, sin reserva y sin marca. */
-const sinStock = (f: Fila) => (f.estado === 'PENDIENTE' || (f.estado === 'ENVIADA' && !!f.faltaEnviarEn)) && f.editable && !f.imei && !f.imeiReservado && !f.marca
-/** El pedido que enseña la fila: en Amazon sin asociar, «sin asociar» (`pedidoVisible`). */
-const pedidoVisible = (f: Fila) => ((f.canal ?? '').startsWith('AMAZON') && !f.asociadaEn ? null : f.pedido)
+/** Abre (o vuelve a cargar) la hoja de Pedidos y lee la lista exacta que pide (la misma petición y el mismo orden). */
+async function cargarPedidos(volver: boolean): Promise<{ url: URL; lista: Fila[] }> {
+  const respuesta = page.waitForResponse((r) => /\/api\/pedidos\/filas\?/.test(r.url()) && !r.url().includes('vista=') && r.request().method() === 'GET')
+  if (volver) await page.reload()
+  else await page.getByRole('navigation', { name: 'Sub-navegación' }).getByRole('link', { name: 'Pedidos', exact: true }).click()
+  const r = await respuesta
+  const url = new URL(r.url())
+  rutaFilas = url.pathname + url.search
+  return { url, lista: ((await r.json()) as { filas: Fila[] }).filas }
+}
 
 test.beforeAll(async ({ browser }, info) => {
   test.setTimeout(120_000)
-  const { usuario, clave: pass } = credenciales('E2E_USER', 'E2E_PASS')
-  const base = info.project.use.baseURL as string
+  ;({ usuario, clave: pass } = credenciales('E2E_USER', 'E2E_PASS'))
+  base = info.project.use.baseURL as string
   contexto = await browser.newContext({
     baseURL: base,
     storageState: { cookies: [], origins: [{ origin: new URL(base).origin, localStorage: [{ name: 'panelCarga', value: JSON.stringify({ estado: 'cerrado' }) }] }] },
     viewport: { width: 1600, height: 900 },
   })
   page = await contexto.newPage()
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(usuario)
-  await page.getByPlaceholder('Contraseña').fill(pass)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-  await expect(page.getByText('FSGR:')).toBeVisible()
-  expect(await page.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
+  // Antes de escribir NADA: el letrero de PREPRODUCCIÓN.
+  await entrarEnPreprod(page, usuario, pass)
   token = await page.evaluate(() => (JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { token?: string }).token ?? '')
   expect(token, 'hay sesión').not.toBe('')
+  api = apiDePagina(page, token, PREFIJO)
+  page.on('request', (r) => {
+    const m = r.method() === 'PUT' ? /\/api\/pedidos\/filas\/(\d+)\/imei$/.exec(r.url()) : null
+    if (m) putsImei.push(Number(m[1]))
+  })
 
-  // La lista exacta que enseña la hoja (la misma petición y el mismo orden), para elegir las filas por la API.
-  const respuesta = page.waitForResponse((r) => /\/api\/pedidos\/filas\?/.test(r.url()) && !r.url().includes('vista=') && r.request().method() === 'GET')
-  await page.getByRole('navigation', { name: 'Sub-navegación' }).getByRole('link', { name: 'Pedidos', exact: true }).click()
-  const r = await respuesta
-  const url = new URL(r.url())
-  rutaFilas = url.pathname + url.search
-  const lista = ((await r.json()) as { filas: Fila[] }).filas
+  // La lista exacta que enseña la hoja (la misma petición y el mismo orden), para elegir las filas por la API. Antes, lo que dejó una
+  // pasada anterior cortada sin su `afterAll` (IMEI 0099…, marcas de prueba) se quita y la hoja se vuelve a cargar.
+  let { url, lista } = await cargarPedidos(false)
+  if (await limpiarRestos(api, rutaFilas, lista, usuario)) ({ url, lista } = await cargarPedidos(true))
   filas = page.getByRole('region', { name: 'Tabla de pedidos' }).locator('tbody tr')
   // Con ~2.000 filas en el último mes la primera carga de preprod puede pasar de 5 s.
   await expect(filas.first()).toBeVisible({ timeout: 30_000 })
@@ -183,15 +182,17 @@ test.beforeAll(async ({ browser }, info) => {
   // La tabla que se ve: las filas del periodo (el servidor manda además las abiertas de otras fechas, que no salen) sin las que «ya no
   // están» (1.2.0), en el orden recibido.
   const desde = url.searchParams.get('desde') ?? '', hasta = url.searchParams.get('hasta') ?? ''
-  const visibles = lista.filter((f) => f.fecha.slice(0, 10) >= desde && f.fecha.slice(0, 10) <= hasta && !(f.estado === 'NO_PENDIENTE' && f.marca !== 'CANCELADO'))
+  const visibles = filasVisibles(lista, desde, hasta)
   // El lector salta a la siguiente fila que puede rellenar entre las que se ven (`saltaElLector`: editable, sin IMEI y sin En espera de
   // stock, En revisión ni Cancelado, también enviadas). En preprod casi todas las pendientes sin IMEI tienen ya un móvil reservado (y
   // una reserva se soltaría al marcarlas), y entre las demás hay cientos de enviadas sin IMEI: tres filas buenas seguidas en la tabla
   // entera no las hay. Así que las pruebas 1-4 reducen la vista con el contador «N sin stock» (pendientes sin IMEI, sin reserva y sin
-  // marca: todas saltables) y, si hace falta, con una tienda en el filtro de Plataforma; la vista se queda fija mientras tanto (una fila
-  // que deja de cumplir el filtro sigue a la vista). Se buscan tres seguidas con el pedido a la vista, las más recientes primero.
+  // marca: todas saltables si son editables) y, si hace falta, con una tienda en el filtro de Plataforma; la vista se queda fija mientras
+  // tanto (una fila que deja de cumplir el filtro sigue a la vista). Se buscan tres seguidas, editables, pendientes de ShippyPro (no
+  // del Simulador ni con «falta por enviar») y con el pedido a la vista, las más recientes primero.
   const reducidas = visibles.filter(sinStock)
   const tiendas = [null, ...new Set(reducidas.map(tiendaDe))]
+  const buena = (f: Fila) => f.editable && f.canal !== 'SIMULADOR' && estadoPantalla(f) === 'PENDIENTE' && !!pedidoVisible(f)
   let corrida: Fila[] | null = null
   let tienda: string | null = null
   let vista: Fila[] = []
@@ -199,12 +200,12 @@ test.beforeAll(async ({ browser }, info) => {
     vista = t === null ? reducidas : reducidas.filter((f) => tiendaDe(f) === t)
     for (let i = vista.length - 3; i >= 0 && !corrida; i--) {
       const tres = vista.slice(i, i + 3)
-      if (tres.every((f) => f.estado === 'PENDIENTE' && !!pedidoVisible(f))) corrida = tres
+      if (tres.every(buena)) corrida = tres
     }
     if (corrida) { tienda = t; break }
   }
   console.log(`periodo ${desde}..${hasta}: recibidas ${lista.length}, se ven ${visibles.length}, sin stock ${reducidas.length}`
-    + ` (${[...new Set(reducidas.map(tiendaDe))].map((t) => `${TIENDAS[t] ?? t} ${reducidas.filter((f) => tiendaDe(f) === t).length}`).join(', ')}); vista: sin stock${tienda ? ` + ${TIENDAS[tienda] ?? tienda}` : ''}`)
+    + ` (${[...new Set(reducidas.map(tiendaDe))].map((t) => `${textoTienda(t)} ${reducidas.filter((f) => tiendaDe(f) === t).length}`).join(', ')}); vista: sin stock${tienda ? ` + ${textoTienda(tienda)}` : ''}`)
   test.skip(!corrida, 'no hay tres filas pendientes seguidas sin IMEI, reserva ni marca y con su pedido a la vista (ni con una sola tienda): no se puede probar')
   const ordenEn = (l: Fila[], f: Fila) => l.filter((x) => pedidoVisible(x) === f.pedido).findIndex((x) => x.idFila === f.idFila)
   const elegidas = (corrida as Fila[]).map((f): Elegida => ({ id: f.idFila, pedido: f.pedido as string, orden: { reducida: ordenEn(vista, f), todo: ordenEn(visibles, f) } }))
@@ -213,9 +214,9 @@ test.beforeAll(async ({ browser }, info) => {
   await expect(page.getByRole('button', { name: 'Quitar filtro Sin stock' })).toBeVisible()
   if (tienda) {
     await page.getByRole('button', { name: /^Filtrar Plataforma/ }).click()
-    await page.getByRole('checkbox', { name: new RegExp('^' + escapar(TIENDAS[tienda] ?? tienda) + '(\\s|\\d|$)') }).click()
+    await page.getByRole('checkbox', { name: new RegExp('^' + escapar(textoTienda(tienda)) + '(\\s|\\d|$)') }).click()
     await page.keyboard.press('Escape')
-    await expect(page.getByRole('button', { name: `Quitar filtro Plataforma: ${TIENDAS[tienda] ?? tienda}` })).toBeVisible()
+    await expect(page.getByRole('button', { name: `Quitar filtro Plataforma: ${textoTienda(tienda)}` })).toBeVisible()
   }
   await expect(filas).toHaveCount(vista.length)
   enVistaReducida = true
@@ -226,42 +227,38 @@ test.beforeAll(async ({ browser }, info) => {
   console.log(`filas de la prueba: ${elegidas.map((e) => e.id).join(', ')}`)
 })
 
-test.afterAll(async () => {
+test.afterAll(async ({ playwright }) => {
   test.setTimeout(120_000)
   if (!page || !token) return
-  const fallos: string[] = []
-  for (const e of tocadas) {
-    try {
-      let f = await filaPorApi(e.id)
-      if (f.imei) {
-        const r = await api('PUT', `/api/pedidos/filas/${e.id}/imei`, { imei: null, imeiAnterior: f.imei })
-        if (r.status >= 300) fallos.push(`fila ${e.id}: no se pudo quitar el IMEI (HTTP ${r.status})`)
-        f = await filaPorApi(e.id)
-      }
-      if (f.marca) {
-        const r = await api('PUT', `/api/pedidos/filas/${e.id}/marca`, { marca: null, nota: null, marcaAnterior: f.marca })
-        if (r.status >= 300) fallos.push(`fila ${e.id}: no se pudo quitar la marca (HTTP ${r.status})`)
-        f = await filaPorApi(e.id)
-      }
-      if (f.imei || f.marca) fallos.push(`fila ${e.id}: quedó con imei=${f.imei} marca=${f.marca}`)
-    } catch (err) { fallos.push(`fila ${e.id}: ${String(err)}`) }
-  }
+  // Todos los IMEI que pone esta prueba son sintéticos: un IMEI de verdad en una de sus filas lo puso otro y no se toca.
+  const fallos = await limpiarAlTerminar({
+    api, rutaFilas, ids: tocadas.map((e) => e.id), usuarioE2E: usuario, esNuestro: esImeiSintetico,
+    nuevaSesion: () => sesionPorApi(playwright, base, usuario, pass, PREFIJO),
+  })
   await contexto?.close()
   if (fallos.length) throw new Error(`HAY QUE LIMPIAR A MANO: ${fallos.join(' | ')}`)
 })
+
+/** Ninguna petición PUT /imei de la web para la fila desde `antes`. La lectura de la fila por la página (`filaPorApi`) va después de
+ *  cualquier PUT que la web hubiera lanzado ya, así que cuando vuelve ese PUT ya se habría apuntado: no hace falta esperar a ciegas. */
+async function sinPut(e: Elegida, antes: number, imeiEsperado: string | null, porque: string) {
+  expect((await filaPorApi(e.id)).imei, porque).toBe(imeiEsperado)
+  expect(putsDe(e), `${porque}: la web no ha mandado ningún PUT /imei de la fila ${e.id}`).toBe(antes)
+}
 
 test('1. una cifra suelta delante del IMEI: no se guarda, la celda queda en rojo con el aviso y se abre la siguiente; una lectura nueva la sustituye', async () => {
   test.setTimeout(90_000)
   const imei = imeiSintetico()
   const malo = '5' + imei
+  await sigueLibre(P)
+  const antes = putsDe(P)
   await abrirCelda(P)
   await page.keyboard.type(malo + '\n', { delay: 0 })
   await expect(page.getByRole('alert').filter({ hasText: `IMEI no válido: 16 cifras (${malo})` })).toBeVisible()
   // Una lectura no válida no frena al lector: se abre la celda siguiente (M).
   await expect(celdaImei(M)).toHaveAttribute('data-editando', 'true')
   await expect(celdaImei(P)).toContainText('IMEI no válido · 16 cifras')
-  await page.waitForTimeout(1_000)
-  expect((await filaPorApi(P.id)).imei, 'con la cifra suelta no se guarda').toBeNull()
+  await sinPut(P, antes, null, 'con la cifra suelta no se guarda')
   await cerrarCelda()
   // Al reabrir la roja, la lectura mala sigue en el campo; una lectura nueva tras una pausa (>= 300 ms) la sustituye y se guarda.
   await abrirCelda(P)
@@ -270,36 +267,40 @@ test('1. una cifra suelta delante del IMEI: no se guarda, la celda queda en rojo
   await page.keyboard.type(imei + '\n', { delay: 0 })
   await expect.poll(async () => (await filaPorApi(P.id)).imei, { timeout: 15_000 }).toBe(imei)
   imeiTest1 = imei
+  // El registro de peticiones ve los PUT de la web (si no, las comprobaciones «sin PUT» no dirían nada).
+  expect(putsDe(P), 'el PUT /imei de la lectura buena se ha apuntado').toBeGreaterThan(antes)
   await expect(celdaImei(P)).toContainText(imei)
   await cerrarCelda()
 })
 
 test('2. con la cifra de control mala no se guarda, Enter no fuerza y sale «Guardar igual» (sin pulsarlo)', async () => {
   test.setTimeout(90_000)
+  seguir()
   // En P, que ya tiene el IMEI de la prueba 1: esta prueba no puede cambiarlo.
   const malo = conLuhnMalo(imeiSintetico())
+  const antes = putsDe(P)
   await abrirCelda(P)
   await expect(campo()).toHaveValue('')
   await page.keyboard.type(malo + '\n', { delay: 0 })
   await expect(avisoNoValido(malo)).toContainText('la cifra de control no cuadra')
   await expect(celdaImei(P)).toContainText(`IMEI no válido · …${malo.slice(-4)}`)
   await cerrarCelda()
-  await page.waitForTimeout(800)
-  expect((await filaPorApi(P.id)).imei, 'la lectura con la cifra de control mala no se guarda').toBe(imeiTest1)
+  await sinPut(P, antes, imeiTest1, 'la lectura con la cifra de control mala no se guarda')
   // Al reabrirla: la lectura mala en el campo y «Guardar igual»; Enter no la fuerza.
   await abrirCelda(P)
   await expect(campo()).toHaveValue(malo)
   await expect(celdaImei(P).getByRole('button', { name: 'Guardar igual' })).toBeVisible()
   await campo().press('Enter')
-  await page.waitForTimeout(800)
   await expect(campo()).toHaveValue(malo)
-  expect((await filaPorApi(P.id)).imei, 'Enter no fuerza el IMEI con la cifra de control mala').toBe(imeiTest1)
+  await sinPut(P, antes, imeiTest1, 'Enter no fuerza el IMEI con la cifra de control mala')
   await cerrarCelda()
   expect((await filaPorApi(P.id)).imei).toBe(imeiTest1)
 })
 
 test('3. «En espera de stock» con nota: se ve en la celda de envío, el lector la salta y al poner el IMEI la marca se quita sola', async () => {
   test.setTimeout(120_000)
+  seguir()
+  await sigueLibre(M)
   const nota = 'prueba E2E ' + Date.now()
   await ponerMarca(M, 'ESPERA_STOCK', nota)
   await expect(celdaEnvio(M).locator('[data-marca="ESPERA_STOCK"]')).toHaveText('En espera de stock')
@@ -313,6 +314,7 @@ test('3. «En espera de stock» con nota: se ve en la celda de envío, el lector
   // salta M y abre N.
   const imeiP = imeiSintetico()
   await abrirCelda(P)
+  // La pausa del lector entre lecturas (>= SUSTITUIR_MS, 300 ms): lo que llega después es otra lectura y sustituye a la mala.
   await page.waitForTimeout(400)
   await page.keyboard.type(imeiP + '\n', { delay: 0 })
   await expect.poll(async () => (await filaPorApi(P.id)).imei, { timeout: 15_000 }).toBe(imeiP)
@@ -332,6 +334,8 @@ test('3. «En espera de stock» con nota: se ve en la celda de envío, el lector
 
 test('4. «Cancelar móvil» (panel, con confirmación): la celda de envío lo dice, «N pendientes» baja en uno, y al quitarla vuelve', async () => {
   test.setTimeout(120_000)
+  seguir()
+  await sigueLibre(C)
   const antes = await pendientes()
   expect(antes).toBeGreaterThan(0)
   await cancelarPorElPanel(C)
@@ -349,6 +353,7 @@ test('4. «Cancelar móvil» (panel, con confirmación): la celda de envío lo d
 
 test('5. el filtro «Con marca» deja solo las filas marcadas', async () => {
   test.setTimeout(120_000)
+  seguir()
   // Fuera la vista reducida de las pruebas 1-4: desde aquí, la tabla entera.
   await sinFiltros()
   await ponerMarca(C, 'EN_REVISION', 'prueba E2E filtro')
@@ -371,6 +376,7 @@ test('5. el filtro «Con marca» deja solo las filas marcadas', async () => {
 
 test('6. el panel de una fila tocada enseña en el Historial los apuntes de la prueba', async () => {
   test.setTimeout(90_000)
+  seguir()
   // M: marca puesta, IMEI puesto y marca quitada sola. P: su IMEI.
   const imeiP = (await filaPorApi(P.id)).imei as string
   const historial = (await abrirPanel(M)).getByRole('list', { name: 'Historial de la fila' })

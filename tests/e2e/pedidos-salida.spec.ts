@@ -2,6 +2,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
+import { entrarEnPreprod } from './entrar.ts'
+import {
+  apiDePagina, esImeiSintetico, esPendiente, filaPorApi as filaApi, imeiSintetico, limpiarAlTerminar, limpiarRestos, sesionPorApi,
+  visibles as filasVisibles, type Api, type Fila,
+} from './pedidos-comun.ts'
 
 // pedidos-salida.spec.ts (0.9.37, spec 2026-11-18 «buscar y salida»): la fecha de salida en «Enviado», el contador «salen hoy», los tres
 // «Listado» (Excel de lo que hay que buscar) y el IMEI duplicado, contra la base real de PREPRODUCCIÓN (lo que los tests unitarios solo vieron por el
@@ -9,27 +14,28 @@ import { credenciales } from './credenciales.ts'
 //   - Lo que escribe: poner en una fila pendiente sin IMEI, sin reserva y sin marca el IMEI de una fila ENVIADA (o de una viva cancelada),
 //     que el servidor debe aceptar; `afterAll` lo quita con `PUT /imei {imei:null, imeiAnterior}` y comprueba que la fila queda sin IMEI.
 //     El IMEI prestado no puede estar reservado en ninguna fila: ponerlo a mano soltaría esa reserva (1.5.2) y no se podría devolver.
-//   - Los intentos que deben dar 409 no escriben nada (se comprueba que la fila sigue sin IMEI).
+//   - Los intentos que deben dar 409 no escriben nada (se comprueba que la fila sigue sin IMEI). Aun así la fila se apunta como tocada
+//     antes de cada PUT, y justo antes la prueba comprueba que sigue sin reserva, IMEI ni marca (si no, se salta).
+//   - Al empezar quita los restos de una pasada anterior que se cortó sin su `afterAll` (IMEI 0099…, marcas de prueba: `limpiarRestos`
+//     de pedidos-comun.ts); si al terminar la sesión de la página ya no llega a la API, vuelve a entrar por la API y limpia otra vez.
 //   - Los tres Excel y lo que debería salir en ellos (calculado aquí desde /api/pedidos/filas) se guardan en E2E_SALIDA_DIR (por defecto
 //     test-results/pedidos-salida) para compararlos fuera con openpyxl. En WEBS el Excel va por web (DISTRIBUIDORES, PARTICULARES,
 //     BACKIPHONE), cliente + SKU + día de entrada: `esperado.WEBS` lleva canal, cliente (plataforma) y fecha de cada fila y
 //     `esperadoWebs` ya trae los bloques agrupados (cliente + SKU sin mayúsculas + día, uds) en el orden del Excel.
 //   - Los contadores cuentan lo que se ve (0.9.38 y 1.2.0): las filas del periodo sin las que «ya no están»; no las abiertas de otras
 //     fechas que el servidor manda además.
-const LETRERO_PRE = 'PREPRODUCCIÓN · datos de prueba'
 const DIR = process.env.E2E_SALIDA_DIR ?? join('test-results', 'pedidos-salida')
-
-type Fila = {
-  idFila: number; canal: string | null; pedido: string | null; imei: string | null; imeiReservado: string | null; marca: string | null; estado: string; editable: boolean
-  fechaSalida: string | null; salidaDesde?: string | null; pais: string | null; sku: string | null; faltaEnviarEn: string | null; origen?: string
-  plataforma: string | null; fecha: string | null // cliente y día de entrada (yyyy-mm-dd) de la fila
-}
+const PREFIJO = 'e2e-salida'
 
 test.describe.configure({ mode: 'serial' })
 
 let contexto: BrowserContext
 let page: Page
 let token = ''
+let api: Api
+let base = ''
+let usuario = ''
+let pass = ''
 let rutaFilas = ''
 let lista: Fila[] = []
 /** Lo que enseña la tabla (y cuentan los contadores): las filas del periodo sin las que «ya no están». */
@@ -40,33 +46,26 @@ let filas: Locator
 let hoy = ''
 let destino: Fila | null = null // fila pendiente sin IMEI ni marca donde se prueban los IMEI ajenos
 let otra: Fila | null = null // otra como ella: la del IMEI duplicado de la prueba 4
-let tocada = false
+/** Las filas en las que la prueba ha intentado escribir (se apunta ANTES de cada PUT, también de los que deben dar 409): solo esas
+ *  limpia el `afterAll`. */
+const tocadas = new Set<number>()
+/** Los IMEI de verdad (de una enviada o de una «falta por enviar») que la prueba intenta poner: el `afterAll` quita de las filas tocadas
+ *  esos y los sintéticos, y nunca otro que alguien haya puesto a mano mientras tanto. */
+const prestados = new Set<string>()
 
-/** IMEI sintético con la cifra de control de Luhn buena y un prefijo que no existe en la realidad (0099): no está en el stock. */
-function imeiSintetico(): string {
-  const base = '0099' + String(Math.floor(Math.random() * 1e10)).padStart(10, '0')
-  let suma = 0
-  for (let i = 0; i < base.length; i++) {
-    let d = Number(base[base.length - 1 - i])
-    if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9 }
-    suma += d
+const filaPorApi = (id: number) => filaApi(api, rutaFilas, id)
+/** Justo antes de escribir en una fila elegida: si mientras tanto ha cogido un móvil reservado (o un IMEI o una marca), la prueba se
+ *  salta. Escribir en ella soltaría esa reserva (1.5.2) sin vuelta atrás. */
+async function sigueLibre(...elegidas: Fila[]) {
+  for (const e of elegidas) {
+    const f = await filaPorApi(e.idFila)
+    test.skip(!!f.imeiReservado || !!f.imei || !!f.marca, `la fila ${e.idFila} ya no está libre (reserva ${f.imeiReservado ?? '-'}, IMEI ${f.imei ?? '-'}, marca ${f.marca ?? '-'}): no se escribe en ella`)
   }
-  return base + String((10 - (suma % 10)) % 10)
 }
-const clave = () => `e2e-salida-${Date.now()}-${Math.random().toString(36).slice(2)}`
-async function api(metodo: 'GET' | 'PUT', ruta: string, cuerpo?: unknown): Promise<{ status: number; json: unknown }> {
-  return page.evaluate(async ([m, r, c, t, k]) => {
-    const cab: Record<string, string> = { Authorization: `Bearer ${t}` }
-    if (c) { cab['Content-Type'] = 'application/json'; cab['Idempotency-Key'] = k as string }
-    const res = await fetch(r as string, { method: m as string, headers: cab, body: (c as string | undefined) ?? undefined })
-    return { status: res.status, json: await res.json().catch(() => null) }
-  }, [metodo, ruta, cuerpo === undefined ? undefined : JSON.stringify(cuerpo), token, clave()] as const)
-}
-async function filaPorApi(id: number): Promise<Fila> {
-  const r = await api('GET', rutaFilas)
-  const f = ((r.json as { filas: Fila[] }).filas).find((x) => x.idFila === id)
-  expect(f, `la fila ${id} sigue en la lista`).toBeTruthy()
-  return f as Fila
+/** PUT del IMEI de una fila elegida, apuntándola antes como tocada. */
+function ponerImei(f: Fila, imei: string | null, imeiAnterior: string) {
+  tocadas.add(f.idFila)
+  return api('PUT', `/api/pedidos/filas/${f.idFila}/imei`, { imei, imeiAnterior })
 }
 async function excel(): Promise<Buffer> {
   const b64 = await page.evaluate(async ([t]) => {
@@ -97,32 +96,38 @@ function referencia(f: Fila, hoy: string): string | null {
 }
 const CANALES: Record<string, string[]> = { AMZ: ['AMAZON'], FNSK: ['AMAZON_STOCKROOM'], WEBS: ['DISTRIBUIDORES', 'PARTICULARES', 'BACKIPHONE'] }
 
+/** Abre (o vuelve a cargar) la hoja de Pedidos y lee la lista exacta que pide (la misma petición y el mismo orden). */
+async function cargarPedidos(volver: boolean) {
+  const respuesta = page.waitForResponse((r) => /\/api\/pedidos\/filas\?/.test(r.url()) && !r.url().includes('vista=') && r.request().method() === 'GET')
+  if (volver) await page.reload()
+  else await page.getByRole('navigation', { name: 'Sub-navegación' }).getByRole('link', { name: 'Pedidos', exact: true }).click()
+  const r = await respuesta
+  const url = new URL(r.url())
+  rutaFilas = url.pathname + url.search
+  lista = ((await r.json()) as { filas: Fila[] }).filas
+  return url
+}
+
 test.beforeAll(async ({ browser }, info) => {
   test.setTimeout(120_000)
-  const { usuario, clave: pass } = credenciales('E2E_USER', 'E2E_PASS')
-  const base = info.project.use.baseURL as string
+  ;({ usuario, clave: pass } = credenciales('E2E_USER', 'E2E_PASS'))
+  base = info.project.use.baseURL as string
   contexto = await browser.newContext({
     baseURL: base,
     storageState: { cookies: [], origins: [{ origin: new URL(base).origin, localStorage: [{ name: 'panelCarga', value: JSON.stringify({ estado: 'cerrado' }) }] }] },
     viewport: { width: 1600, height: 900 },
   })
   page = await contexto.newPage()
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(usuario)
-  await page.getByPlaceholder('Contraseña').fill(pass)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-  await expect(page.getByText('FSGR:')).toBeVisible()
-  expect(await page.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
+  // Antes de escribir NADA: el letrero de PREPRODUCCIÓN.
+  await entrarEnPreprod(page, usuario, pass)
   token = await page.evaluate(() => (JSON.parse(localStorage.getItem('fsgr.sesion') ?? '{}') as { token?: string }).token ?? '')
   expect(token, 'hay sesión').not.toBe('')
-  const respuesta = page.waitForResponse((r) => /\/api\/pedidos\/filas\?/.test(r.url()) && !r.url().includes('vista=') && r.request().method() === 'GET')
-  await page.getByRole('navigation', { name: 'Sub-navegación' }).getByRole('link', { name: 'Pedidos', exact: true }).click()
-  const r = await respuesta
-  const url = new URL(r.url())
-  rutaFilas = url.pathname + url.search
-  lista = ((await r.json()) as { filas: Fila[] }).filas
+  api = apiDePagina(page, token, PREFIJO)
+  let url = await cargarPedidos(false)
+  // Lo que dejó una pasada anterior cortada sin su `afterAll` (IMEI 0099…, marcas de prueba): se quita y se vuelve a cargar la hoja.
+  if (await limpiarRestos(api, rutaFilas, lista, usuario)) url = await cargarPedidos(true)
   const desde = url.searchParams.get('desde') ?? '', hasta = url.searchParams.get('hasta') ?? ''
-  visibles = lista.filter((f) => (f.fecha ?? '').slice(0, 10) >= desde && (f.fecha ?? '').slice(0, 10) <= hasta && !(f.estado === 'NO_PENDIENTE' && f.marca !== 'CANCELADO'))
+  visibles = filasVisibles(lista, desde, hasta)
   reservados = new Set(lista.map((f) => f.imeiReservado).filter((x): x is string => !!x))
   filas = page.getByRole('region', { name: 'Tabla de pedidos' }).locator('tbody tr')
   // Con ~2.000 filas en el último mes la primera carga de preprod puede pasar de 5 s.
@@ -134,32 +139,16 @@ test.beforeAll(async ({ browser }, info) => {
   console.log(`hoy ${hoy} · filas ${lista.length} (se ven ${visibles.length}) · fila destino ${destino?.idFila ?? 'ninguna'} · otra ${otra?.idFila ?? 'ninguna'}`)
 })
 
-test.afterAll(async () => {
-  test.setTimeout(60_000)
+test.afterAll(async ({ playwright }) => {
+  test.setTimeout(120_000)
   if (!page || !token) return
-  const fallos: string[] = []
-  // Primero los IMEI de las dos filas y después la marca (quitar «Cancelado» con su IMEI puesto en otra fila viva daría 409).
-  const filasTocadas = (tocada ? [otra, destino] : []).filter((x): x is Fila => !!x)
-  for (const f0 of filasTocadas) {
-    try {
-      const f = await filaPorApi(f0.idFila)
-      if (f.imei) {
-        const r = await api('PUT', `/api/pedidos/filas/${f0.idFila}/imei`, { imei: null, imeiAnterior: f.imei })
-        if (r.status >= 300) fallos.push(`fila ${f0.idFila}: no se pudo quitar el IMEI (HTTP ${r.status})`)
-      }
-    } catch (err) { fallos.push(String(err)) }
-  }
-  for (const f0 of filasTocadas) {
-    try {
-      let f = await filaPorApi(f0.idFila)
-      if (f.marca) {
-        const r = await api('PUT', `/api/pedidos/filas/${f0.idFila}/marca`, { marca: null, nota: null, marcaAnterior: f.marca })
-        if (r.status >= 300) fallos.push(`fila ${f0.idFila}: no se pudo quitar la marca (HTTP ${r.status})`)
-        f = await filaPorApi(f0.idFila)
-      }
-      if (f.imei || f.marca) fallos.push(`fila ${f0.idFila}: quedó con imei=${f.imei} marca=${f.marca}`)
-    } catch (err) { fallos.push(String(err)) }
-  }
+  // Primero los IMEI de las filas tocadas y después la marca (quitar «Cancelado» con su IMEI puesto en otra fila viva daría 409); si
+  // la sesión de la página ya no llega a la API, con un login nuevo por la API.
+  const fallos = await limpiarAlTerminar({
+    api, rutaFilas, ids: [...tocadas], usuarioE2E: usuario,
+    esNuestro: (imei) => esImeiSintetico(imei) || prestados.has(imei),
+    nuevaSesion: () => sesionPorApi(playwright, base, usuario, pass, PREFIJO),
+  })
   await contexto?.close()
   if (fallos.length) throw new Error(`HAY QUE LIMPIAR A MANO: ${fallos.join(' | ')}`)
 })
@@ -169,7 +158,8 @@ test('1. todas las pendientes tienen fecha de salida y el contador «salen hoy»
   const sinFecha = vivas.filter((f) => !f.fechaSalida)
   console.log(`pendientes ${vivas.length} · sin fecha ${sinFecha.length} · sin país ${vivas.filter((f) => !f.pais).length}`)
   expect(sinFecha.map((f) => f.idFila), 'pendientes de ShippyPro sin fecha de salida').toEqual([])
-  const deHoy = visibles.filter((f) => (f.estado === 'PENDIENTE' || (f.estado === 'ENVIADA' && !!f.faltaEnviarEn)) && f.marca !== 'CANCELADO' && referencia(f, hoy) === hoy).length
+  // `recuentoSalida` de filas.ts: `nivelSalida` 'HOY' = pendiente (o falta por enviar, `esPendiente`) con su fecha de referencia hoy.
+  const deHoy = visibles.filter((f) => esPendiente(f) && referencia(f, hoy) === hoy).length
   const boton = page.getByRole('group', { name: 'Contadores' }).getByRole('button', { name: /salen hoy$/ })
   await expect(boton).toHaveText(`${deHoy} salen hoy`)
 })
@@ -230,16 +220,16 @@ test('4. un IMEI que ya está en otra fila pendiente da 409 «Este IMEI ya está
   // En preprod casi ninguna pendiente tiene ya el IMEI puesto (esperan con un móvil reservado): la prueba se fabrica el caso con un
   // IMEI sintético (fuera del stock: no suelta ninguna reserva) en la fila destino, lo intenta en otra y lo quita.
   test.skip(!destino || !otra, 'no hay dos filas pendientes sin IMEI, reserva ni marca')
+  await sigueLibre(destino!, otra!)
   const imei = imeiSintetico()
-  const puesto = await api('PUT', `/api/pedidos/filas/${destino!.idFila}/imei`, { imei, imeiAnterior: '' })
-  tocada = true
+  const puesto = await ponerImei(destino!, imei, '')
   expect(puesto.status, JSON.stringify(puesto.json)).toBe(200)
-  const r = await api('PUT', `/api/pedidos/filas/${otra!.idFila}/imei`, { imei, imeiAnterior: '' })
+  const r = await ponerImei(otra!, imei, '')
   expect(r.status).toBe(409)
   expect(JSON.stringify(r.json)).toContain('Este IMEI ya está')
   console.log(`409: ${JSON.stringify(r.json).slice(0, 160)}`)
   expect((await filaPorApi(otra!.idFila)).imei).toBeNull()
-  const q = await api('PUT', `/api/pedidos/filas/${destino!.idFila}/imei`, { imei: null, imeiAnterior: imei })
+  const q = await ponerImei(destino!, null, imei)
   expect(q.status).toBe(200)
   expect((await filaPorApi(destino!.idFila)).imei).toBeNull()
 })
@@ -248,7 +238,10 @@ test('5. el IMEI de una fila con «falta por enviar» también da 409', async ()
   test.skip(!destino, 'no hay fila destino')
   const falta = lista.find((f) => f.estado === 'ENVIADA' && !!f.faltaEnviarEn && !!f.imei && /^\d{15}$/.test(f.imei))
   test.skip(!falta, 'no hay filas con «falta por enviar» e IMEI en la lista')
-  const r = await api('PUT', `/api/pedidos/filas/${destino!.idFila}/imei`, { imei: falta!.imei, imeiAnterior: '' })
+  await sigueLibre(destino!)
+  // Si el servidor lo aceptara (el fallo que busca la prueba), el `afterAll` tiene que poder quitarlo: se apunta antes.
+  prestados.add(falta!.imei!)
+  const r = await ponerImei(destino!, falta!.imei, '')
   expect(r.status).toBe(409)
   expect((await filaPorApi(destino!.idFila)).imei).toBeNull()
 })
@@ -258,11 +251,12 @@ test('6. el IMEI de una fila ya enviada (sin falta) SÍ se pone (un móvil devue
   const ocupados = new Set(lista.filter((f) => f.imei && (f.estado === 'PENDIENTE' || (f.estado === 'ENVIADA' && f.faltaEnviarEn)) && f.marca !== 'CANCELADO').map((f) => f.imei))
   const enviada = lista.find((f) => f.estado === 'ENVIADA' && !f.faltaEnviarEn && !!f.imei && /^\d{15}$/.test(f.imei) && !ocupados.has(f.imei) && !reservados.has(f.imei))
   test.skip(!enviada, 'no hay una enviada con un IMEI libre y sin reservar')
-  const r = await api('PUT', `/api/pedidos/filas/${destino!.idFila}/imei`, { imei: enviada!.imei, imeiAnterior: '' })
-  tocada = true
+  await sigueLibre(destino!)
+  prestados.add(enviada!.imei!)
+  const r = await ponerImei(destino!, enviada!.imei, '')
   expect(r.status, JSON.stringify(r.json)).toBe(200)
   expect((await filaPorApi(destino!.idFila)).imei).toBe(enviada!.imei)
-  const q = await api('PUT', `/api/pedidos/filas/${destino!.idFila}/imei`, { imei: null, imeiAnterior: enviada!.imei })
+  const q = await ponerImei(destino!, null, enviada!.imei!)
   expect(q.status).toBe(200)
   expect((await filaPorApi(destino!.idFila)).imei).toBeNull()
 })
@@ -272,20 +266,21 @@ test('7. el IMEI de una fila pendiente CANCELADA no bloquea (se pone y se quita)
   // sintético (fuera del stock): lo pone en la destino, la cancela, lo pone en la otra (no debe dar 409) y lo deshace todo en orden
   // (quitar la cancelación con el IMEI puesto en otra fila viva daría 409).
   test.skip(!destino || !otra, 'no hay dos filas pendientes sin IMEI, reserva ni marca')
+  await sigueLibre(destino!, otra!)
   const imei = imeiSintetico()
-  tocada = true
-  expect((await api('PUT', `/api/pedidos/filas/${destino!.idFila}/imei`, { imei, imeiAnterior: '' })).status).toBe(200)
+  expect((await ponerImei(destino!, imei, '')).status).toBe(200)
+  tocadas.add(destino!.idFila)
   const cancelar = await api('PUT', `/api/pedidos/filas/${destino!.idFila}/marca`, { marca: 'CANCELADO', nota: 'prueba E2E pedidos-salida', marcaAnterior: '' })
   expect(cancelar.status, JSON.stringify(cancelar.json)).toBe(200)
   expect((await filaPorApi(destino!.idFila)).marca).toBe('CANCELADO')
-  const r = await api('PUT', `/api/pedidos/filas/${otra!.idFila}/imei`, { imei, imeiAnterior: '' })
+  const r = await ponerImei(otra!, imei, '')
   expect(r.status, JSON.stringify(r.json)).toBe(200)
   expect((await filaPorApi(otra!.idFila)).imei).toBe(imei)
-  expect((await api('PUT', `/api/pedidos/filas/${otra!.idFila}/imei`, { imei: null, imeiAnterior: imei })).status).toBe(200)
+  expect((await ponerImei(otra!, null, imei)).status).toBe(200)
   expect((await filaPorApi(otra!.idFila)).imei).toBeNull()
   const descancelar = await api('PUT', `/api/pedidos/filas/${destino!.idFila}/marca`, { marca: null, nota: null, marcaAnterior: 'CANCELADO' })
   expect(descancelar.status, JSON.stringify(descancelar.json)).toBe(200)
-  expect((await api('PUT', `/api/pedidos/filas/${destino!.idFila}/imei`, { imei: null, imeiAnterior: imei })).status).toBe(200)
+  expect((await ponerImei(destino!, null, imei)).status).toBe(200)
   const f = await filaPorApi(destino!.idFila)
   expect([f.imei, f.marca]).toEqual([null, null])
 })
