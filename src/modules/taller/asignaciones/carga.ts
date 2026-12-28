@@ -142,4 +142,10 @@ export function separarAusentes(filas: FilaCarga[]): { presentes: FilaCarga[]; a
   return { presentes: filas.filter((f) => !f.ausente), ausentes: filas.filter((f) => f.ausente) }
 }
 
+/** Separador de los ausentes, en el panel de carga y en la hoja de técnicos del móvil (en pantalla, en mayúsculas por CSS). */
+export const TEXTO_NO_VIENEN_HOY = 'No vienen hoy'
+
+/** Pastilla naranja «Ausente» del panel de carga y de la hoja de técnicos del móvil. */
+export const CLASES_PASTILLA_AUSENTE = 'rounded-full bg-[#fde4d3] px-2 text-[10.5px] font-bold whitespace-nowrap text-[#9a3412]'
+
 export const TOOLTIP_AUSENTE = 'No viene hoy.\nEl reparto automático de glass no le da nada hoy.\nSe le puede asignar a mano.'
