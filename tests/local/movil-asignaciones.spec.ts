@@ -105,3 +105,24 @@ test('«Asignar trabajos»: el diálogo no se desborda de lado, ni en la lista n
   await expect(page.getByTestId('imei-pulido')).toHaveText(IMEIS_NUEVOS[2])
   expect(await sobraDialogo(page)).toBeLessThanOrEqual(1) // detalle de pulido (min-w-[280px])
 })
+
+test.describe('hoja de técnicos con un ausente (1.19.1)', () => {
+  test.beforeEach(async ({ page }) => {
+    await prepararApiFalsa(page, { sesion: 'super', asignaciones: ASIGNACIONES_FALSAS, cargaAusentes: [3] })
+    await page.goto('/reparaciones/asignaciones')
+    await esperarCarga(page)
+  })
+
+  test('el ausente va abajo, tras «No vienen hoy», y se le puede reasignar', async ({ page }) => {
+    await page.getByRole('button', { name: 'Técnico de A20261214_27: Técnico B' }).tap()
+    const hoja = page.getByRole('dialog')
+    await expect(hoja.getByText('No vienen hoy')).toBeVisible()
+    const nombres = await hoja.getByRole('list').getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? b.textContent?.replace(/\d+%|✓/g, '').trim()))
+    expect(nombres).toEqual(['Técnico A', 'Técnico B', 'Técnico D', 'Técnico C, no viene hoy'])
+    const ausente = hoja.getByRole('button', { name: 'Técnico C, no viene hoy' })
+    expect(Math.round((await ausente.boundingBox())!.height)).toBeGreaterThanOrEqual(48)
+    expect(await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBe(0)
+    await ausente.tap()
+    await expect(page.getByText('A20261214_27 reasignada a Técnico C')).toBeVisible()
+  })
+})
