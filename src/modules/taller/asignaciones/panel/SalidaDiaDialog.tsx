@@ -13,6 +13,8 @@ import { aMin, fechaCorta, fechaLarga, formatearHoras, hastaPorDefecto, horaCort
 
 const MSG_ERROR = 'No se pudo guardar la salida.'
 const MSG_NO_ACTIVO = 'Ese técnico ya no está activo.'
+/** Tiene horario pero hoy no está en `dias`: las tres razones del servidor (Salidas.laborables); no dice cuál es. */
+const MSG_HOY_NO = 'Hoy no se puede marcar: es festivo, fin de semana o un día que no viene.'
 
 /** Texto de la línea de error al guardar o quitar. null = ninguna: la sesión ya es de otra pestaña y esta se recarga o va al login. */
 function mensajeError(e: unknown): string | null {
@@ -32,8 +34,11 @@ type Props = { idTec: number; nombre: string; onCerrar: () => void; onGuardado: 
  */
 export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) {
   const consulta = useSalidas(idTec)
+  // Aquí y no en el cuerpo: mientras se guarda no se cierra (como CorregirClienteDialog o Técnicos de glass). TanStack no llama a
+  // los avisos de `mutate` si quien la lanzó ya no está, y cerrar parecería cancelar algo que sí se guarda.
+  const cambiar = useCambiarSalidas()
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onCerrar() }}>
+    <Dialog open onOpenChange={(o) => { if (!o && !cambiar.isPending) onCerrar() }}>
       <DialogContent className="max-h-[calc(100vh-24px)] max-w-[min(520px,calc(100%-2rem))] gap-3.5 overflow-y-auto p-6 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none max-md:p-4">
         <DialogHeader>
           <DialogTitle className="text-[16px] font-bold text-azul-medio">Salida de {nombre}</DialogTitle>
@@ -48,7 +53,7 @@ export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) 
         {consulta.data && consulta.data.entradaHoy && consulta.data.salidaNormalHoy && (
           // Otro técnico u otro día (pasada la medianoche): se empieza de cero, lo elegido no era para ellos.
           <Cuerpo key={`${idTec} ${consulta.data.hoy}`} idTec={idTec} vista={consulta.data} entrada={consulta.data.entradaHoy} normal={consulta.data.salidaNormalHoy}
-            onCerrar={onCerrar} onGuardado={onGuardado} />
+            cambiar={cambiar} onCerrar={onCerrar} onGuardado={onGuardado} />
         )}
         {consulta.data && !(consulta.data.entradaHoy && consulta.data.salidaNormalHoy) && (
           <>
@@ -68,9 +73,9 @@ export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) 
  * - `hasta`: null = «Solo hoy». Si no, la hora y el día que se veían al pulsar «Hasta el…» (o los elegidos después). Si la hora
  *   que saldría ya no es esa, o no queda ningún día hasta ese, se vuelve a «Solo hoy» hasta que se pulse otra vez.
  */
-function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
+function Cuerpo({ idTec, vista, entrada, normal, cambiar, onCerrar, onGuardado }: {
   idTec: number; vista: NonNullable<ReturnType<typeof useSalidas>['data']>; entrada: string; normal: string
-  onCerrar: () => void; onGuardado: () => void
+  cambiar: ReturnType<typeof useCambiarSalidas>; onCerrar: () => void; onGuardado: () => void
 }) {
   const movil = useEsMovil()
   const [horaElegida, setHoraElegida] = useState<string | null>(null)
@@ -79,7 +84,6 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
   const [diaElegido, setDiaElegido] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmar, setConfirmar] = useState(false)
-  const cambiar = useCambiarSalidas()
 
   // Una hora que no es posterior a la entrada de hoy no vale (le cambiaron el horario después de marcarla): se ignora.
   const siVale = (h: string | null | undefined) => (h && aMin(h) > aMin(entrada) ? h : null)
@@ -88,6 +92,7 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
   const dePartida = marcadaHoy ?? normal
   const salida = elegida ?? dePartida
 
+  const hoySePuede = vista.dias.some((d) => d.fecha === vista.hoy)
   const diasDespues = vista.dias.filter((d) => d.fecha > vista.hoy)
   const porDefecto = hastaPorDefecto(vista)
   /** Ese día o, si ya no está en la lista, el último de antes; nunca uno posterior. */
@@ -161,9 +166,11 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
           <ComboNavy aria-label="Sale a las" ancho="full" valor={salida} opciones={opcionesHora(entrada, normal, marcadaHoy, elegida)}
             onChange={elegirHora} textoVacio="—" grande={movil} irAlElegido />
         </div>
-        <span className="text-[12px] text-azul-gris">
-          = {formatearHoras(horas(entrada, salida))} h hoy (normal: {formatearHoras(horas(entrada, normal))} h)
-        </span>
+        {hoySePuede && (
+          <span className="text-[12px] text-azul-gris">
+            = {formatearHoras(horas(entrada, salida))} h hoy (normal: {formatearHoras(horas(entrada, normal))} h)
+          </span>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="w-[92px] font-bold text-azul-medio max-md:w-full">Para</span>
@@ -184,7 +191,8 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
         )}
       </div>
       <div className="rounded-lg bg-fondo-gestion px-3 py-2 text-[12.5px] text-azul-medio">
-        {lineasResumen(plan, salida).map((l) => (
+        {!hoySePuede && <p className="text-carga-media-texto">{MSG_HOY_NO}</p>}
+        {(hoySePuede || hasta) && lineasResumen(plan, salida).map((l) => (
           <p key={l} className={l.startsWith('No se marca') ? 'text-carga-media-texto' : undefined}>{l}</p>
         ))}
       </div>
@@ -216,7 +224,7 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
         )}
       </section>
       <DialogFooter className="gap-2.5">
-        <Button variant="outline" onClick={onCerrar}>Cancelar</Button>
+        <Button variant="outline" disabled={cambiar.isPending} onClick={onCerrar}>Cancelar</Button>
         <Button onClick={guardar} disabled={sinCambios || cambiar.isPending}>{sinCambios ? 'Sin cambios' : 'Guardar'}</Button>
       </DialogFooter>
       <ConfirmDialog

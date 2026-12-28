@@ -440,6 +440,75 @@ describe('SalidaDiaDialog', () => {
     esperarSoloHoySinCambios()
   })
 
+  // ── Cerrar mientras se guarda, y hoy sin poder marcarse ───────────────────────────────────────────────────────────
+
+  it.each([['guarda', 200], ['falla', 422]] as const)('mientras se guarda no se puede cerrar; si %s, sigue como siempre', async (_, status) => {
+    servir()
+    let soltar = () => {}
+    const puerta = new Promise<void>((r) => { soltar = r })
+    server.use(http.put('*/api/tecnicos/21/salidas', async () => {
+      await puerta
+      return status === 200
+        ? HttpResponse.json({ ...VISTA, marcadas: [marcada('2026-12-28')] })
+        : HttpResponse.json({ message: 'No vale.' }, { status })
+    }))
+    const onCerrar = vi.fn()
+    const onGuardado = vi.fn()
+    const avisos: unknown[] = []
+    const dejarDeOir = onAviso((a) => avisos.push(a))
+    montar({ onCerrar, onGuardado })
+    await elegir('Sale a las', /^18:00/)
+    await pulsar('Guardar')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled())
+    await userEvent.keyboard('{Escape}')
+    await pulsar('Close')
+    expect(onCerrar).not.toHaveBeenCalled()
+    soltar()
+    if (status === 200) {
+      await waitFor(() => expect(onCerrar).toHaveBeenCalledTimes(1))
+      expect(onGuardado).toHaveBeenCalledTimes(1)
+      expect(avisos).toEqual([{ texto: 'Guardado: hasta las 18:00 el 28/12', tipo: 'ok' }])
+    } else {
+      expect(await screen.findByText('No vale.')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Cancelar' })).toBeEnabled()
+      await userEvent.keyboard('{Escape}')
+      expect(onCerrar).toHaveBeenCalledTimes(1)
+      expect(onGuardado).not.toHaveBeenCalled()
+    }
+    dejarDeOir()
+  })
+
+  const HOY_NO = 'Hoy no se puede marcar: es festivo, fin de semana o un día que no viene.'
+
+  it('si hoy no se puede marcar, dice por qué en vez del resumen', async () => {
+    servir({ ...VISTA, dias: VISTA.dias.slice(1) })
+    montar()
+    expect(await screen.findByText(HOY_NO)).toBeInTheDocument()
+    await elegir('Sale a las', /^18:00/)
+    expect(screen.getByText(HOY_NO)).toBeInTheDocument()
+    expect(screen.queryByText('No cambia nada.')).not.toBeInTheDocument()
+    expect(screen.queryByText(/h hoy \(normal/)).not.toBeInTheDocument()   // hoy no va a salir a esa hora
+    expect(screen.getByRole('button', { name: 'Sin cambios' })).toBeDisabled()
+  })
+
+  it('si hoy no se puede marcar, «Hasta el…» marca los días siguientes y el resumen lo dice', async () => {
+    const puts = servir({ ...VISTA, dias: VISTA.dias.slice(1) })
+    montar()
+    await elegir('Sale a las', /^18:00/)
+    await pulsar('Hasta el…')
+    expect(screen.getByText(HOY_NO)).toBeInTheDocument()
+    expect(screen.getByText('Se marcarán 2 días hasta las 18:00: 29/12, 30/12.')).toBeInTheDocument()
+    await pulsar('Guardar')
+    await waitFor(() => expect(puts).toEqual([{ salida: '18:00', hasta: '2026-12-30', quitar: null }]))
+  })
+
+  it('si hoy se puede marcar, no sale ese aviso', async () => {
+    servir()
+    montar()
+    expect(await screen.findByText('No cambia nada.')).toBeInTheDocument()
+    expect(screen.queryByText(HOY_NO)).not.toBeInTheDocument()
+  })
+
   describe('en el móvil', () => {
     afterEach(() => { vi.unstubAllGlobals() })
 
