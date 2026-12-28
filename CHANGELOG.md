@@ -4,6 +4,18 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.20.0] - Sin publicar — Panel de carga: «Sale hoy a las…» y burbuja nueva
+
+- **Salida del día.** Cada fila del panel de carga tiene un reloj (solo RENDIMIENTO y ADMIN) que abre «Salida de …»: a qué hora
+  sale hoy ese técnico, antes o después de lo normal, «Solo hoy» o «Hasta el…» (31 días como mucho). El 100 % de su barra pasa
+  a contar esas horas y la fila dice «hasta 18:00» a todos los que ven el panel. Elegir su salida normal, o la ✕ de la lista de
+  días marcados, lo deja como estaba.
+- Solo cambia el panel de carga de hoy: el nivel, la racha, el objetivo y Estadísticas siguen con el horario de siempre.
+- **Burbuja de la fila.** Al pasar el ratón, «Hecho hoy» cuenta lo guardado hoy por pieza o tarea («3 Batería», «1 Otro ·
+  altavoz») y «Pendiente», las asignaciones por tipo. Tiene el aspecto de la de «Trabajos» en IMEIs, en vez del cartel negro.
+- En el móvil, el reloj mide 44 px y la ventana ocupa la pantalla; la burbuja es solo del ordenador.
+- Necesita el servidor 1.20.0 y su migración (`sql/migracion-salida-dia.sql`).
+
 ## [1.19.0] - 2026-12-28 — Móvil: Asignaciones
 
 - En el móvil (pantallas de menos de 768 px), **Asignaciones** es una lista de **tarjetas**, una por asignación: el IMEI, el
