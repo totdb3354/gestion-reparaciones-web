@@ -54,7 +54,8 @@ function DialogOverlay({
  *  1.6.0: por debajo de 768 px, todas las ventanas ocupan la pantalla entera y se desplazan por dentro (`max-md:`); las de un
  *  ancho fijo (`max-w-[420px]`, `w-[min(900px,94vw)]`…) también, porque las utilidades con variante van detrás en la cascada.
  *  La ✕ pasa a `fixed` en el móvil para no salir de la vista al desplazar: por eso sin `translate` ni zoom (un `transform` en la ventana la volvería su bloque contenedor).
- *  1.20.1: en el móvil la ✕ mide 44 px y ocupa la esquina (x 342-386, y 4-48 a 390 px): si el título de una ventana puede llegar hasta ahí, lleva `max-md:pr-12`. */
+ *  1.20.1: en el móvil la ✕ mide 44 px y ocupa la esquina (x 342-386, y 4-48 a 390 px): si el título de una ventana puede llegar hasta ahí,
+ *  lleva `max-md:pr-12`; dentro de `DialogHeader`, que lo centra por debajo de 640 px, `max-sm:px-12 sm:max-md:pr-12` para que siga en el centro. */
 function DialogContent({
   className,
   children,

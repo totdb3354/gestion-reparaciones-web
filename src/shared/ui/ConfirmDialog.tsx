@@ -39,7 +39,7 @@ export function ConfirmDialog({ abierto, titulo, descripcion, textoAccion, texto
         }}
       >
         <DialogHeader>
-          <DialogTitle className="text-[18px] font-bold text-texto-error max-md:pr-12">{titulo}</DialogTitle>
+          <DialogTitle className="text-[18px] font-bold text-texto-error max-sm:px-12 sm:max-md:pr-12">{titulo}</DialogTitle>
           <DialogDescription className="whitespace-pre-line text-[13px] text-azul-medio">{descripcion}</DialogDescription>
         </DialogHeader>
         {conMotivo && (

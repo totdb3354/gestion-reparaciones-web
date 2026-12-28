@@ -56,7 +56,7 @@ export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) 
       <DialogContent onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).focus() }}
         className="max-h-[calc(100vh-24px)] max-w-[min(520px,calc(100%-2rem))] grid-cols-1 gap-3.5 overflow-y-auto p-6 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none max-md:p-4">
         <DialogHeader>
-          <DialogTitle className="text-[16px] font-bold text-azul-medio max-md:pr-12">Salida de {nombre}</DialogTitle>
+          <DialogTitle className="text-[16px] font-bold text-azul-medio max-sm:px-12 sm:max-md:pr-12">Salida de {nombre}</DialogTitle>
           <DialogDescription className="text-[12px] text-azul-gris">
             {vista?.entradaHoy && vista.salidaNormalHoy
               ? `Hoy entra a las ${horaCorta(vista.entradaHoy)} y sale a las ${horaCorta(vista.salidaNormalHoy)}. Solo cambia su carga del panel; no toca su rendimiento ni las estadísticas.`

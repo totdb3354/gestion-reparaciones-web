@@ -46,7 +46,7 @@ export function DialogoAlmacen({ abierto, titulo, subtitulo, error, textoAccion,
             vende…») ensancha la columna por encima del ancho de la caja y el contenido se sale por la derecha. */}
         <form onSubmit={(e) => { e.preventDefault(); enviar(onConfirmar) }} className="flex min-w-0 flex-col gap-3">
           <DialogHeader>
-            <DialogTitle className={cn(estilo.titulo, 'font-bold text-azul-medio max-md:pr-12')}>{titulo}</DialogTitle>
+            <DialogTitle className={cn(estilo.titulo, 'font-bold text-azul-medio max-sm:px-12 sm:max-md:pr-12')}>{titulo}</DialogTitle>
             {subtitulo ? <DialogDescription className="whitespace-pre-wrap text-[12px] text-azul-gris">{subtitulo}</DialogDescription> : null}
           </DialogHeader>
           {children}
