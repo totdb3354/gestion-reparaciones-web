@@ -107,6 +107,7 @@ test('«Asignar trabajos»: el diálogo no se desborda de lado, ni en la lista n
 })
 
 test.describe('hoja de técnicos con un ausente (1.19.1)', () => {
+  // Corre después del beforeEach de arriba: la ruta de la carga registrada aquí es la última y gana, y el goto recarga la página.
   test.beforeEach(async ({ page }) => {
     await prepararApiFalsa(page, { sesion: 'super', asignaciones: ASIGNACIONES_FALSAS, cargaAusentes: [3] })
     await page.goto('/reparaciones/asignaciones')
@@ -120,8 +121,11 @@ test.describe('hoja de técnicos con un ausente (1.19.1)', () => {
     const nombres = await hoja.getByRole('list').getByRole('button').evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label') ?? b.textContent?.replace(/\d+%|✓/g, '').trim()))
     expect(nombres).toEqual(['Técnico A', 'Técnico B', 'Técnico D', 'Técnico C, no viene hoy'])
     const ausente = hoja.getByRole('button', { name: 'Técnico C, no viene hoy' })
+    await expect(ausente).toContainText('Ausente')
+    await expect(ausente).not.toContainText('%')
     expect(Math.round((await ausente.boundingBox())!.height)).toBeGreaterThanOrEqual(48)
-    expect(await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBe(0)
+    expect(await sobra(page)).toBe(0)
+    expect(await sobraDialogo(page)).toBeLessThanOrEqual(1) // la hoja va en un portal, fuera de main
     await ausente.tap()
     await expect(page.getByText('A20261214_27 reasignada a Técnico C')).toBeVisible()
   })
