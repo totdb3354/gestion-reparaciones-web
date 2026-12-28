@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.19.1] - Sin publicar — Móvil: la hoja de técnicos separa a los que no vienen hoy
+## [1.19.1] - 2026-12-28 — Móvil: la hoja de técnicos separa a los que no vienen hoy
 
 - En el móvil, al tocar el técnico de una tarjeta de Asignaciones, quien hoy no viene sale abajo, tras «No vienen hoy»,
   atenuado y con «Ausente» en vez del %, como en el panel de carga. Se le puede reasignar igual, con «Deshacer».
