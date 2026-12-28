@@ -830,6 +830,46 @@ describe('salida del día', () => {
     await waitFor(() => expect(boton).toHaveFocus())
   })
 
+  it('también vuelve al reloj si el navegador no da el foco al botón pulsado (Safari y Firefox en macOS)', async () => {
+    servirCarga()
+    servirSalidas()
+    abrirPanelCarga()
+    montar(SESION_RENDIMIENTO)
+    const boton = await reloj()
+    fireEvent.click(boton)   // sin mover el foco, como allí: se queda en <body>
+    await ventanaSalida()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(boton).toHaveFocus())
+  })
+
+  it('con otra ventana abierta, el foco vuelve al campo de esa ventana, no al reloj', async () => {
+    servirCarga()
+    servirSalidas()
+    abrirPanelCarga()
+    renderConProviders(
+      <>
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}>
+            <DialogTitle>Asignar trabajos</DialogTitle>
+            <button type="button">Otro</button>
+            <input aria-label="IMEI" />
+          </DialogContent>
+        </Dialog>
+        <PanelCarga />
+      </>,
+      { sesion: SESION_RENDIMIENTO },
+    )
+    const campo = await screen.findByRole('textbox', { name: 'IMEI' })
+    act(() => campo.focus())
+    await userEvent.click(await within(screen.getByTestId('panel-carga')).findByLabelText('Salida de hoy de Técnico A'))
+    await ventanaSalida()
+    await waitFor(() => expect(campo).not.toHaveFocus())
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salida de Técnico A' })).toBeNull())
+    await waitFor(() => expect(campo).toHaveFocus())
+  })
+
   it('pasar por la ventana y cerrarla no deja el panel congelado', async () => {
     servirCarga()
     servirSalidas()

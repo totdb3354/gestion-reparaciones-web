@@ -18,7 +18,7 @@ import { horaCorta } from './salida'
  * Sin `onSalida` la fila es la de siempre. La burbuja es el Tooltip del ERP a la izquierda de la fila (spec
  * 2026-12-28-salida-del-dia §8.2), no el `title`; en el móvil no hay burbuja, como antes.
  */
-export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void; onSalida?: () => void }) {
+export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void; onSalida?: (reloj: HTMLElement) => void }) {
   const movil = useEsMovil()
   const total = pctTotal(fila)
   const nivel = nivelCarga(total)
@@ -85,8 +85,10 @@ export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaC
     <TooltipProvider delayDuration={400} disableHoverableContent>
       <Tooltip>
         <TooltipTrigger asChild>{filaBase}</TooltipTrigger>
-        {/* z-[56]: por encima del panel, que sube a z-[55] con otra ventana abierta. */}
-        <TooltipContent side="left" sideOffset={8} collisionPadding={8} className="z-[56] max-w-[380px] py-2 text-left text-[12px] leading-snug">
+        {/* z-[56]: por encima del panel, que sube a z-[55] con otra ventana abierta. Sin puntero: con el panel a la izquierda sale
+            encima del reloj y, mientras se cierra, se llevaba su clic. La segunda clase se lo quita al envoltorio de Radix (el
+            padre de la burbuja, otra caja del mismo tamaño), que si no lo seguiría cogiendo. */}
+        <TooltipContent side="left" sideOffset={8} collisionPadding={8} className="pointer-events-none [[data-radix-popper-content-wrapper]:has(>&)]:pointer-events-none z-[56] max-w-[380px] py-2 text-left text-[12px] leading-snug">
           <BurbujaFila fila={fila} alcance={alcance} conPista={onElegir !== undefined} />
         </TooltipContent>
       </Tooltip>
@@ -99,7 +101,7 @@ export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaC
       {fila.ausente || fila.sinJornada ? <span aria-hidden className="w-6 shrink-0 max-md:w-11" /> : (
         <button
           type="button"
-          onClick={onSalida}
+          onClick={(e) => onSalida(e.currentTarget)}
           aria-label={`Salida de hoy de ${fila.nombre}`}
           title="Salida de hoy"
           className={cn('inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border border-transparent text-azul-gris hover:border-pill-borde hover:bg-seleccion-suave max-md:size-11',

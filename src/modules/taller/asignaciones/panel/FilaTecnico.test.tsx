@@ -105,6 +105,12 @@ describe('burbuja de la fila (1.20.0)', () => {
     expect(b).toHaveTextContent('Click: ver sus asignaciones')
   })
 
+  it('no coge el puntero (ni su envoltorio): con el panel a la izquierda sale encima del reloj', async () => {
+    render(<FilaTecnico fila={filaCarga()} alcance="total" onSalida={vi.fn()} />)
+    // Las clases; que el clic llega al reloj, en tests/local/carga-puntos-visual.spec.ts.
+    expect(await burbuja()).toHaveClass('pointer-events-none', '[[data-radix-popper-content-wrapper]:has(>&)]:pointer-events-none')
+  })
+
   it('vacíos: «nada todavía» y «nada asignado»; sin recuentos del servidor, «no se pudo contar ahora»', async () => {
     const { unmount } = render(<FilaTecnico fila={filaCarga()} alcance="pedidos" />)
     const vacia = await burbuja()

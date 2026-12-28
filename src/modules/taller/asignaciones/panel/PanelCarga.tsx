@@ -151,8 +151,10 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave, onDe
     const destino = antes.isConnected ? antes : minimizarRef.current
     if (destino instanceof HTMLElement) destino.focus()
   }, [salidaDe])
-  const abrirSalida = (idTec: number, nombre: string) => {
-    focoAntes.current = document.activeElement
+  // El foco vuelve al reloj pulsado, y no a `activeElement`: en macOS, Safari y Firefox no dan el foco al botón que se pulsa y
+  // sería <body>. Con otra ventana abierta, al campo que lo tenía en ella (pulsar en el panel no se lo quita).
+  const abrirSalida = (idTec: number, nombre: string, reloj: HTMLElement) => {
+    focoAntes.current = hayVentanaAbierta() ? document.activeElement : reloj
     setSalidaDe({ idTec, nombre })
   }
   const filas = datos ? ordenarPorCarga(datos[recordado.alcance]) : null
@@ -163,7 +165,7 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave, onDe
         fila={f}
         alcance={recordado.alcance}
         onElegir={puedeElegir ? () => elegir(f.idTec) : undefined}
-        onSalida={puedeSalida ? () => abrirSalida(f.idTec, f.nombre) : undefined}
+        onSalida={puedeSalida ? (reloj) => abrirSalida(f.idTec, f.nombre, reloj) : undefined}
       />
     </li>
   )
