@@ -14,6 +14,7 @@ import { aMin, fechaCorta, fechaLarga, fechas, formatearHoras, hastaPorDefecto, 
 const MSG_ERROR = 'No se pudo guardar la salida.'
 const MSG_ERROR_CARGA = 'No se pudieron cargar sus horas de hoy.'
 const MSG_NO_ACTIVO = 'Ese técnico ya no está activo.'
+const MSG_OTRO_DIA = 'Ya es otro día: vuelve a elegir la hora.'
 /** Tiene horario pero hoy no está en `dias`: las tres razones del servidor (Salidas.laborables); no dice cuál es. */
 const MSG_HOY_NO = 'Hoy no se puede marcar: es festivo, fin de semana o un día que no viene.'
 
@@ -24,6 +25,10 @@ function mensajeError(e: unknown): string | null {
   if (e instanceof ReglaNegocioError && e.status === 422) return e.message
   return MSG_ERROR
 }
+
+/** `soloHoy`: el día para el que se guardaba, si fue un 422 en «Solo hoy». Si al recargar ya es otro, el motivo es ese, y el texto
+ *  del servidor habla de un «Hasta» que la persona no tocó. */
+type ErrorSalida = { texto: string; soloHoy: string | null }
 
 type Props = { idTec: number; nombre: string; onCerrar: () => void; onGuardado: () => void }
 
@@ -39,8 +44,12 @@ export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) 
   // los avisos de `mutate` si quien la lanzó ya no está, y cerrar parecería cancelar algo que sí se guarda.
   const cambiar = useCambiarSalidas()
   // También aquí: si al fallar llega otro día, el cuerpo empieza de cero y el error tiene que seguir a la vista.
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<ErrorSalida | null>(null)
   const vista = consulta.data
+  const conHorario = Boolean(vista?.entradaHoy && vista.salidaNormalHoy)
+  // Sin horario hoy no hay hora que volver a elegir: solo se dice que no se guardó.
+  const otroDia = error?.soloHoy && vista && vista.hoy !== error.soloHoy ? (conHorario ? MSG_OTRO_DIA : MSG_ERROR) : null
+  const textoError = otroDia ?? error?.texto ?? null
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !cambiar.isPending) onCerrar() }}>
       {/* El foco, en la ventana: al cargar no hay más botón que cerrar, y un Intro despistado la cerraría. Tab va a lo primero de dentro. */}
@@ -57,11 +66,14 @@ export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) 
         {vista?.entradaHoy && vista.salidaNormalHoy ? (
           // Otro técnico u otro día (pasada la medianoche): se empieza de cero, lo elegido no era para ellos.
           <Cuerpo key={`${idTec} ${vista.hoy}`} idTec={idTec} vista={vista} entrada={vista.entradaHoy} normal={vista.salidaNormalHoy}
-            cambiar={cambiar} error={error} setError={setError} onCerrar={onCerrar} onGuardado={onGuardado} />
+            cambiar={cambiar} error={textoError} setError={setError} onCerrar={onCerrar} onGuardado={onGuardado} />
         ) : (
           <>
             {vista ? (
-              <p className="text-[12.5px] text-azul-medio">Hoy no tiene horario.</p>
+              <>
+                <p className="text-[12.5px] text-azul-medio">Hoy no tiene horario.</p>
+                {textoError && <LineaError>{textoError}</LineaError>}
+              </>
             ) : consulta.isError ? (
               <p role="alert" className="text-[12.5px] text-texto-error">{consulta.error instanceof NoEncontradoError ? MSG_NO_ACTIVO : MSG_ERROR_CARGA}</p>
             ) : (
@@ -75,6 +87,10 @@ export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) 
   )
 }
 
+const LineaError = ({ children }: { children: string }) => (
+  <p role="alert" className="rounded-lg bg-[#fdecea] px-3 py-2 text-[12.5px] text-texto-error">{children}</p>
+)
+
 /**
  * Regla: «Guardar» no manda nada que la persona no haya elegido o visto al elegir. La vista puede cambiar con la ventana abierta
  * (se abre con lo que hubiera en la caché, y otra persona puede marcar o quitar), así que en el estado solo va lo elegido:
@@ -84,7 +100,7 @@ export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) 
  */
 function Cuerpo({ idTec, vista, entrada, normal, cambiar, error, setError, onCerrar, onGuardado }: {
   idTec: number; vista: NonNullable<ReturnType<typeof useSalidas>['data']>; entrada: string; normal: string
-  cambiar: ReturnType<typeof useCambiarSalidas>; error: string | null; setError: (e: string | null) => void
+  cambiar: ReturnType<typeof useCambiarSalidas>; error: string | null; setError: (e: ErrorSalida | null) => void
   onCerrar: () => void; onGuardado: () => void
 }) {
   const movil = useEsMovil()
@@ -93,7 +109,7 @@ function Cuerpo({ idTec, vista, entrada, normal, cambiar, error, setError, onCer
   /** Último día elegido en el combo, para volver a él al pasar por «Solo hoy». */
   const [diaElegido, setDiaElegido] = useState<string | null>(null)
   /** Lo último quitado, dicho aquí dentro: con la ventana abierta, el aviso de fuera no se puede pulsar ni lo lee un lector de pantalla. */
-  const [hecho, setHecho] = useState<string | null>(null)
+  const [hecho, setHecho] = useState<{ texto: string; conHoy: boolean } | null>(null)
   const [confirmar, setConfirmar] = useState(false)
   /** Los días que enseña la confirmación: se quitan esos, aunque mientras cambie la lista. */
   const [aQuitar, setAQuitar] = useState<string[]>([])
@@ -106,6 +122,8 @@ function Cuerpo({ idTec, vista, entrada, normal, cambiar, error, setError, onCer
   const salida = elegida ?? dePartida
 
   const hoySePuede = vista.dias.some((d) => d.fecha === vista.hoy)
+  /** Se puede marcar y no lo está (otra persona puede marcarlo mientras se lee lo quitado). */
+  const hoyNormal = hoySePuede && !vista.marcadas.some((m) => m.fecha === vista.hoy)
   const diasDespues = vista.dias.filter((d) => d.fecha > vista.hoy)
   const porDefecto = hastaPorDefecto(vista)
   /** Ese día o, si ya no está en la lista, el último de antes; nunca uno posterior. */
@@ -129,18 +147,21 @@ function Cuerpo({ idTec, vista, entrada, normal, cambiar, error, setError, onCer
     setError(null)
     setHecho(null)
   }
-  const mandar = (cambio: Partial<CambioSalidas>, al: { onSuccess: () => void; onSettled?: () => void }) => {
+  const mandar = (cambio: Partial<CambioSalidas>, soloHoy: string | null, al: { onSuccess: () => void; onSettled?: () => void }) => {
     limpiar()
     cambiar.mutate({ idTec, cuerpo: { salida: null, hasta: null, quitar: null, ...cambio } }, {
       ...al,
-      onError: (e) => setError(mensajeError(e)),
+      onError: (e) => {
+        const texto = mensajeError(e)
+        setError(texto ? { texto, soloHoy: e instanceof ReglaNegocioError && e.status === 422 ? soloHoy : null } : null)
+      },
     })
   }
 
   function guardar() {
     const aviso = textoGuardado(plan, salida)
     // Siempre con fecha, también «Solo hoy»: si ya es otro día en el servidor, da 422 en vez de marcar uno que no se ha visto.
-    mandar({ salida, hasta: hasta?.dia ?? vista.hoy }, {
+    mandar({ salida, hasta: hasta?.dia ?? vista.hoy }, hasta ? null : vista.hoy, {
       onSuccess: () => {
         avisar({ texto: aviso, tipo: 'ok' })
         onGuardado()
@@ -160,9 +181,9 @@ function Cuerpo({ idTec, vista, entrada, normal, cambiar, error, setError, onCer
       if (conHoy) setHoraElegida(null)
     }
     olvidar()
-    mandar({ quitar: dias }, {
+    mandar({ quitar: dias }, null, {
       onSuccess: () => {
-        setHecho(`Quitado${dias.length > 1 ? 's' : ''}: ${fechas(dias)}${conHoy && hoySePuede ? '. Hoy vuelve a su salida normal.' : ''}`)
+        setHecho({ texto: `Quitado${dias.length > 1 ? 's' : ''}: ${fechas(dias)}`, conHoy })
         onGuardado()
       },
       onSettled: olvidar,
@@ -228,12 +249,15 @@ function Cuerpo({ idTec, vista, entrada, normal, cambiar, error, setError, onCer
           <p key={l} className={l.startsWith('No se marca') ? 'text-carga-media-texto' : undefined}>{l}</p>
         ))}
       </div>
-      {error && <p role="alert" className="rounded-lg bg-[#fdecea] px-3 py-2 text-[12.5px] text-texto-error">{error}</p>}
+      {error && <LineaError>{error}</LineaError>}
       <section aria-label="Días marcados" className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-baseline gap-x-2.5">
           <h4 className="text-[12.5px] font-bold text-azul-medio">Días marcados</h4>
-          {/* Siempre montado: los lectores de pantalla solo dicen lo que cambia dentro de un «status» que ya estaba. */}
-          <span role="status" className="text-[12px] text-azul-gris">{hecho}</span>
+          {/* Siempre montado: los lectores de pantalla solo dicen lo que cambia dentro de un «status» que ya estaba. Y con
+              `aria-live` puesto, porque Radix solo deja sin ocultar esos mientras se cierra la confirmación. */}
+          <span role="status" aria-live="polite" className="text-[12px] text-azul-gris">
+            {hecho && `${hecho.texto}${hecho.conHoy && hoyNormal ? '. Hoy vuelve a su salida normal.' : ''}`}
+          </span>
         </div>
         {vista.marcadas.length === 0 ? (
           <span className="text-[12px] text-texto-sub italic">No tiene días marcados.</span>

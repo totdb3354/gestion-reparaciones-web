@@ -76,10 +76,13 @@ export function hastaPorDefecto(v: VistaSalidas): string | null {
 
 /** Hasta tantas fechas se nombran una a una; desde ahí, cuántas y de cuál a cuál. */
 const MAX_FECHAS = 7
-const enBloque = (f: string[]) => {
+/** Lo que sale de `dias` (marcar y saltar) dice «laborables»: el rango pasa por fines de semana y festivos que no cuentan. Lo
+ *  marcado no lo dice: un día marcado puede haber pasado a festivo. */
+const LABORABLES = 'días laborables'
+const enBloque = (f: string[], dias = 'días') => {
   if (f.length <= MAX_FECHAS) return null
   const orden = [...f].sort()
-  return `${f.length} días, del ${fechaCorta(orden[0])} al ${fechaCorta(orden.at(-1)!)}`
+  return `${f.length} ${dias}, del ${fechaCorta(orden[0])} al ${fechaCorta(orden.at(-1)!)}`
 }
 /** «28/12, 29/12» o «23 días, del 28/12 al 28/01». */
 export const fechas = (f: string[]) => enBloque(f) ?? f.map(fechaCorta).join(', ')
@@ -93,7 +96,7 @@ export const textoDias = (f: string[]) => enBloque(f) ?? `${f.length} día${f.le
 export function textoGuardado(p: Plan, salida: string): string {
   if (!p.poner.length) return 'Guardado: vuelve a su salida normal'
   const hora = `hasta las ${horaCorta(salida)}`
-  const bloque = enBloque(p.poner)
+  const bloque = enBloque(p.poner, LABORABLES)
   const vuelven = p.quitar.length ? `; vuelve a su salida normal ${elFechas(p.quitar)}` : ''
   return `Guardado: ${bloque ? `${bloque}, ${hora}` : `${hora} ${elFechas(p.poner)}`}${vuelven}`
 }
@@ -102,12 +105,12 @@ export function textoGuardado(p: Plan, salida: string): string {
 export function lineasResumen(p: Plan, salida: string): string[] {
   const out: string[] = []
   const n = p.poner.length
-  const bloque = enBloque(p.poner)
+  const bloque = enBloque(p.poner, LABORABLES)
   if (bloque) out.push(`Se marcarán ${bloque}, hasta las ${horaCorta(salida)}.`)
   else if (n) out.push(`Se marcará${n > 1 ? 'n' : ''} ${n} día${n > 1 ? 's' : ''} hasta las ${horaCorta(salida)}: ${p.poner.map(fechaCorta).join(', ')}.`)
   if (p.quitar.length) out.push(`Vuelve${p.quitar.length > 1 ? 'n' : ''} a su salida normal: ${fechas(p.quitar)}.`)
   if (!n && !p.quitar.length) out.push('No cambia nada.')
-  const saltados = enBloque(p.saltados.map((s) => s.fecha))
+  const saltados = enBloque(p.saltados.map((s) => s.fecha), LABORABLES)
   if (saltados) out.push(`No se marcan ${saltados}: entra a esa hora o más tarde.`)
   else for (const s of p.saltados) out.push(`No se marca el ${fechaCorta(s.fecha)}: entra a las ${horaCorta(s.entrada)}.`)
   return out
