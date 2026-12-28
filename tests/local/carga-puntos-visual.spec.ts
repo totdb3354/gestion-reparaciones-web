@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { esperarCarga, prepararApiFalsa } from './apiFalsa'
+import { ASIGNACIONES_FALSAS } from './asignacionesFalsas'
 
 // Carga por puntos (spec 2026-12-17 §12 y §14.4): las pantallas nuevas a 1280 y a 390 px, con la API falsa y datos inventados.
 // Solo local: `npx playwright test -c playwright.local.config.ts carga-puntos-visual`.
@@ -19,6 +20,11 @@ const filaCarga = (idTec: number, nombre: string, pctHecho: number, pctPendiente
   sinJornada: false, horasHoy: 9, horarioPropio: false,
   puntosHecho: p && !ausente ? p.hecho : null, puntosPendiente: p && !ausente ? p.pendiente : null, puntosCien: p && !ausente ? p.cien : null,
   objetivoDia: p && !ausente ? p.objetivo : null, usaMediana: p && !ausente ? p.mediana : null, ausente,
+  salidaHoy: null, salidaHoyPor: null,
+  hechoPorTarea: [
+    { tarea: 'Batería', cantidad: 3, detalle: null }, { tarea: 'Chasis', cantidad: 4, detalle: null },
+    { tarea: 'Glass', cantidad: 1, detalle: null }, { tarea: 'Otro', cantidad: 1, detalle: 'altavoz' },
+  ] as { tarea: string; cantidad: number; detalle: string | null }[],
 })
 function carga(conPuntos: boolean) {
   const filas = (escala: number) => [
@@ -140,8 +146,8 @@ const SESION_LOGISTICA = { idUsu: 21, nombreUsuario: 'logistica1', nombre: 'Log�
 
 type Quien = 'admin' | 'rendimiento' | 'logistica'
 
-async function preparar(page: Page, quien: Quien, opciones: { panel?: 'abierto' | 'cerrado' } = {}) {
-  await prepararApiFalsa(page, { panel: opciones.panel ?? 'cerrado' })
+async function preparar(page: Page, quien: Quien, opciones: { panel?: 'abierto' | 'cerrado'; asignaciones?: typeof ASIGNACIONES_FALSAS } = {}) {
+  await prepararApiFalsa(page, { panel: opciones.panel ?? 'cerrado', asignaciones: opciones.asignaciones })
   // Otra sesión encima de la de la API falsa (los guiones de inicio corren en orden).
   if (quien !== 'admin') {
     const s = quien === 'rendimiento' ? SESION_RENDIMIENTO : SESION_LOGISTICA
@@ -184,6 +190,21 @@ async function sinDesbordeLateral(page: Page) {
   expect(ancho, 'la página no se desborda de lado').toBeLessThanOrEqual(visible)
 }
 
+// Con una ventana abierta el resto de la página queda con aria-hidden y no se encuentra por su rol: el panel se busca por testid.
+const panelDe = (page: Page) => page.getByTestId('panel-carga')
+const burbujaDe = (page: Page) => page.locator('[data-slot="tooltip-content"]')
+const relojDe = (page: Page, nombre: string) => panelDe(page).getByLabel(`Salida de hoy de ${nombre}`)
+const ventanaSalida = (page: Page) => page.getByRole('dialog', { name: 'Salida de Técnico A' })
+
+/** Nada lo tapa: en su centro, lo de arriba del todo es él (o algo suyo). */
+async function sinTapar(cosa: Locator, que: string) {
+  await cosa.scrollIntoViewIfNeeded()
+  await expect.poll(() => cosa.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+  }), que).toBe(true)
+}
+
 const ANCHOS = [
   { ancho: 1280, alto: 800, movil: false },
   { ancho: 390, alto: 844, movil: true },
@@ -218,6 +239,91 @@ for (const { ancho, alto, movil } of ANCHOS) {
       await expect(panel.getByText(/\d \/ \d/)).toHaveCount(0)
       await expect(panel.getByText('Ausente', { exact: true })).toBeVisible()
       await captura(page, `cp-panel-logistica-${ancho}.png`)
+    })
+
+    for (const quien of ['rendimiento', 'logistica'] as const) {
+      test(`burbuja de la fila como ${quien} (1.20.0)`, async ({ page }) => {
+        await preparar(page, quien, { panel: 'abierto' })
+        await page.goto('/stock')
+        await esperarCarga(page)
+        const panel = page.getByRole('region', { name: 'Carga de técnicos' })
+        const lista = panel.getByRole('list', { name: 'Carga por técnico' })
+        const nombre = lista.getByText('Técnico A', { exact: true })
+        // La fila ya no lleva el title del navegador (el reloj sí, «Salida de hoy»).
+        await expect(lista.locator('[title]:not([title="Salida de hoy"])')).toHaveCount(0)
+        const burbuja = burbujaDe(page)
+        if (movil) {
+          // En el móvil no hay burbuja, como antes (logística: el toque lleva a Asignaciones).
+          await nombre.tap()
+          await page.waitForTimeout(600) // más que los 400 ms que tarda en salir: si no, contaría 0 antes de tiempo
+          await expect(burbuja).toHaveCount(0)
+          return
+        }
+        await nombre.hover()
+        await expect(burbuja).toBeVisible()
+        await expect(burbuja).toContainText('Pedidos')
+        await expect(burbuja).toContainText('Hecho hoy')
+        await expect(burbuja).toContainText('Otro · altavoz')
+        // «rendimiento» lleva también LOGISTICA: su fila se pulsa y trae la pista, como la de logística.
+        await expect(burbuja).toContainText('Click: ver sus asignaciones')
+        if (quien === 'rendimiento') await expect(burbuja).toContainText('Puntos:')
+        else await expect(burbuja).not.toContainText('Puntos:')
+        // A la izquierda de la fila, sin taparla.
+        const caja = (await burbuja.boundingBox())!
+        const fila = (await nombre.boundingBox())!
+        expect(caja.x + caja.width).toBeLessThanOrEqual(fila.x)
+        await captura(page, `cp-burbuja-${quien}-pedidos-${ancho}.png`)
+        await page.mouse.move(0, 0)
+        await expect(burbuja).toHaveCount(0)
+        await panel.getByRole('button', { name: 'Total', exact: true }).click()
+        await nombre.hover()
+        await expect(burbuja).toContainText('Total')
+        await captura(page, `cp-burbuja-${quien}-total-${ancho}.png`)
+      })
+    }
+
+    test('ventana «Salida de …»: encima del panel, con sus combos y su confirmación a la vista (1.20.0)', async ({ page }) => {
+      await preparar(page, 'rendimiento', { panel: 'abierto' })
+      await page.goto('/stock')
+      await esperarCarga(page)
+      const reloj = relojDe(page, 'Técnico A')
+      const lado = movil ? 44 : 24
+      expect(await reloj.boundingBox()).toMatchObject({ width: lado, height: lado })
+      if (movil) await sinDesbordeLateral(page)
+      await reloj.click()
+      const ventana = ventanaSalida(page)
+      const hora = ventana.getByRole('combobox', { name: 'Sale a las' })
+      await expect(hora).toHaveText('18:00')
+      await sinTapar(ventana.getByRole('button', { name: 'Close' }), 'la ✕ de la ventana')
+      if (movil) {
+        await expect.poll(async () => ventana.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 })
+        expect(await hora.boundingBox()).toMatchObject({ x: 16, width: 358, height: 44 })
+      }
+      await captura(page, `cp-salida-${ancho}.png`)
+
+      await hora.click()
+      const trece = page.getByRole('listbox', { name: 'Sale a las' }).getByRole('button', { name: /^13:00/ })
+      await sinTapar(trece, 'una hora de la lista')
+      await trece.click()
+      await ventana.getByRole('button', { name: 'Hasta el…' }).click()
+      const dia = ventana.getByRole('combobox', { name: 'Hasta el día' })
+      if (movil) expect(await dia.boundingBox()).toMatchObject({ x: 16, width: 358, height: 44 })
+      await dia.click()
+      const jueves = page.getByRole('listbox', { name: 'Hasta el día' }).getByRole('button', { name: 'jue 17/12' })
+      await sinTapar(jueves, 'un día de la lista')
+      await jueves.click()
+      await expect(ventana.getByText('Se marcarán 3 días hasta las 13:00: 14/12, 15/12, 17/12.')).toBeVisible()
+      await expect(ventana.getByText('No se marca el 16/12: entra a las 15:00.')).toBeVisible()
+      if (movil) await sinDesbordeLateral(page)
+      await captura(page, `cp-salida-hasta-${ancho}.png`)
+
+      await ventana.getByRole('button', { name: 'Quitar todos' }).click()
+      const pregunta = page.getByRole('dialog', { name: '¿Quitar todos los días marcados?' })
+      await sinTapar(pregunta.getByRole('button', { name: 'Quitar todos' }), 'el botón de la confirmación')
+      // Escape cierra solo la pregunta: la ventana sigue con lo elegido.
+      await page.keyboard.press('Escape')
+      await expect(pregunta).toHaveCount(0)
+      await expect(hora).toHaveText('13:00')
     })
 
     for (const quien of ['admin', 'rendimiento'] as const) {
@@ -359,3 +465,82 @@ for (const { ancho, alto, movil } of ANCHOS) {
     }
   })
 }
+
+test.describe('panel de carga y ventanas, solo escritorio (1.20.0)', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('con «Asignar trabajos» abierta: la burbuja y «Salida de …» van encima, y Escape no se lleva la ventana', async ({ page }) => {
+    await preparar(page, 'admin', { panel: 'abierto', asignaciones: ASIGNACIONES_FALSAS })
+    await page.goto('/reparaciones/asignaciones')
+    await esperarCarga(page)
+    await page.getByRole('button', { name: 'Asignar', exact: true }).click()
+    const campo = page.getByPlaceholder('Escanea o escribe el IMEI (15 dígitos)...')
+    await campo.fill('3500000')
+    await panelDe(page).getByText('Técnico A', { exact: true }).hover()
+    const burbuja = burbujaDe(page)
+    await expect(burbuja).toBeVisible()
+    await sinTapar(burbuja, 'la burbuja')
+    // Un Escape quita la burbuja, no la ventana.
+    await page.keyboard.press('Escape')
+    await expect(burbuja).toHaveCount(0)
+    await expect(campo).toHaveValue('3500000')
+    await relojDe(page, 'Técnico A').click()
+    const ventana = ventanaSalida(page)
+    const hora = ventana.getByRole('combobox', { name: 'Sale a las' })
+    await sinTapar(hora, 'el combo de la hora')
+    await hora.click()
+    await sinTapar(page.getByRole('listbox', { name: 'Sale a las' }).getByRole('button', { name: /^18:00/ }), 'una hora de la lista')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+    await ventana.getByRole('button', { name: 'Cancelar' }).click()
+    await expect(ventana).toHaveCount(0)
+    await expect(campo).toHaveValue('3500000')
+  })
+
+  test('la burbuja más larga cabe en una pantalla de 600 px, en la primera fila y en la última', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 })
+    await preparar(page, 'rendimiento', { panel: 'abierto' })
+    const tareas = ['Batería', 'Chasis', 'Pantalla', 'Puerto de carga', 'Cámara', 'Face ID', 'Digitalizador', 'Tapa', 'Glass', 'Marco', 'Pulido', 'Láser', 'Abrir y cerrar', 'Otro']
+    const hechoPorTarea = tareas.map((tarea) => ({ tarea, cantidad: 12, detalle: tarea === 'Otro' ? 'altavoz, antena, auricular, bandeja de la SIM, botón de encendido, limpieza de la placa, sensor de proximidad, vibrador, wifi' : null }))
+    const pendiente = { normales: 4, chasis: 2, porCerrar: 1, glass: 3, enEsperaPieza: 2 }
+    const filas = Array.from({ length: 12 }, (_, i) => ({
+      ...filaCarga(i + 1, `Técnico ${'ABCDEFGHIJKL'[i]}`, 60 - 4 * i, 20, { hecho: 9, pendiente: 4, cien: 20, objetivo: 20, mediana: false }),
+      hechoPorTarea, pendiente, salidaHoy: '18:00', salidaHoyPor: 'Responsable',
+    }))
+    await page.route('**/api/reparaciones/carga-tecnicos', (route) => route.fulfill({ json: { pedidos: filas, total: filas } }))
+    await page.goto('/stock')
+    await esperarCarga(page)
+    for (const nombre of ['Técnico A', 'Técnico L']) {
+      await panelDe(page).getByText(nombre, { exact: true }).hover()
+      const burbuja = burbujaDe(page).filter({ hasText: nombre })
+      await expect(burbuja).toBeVisible()
+      // Entra con una animación: se espera a que esté en su sitio.
+      await expect.poll(async () => {
+        const c = (await burbuja.boundingBox())!
+        return c.height > 400 && c.x >= 0 && c.y >= 0 && c.y + c.height <= 600
+      }, `la burbuja de ${nombre} entera en la pantalla`).toBe(true)
+    }
+  })
+
+  test('con el panel a la izquierda, la burbuja sale a la derecha y se quita al ir al reloj', async ({ page }) => {
+    await preparar(page, 'rendimiento', { panel: 'abierto' })
+    await page.goto('/stock')
+    await esperarCarga(page)
+    const asa = (await panelDe(page).getByRole('heading', { name: 'Carga de técnicos' }).boundingBox())!
+    await page.mouse.move(asa.x + 10, asa.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(40, asa.y + 5, { steps: 10 })
+    await page.mouse.up()
+    const nombre = panelDe(page).getByText('Técnico A', { exact: true })
+    await nombre.hover()
+    const burbuja = burbujaDe(page)
+    await expect(burbuja).toHaveAttribute('data-side', 'right')
+    const reloj = relojDe(page, 'Técnico A')
+    const r = (await reloj.boundingBox())!
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 15 })
+    await expect(burbuja).toHaveCount(0)
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(ventanaSalida(page)).toBeVisible()
+  })
+})
