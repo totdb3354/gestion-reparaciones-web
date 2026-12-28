@@ -14,6 +14,13 @@ const letra = (l: Locator) => l.evaluate((e) => getComputedStyle(e).fontSize)
 /** Lo que se sale de lado. Se mide `main`: lleva `max-md:overflow-x-auto`, así que el documento nunca se desborda. */
 const sobra = (page: Page) => page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)
 
+const SIN_FONDO = 'rgba(0, 0, 0, 0)'
+/** Fondo y línea de arriba calculados de una fila (tokens `seleccion-suave` #EAF1FF y `pill-bg` #F0F2F5). */
+const MARCADA = 'rgb(234, 241, 255)'
+const fila = (page: Page, nombre: string) => page.getByRole('checkbox', { name: nombre, exact: true }).locator('..')
+const fondo = (l: Locator) => l.evaluate((e) => getComputedStyle(e).backgroundColor)
+const linea = (l: Locator) => l.evaluate((e) => [getComputedStyle(e).borderTopWidth, getComputedStyle(e).borderTopColor])
+
 /** Abre el desplegable tocando el botón y mide botón, lista, filas y casillas. */
 async function abrirYMedir(page: Page, boton: Locator) {
   const b = await caja(boton)
@@ -63,6 +70,12 @@ test('Pendientes: «Tipo» a tamaño de dedo; tocar una fila la marca y cambia e
   await page.getByRole('checkbox', { name: 'Incidencias' }).locator('..').tap({ position: { x: 150, y: 22 } })
   await expect(page.getByRole('checkbox', { name: 'Incidencias' })).toBeChecked()
   await marcaCentrada(page.getByRole('checkbox', { name: 'Incidencias' }))
+  expect(await fondo(fila(page, 'Incidencias'))).toBe(MARCADA)
+  expect(await fondo(fila(page, 'Asignaciones'))).toBe(SIN_FONDO)
+  // Línea entre filas seguidas; sobre la primera, ninguna.
+  expect((await linea(fila(page, 'Solicitudes pieza')))[0]).toBe('0px')
+  for (const nombre of ['Incidencias', 'Asignaciones']) expect(await linea(fila(page, nombre))).toEqual(['1px', 'rgb(240, 242, 245)'])
+  for (const nombre of ['Solicitudes pieza', 'Incidencias', 'Asignaciones']) expect((await caja(fila(page, nombre))).height).toBeGreaterThanOrEqual(44)
   await page.screenshot({ path: '.superpowers/sdd/casillas-pendientes.png' })
   await expect(page.locator('[data-slot="popover-trigger"]', { hasText: 'Incidencias' })).toBeVisible()
   expect(await sobra(page)).toBeLessThanOrEqual(0)
@@ -75,6 +88,7 @@ for (const [ruta, nombre] of [['/reparaciones/pendientes', 'Reparaciones'], ['/r
     await esperarCarga(page)
     expect((await caja(page.getByLabel('Filtrar por IMEI'))).height).toBeGreaterThanOrEqual(44)
     expect((await caja(page.getByRole('button', { name: 'Limpiar filtros' }))).height).toBeGreaterThanOrEqual(44)
+    if (nombre === 'Pulidos') expect((await caja(page.getByRole('button', { name: 'Seleccionar todo' }))).height).toBeGreaterThanOrEqual(44)
     expect(await sobra(page)).toBeLessThanOrEqual(0)
   })
 }

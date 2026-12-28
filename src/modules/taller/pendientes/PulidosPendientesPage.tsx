@@ -124,7 +124,7 @@ export function PulidosPendientesPage() {
       <div className="mb-3 flex flex-wrap items-center gap-3 max-md:gap-2">
         <FiltroImei valor={filtroImei} onChange={setFiltroImei} className="max-md:h-11 max-md:w-full max-md:basis-full" />
         <BotonSecundario onClick={() => setFiltroImei('')} className="max-md:h-11">Limpiar filtros</BotonSecundario>
-        <BotonSecundario className="ml-6 max-md:ml-0" onClick={seleccionarTodo}>Seleccionar todo</BotonSecundario>
+        <BotonSecundario className="ml-6 max-md:ml-0 max-md:h-11" onClick={seleccionarTodo}>Seleccionar todo</BotonSecundario>
         {/* Deshabilitado también mientras se guarda: la selección ya no se vacía al pulsar y un segundo clic repetiría el
             lote (en el JavaFX la llamada bloquea la ventana). */}
         {!movil && <BotonPrimario disabled={marcados.length === 0 || completar.isPending} onClick={completarSeleccionados}>Completar seleccionados</BotonPrimario>}

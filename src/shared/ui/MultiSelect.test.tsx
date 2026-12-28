@@ -127,7 +127,8 @@ describe('MultiSelect', () => {
       'max-md:max-w-[calc(100vw-1rem)]', 'max-md:max-h-[min(24rem,var(--radix-popover-content-available-height))]', 'max-md:p-1')
     for (const casilla of casillas) {
       expect(casilla).toHaveClass('size-4', 'max-md:size-5')
-      expect(casilla.closest('label')).toHaveClass('gap-2', 'px-1', 'text-[12px]', 'max-md:min-h-11', 'max-md:gap-3', 'max-md:px-2', 'max-md:text-[14px]')
+      expect(casilla.closest('label')).toHaveClass('gap-2', 'px-1', 'text-[12px]', 'max-md:min-h-11', 'max-md:gap-3', 'max-md:px-2', 'max-md:text-[14px]',
+        'max-md:has-[[data-state=checked]]:bg-seleccion-suave', 'max-md:[label+&]:border-t', 'max-md:[label+&]:border-pill-bg')
     }
   })
 
