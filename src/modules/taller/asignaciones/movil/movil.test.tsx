@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { server } from '@/test/server'
@@ -49,6 +49,7 @@ describe('HojaTecnicos', () => {
     renderConProviders(<HojaTecnicos fila={fila} tecnicos={TECNICOS} onElegir={onElegir} onCerrar={vi.fn()} />, { sesion: SESION_SUPER })
     expect(screen.getByRole('button', { name: /Técnico A/ })).toHaveAttribute('aria-current', 'true')
     expect(await screen.findByText('40%')).toBeInTheDocument()
+    expect(screen.queryByText('No vienen hoy')).toBeNull() // sin ausentes, sin separador
     await userEvent.click(screen.getByRole('button', { name: /Técnico B/ }))
     expect(onElegir).toHaveBeenCalledWith(2)
   })
@@ -58,6 +59,46 @@ describe('HojaTecnicos', () => {
     await userEvent.click(screen.getByRole('button', { name: /Técnico A/ }))
     expect(onElegir).not.toHaveBeenCalled()
     expect(onCerrar).toHaveBeenCalled()
+  })
+
+  const TRES = [tecnico({ idTec: 1, nombre: 'Técnico A' }), tecnico({ idTec: 2, nombre: 'Técnico B' }), tecnico({ idTec: 3, nombre: 'Técnico C' })]
+  const textosDeLaLista = () => within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)
+
+  it('quien no viene hoy va abajo, tras «No vienen hoy», con «Ausente» y sin %; se le puede elegir', async () => {
+    server.use(http.get('*/api/reparaciones/carga-tecnicos', () => HttpResponse.json({
+      pedidos: [filaCarga({ idTec: 1, pctHecho: 50 }), filaCarga({ idTec: 2, pctHecho: 30, ausente: true }), filaCarga({ idTec: 3, pctHecho: 20 })], total: [],
+    })))
+    const onElegir = vi.fn()
+    renderConProviders(<HojaTecnicos fila={fila} tecnicos={TRES} onElegir={onElegir} onCerrar={vi.fn()} />, { sesion: SESION_SUPER })
+    expect(await screen.findByText('No vienen hoy')).toBeInTheDocument()
+    expect(textosDeLaLista()).toEqual(['Técnico A50%✓', 'Técnico C20%', 'No vienen hoy', 'Técnico BAusente'])
+    const ausente = screen.getByRole('button', { name: 'Técnico B, no viene hoy' })
+    expect(ausente).toHaveClass('opacity-55', 'min-h-12')
+    expect(within(ausente).queryByText('30%')).toBeNull()
+    await userEvent.click(ausente)
+    expect(onElegir).toHaveBeenCalledWith(2)
+  })
+
+  it('si el actual no viene hoy, va abajo con ✓ y tocarlo solo cierra', async () => {
+    server.use(http.get('*/api/reparaciones/carga-tecnicos', () => HttpResponse.json({
+      pedidos: [filaCarga({ idTec: 1, ausente: true }), filaCarga({ idTec: 2, pctHecho: 10 })], total: [],
+    })))
+    const onElegir = vi.fn(); const onCerrar = vi.fn()
+    renderConProviders(<HojaTecnicos fila={fila} tecnicos={TECNICOS} onElegir={onElegir} onCerrar={onCerrar} />, { sesion: SESION_SUPER })
+    expect(await screen.findByText('No vienen hoy')).toBeInTheDocument()
+    expect(textosDeLaLista()).toEqual(['Técnico B10%', 'No vienen hoy', 'Técnico AAusente✓'])
+    const actual = screen.getByRole('button', { name: 'Técnico A, no viene hoy' })
+    expect(actual).toHaveAttribute('aria-current', 'true')
+    await userEvent.click(actual)
+    expect(onElegir).not.toHaveBeenCalled()
+    expect(onCerrar).toHaveBeenCalled()
+  })
+
+  it('mientras no llega la carga, todos juntos, sin % y sin separador', () => {
+    server.use(http.get('*/api/reparaciones/carga-tecnicos', async () => { await delay('infinite'); return HttpResponse.json({ pedidos: [], total: [] }) }))
+    renderConProviders(<HojaTecnicos fila={fila} tecnicos={TRES} onElegir={vi.fn()} onCerrar={vi.fn()} />, { sesion: SESION_SUPER })
+    expect(textosDeLaLista()).toEqual(['Técnico A✓', 'Técnico B', 'Técnico C'])
+    expect(screen.queryByText('No vienen hoy')).toBeNull()
   })
 })
 
