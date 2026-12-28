@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import { filaCarga } from '../../test/fabrica'
 import { FilaTecnico } from './FilaTecnico'
 
@@ -27,5 +28,46 @@ describe('FilaTecnico con horario propio (1.11.0)', () => {
     render(<FilaTecnico fila={filaCarga()} alcance="total" />)
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByText('Técnico A').closest('[title]')?.getAttribute('title')).not.toContain('Click')
+  })
+})
+
+describe('FilaTecnico con la salida del día (1.20.0)', () => {
+  it('con onSalida sale el reloj aparte; pulsar la fila sigue eligiendo y el reloj no', async () => {
+    const onElegir = vi.fn(), onSalida = vi.fn()
+    render(<FilaTecnico fila={filaCarga({ nombre: 'Técnico 2' })} alcance="total" onElegir={onElegir} onSalida={onSalida} />)
+    const reloj = screen.getByRole('button', { name: 'Salida de hoy de Técnico 2' })
+    expect(reloj.parentElement?.closest('button')).toBeNull()
+    await userEvent.click(reloj)
+    expect(onSalida).toHaveBeenCalledTimes(1)
+    expect(onElegir).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByText('Técnico 2'))
+    expect(onElegir).toHaveBeenCalledTimes(1)
+    expect(onSalida).toHaveBeenCalledTimes(1)
+  })
+
+  it('el reloj mide 44 px en el móvil', () => {
+    render(<FilaTecnico fila={filaCarga()} alcance="total" onSalida={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /Salida de hoy/ })).toHaveClass('size-6', 'max-md:size-11')
+  })
+
+  it('sin reloj si no viene o no trabaja hoy, aunque haya onSalida', () => {
+    const { rerender } = render(<FilaTecnico fila={filaCarga({ ausente: true })} alcance="total" onSalida={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /Salida de hoy/ })).toBeNull()
+    rerender(<FilaTecnico fila={filaCarga({ sinJornada: true, horasHoy: 0 })} alcance="total" onSalida={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /Salida de hoy/ })).toBeNull()
+  })
+
+  it('con salida de hoy, «hasta 18:00» bajo el nombre (también sin onSalida)', () => {
+    render(<FilaTecnico fila={filaCarga({ nombre: 'Técnico 2', salidaHoy: '18:00', salidaHoyPor: 'Responsable' })} alcance="total" />)
+    expect(screen.getByText('hasta 18:00')).toBeInTheDocument()
+  })
+
+  it('sin onSalida y sin salida de hoy, la fila es la de siempre: un solo botón, con el nombre suelto', () => {
+    const { container } = render(<FilaTecnico fila={filaCarga({ nombre: 'Técnico 2' })} alcance="total" onElegir={vi.fn()} />)
+    const boton = screen.getByRole('button')
+    expect(container.firstElementChild).toBe(boton)
+    expect(container.childElementCount).toBe(1)
+    expect(boton.firstElementChild?.outerHTML).toBe('<span class="w-[100px] shrink-0 truncate text-[13px] font-bold text-azul-medio">Técnico 2</span>')
+    expect(screen.queryByText(/^hasta/)).toBeNull()
   })
 })

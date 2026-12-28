@@ -92,6 +92,17 @@ describe('jornada propia en el panel (1.11.0)', () => {
     expect(lineaJornada(filaCarga({ horarioPropio: false, horasHoy: 9 }))).toBeNull()
     expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 0, sinJornada: true }))).toBeNull()
   })
+  it('con salida marcada, la jornada dice hasta qué hora y quién (también con el horario del taller)', () => {
+    expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 9, salidaHoy: '18:00', salidaHoyPor: 'Responsable' })))
+      .toBe('Jornada de hoy: 9 h (sale a las 18:00, marcado por Responsable)')
+    expect(lineaJornada(filaCarga({ horarioPropio: false, horasHoy: 4, salidaHoy: '12:30', salidaHoyPor: null })))
+      .toBe('Jornada de hoy: 4 h (sale a las 12:30)')
+  })
+  it('las horas salen exactas en cuartos de hora y la hora sin cero delante', () => {
+    expect(lineaJornada(filaCarga({ horasHoy: 9.25, salidaHoy: '18:15' }))).toBe('Jornada de hoy: 9,25 h (sale a las 18:15)')
+    expect(lineaJornada(filaCarga({ horasHoy: 1, salidaHoy: '09:30' }))).toBe('Jornada de hoy: 1 h (sale a las 9:30)')
+    expect(lineaJornada(filaCarga({ horarioPropio: true, horasHoy: 5.75 }))).toBe('Jornada de hoy: 5,75 h (horario propio)')
+  })
   it('sin jornada: «no trabaja hoy» con horario propio; «sin jornada hoy» con el del taller', () => {
     expect(textoSinJornada(filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0 }))).toBe('no trabaja hoy')
     expect(textoSinJornada(filaCarga({ sinJornada: true, horarioPropio: false, horasHoy: 0 }))).toBe('sin jornada hoy')

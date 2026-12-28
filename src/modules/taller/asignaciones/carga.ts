@@ -1,4 +1,5 @@
 import type { DesgloseCarga, FilaCarga } from '@/shared/api/client'
+import { formatearHoras, horaCorta } from './panel/salida'
 
 /**
  * Lo puro de la ventana "Carga de técnicos" (spec 3a §11): nivel, orden, formato y texto del tooltip. El CÁLCULO
@@ -104,10 +105,15 @@ export function altoMiniBarra(f: FilaCarga): number {
   return Math.max(3, Math.round((anchoBarra(pctTotal(f), f.sinJornada) * 16) / 100))
 }
 
-/** Línea del tooltip con la jornada de hoy, solo con horario propio y jornada (1.11.0): explica por qué su % es otro. */
+/** Línea del tooltip con la jornada de hoy: con salida marcada (1.20.0), hasta qué hora y quién; si no, solo con horario
+ *  propio y jornada (1.11.0): explica por qué su % es otro. */
 export function lineaJornada(f: FilaCarga): string | null {
-  if (!f.horarioPropio || f.sinJornada || f.horasHoy <= 0) return null
-  const horas = Number.isInteger(f.horasHoy) ? `${f.horasHoy}` : f.horasHoy.toFixed(1).replace('.', ',')
+  if (f.sinJornada || f.horasHoy <= 0) return null
+  const horas = formatearHoras(f.horasHoy)
+  if (f.salidaHoy) {
+    return `Jornada de hoy: ${horas} h (sale a las ${horaCorta(f.salidaHoy)}${f.salidaHoyPor ? `, marcado por ${f.salidaHoyPor}` : ''})`
+  }
+  if (!f.horarioPropio) return null
   return `Jornada de hoy: ${horas} h (horario propio)`
 }
 

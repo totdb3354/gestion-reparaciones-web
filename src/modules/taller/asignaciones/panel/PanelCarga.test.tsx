@@ -117,7 +117,7 @@ describe('PanelCarga: RENDIMIENTO sin LOGISTICA', () => {
     servirCarga()
     montar(SESION_RENDIMIENTO)
     const lista = await esperarLista()
-    expect(within(lista).queryAllByRole('button')).toHaveLength(0)
+    expect(within(lista).queryAllByRole('button').filter((b) => !b.getAttribute('aria-label')?.startsWith('Salida de hoy'))).toHaveLength(0)
     await userEvent.click(within(panel()).getByText('Técnico A'))
     expect(screen.getByRole('region', { name: 'Carga de técnicos' })).toBeInTheDocument()
   })
@@ -727,5 +727,111 @@ describe('PanelCarga: quien no viene hoy', () => {
     montar()
     await esperarLista()
     expect(screen.queryByText('No vienen hoy')).not.toBeInTheDocument()
+  })
+})
+
+describe('salida del día', () => {
+  const VISTA = {
+    hoy: '2026-12-28', entradaHoy: '08:30', salidaNormalHoy: '14:30',
+    dias: [{ fecha: '2026-12-28', entrada: '08:30', salidaNormal: '14:30' }],
+    marcadas: [] as { fecha: string; salida: string; por: string | null }[], saltados: [],
+  }
+  const servirSalidas = (vista = VISTA) => server.use(http.get('*/api/tecnicos/1/salidas', () => HttpResponse.json(vista)))
+  const reloj = () => screen.findByRole('button', { name: 'Salida de hoy de Técnico A' })
+  const ventanaSalida = () => screen.findByRole('dialog', { name: 'Salida de Técnico A' })
+  const abrirVentana = async () => {
+    await userEvent.click(await reloj())
+    return ventanaSalida()
+  }
+  const SUBE = '[body:has([data-slot=dialog-overlay])_&]:z-[55]'
+
+  it.each([['RENDIMIENTO', SESION_RENDIMIENTO], ['ADMIN', SESION_ADMIN]])('%s ve el reloj y abre la ventana', async (_rol, sesion) => {
+    servirCarga()
+    servirSalidas()
+    abrirPanelCarga()
+    montar(sesion)
+    expect(await abrirVentana()).toBeInTheDocument()
+  })
+
+  it('LOGÍSTICA no tiene reloj, pero ve «hasta 18:00»', async () => {
+    servirCarga({ ...RESPUESTA, pedidos: RESPUESTA.pedidos.map((f) => (f.idTec === 1 ? { ...f, salidaHoy: '18:00' } : f)) })
+    abrirPanelCarga()
+    montar(SESION_SUPER)
+    await within(await screen.findByRole('region', { name: 'Carga de técnicos' })).findByText('Técnico A')
+    expect(screen.queryByRole('button', { name: /Salida de hoy/ })).toBeNull()
+    expect(screen.getByText('hasta 18:00')).toBeInTheDocument()
+  })
+
+  it('con la ventana abierta el panel se queda en su capa normal; cerrada, vuelve a subir con otras', async () => {
+    servirCarga()
+    servirSalidas()
+    abrirPanelCarga()
+    montar(SESION_RENDIMIENTO)
+    await esperarLista()
+    const caja = panel()
+    expect(caja).toHaveClass(SUBE)
+    await abrirVentana()
+    expect(caja).not.toHaveClass(SUBE)
+    expect(caja).toHaveClass('z-30')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(caja).toHaveClass(SUBE)
+  })
+
+  it('la ventana no cuelga del panel: pulsar en ella no anula el `mousedown` (sus campos toman el foco)', async () => {
+    servirCarga()
+    servirSalidas()
+    abrirPanelCarga()
+    montar(SESION_RENDIMIENTO)
+    const ventana = await abrirVentana()
+    // fireEvent devuelve false si alguien llamó a preventDefault.
+    expect(fireEvent.mouseDown(ventana)).toBe(true)
+  })
+
+  it('al cerrar la ventana, el foco vuelve al reloj', async () => {
+    servirCarga()
+    servirSalidas()
+    abrirPanelCarga()
+    montar(SESION_RENDIMIENTO)
+    const boton = await reloj()
+    await abrirVentana()
+    expect(boton).not.toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(boton).toHaveFocus())
+  })
+
+  it('pasar por la ventana y cerrarla no deja el panel congelado', async () => {
+    servirCarga()
+    servirSalidas()
+    abrirPanelCarga()
+    const { queryClient } = montar(SESION_RENDIMIENTO)
+    const ventana = await abrirVentana()
+    // Con la ventana abierta el panel queda `aria-hidden`: se busca por su testid, no por su papel.
+    fireEvent.pointerLeave(screen.getByTestId('panel-carga'))
+    fireEvent.pointerEnter(ventana)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    servirCarga(SIGUIENTE)
+    await act(() => queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+    await waitFor(() => expect(nombres()).toEqual(['Técnico C', 'Técnico A', 'Técnico B']))
+  })
+
+  it('al guardar, el panel se descongela y pinta la carga nueva aunque el ratón siga «encima»', async () => {
+    servirCarga()
+    servirSalidas({ ...VISTA, marcadas: [{ fecha: '2026-12-28', salida: '18:00', por: 'Responsable' }] })
+    server.use(http.put('*/api/tecnicos/1/salidas', () => HttpResponse.json(VISTA)))
+    abrirPanelCarga()
+    montar(SESION_RENDIMIENTO)
+    const ventana = await abrirVentana()
+    const quitar = await within(ventana).findByRole('button', { name: 'Quitar el 28/12' })
+    fireEvent.pointerEnter(screen.getByTestId('panel-carga'))
+    servirCarga(SIGUIENTE)
+    fireEvent.click(quitar)
+    await waitFor(() => {
+      const lista = within(screen.getByTestId('panel-carga')).getByRole('list', { name: 'Carga por técnico', hidden: true })
+      expect(within(lista).getAllByRole('listitem', { hidden: true }).map((li) => li.querySelector('span')?.textContent))
+        .toEqual(['Técnico C', 'Técnico A', 'Técnico B'])
+    })
   })
 })

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import type { CargaTecnicosRespuesta } from '@/shared/api/client'
 import {
@@ -12,6 +12,7 @@ import { tiene } from '@/shared/session/roles'
 import { useCargaTecnicos } from '../api'
 import { altoMiniBarra, CLASE_BARRA_NIVEL, cuantosAlta, nivelCarga, ordenarPorCarga, pctTotal, separarAusentes } from '../carga'
 import { FilaTecnico } from './FilaTecnico'
+import { SalidaDiaDialog } from './SalidaDiaDialog'
 import { ToggleAlcance } from './ToggleAlcance'
 import { useArrastre } from './useArrastre'
 import { useColocarAnclado } from './useColocarAnclado'
@@ -69,6 +70,21 @@ function useCongelado<T>(valor: T, congelado: boolean): T {
   return congela ? copia : valor
 }
 
+/** Ratón encima según el DOM, no según React: la burbuja y la ventana son portales y, colgando del panel, React las cuenta
+ *  como «dentro»; al cerrarse bajo el ratón no llega la salida y el panel se quedaría congelado. */
+function useRatonEncima(ref: RefObject<HTMLElement | null>, entrar: () => void, salir: () => void) {
+  useEffect(() => {
+    const caja = ref.current
+    if (!caja) return
+    caja.addEventListener('pointerenter', entrar)
+    caja.addEventListener('pointerleave', salir)
+    return () => {
+      caja.removeEventListener('pointerenter', entrar)
+      caja.removeEventListener('pointerleave', salir)
+    }
+  }, [ref, entrar, salir])
+}
+
 /** Pulsar un técnico: Asignaciones con su filtro en solitario; el panel sigue abierto (spec 0.9.20 §2). Con una ventana
  *  abierta fuera de Asignaciones no hace nada: navegar la cerraría y se perdería lo que tuviera sin guardar. En Asignaciones
  *  sí: filtra la tabla de detrás y la ventana no se toca. */
@@ -103,78 +119,109 @@ const ENCIMA = { [ATRIBUTO_ENCIMA_DE_VENTANAS]: '' }
 function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: PropsVista & { error: boolean }) {
   const cajaRef = useRef<HTMLElement>(null)
   useColocarAnclado(cajaRef, recordado.ancla)
+  useRatonEncima(cajaRef, onPointerEnter, onPointerLeave)
   const asa = useArrastre(cajaRef, moverPanelCarga)
   const elegir = useElegirTecnico()
   // Elegir lleva a Asignaciones, que RENDIMIENTO sin LOGISTICA no tiene: esa fila no se pulsa.
   const { sesion } = useSession()
   const puedeElegir = tiene(sesion, 'LOGISTICA')
+  // Salida del día (1.20.0): solo RENDIMIENTO (y ADMIN, que lo lleva) ve el reloj y abre la ventana.
+  const puedeSalida = tiene(sesion, 'RENDIMIENTO')
+  const [salidaDe, setSalidaDe] = useState<{ idTec: number; nombre: string } | null>(null)
+  // La ventana se abre sin `DialogTrigger`, así que Radix no sabe a quién devolver el foco al cerrarla: se hace aquí.
+  const focoAntes = useRef<Element | null>(null)
+  useEffect(() => {
+    if (salidaDe) return
+    if (focoAntes.current instanceof HTMLElement) focoAntes.current.focus()
+    focoAntes.current = null
+  }, [salidaDe])
+  const abrirSalida = (idTec: number, nombre: string) => {
+    focoAntes.current = document.activeElement
+    setSalidaDe({ idTec, nombre })
+  }
   const filas = datos ? ordenarPorCarga(datos[recordado.alcance]) : null
   const { presentes, ausentes } = separarAusentes(filas ?? [])
   const fila = (f: (typeof presentes)[number]) => (
     <li key={f.idTec} className="py-[3px] transition-opacity duration-150 group-hover/carga:opacity-35 hover:opacity-100!">
-      <FilaTecnico fila={f} alcance={recordado.alcance} onElegir={puedeElegir ? () => elegir(f.idTec) : undefined} />
+      <FilaTecnico
+        fila={f}
+        alcance={recordado.alcance}
+        onElegir={puedeElegir ? () => elegir(f.idTec) : undefined}
+        onSalida={puedeSalida ? () => abrirSalida(f.idTec, f.nombre) : undefined}
+      />
     </li>
   )
   return (
-    <section
-      ref={cajaRef}
-      aria-label="Carga de técnicos"
-      data-testid="panel-carga"
-      {...ENCIMA}
-      style={{ pointerEvents: 'auto' }}
-      // Con una ventana abierta, tocar el panel no mueve el foco: se queda en el campo de la ventana (si no, Radix lo
-      // devuelve ahí con el texto entero seleccionado y lo medio escrito se pisaría). Sin ventana, los botones toman el
-      // foco como siempre. Los eventos de puntero, los clics y los arrastres no cambian.
-      onMouseDown={(e) => { if (hayVentanaAbierta()) e.preventDefault() }}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
-      className={cn(CAPA, 'fixed flex w-[440px] flex-col rounded-[10px] border border-pill-borde bg-superficie shadow-lg max-md:!top-auto max-md:!right-2 max-md:!bottom-2 max-md:!left-2 max-md:!w-auto max-md:[body:has([data-barra-inferior])_&]:!bottom-[76px] max-md:max-h-[60dvh] max-md:overflow-hidden')}
-    >
-      <div
-        {...asa}
-        title="Arrastra para moverlo"
-        className="flex cursor-grab touch-none items-center gap-2 max-md:cursor-auto max-md:touch-auto border-b border-carga-pista py-2 pr-2.5 pl-3 select-none"
+    <>
+      <section
+        ref={cajaRef}
+        aria-label="Carga de técnicos"
+        data-testid="panel-carga"
+        {...ENCIMA}
+        style={{ pointerEvents: 'auto' }}
+        // Con una ventana abierta, tocar el panel no mueve el foco: se queda en el campo de la ventana (si no, Radix lo
+        // devuelve ahí con el texto entero seleccionado y lo medio escrito se pisaría). Sin ventana, los botones toman el
+        // foco como siempre. Los eventos de puntero, los clics y los arrastres no cambian.
+        onMouseDown={(e) => { if (hayVentanaAbierta()) e.preventDefault() }}
+        // Con la ventana de la salida abierta el panel no sube: a z-[55] le taparía el lado derecho (spec 2026-12-28 §6.2).
+        className={cn(salidaDe ? 'z-30' : CAPA, 'fixed flex w-[440px] flex-col rounded-[10px] border border-pill-borde bg-superficie shadow-lg max-md:!top-auto max-md:!right-2 max-md:!bottom-2 max-md:!left-2 max-md:!w-auto max-md:[body:has([data-barra-inferior])_&]:!bottom-[76px] max-md:max-h-[60dvh] max-md:overflow-hidden')}
       >
-        <span aria-hidden className="text-[12px] tracking-[-2px] text-texto-sub">⋮⋮</span>
-        <h2 className="text-[13px] font-bold whitespace-nowrap text-azul-medio">Carga de técnicos</h2>
-        <ToggleAlcance valor={recordado.alcance} onCambio={cambiarAlcancePanelCarga} />
-        <span className="flex-1" />
-        <BotonIcono etiqueta="Minimizar el panel de carga" titulo="Minimizar" onClick={minimizarPanelCarga}>–</BotonIcono>
-        <BotonIcono etiqueta="Cerrar el panel de carga" titulo="Cerrar" onClick={cerrarPanelCarga}>×</BotonIcono>
-      </div>
-      <div
-        // Con una ventana abierta, el bloqueo de scroll de Radix (oyente en `document`) cancela la rueda y el arrastre
-        // táctil fuera de ella. Parar la propagación evita que lleguen y el navegador desplaza la lista de forma nativa
-        // (suave, con inercia, táctil), con o sin ventana. Mismo patrón que `noCancelarDesplazamiento` en shared/ui/popover.tsx.
-        onWheel={(e) => e.stopPropagation()}
-        onTouchMove={(e) => e.stopPropagation()}
-        className="max-h-[min(460px,calc(100vh-140px))] min-h-[60px] max-md:max-h-[calc(60dvh-50px)] overflow-y-auto px-2 py-1.5"
-      >
-        {filas === null ? (
-          error ? (
-            <p role="alert" className="py-4 text-center text-[13px] text-texto-error">{MSG_ERROR}</p>
+        <div
+          {...asa}
+          title="Arrastra para moverlo"
+          className="flex cursor-grab touch-none items-center gap-2 max-md:cursor-auto max-md:touch-auto border-b border-carga-pista py-2 pr-2.5 pl-3 select-none"
+        >
+          <span aria-hidden className="text-[12px] tracking-[-2px] text-texto-sub">⋮⋮</span>
+          <h2 className="text-[13px] font-bold whitespace-nowrap text-azul-medio">Carga de técnicos</h2>
+          <ToggleAlcance valor={recordado.alcance} onCambio={cambiarAlcancePanelCarga} />
+          <span className="flex-1" />
+          <BotonIcono etiqueta="Minimizar el panel de carga" titulo="Minimizar" onClick={minimizarPanelCarga}>–</BotonIcono>
+          <BotonIcono etiqueta="Cerrar el panel de carga" titulo="Cerrar" onClick={cerrarPanelCarga}>×</BotonIcono>
+        </div>
+        <div
+          // Con una ventana abierta, el bloqueo de scroll de Radix (oyente en `document`) cancela la rueda y el arrastre
+          // táctil fuera de ella. Parar la propagación evita que lleguen y el navegador desplaza la lista de forma nativa
+          // (suave, con inercia, táctil), con o sin ventana. Mismo patrón que `noCancelarDesplazamiento` en shared/ui/popover.tsx.
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+          className="max-h-[min(460px,calc(100vh-140px))] min-h-[60px] max-md:max-h-[calc(60dvh-50px)] overflow-y-auto px-2 py-1.5"
+        >
+          {filas === null ? (
+            error ? (
+              <p role="alert" className="py-4 text-center text-[13px] text-texto-error">{MSG_ERROR}</p>
+            ) : (
+              <p className="py-4 text-center text-[13px] text-azul-gris">Cargando…</p>
+            )
+          ) : filas.length === 0 ? (
+            <p className="py-4 text-center text-[13px] text-azul-gris">{MSG_SIN_TECNICOS}</p>
           ) : (
-            <p className="py-4 text-center text-[13px] text-azul-gris">Cargando…</p>
-          )
-        ) : filas.length === 0 ? (
-          <p className="py-4 text-center text-[13px] text-azul-gris">{MSG_SIN_TECNICOS}</p>
-        ) : (
-          // group/carga: al pasar el ratón por la lista, las demás filas se atenúan (como en la ventana de antes). La
-          // separación es padding de cada <li>, no `gap` del <ul>, para que no haya hueco que atenúe sin resaltar nada.
-          <ul aria-label={ETIQUETA_LISTA} className="group/carga flex flex-col">
-            {presentes.map(fila)}
-            {ausentes.length > 0 && (
-              // Separador: no es una fila, así que no se atenúa con el ratón.
-              <li className="flex items-center gap-2 px-1 pt-2 pb-0.5">
-                <span className="text-[10px] font-semibold tracking-wide text-azul-gris uppercase">No vienen hoy</span>
-                <span aria-hidden className="h-px flex-1 bg-carga-pista" />
-              </li>
-            )}
-            {ausentes.map(fila)}
-          </ul>
-        )}
-      </div>
-    </section>
+            // group/carga: al pasar el ratón por la lista, las demás filas se atenúan (como en la ventana de antes). La
+            // separación es padding de cada <li>, no `gap` del <ul>, para que no haya hueco que atenúe sin resaltar nada.
+            <ul aria-label={ETIQUETA_LISTA} className="group/carga flex flex-col">
+              {presentes.map(fila)}
+              {ausentes.length > 0 && (
+                // Separador: no es una fila, así que no se atenúa con el ratón.
+                <li className="flex items-center gap-2 px-1 pt-2 pb-0.5">
+                  <span className="text-[10px] font-semibold tracking-wide text-azul-gris uppercase">No vienen hoy</span>
+                  <span aria-hidden className="h-px flex-1 bg-carga-pista" />
+                </li>
+              )}
+              {ausentes.map(fila)}
+            </ul>
+          )}
+        </div>
+      </section>
+      {/* Hermana de la <section>, no hija: dentro, su `onMouseDown` les quitaría el foco a los campos de la ventana. */}
+      {salidaDe && (
+        <SalidaDiaDialog
+          idTec={salidaDe.idTec}
+          nombre={salidaDe.nombre}
+          onCerrar={() => setSalidaDe(null)}
+          // Descongela el panel (spec §6.2): el ratón sigue «encima» desde que pulsó el reloj y la barra nueva no se pintaría.
+          onGuardado={() => onPointerLeave()}
+        />
+      )}
+    </>
   )
 }
 
@@ -200,6 +247,7 @@ function BotonIcono({ etiqueta, titulo, onClick, children }: { etiqueta: string;
 function Pastilla({ recordado, datos, onPointerEnter, onPointerLeave }: PropsVista) {
   const cajaRef = useRef<HTMLDivElement>(null)
   useColocarAnclado(cajaRef, recordado.ancla)
+  useRatonEncima(cajaRef, onPointerEnter, onPointerLeave)
   const asa = useArrastre(cajaRef, moverPanelCarga)
   const filas = datos ? ordenarPorCarga(datos[recordado.alcance]) : null
   const altas = filas ? cuantosAlta(filas) : 0
@@ -218,8 +266,6 @@ function Pastilla({ recordado, datos, onPointerEnter, onPointerLeave }: PropsVis
         if (e.target instanceof Element && e.target.closest('[data-no-arrastre]')) return
         abrirPanelCarga()
       }}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
       title="Clic: abrir el panel · arrastra para moverla"
       className={cn(
         CAPA,

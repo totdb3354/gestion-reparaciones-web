@@ -1,6 +1,8 @@
+import { Clock } from 'lucide-react'
 import type { FilaCarga } from '@/shared/api/client'
 import { cn } from '@/shared/lib/utils'
 import { anchoBarra, CLASE_BARRA_NIVEL, CLASE_TEXTO_NIVEL, formatearPct, lineaJornada, nivelCarga, pctTotal, lineasPuntos, TOOLTIP_AUSENTE, textoDesglose, textoPuntos, textoSinJornada, type Alcance } from '../carga'
+import { horaCorta } from './salida'
 
 /** Segunda línea del tooltip: la fila es pulsable y no hay otra pista visual que lo diga. */
 const PISTA_CLICK = 'Click: ver sus asignaciones'
@@ -11,12 +13,20 @@ const PISTA_CLICK = 'Click: ver sus asignaciones'
  * Como la de la ventana de antes, con el nombre en 72 px (antes 110) y las cifras en 58 px (antes 140). El porcentaje va en
  * su propio <span>: así se puede leer solo, sin el punto del alcance. Con RENDIMIENTO, «hechos / 100 %» en gris (spec
  * 2026-12-17 §12.1); en el móvil no sale (§12.4).
+ * 1.20.0: con salida marcada hoy, «hasta 18:00» bajo el nombre (para todos). Con `onSalida`, a la derecha y fuera del botón
+ * de la fila, el reloj «Salida de hoy»; quien no viene o no trabaja hoy deja su hueco vacío, para que las columnas cuadren.
+ * Sin `onSalida` la fila es la de siempre.
  */
-export function FilaTecnico({ fila, alcance, onElegir }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void }) {
+export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void; onSalida?: () => void }) {
   const total = pctTotal(fila)
   const nivel = nivelCarga(total)
   const puntos = textoPuntos(fila)
-  const nombre = <span className="w-[100px] shrink-0 truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
+  const nombre = fila.salidaHoy && !fila.ausente ? (
+    <span className="flex w-[100px] shrink-0 flex-col">
+      <span className="truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
+      <span className="text-[10.5px] font-bold whitespace-nowrap text-azul-noche">{`hasta ${horaCorta(fila.salidaHoy)}`}</span>
+    </span>
+  ) : <span className="w-[100px] shrink-0 truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
   // Hoy no viene: sin barras ni cifras, solo la etiqueta, en la misma caja de ancho para que las columnas cuadren.
   const contenidoAusente = (
     <>
@@ -58,14 +68,11 @@ export function FilaTecnico({ fila, alcance, onElegir }: { fila: FilaCarga; alca
     : [textoDesglose(fila, alcance), lineaJornada(fila), ...lineasPuntos(fila), onElegir ? PISTA_CLICK : null]
   ).filter(Boolean).join('\n')
   const atenuada = fila.ausente ? 'opacity-55' : ''
-  if (!onElegir) {
-    return (
-      <div title={titulo} className={cn('flex w-full items-center gap-2 rounded px-1 py-1 text-left', atenuada)}>
-        {contenido}
-      </div>
-    )
-  }
-  return (
+  const filaBase = !onElegir ? (
+    <div title={titulo} className={cn('flex w-full items-center gap-2 rounded px-1 py-1 text-left', atenuada)}>
+      {contenido}
+    </div>
+  ) : (
     <button
       type="button"
       onClick={onElegir}
@@ -74,5 +81,23 @@ export function FilaTecnico({ fila, alcance, onElegir }: { fila: FilaCarga; alca
     >
       {contenido}
     </button>
+  )
+  if (!onSalida) return filaBase
+  return (
+    <div className="flex w-full items-center gap-1">
+      <div className="min-w-0 flex-1">{filaBase}</div>
+      {fila.ausente || fila.sinJornada ? <span aria-hidden className="w-6 shrink-0 max-md:w-11" /> : (
+        <button
+          type="button"
+          onClick={onSalida}
+          aria-label={`Salida de hoy de ${fila.nombre}`}
+          title="Salida de hoy"
+          className={cn('inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border border-transparent text-azul-gris hover:border-pill-borde hover:bg-seleccion-suave max-md:size-11',
+            fila.salidaHoy && 'bg-seleccion-suave text-azul-noche')}
+        >
+          <Clock aria-hidden className="size-[15px]" />
+        </button>
+      )}
+    </div>
   )
 }
