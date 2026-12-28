@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.20.1] - Sin publicar — Móvil: desplegables, ✕ y contraseña a tamaño de dedo
+
+- En el móvil, el desplegable de casillas (Tipo, Técnico, Incidencias…) tiene el botón y las filas a 44 px, letra y casilla más
+  grandes, la fila marcada en azul suave y una línea entre filas. En Pendientes y Pulidos, «Filtrar por IMEI», «Limpiar filtros»
+  y «Seleccionar todo» también miden 44 px.
+- La ✕ de las ventanas mide 44 px en el móvil y no tapa ningún título ni campo.
+- «Editar descripción de solicitud» y «Cambiar contraseña» tienen en el móvil una cabecera fija con su propia ✕, que hace lo mismo
+  que «Cancelar». En «Cambiar contraseña» los campos van a 16 px (el iPhone ya no hace zoom) y los botones a 44 px.
+- El ojo de los campos de contraseña se toca en 44 px en el móvil, también en la entrada y en el cambio obligatorio.
+- En el ordenador no cambia nada.
+
 ## [1.20.0] - 2026-12-28 — Panel de carga: «Sale hoy a las…» y burbuja nueva
 
 - **Salida del día.** Cada fila del panel de carga tiene un reloj (solo RENDIMIENTO y ADMIN) que abre «Salida de …»: a qué hora

@@ -42,10 +42,10 @@ async function abrirYMedir(page: Page, boton: Locator) {
   const n = await filas.count()
   expect(n).toBeGreaterThan(0)
   for (let i = 0; i < n; i++) {
-    const fila = filas.nth(i)
-    expect((await caja(fila)).height).toBeGreaterThanOrEqual(44)
-    expect(await letra(fila)).toBe('14px')
-    const casilla = fila.getByRole('checkbox')
+    const renglon = filas.nth(i)
+    expect((await caja(renglon)).height).toBeGreaterThanOrEqual(44)
+    expect(await letra(renglon)).toBe('14px')
+    const casilla = renglon.getByRole('checkbox')
     const c = await caja(casilla)
     expect([c.width, c.height]).toEqual([20, 20])
   }
