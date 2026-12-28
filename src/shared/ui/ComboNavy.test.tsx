@@ -312,5 +312,16 @@ describe('ComboNavy · irAlElegido (1.20.0)', () => {
   it('con la propiedad y sin nada elegido, se abre arriba', async () => {
     const { lista } = await abrir({ valor: null, irAlElegido: true })
     expect(lista.scrollTop).toBe(0)
+    expect(screen.getByRole('button', { name: 'Hora 0' })).toHaveFocus()
+  })
+  it('el foco va a la elegida: Tab sigue por la siguiente, no salta arriba', async () => {
+    await abrir({ valor: '15', irAlElegido: true })
+    expect(screen.getByRole('button', { name: 'Hora 15' })).toHaveFocus()
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Hora 16' })).toHaveFocus()
+  })
+  it('sin la propiedad, el foco va a la primera como siempre', async () => {
+    await abrir({ valor: '15' })
+    expect(screen.getByRole('button', { name: 'Hora 0' })).toHaveFocus()
   })
 })

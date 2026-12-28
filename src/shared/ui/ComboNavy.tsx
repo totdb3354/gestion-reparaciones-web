@@ -45,8 +45,8 @@ type Props = {
   aspecto?: 'navy' | 'boton' | 'tipo'
   /** 1.7.0: nota en ámbar debajo de la lista (p. ej. por qué una opción está apagada). */
   pie?: string
-  /** 1.20.0: al abrir, la lista ya viene desplazada hasta la opción elegida (listas largas, como las horas). Solo se mueve la
-   *  lista, no la página. Por defecto se abre arriba, como siempre. */
+  /** 1.20.0: al abrir, la lista ya viene desplazada hasta la opción elegida (listas largas, como las horas), con el foco en
+   *  ella: Tab sigue desde ahí. Solo se mueve la lista, no la página. Por defecto se abre arriba, como siempre. */
   irAlElegido?: boolean
   'aria-label': string
 }
@@ -121,10 +121,19 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
   }
   useEffect(() => () => { if (abiertoRef.current) onOpenChangeRef.current?.(false) }, [])
   // Ref y no efecto: el portal monta la lista después de abrir. Estable, para que un repintado con la lista abierta no la mueva.
+  const listaRef = useRef<HTMLUListElement | null>(null)
   const alMontarLista = useCallback((lista: HTMLUListElement | null) => {
+    listaRef.current = lista
     const elegida = irAlElegido ? lista?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') : null
     if (lista && elegida) lista.scrollTop = elegida.offsetTop - lista.offsetTop - (lista.clientHeight - elegida.offsetHeight) / 2
   }, [irAlElegido])
+  // Radix lleva el foco a la primera opción: con la lista en la elegida, el primer Tab saltaría arriba.
+  const alEnfocar = (e: Event) => {
+    const elegida = listaRef.current?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"] button:enabled')
+    if (!elegida) return
+    e.preventDefault()
+    elegida.focus({ preventScroll: true })
+  }
   return (
     <Popover open={abierto} onOpenChange={cambiarAbierto}>
       <PopoverTrigger
@@ -153,7 +162,7 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
         </span>
         <ChevronDown aria-hidden="true" className={cn('size-3.5 shrink-0', boton ? 'text-azul-noche' : tipo ? 'text-current' : 'text-texto-nav-activo')} />
       </PopoverTrigger>
-      <PopoverContent align="start" style={ancho === 'full' ? undefined : { minWidth: ancho }} className={cn(ancho === 'full' && 'min-w-(--radix-popover-trigger-width)', 'w-auto rounded-lg border border-fila-sep bg-superficie p-0 shadow-md')}>
+      <PopoverContent align="start" onOpenAutoFocus={irAlElegido ? alEnfocar : undefined} style={ancho === 'full' ? undefined : { minWidth: ancho }} className={cn(ancho === 'full' && 'min-w-(--radix-popover-trigger-width)', 'w-auto rounded-lg border border-fila-sep bg-superficie p-0 shadow-md')}>
         <ul
           ref={alMontarLista}
           role="listbox"
