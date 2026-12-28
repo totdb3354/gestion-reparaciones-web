@@ -300,16 +300,19 @@ export function useSalidas(idTec: number) {
 }
 
 /** Marcar o quitar. Sin Idempotency-Key: repetirlo deja lo mismo. La respuesta es la vista nueva (con los saltados), que
- *  pasa a la caché de la ventana; la carga del panel se vuelve a pedir (la barra se recalcula al momento). */
+ *  pasa a la caché de la ventana; antes se cancela la lectura que hubiera en vuelo, que la pisaría con lo de antes. La carga
+ *  del panel la recarga la regla general del QueryClient tras cualquier escritura (0.9.20). */
 export function useCambiarSalidas() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async ({ idTec, cuerpo }: { idTec: number; cuerpo: CambioSalidas }): Promise<VistaSalidas> =>
       (await api.PUT('/api/tecnicos/{idTec}/salidas', { params: { path: { idTec } }, body: cuerpo })).data!,
     meta: { silenciarError: true },
+    onMutate: async ({ idTec }) => {
+      await qc.cancelQueries({ queryKey: claveSalidas(idTec) })
+    },
     onSuccess: (vista, { idTec }) => {
       qc.setQueryData(claveSalidas(idTec), vista)
-      void qc.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS })
     },
   })
 }

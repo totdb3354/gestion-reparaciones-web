@@ -18,16 +18,19 @@ export function horas(entrada: string, salida: string): number {
   return d / 60
 }
 
-export const formatearHoras = (h: number) => (Number.isInteger(h) ? `${h}` : h.toFixed(1).replace('.', ','))
+/** Horas con coma y sin ceros de más: «9», «0,5», «9,25» (los horarios van de cuarto en cuarto). */
+export const formatearHoras = (h: number) => `${Math.round(h * 100) / 100}`.replace('.', ',')
 
 export const fechaCorta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 export const fechaLarga = (iso: string) => `${DIAS[new Date(`${iso}T12:00:00`).getDay()]} ${fechaCorta(iso)}`
 
 /** Opciones del combo «Sale a las»: en punto y y media, desde la primera que deja al menos 30 min tras la entrada hasta las
- *  21:00, con las horas que salen. Su salida normal está siempre, en su sitio, aunque no caiga en ellas (14:15). */
-export function opcionesHora(entrada: string, salidaNormal: string): OpcionCombo[] {
+ *  21:00, con las horas que salen. Su salida normal y la ya marcada hoy están siempre, en su sitio, aunque no caigan en ellas
+ *  (14:15): así el combo nunca se abre vacío. */
+export function opcionesHora(entrada: string, salidaNormal: string, marcada?: string | null): OpcionCombo[] {
   const minutos = new Set([aMin(salidaNormal)])
+  if (marcada) minutos.add(aMin(marcada))
   for (let m = Math.ceil((aMin(entrada) + 30) / 30) * 30; m <= aMin(ULTIMA_SALIDA); m += 30) minutos.add(m)
   return [...minutos].sort((a, b) => a - b).map((m) => {
     const valor = aHHMM(m)
@@ -56,17 +59,19 @@ export function planear(v: VistaSalidas, salida: string, hasta: string | null): 
   return plan
 }
 
-/** «Hasta el…» de partida: su último día laborable de esta semana (hasta el domingo), sin hoy; si no hay, el último de la
- *  lista; null si no tiene ningún día después de hoy. */
+/** El domingo de la semana de `iso`, `semanas` después. */
+function domingoDe(iso: string, semanas = 0): string {
+  const d = new Date(`${iso}T12:00:00`)
+  d.setDate(d.getDate() + ((7 - d.getDay()) % 7) + 7 * semanas)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** «Hasta el…» de partida: su último día laborable de esta semana (hasta el domingo), sin hoy; si no queda ninguno (los
+ *  viernes), el último de la semana siguiente; si tampoco, el próximo de la lista; null si no tiene ninguno después de hoy. */
 export function hastaPorDefecto(v: VistaSalidas): string | null {
   const despues = v.dias.map((d) => d.fecha).filter((f) => f > v.hoy)
-  if (despues.length === 0) return null
-  const hoy = new Date(`${v.hoy}T12:00:00`)
-  const domingo = new Date(hoy)
-  domingo.setDate(hoy.getDate() + ((7 - hoy.getDay()) % 7))
-  const fin = `${domingo.getFullYear()}-${String(domingo.getMonth() + 1).padStart(2, '0')}-${String(domingo.getDate()).padStart(2, '0')}`
-  const semana = despues.filter((f) => f <= fin)
-  return semana.at(-1) ?? despues.at(-1)!
+  const ultimoHasta = (fin: string) => despues.filter((f) => f <= fin).at(-1)
+  return ultimoHasta(domingoDe(v.hoy)) ?? ultimoHasta(domingoDe(v.hoy, 1)) ?? despues[0] ?? null
 }
 
 /** Líneas del resumen de la ventana. */
