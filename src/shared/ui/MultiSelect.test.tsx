@@ -114,6 +114,23 @@ describe('MultiSelect', () => {
     expect(screen.getByRole('checkbox', { name: 'Todos los modelos' })).toBeChecked()
   })
 
+  it('en el móvil, botón, filas y casillas a tamaño de dedo, sin tocar las clases del escritorio (spec 2026-12-28)', async () => {
+    render(<MultiSelect opciones={['12', '13']} clave={(o) => o} etiqueta={(o) => o} seleccion={new Set()} onChange={vi.fn()}
+      textoVacio="Modelo" textoPlural={(n) => `${n}`} opcionTodas="Todos los modelos" />)
+    const boton = screen.getByRole('button', { name: 'Modelo' })
+    expect(boton).toHaveClass('h-10', 'text-[12px]', 'max-md:h-11', 'max-md:text-[14px]')
+    await userEvent.click(boton)
+    const casillas = screen.getAllByRole('checkbox')
+    expect(casillas).toHaveLength(3)
+    expect(casillas[0].closest('[data-slot="popover-content"]')).toHaveClass(
+      'w-56', 'max-h-72', 'p-2', 'max-md:w-auto', 'max-md:min-w-[max(14rem,var(--radix-popover-trigger-width))]',
+      'max-md:max-w-[calc(100vw-1rem)]', 'max-md:max-h-[min(24rem,var(--radix-popover-content-available-height))]', 'max-md:p-1')
+    for (const casilla of casillas) {
+      expect(casilla).toHaveClass('size-4', 'max-md:size-5')
+      expect(casilla.closest('label')).toHaveClass('gap-2', 'px-1', 'text-[12px]', 'max-md:min-h-11', 'max-md:gap-3', 'max-md:px-2', 'max-md:text-[14px]')
+    }
+  })
+
   it('deshabilitado no abre y lleva el gris de lo inactivo', async () => {
     render(<MultiSelect opciones={['12']} clave={(o) => o} etiqueta={(o) => o} seleccion={new Set()} onChange={vi.fn()}
       textoVacio="No lo vende" textoPlural={(n) => `${n}`} deshabilitado />)

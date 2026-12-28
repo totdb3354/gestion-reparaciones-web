@@ -150,7 +150,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
         <PildoraContador texto={etiquetaContador(visibles.length, 'pendiente', 'pendientes', 999)} />
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-3 max-md:gap-2">
-        <FiltroImei valor={filtroImei} onChange={setFiltroImei} className="max-md:w-full max-md:basis-full" />
+        <FiltroImei valor={filtroImei} onChange={setFiltroImei} className="max-md:h-11 max-md:w-full max-md:basis-full" />
         <MultiSelect
           opciones={OPCIONES_TIPO}
           clave={(o) => o.clave}
@@ -162,7 +162,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
           textoTodas="Todas"
           className="min-w-[130px] max-md:flex-1"
         />
-        <BotonSecundario onClick={() => { setFiltroImei(''); setTipos(new Set()) }}>Limpiar filtros</BotonSecundario>
+        <BotonSecundario onClick={() => { setFiltroImei(''); setTipos(new Set()) }} className="max-md:h-11">Limpiar filtros</BotonSecundario>
       </div>
       {movil ? (
         <ListaTarjetas vacio="No tienes asignaciones pendientes">
