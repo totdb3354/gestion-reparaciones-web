@@ -60,6 +60,8 @@ describe('salida del día', () => {
     expect(o).toHaveLength(26)
     expect(opcionesHora('08:30', '14:30', '18:00')).toEqual(opcionesHora('08:30', '14:30'))
     expect(opcionesHora('08:30', '14:30', null)).toEqual(opcionesHora('08:30', '14:30'))
+    // La marcada y la elegida, las dos.
+    expect(opcionesHora('08:30', '14:30', '12:15', '16:45').map((x) => x.valor)).toEqual(expect.arrayContaining(['12:15', '16:45']))
   })
 
   it('solo hoy: pone hoy; su salida normal no pone nada', () => {

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -303,6 +303,141 @@ describe('SalidaDiaDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(avisos).toEqual([{ texto: 'Guardado: hasta las 21:00 el 28/12, 29/12; vuelve a su salida normal el 30/12', tipo: 'ok' }]))
     dejarDeOir()
+  })
+
+  // ── Segunda revisión: «Guardar» no manda nada que no se haya elegido o visto al elegir ─────────────────────────────
+
+  const marcada = (fecha: string, salida = '18:00') => ({ fecha, salida, por: 'Responsable' })
+  const pulsar = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+  const hora = () => screen.getByRole('combobox', { name: 'Sale a las' })
+
+  /** Monta con `vista` ya leída; `llega` cambia lo del servidor y espera a la recarga. */
+  async function montarYRecargar(vista: VistaSalidas = VISTA) {
+    servir(vista)
+    const { queryClient } = montar()
+    await screen.findByRole('combobox', { name: 'Sale a las' })
+    return async (nueva: VistaSalidas) => {
+      servir(nueva)
+      await act(async () => {
+        await queryClient.refetchQueries({ queryKey: claveSalidas(21) })
+        await new Promise((r) => setTimeout(r, 0))   // TanStack avisa a los componentes en el turno siguiente
+      })
+    }
+  }
+  function esperarSoloHoySinCambios() {
+    expect(screen.getByRole('button', { name: 'Solo hoy' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('combobox', { name: 'Hasta el día' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sin cambios' })).toBeDisabled()
+  }
+
+  it('quitar otro día con «Hasta el…» puesto no propone volver a marcarlo', async () => {
+    servirQuitando('2026-12-28', '2026-12-29', '2026-12-30')
+    montar()
+    await screen.findByRole('combobox', { name: 'Sale a las' })
+    await pulsar('Hasta el…')
+    expect(screen.getByText('No cambia nada.')).toBeInTheDocument()
+    await pulsar('Quitar el 29/12')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Quitar el 29/12' })).not.toBeInTheDocument())
+    await waitFor(esperarSoloHoySinCambios)
+    expect(hora()).toHaveTextContent('18:00')
+  })
+
+  it('quitar otro día con la hora elegida antes: la hora se queda, pero solo para hoy', async () => {
+    servirQuitando('2026-12-29')
+    montar()
+    await elegir('Sale a las', /^19:00/)
+    await pulsar('Hasta el…')
+    await pulsar('Quitar el 29/12')
+    expect(await screen.findByText('Se marcará 1 día hasta las 19:00: 28/12.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Solo hoy' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('con «Hasta el…» pulsado y sin elegir hora, si otra persona marca hoy vuelve a «Solo hoy» y no rebota', async () => {
+    const llega = await montarYRecargar()
+    await pulsar('Hasta el…')
+    await llega({ ...VISTA, marcadas: [marcada('2026-12-28')] })
+    expect(hora()).toHaveTextContent('18:00')
+    esperarSoloHoySinCambios()
+    await elegir('Sale a las', /^19:00/)
+    expect(screen.getByText('Se marcará 1 día hasta las 19:00: 28/12.')).toBeInTheDocument()
+    await llega(VISTA)
+    expect(screen.getByText('Se marcará 1 día hasta las 19:00: 28/12.')).toBeInTheDocument()
+  })
+
+  it('con «Hasta el…» pulsado y sin elegir hora, si otra persona quita la de hoy no propone quitar los demás', async () => {
+    const llega = await montarYRecargar({ ...VISTA, marcadas: [marcada('2026-12-28'), marcada('2026-12-29')] })
+    await pulsar('Hasta el…')
+    await llega({ ...VISTA, marcadas: [marcada('2026-12-29')] })
+    esperarSoloHoySinCambios()
+  })
+
+  it('una hora elegida que deja de valer se olvida, también si luego vuelve a valer', async () => {
+    const llega = await montarYRecargar()
+    await elegir('Sale a las', /^12:00/)
+    await pulsar('Hasta el…')
+    await llega({ ...VISTA, entradaHoy: '13:00', salidaNormalHoy: '20:00' })
+    expect(hora()).toHaveTextContent('20:00')
+    esperarSoloHoySinCambios()
+    await llega(VISTA)
+    expect(hora()).toHaveTextContent('14:30')
+    esperarSoloHoySinCambios()
+  })
+
+  it('sin elegir hora se puede alargar la marca de hoy', async () => {
+    const puts = servir({ ...VISTA, marcadas: [marcada('2026-12-28')] })
+    montar()
+    await screen.findByRole('combobox', { name: 'Sale a las' })
+    await pulsar('Hasta el…')
+    await pulsar('Guardar')
+    await waitFor(() => expect(puts).toEqual([{ salida: '18:00', hasta: '2026-12-30', quitar: null }]))
+  })
+
+  it('volver a poner la hora de partida es no elegir nada: no deshace lo que marque luego otra persona', async () => {
+    const llega = await montarYRecargar()
+    await elegir('Sale a las', /^18:00/)
+    await elegir('Sale a las', /^14:30/)
+    await llega({ ...VISTA, marcadas: [marcada('2026-12-28', '19:00')] })
+    expect(hora()).toHaveTextContent('19:00')
+    esperarSoloHoySinCambios()
+  })
+
+  it('si el día elegido sale de la lista, vale el último que queda antes; nunca uno posterior', async () => {
+    const llega = await montarYRecargar()
+    const sin = (...fechas: string[]) => ({ ...VISTA, dias: VISTA.dias.filter((d) => !fechas.includes(d.fecha)) })
+    await elegir('Sale a las', /^18:00/)
+    await pulsar('Hasta el…')
+    await elegir('Hasta el día', 'mié 30/12')
+    await llega(sin('2026-12-30'))
+    expect(screen.getByRole('combobox', { name: 'Hasta el día' })).toHaveTextContent('mar 29/12')
+    await llega(sin('2026-12-29', '2026-12-30'))
+    expect(screen.getByRole('button', { name: 'Solo hoy' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Se marcará 1 día hasta las 18:00: 28/12.')).toBeInTheDocument()
+  })
+
+  it('el día que viene puesto tampoco se alarga solo si la lista crece', async () => {
+    const llega = await montarYRecargar({ ...VISTA, dias: VISTA.dias.slice(0, 2) })
+    await elegir('Sale a las', /^18:00/)
+    await pulsar('Hasta el…')
+    await llega(VISTA)
+    expect(screen.getByRole('combobox', { name: 'Hasta el día' })).toHaveTextContent('mar 29/12')
+    expect(screen.getByText('Se marcarán 2 días hasta las 18:00: 28/12, 29/12.')).toBeInTheDocument()
+  })
+
+  it('la hora marcada hoy sigue en la lista al elegir otra', async () => {
+    servir({ ...VISTA, marcadas: [marcada('2026-12-28', '12:15')] })
+    montar()
+    await elegir('Sale a las', /^18:00/)
+    await elegir('Sale a las', /^12:15/)
+    expect(hora()).toHaveTextContent('12:15')
+    esperarSoloHoySinCambios()
+  })
+
+  it('pasada la medianoche no vale lo elegido para el día anterior', async () => {
+    const llega = await montarYRecargar()
+    await elegir('Sale a las', /^18:00/)
+    await llega({ ...VISTA, hoy: '2026-12-29', dias: VISTA.dias.slice(1) })
+    expect(hora()).toHaveTextContent('14:30')
+    esperarSoloHoySinCambios()
   })
 
   describe('en el móvil', () => {

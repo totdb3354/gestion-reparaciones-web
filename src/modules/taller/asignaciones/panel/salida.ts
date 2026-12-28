@@ -26,11 +26,11 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 export const fechaLarga = (iso: string) => `${DIAS[new Date(`${iso}T12:00:00`).getDay()]} ${fechaCorta(iso)}`
 
 /** Opciones del combo «Sale a las»: en punto y y media, desde la primera que deja al menos 30 min tras la entrada hasta las
- *  21:00, con las horas que salen. Su salida normal y la ya marcada hoy están siempre, en su sitio, aunque no caigan en ellas
- *  (14:15): así el combo nunca se abre vacío. */
-export function opcionesHora(entrada: string, salidaNormal: string, marcada?: string | null): OpcionCombo[] {
+ *  21:00, con las horas que salen. Su salida normal y las de `otras` (la ya marcada hoy, la elegida) están siempre, en su
+ *  sitio, aunque no caigan en ellas (14:15): así el combo nunca se abre vacío. */
+export function opcionesHora(entrada: string, salidaNormal: string, ...otras: (string | null | undefined)[]): OpcionCombo[] {
   const minutos = new Set([aMin(salidaNormal)])
-  if (marcada) minutos.add(aMin(marcada))
+  for (const h of otras) if (h) minutos.add(aMin(h))
   for (let m = Math.ceil((aMin(entrada) + 30) / 30) * 30; m <= aMin(ULTIMA_SALIDA); m += 30) minutos.add(m)
   return [...minutos].sort((a, b) => a - b).map((m) => {
     const valor = aHHMM(m)
