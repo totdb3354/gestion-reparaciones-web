@@ -36,6 +36,19 @@ describe('salida del día', () => {
     expect(o.find((x) => x.valor === '18:00')?.etiqueta).toBe('18:00 · 9 h')
   })
 
+  it('opciones con un horario a y cuarto: siguen en punto y y media, y su salida entra en su sitio', () => {
+    const o = opcionesHora('08:15', '14:15')
+    const valores = o.map((x) => x.valor)
+    expect(o[0]).toMatchObject({ valor: '09:00', etiquetaBoton: '9:00' })
+    expect(valores.at(-1)).toBe('21:00')
+    expect(valores.slice(valores.indexOf('14:00'), valores.indexOf('14:30') + 1)).toEqual(['14:00', '14:15', '14:30'])
+    expect(o.filter((x) => x.etiqueta.includes('su salida'))).toEqual([
+      { valor: '14:15', etiqueta: '14:15 · su salida', etiquetaBoton: '14:15' },
+    ])
+    expect(valores.filter((v) => !/:(00|30)$/.test(v))).toEqual(['14:15'])
+    expect(o).toHaveLength(26)
+  })
+
   it('solo hoy: pone hoy; su salida normal no pone nada', () => {
     expect(planear(VISTA, '18:00', null)).toEqual({ poner: ['2026-12-28'], quitar: [], saltados: [] })
     expect(planear(VISTA, '14:30', null)).toEqual({ poner: [], quitar: [], saltados: [] })

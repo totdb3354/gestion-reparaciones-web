@@ -24,15 +24,16 @@ export const fechaCorta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 export const fechaLarga = (iso: string) => `${DIAS[new Date(`${iso}T12:00:00`).getDay()]} ${fechaCorta(iso)}`
 
-/** Opciones del combo «Sale a las»: cada 30 min desde la entrada + 30 hasta las 21:00, con las horas que salen. */
+/** Opciones del combo «Sale a las»: en punto y y media, desde la primera que deja al menos 30 min tras la entrada hasta las
+ *  21:00, con las horas que salen. Su salida normal está siempre, en su sitio, aunque no caiga en ellas (14:15). */
 export function opcionesHora(entrada: string, salidaNormal: string): OpcionCombo[] {
-  const out: OpcionCombo[] = []
-  for (let m = aMin(entrada) + 30; m <= aMin(ULTIMA_SALIDA); m += 30) {
+  const minutos = new Set([aMin(salidaNormal)])
+  for (let m = Math.ceil((aMin(entrada) + 30) / 30) * 30; m <= aMin(ULTIMA_SALIDA); m += 30) minutos.add(m)
+  return [...minutos].sort((a, b) => a - b).map((m) => {
     const valor = aHHMM(m)
     const nota = valor === salidaNormal ? 'su salida' : `${formatearHoras(horas(entrada, valor))} h`
-    out.push({ valor, etiqueta: `${horaCorta(valor)} · ${nota}`, etiquetaBoton: horaCorta(valor) })
-  }
-  return out
+    return { valor, etiqueta: `${horaCorta(valor)} · ${nota}`, etiquetaBoton: horaCorta(valor) }
+  })
 }
 
 export type Plan = { poner: string[]; quitar: string[]; saltados: { fecha: string; entrada: string }[] }
