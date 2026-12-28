@@ -314,5 +314,9 @@ export function useCambiarSalidas() {
     onSuccess: (vista, { idTec }) => {
       qc.setQueryData(claveSalidas(idTec), vista)
     },
+    // Lo que se ve puede estar viejo (otra persona, otro horario) y la lectura en vuelo se canceló: se vuelve a pedir.
+    onError: (_error, { idTec }) => {
+      void qc.invalidateQueries({ queryKey: claveSalidas(idTec) })
+    },
   })
 }

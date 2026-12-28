@@ -1,11 +1,14 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VistaSalidas } from '@/shared/api/client'
+import { crearQueryClient } from '@/shared/api/queryClient'
+import { simularMovil } from '@/test/movil'
 import { renderConProviders, SESION_RENDIMIENTO } from '@/test/render'
 import { server } from '@/test/server'
 import { onAviso } from '@/shared/ui/avisos'
+import { claveSalidas } from '../api'
 import { SalidaDiaDialog } from './SalidaDiaDialog'
 
 const VISTA: VistaSalidas = {
@@ -188,5 +191,130 @@ describe('SalidaDiaDialog', () => {
     expect(await screen.findByText('No se pudieron cargar sus horas de hoy.')).toBeInTheDocument()
     expect(screen.queryByText('Cargando…')).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  // ── Revisión: la ventana no propone nada que nadie haya elegido ───────────────────────────────────────────────────
+
+  it('quitar hoy con «Hasta el…» puesto vuelve a «Solo hoy»: no propone quitar los demás días', async () => {
+    servirQuitando('2026-12-28', '2026-12-29')
+    montar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Hasta el…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quitar el 28/12' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Quitar el 28/12' })).not.toBeInTheDocument())
+    expect(await screen.findByRole('button', { name: 'Sin cambios' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Solo hoy' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Quitar el 29/12' })).toBeInTheDocument()
+  })
+
+  /** Abre la ventana con una vista vieja en la caché y otra en el servidor. */
+  function montarConCache(vieja: VistaSalidas, nueva: VistaSalidas) {
+    const queryClient = crearQueryClient({ retry: false })
+    queryClient.setQueryData(claveSalidas(21), vieja)
+    servir(nueva)
+    renderConProviders(<SalidaDiaDialog idTec={21} nombre="Técnico A" onCerrar={vi.fn()} onGuardado={vi.fn()} />, { sesion: SESION_RENDIMIENTO, queryClient })
+  }
+
+  it.each<[string, VistaSalidas, string]>([
+    ['le han cambiado el horario', { ...VISTA, salidaNormalHoy: '17:00', dias: VISTA.dias.map((d) => ({ ...d, salidaNormal: '17:00' })) }, '17:00'],
+    ['otra persona ha marcado hoy', { ...VISTA, marcadas: [{ fecha: '2026-12-28', salida: '18:00', por: 'Responsable' }] }, '18:00'],
+  ])('con datos viejos en la caché, si %s sale la hora nueva y «Sin cambios»', async (_, nueva, hora) => {
+    montarConCache(VISTA, nueva)
+    expect(screen.getByRole('combobox', { name: 'Sale a las' })).toHaveTextContent('14:30')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Sale a las' })).toHaveTextContent(hora))
+    expect(screen.getByRole('button', { name: 'Sin cambios' })).toBeDisabled()
+  })
+
+  it('con datos viejos en la caché, «Hasta el…» viene en el día de la lista nueva', async () => {
+    montarConCache(VISTA, { ...VISTA, dias: VISTA.dias.filter((d) => d.fecha !== '2026-12-30') })
+    await userEvent.click(screen.getByRole('button', { name: 'Hasta el…' }))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Hasta el día' })).toHaveTextContent('mar 29/12'))
+  })
+
+  it('una salida marcada que no es posterior a la entrada de hoy no se propone', async () => {
+    servir({ ...VISTA, marcadas: [{ fecha: '2026-12-28', salida: '08:00', por: 'Responsable' }] })
+    montar()
+    expect(await screen.findByRole('combobox', { name: 'Sale a las' })).toHaveTextContent('14:30')
+    expect(screen.getByText('= 6 h hoy (normal: 6 h)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sin cambios' })).toBeDisabled()
+    expect(screen.getByText('No cambia nada.')).toBeInTheDocument()
+  })
+
+  it('mientras se quita un día, las ✕ y «Quitar todos» están apagados', async () => {
+    servirQuitando('2026-12-28', '2026-12-29')
+    let soltar = () => {}
+    const puerta = new Promise<void>((r) => { soltar = r })
+    server.use(http.put('*/api/tecnicos/21/salidas', async () => {
+      await puerta
+      return HttpResponse.json({ ...VISTA, marcadas: [{ fecha: '2026-12-28', salida: '18:00', por: 'Responsable' }] })
+    }))
+    montar()
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar el 29/12' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Quitar el 28/12' })).toBeDisabled())
+    expect(screen.getByRole('button', { name: 'Quitar el 29/12' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Quitar todos' })).toBeDisabled()
+    soltar()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Quitar el 28/12' })).toBeEnabled())
+    expect(screen.getByRole('button', { name: 'Quitar todos' })).toBeEnabled()
+  })
+
+  it('si falla la recarga y ya hay datos, se quedan sin el aviso de carga', async () => {
+    const queryClient = crearQueryClient({ retry: false })
+    queryClient.setQueryData(claveSalidas(21), VISTA)
+    server.use(http.get('*/api/tecnicos/21/salidas', () => HttpResponse.json({ message: 'x' }, { status: 404 })))
+    renderConProviders(<SalidaDiaDialog idTec={21} nombre="Técnico A" onCerrar={vi.fn()} onGuardado={vi.fn()} />, { sesion: SESION_RENDIMIENTO, queryClient })
+    await waitFor(() => expect(queryClient.getQueryState(claveSalidas(21))?.status).toBe('error'))
+    expect(screen.getByRole('combobox', { name: 'Sale a las' })).toBeInTheDocument()
+    expect(screen.queryByText('No se pudieron cargar sus horas de hoy.')).not.toBeInTheDocument()
+  })
+
+  it('sin horario hoy lo dice y se puede cerrar', async () => {
+    servir({ ...VISTA, entradaHoy: null, salidaNormalHoy: null })
+    const onCerrar = vi.fn()
+    montar({ onCerrar })
+    expect(await screen.findByText('Hoy no tiene horario.')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+  })
+
+  it.each<[string, () => Promise<void>]>([
+    ['la hora', () => elegir('Sale a las', /^19:00/)],
+    ['el modo', () => userEvent.click(screen.getByRole('button', { name: 'Solo hoy' }))],
+    ['el día', () => elegir('Hasta el día', 'mar 29/12')],
+  ])('el error se va al cambiar %s', async (_, cambiar) => {
+    servir()
+    server.use(http.put('*/api/tecnicos/21/salidas', () => HttpResponse.json({ message: 'No vale.' }, { status: 422 })))
+    montar()
+    await elegir('Sale a las', /^18:00/)
+    await userEvent.click(screen.getByRole('button', { name: 'Hasta el…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('No vale.')).toBeInTheDocument()
+    await cambiar()
+    expect(screen.queryByText('No vale.')).not.toBeInTheDocument()
+  })
+
+  it('el aviso nombra los días marcados y los que vuelven a su salida normal', async () => {
+    servir({ ...VISTA, marcadas: [{ fecha: '2026-12-30', salida: '19:00', por: 'Responsable' }] })
+    const avisos: unknown[] = []
+    const dejarDeOir = onAviso((a) => avisos.push(a))
+    montar()
+    await elegir('Sale a las', /^21:00/)
+    await userEvent.click(screen.getByRole('button', { name: 'Hasta el…' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(avisos).toEqual([{ texto: 'Guardado: hasta las 21:00 el 28/12, 29/12; vuelve a su salida normal el 30/12', tipo: 'ok' }]))
+    dejarDeOir()
+  })
+
+  describe('en el móvil', () => {
+    afterEach(() => { vi.unstubAllGlobals() })
+
+    it('los dos combos miden 44 px', async () => {
+      simularMovil()
+      servir()
+      montar()
+      expect(await screen.findByRole('combobox', { name: 'Sale a las' })).toHaveClass('h-11')
+      await userEvent.click(screen.getByRole('button', { name: 'Hasta el…' }))
+      expect(screen.getByRole('combobox', { name: 'Hasta el día' })).toHaveClass('h-11')
+    })
   })
 })

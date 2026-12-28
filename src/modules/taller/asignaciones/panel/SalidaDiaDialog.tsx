@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CambioSalidas } from '@/shared/api/client'
 import { NoEncontradoError, ReglaNegocioError, SesionDeOtraPestanaError } from '@/shared/api/errors'
+import { useEsMovil } from '@/shared/lib/movil'
 import { cn } from '@/shared/lib/utils'
 import { avisar } from '@/shared/ui/avisos'
 import { Button } from '@/shared/ui/button'
@@ -8,7 +9,7 @@ import { ComboNavy } from '@/shared/ui/ComboNavy'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { useCambiarSalidas, useSalidas } from '../api'
-import { fechaCorta, fechaLarga, formatearHoras, hastaPorDefecto, horaCorta, horas, lineasResumen, opcionesHora, planear } from './salida'
+import { aMin, fechaCorta, fechaLarga, formatearHoras, hastaPorDefecto, horaCorta, horas, lineasResumen, opcionesHora, planear, type Plan } from './salida'
 
 const MSG_ERROR = 'No se pudo guardar la salida.'
 const MSG_NO_ACTIVO = 'Ese técnico ya no está activo.'
@@ -43,10 +44,16 @@ export function SalidaDiaDialog({ idTec, nombre, onCerrar, onGuardado }: Props) 
           </DialogDescription>
         </DialogHeader>
         {consulta.isPending && <p className="text-[12.5px] text-azul-gris">Cargando…</p>}
-        {consulta.isError && <p className="text-[12.5px] text-texto-error">No se pudieron cargar sus horas de hoy.</p>}
+        {consulta.isError && !consulta.data && <p className="text-[12.5px] text-texto-error">No se pudieron cargar sus horas de hoy.</p>}
         {consulta.data && consulta.data.entradaHoy && consulta.data.salidaNormalHoy && (
           <Cuerpo idTec={idTec} vista={consulta.data} entrada={consulta.data.entradaHoy} normal={consulta.data.salidaNormalHoy}
             onCerrar={onCerrar} onGuardado={onGuardado} />
+        )}
+        {consulta.data && !(consulta.data.entradaHoy && consulta.data.salidaNormalHoy) && (
+          <>
+            <p className="text-[12.5px] text-azul-medio">Hoy no tiene horario.</p>
+            <DialogFooter><Button variant="outline" onClick={onCerrar}>Cerrar</Button></DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
@@ -57,27 +64,42 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
   idTec: number; vista: NonNullable<ReturnType<typeof useSalidas>['data']>; entrada: string; normal: string
   onCerrar: () => void; onGuardado: () => void
 }) {
-  const marcadaHoy = vista.marcadas.find((m) => m.fecha === vista.hoy)?.salida
-  // La de al abrir sigue en el combo aunque otra persona la quite: si no cae en punto ni y media, se quedaría vacío.
-  const [marcadaAlAbrir] = useState(marcadaHoy)
-  const [salida, setSalida] = useState(marcadaHoy ?? normal)
+  const movil = useEsMovil()
+  // En el estado, solo lo que ha elegido la persona (null = nada): lo demás sale de la vista, que puede cambiar con la ventana
+  // abierta (se abre con lo que hubiera en la caché y luego llega lo del servidor).
+  const [horaElegida, setHoraElegida] = useState<string | null>(null)
   const [modo, setModo] = useState<'hoy' | 'hasta'>('hoy')
-  const porDefecto = hastaPorDefecto(vista)
-  const [hasta, setHasta] = useState<string | null>(porDefecto)
+  const [diaElegido, setDiaElegido] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmar, setConfirmar] = useState(false)
   const cambiar = useCambiarSalidas()
 
-  const plan = planear(vista, salida, modo === 'hoy' ? null : hasta)
+  // Una hora que no es posterior a la entrada de hoy no vale (le cambiaron el horario después de marcarla): se ignora.
+  const siVale = (h: string | null | undefined) => (h && aMin(h) > aMin(entrada) ? h : null)
+  const elegida = siVale(horaElegida)
+  const marcadaHoy = siVale(vista.marcadas.find((m) => m.fecha === vista.hoy)?.salida)
+  const salida = elegida ?? marcadaHoy ?? normal
+
+  const diasDespues = vista.dias.filter((d) => d.fecha > vista.hoy)
+  const porDefecto = hastaPorDefecto(vista)
+  const hasta = diasDespues.some((d) => d.fecha === diaElegido) ? diaElegido : porDefecto
+
+  // Sin elegir nada no se propone nada, tampoco quitar una marca de hoy que ya no vale (para eso está su ✕).
+  const plan: Plan = modo === 'hoy' && elegida === null
+    ? { poner: [], quitar: [], saltados: [] }
+    : planear(vista, salida, modo === 'hoy' ? null : hasta)
   const sinCambios = plan.poner.length === 0 && plan.quitar.length === 0
-  const diasHasta = vista.dias.filter((d) => d.fecha > vista.hoy).map((d) => ({ valor: d.fecha, etiqueta: fechaLarga(d.fecha) }))
+  const diasHasta = diasDespues.map((d) => ({ valor: d.fecha, etiqueta: fechaLarga(d.fecha) }))
 
   function enviar(cambio: Partial<CambioSalidas>, aviso: string, cerrar: boolean) {
     setError(null)
     cambiar.mutate({ idTec, cuerpo: { salida: null, hasta: null, quitar: null, ...cambio } }, {
       onSuccess: () => {
-        // Quitada la de hoy, la hora vuelve a la normal: si no, «Guardar» ofrecería marcarla otra vez.
-        if (cambio.quitar?.includes(vista.hoy)) setSalida(normal)
+        // Quitada la de hoy, se empieza de cero: si no, «Guardar» ofrecería marcarla otra vez o quitar los demás días.
+        if (cambio.quitar?.includes(vista.hoy)) {
+          setHoraElegida(null)
+          setModo('hoy')
+        }
         avisar({ texto: aviso, tipo: 'ok' })
         onGuardado()
         if (cerrar) onCerrar()
@@ -88,19 +110,23 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
 
   function guardar() {
     const cuerpo = modo === 'hasta' && hasta ? { salida, hasta } : { salida }
+    const vuelven = plan.quitar.length ? `; vuelve a su salida normal el ${plan.quitar.map(fechaCorta).join(', ')}` : ''
     const aviso = plan.poner.length
-      ? `Guardado: hasta las ${horaCorta(salida)} el ${plan.poner.map(fechaCorta).join(', ')}`
+      ? `Guardado: hasta las ${horaCorta(salida)} el ${plan.poner.map(fechaCorta).join(', ')}${vuelven}`
       : 'Guardado: vuelve a su salida normal'
     enviar(cuerpo, aviso, true)
   }
+
+  /** Cambiar algo borra el error de antes: ya no habla de lo que se ve. */
+  const alCambiar = <T,>(poner: (v: T) => void) => (v: T) => { setError(null); poner(v) }
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="w-[92px] font-bold text-azul-medio max-md:w-full">Sale a las</span>
         <div className="w-[150px] max-md:w-full">
-          <ComboNavy aria-label="Sale a las" ancho="full" valor={salida} opciones={opcionesHora(entrada, normal, marcadaAlAbrir)}
-            onChange={setSalida} textoVacio="—" />
+          <ComboNavy aria-label="Sale a las" ancho="full" valor={salida} opciones={opcionesHora(entrada, normal, elegida ?? marcadaHoy)}
+            onChange={alCambiar(setHoraElegida)} textoVacio="—" grande={movil} irAlElegido />
         </div>
         <span className="text-[12px] text-azul-gris">
           = {formatearHoras(horas(entrada, salida))} h hoy (normal: {formatearHoras(horas(entrada, normal))} h)
@@ -110,7 +136,7 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
         <span className="w-[92px] font-bold text-azul-medio max-md:w-full">Para</span>
         <div role="group" aria-label="Para" className="inline-flex overflow-hidden rounded border border-azul-gris max-md:flex max-md:w-full">
           {([['Solo hoy', 'hoy'], ['Hasta el…', 'hasta']] as const).map(([texto, m]) => (
-            <button key={m} type="button" aria-pressed={modo === m} disabled={m === 'hasta' && !porDefecto} onClick={() => setModo(m)}
+            <button key={m} type="button" aria-pressed={modo === m} disabled={m === 'hasta' && !porDefecto} onClick={() => alCambiar(setModo)(m)}
               className={cn('px-3.5 py-1.5 text-[13px] font-semibold max-md:flex-1 disabled:opacity-45',
                 modo === m ? 'bg-azul-noche text-white' : 'bg-white text-azul-medio')}>
               {texto}
@@ -119,7 +145,8 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
         </div>
         {modo === 'hasta' && (
           <div className="w-[150px] max-md:w-full">
-            <ComboNavy aria-label="Hasta el día" ancho="full" valor={hasta} opciones={diasHasta} onChange={setHasta} textoVacio="—" />
+            <ComboNavy aria-label="Hasta el día" ancho="full" valor={hasta} opciones={diasHasta} onChange={alCambiar(setDiaElegido)}
+              textoVacio="—" grande={movil} irAlElegido />
           </div>
         )}
       </div>
@@ -142,12 +169,14 @@ function Cuerpo({ idTec, vista, entrada, normal, onCerrar, onGuardado }: {
                   <span className="font-bold text-azul-medio">hasta {horaCorta(m.salida)}</span>
                   <span className="ml-auto text-[11.5px] text-azul-gris">{m.por ?? ''}</span>
                   <button type="button" aria-label={`Quitar el ${fechaCorta(m.fecha)}`} title={`Quitar el ${fechaCorta(m.fecha)}`}
+                    disabled={cambiar.isPending}
                     onClick={() => enviar({ quitar: [m.fecha] }, `Quitado: ${fechaCorta(m.fecha)}`, false)}
-                    className="size-7 rounded text-azul-gris hover:bg-[#fdecea] hover:text-texto-error max-md:size-11">✕</button>
+                    className="size-7 rounded text-azul-gris hover:bg-[#fdecea] hover:text-texto-error disabled:opacity-45 max-md:size-11">✕</button>
                 </li>
               ))}
             </ul>
-            <button type="button" onClick={() => setConfirmar(true)} className="self-start text-[12px] text-texto-error underline">
+            <button type="button" disabled={cambiar.isPending} onClick={() => setConfirmar(true)}
+              className="self-start text-[12px] text-texto-error underline disabled:opacity-45 max-md:min-h-11">
               Quitar todos
             </button>
           </>
