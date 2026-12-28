@@ -74,13 +74,41 @@ export function hastaPorDefecto(v: VistaSalidas): string | null {
   return ultimoHasta(domingoDe(v.hoy)) ?? ultimoHasta(domingoDe(v.hoy, 1)) ?? despues[0] ?? null
 }
 
+/** Hasta tantas fechas se nombran una a una; desde ahí, cuántas y de cuál a cuál. */
+const MAX_FECHAS = 7
+const enBloque = (f: string[]) => {
+  if (f.length <= MAX_FECHAS) return null
+  const orden = [...f].sort()
+  return `${f.length} días, del ${fechaCorta(orden[0])} al ${fechaCorta(orden.at(-1)!)}`
+}
+/** «28/12, 29/12» o «23 días, del 28/12 al 28/01». */
+export const fechas = (f: string[]) => enBloque(f) ?? f.map(fechaCorta).join(', ')
+/** Lo mismo dentro de una frase: «el 28/12, 29/12» o «23 días, del 28/12 al 28/01». */
+export const elFechas = (f: string[]) => enBloque(f) ?? `el ${fechas(f)}`
+
+/** Con la cuenta delante: «2 días: 28/12, 29/12» o «23 días, del 28/12 al 28/01». */
+export const textoDias = (f: string[]) => enBloque(f) ?? `${f.length} día${f.length > 1 ? 's' : ''}: ${fechas(f)}`
+
+/** Aviso al guardar: los días marcados y los que vuelven a su salida normal. */
+export function textoGuardado(p: Plan, salida: string): string {
+  if (!p.poner.length) return 'Guardado: vuelve a su salida normal'
+  const hora = `hasta las ${horaCorta(salida)}`
+  const bloque = enBloque(p.poner)
+  const vuelven = p.quitar.length ? `; vuelve a su salida normal ${elFechas(p.quitar)}` : ''
+  return `Guardado: ${bloque ? `${bloque}, ${hora}` : `${hora} ${elFechas(p.poner)}`}${vuelven}`
+}
+
 /** Líneas del resumen de la ventana. */
 export function lineasResumen(p: Plan, salida: string): string[] {
   const out: string[] = []
   const n = p.poner.length
-  if (n) out.push(`Se marcará${n > 1 ? 'n' : ''} ${n} día${n > 1 ? 's' : ''} hasta las ${horaCorta(salida)}: ${p.poner.map(fechaCorta).join(', ')}.`)
-  if (p.quitar.length) out.push(`Vuelve${p.quitar.length > 1 ? 'n' : ''} a su salida normal: ${p.quitar.map(fechaCorta).join(', ')}.`)
+  const bloque = enBloque(p.poner)
+  if (bloque) out.push(`Se marcarán ${bloque}, hasta las ${horaCorta(salida)}.`)
+  else if (n) out.push(`Se marcará${n > 1 ? 'n' : ''} ${n} día${n > 1 ? 's' : ''} hasta las ${horaCorta(salida)}: ${p.poner.map(fechaCorta).join(', ')}.`)
+  if (p.quitar.length) out.push(`Vuelve${p.quitar.length > 1 ? 'n' : ''} a su salida normal: ${fechas(p.quitar)}.`)
   if (!n && !p.quitar.length) out.push('No cambia nada.')
-  for (const s of p.saltados) out.push(`No se marca el ${fechaCorta(s.fecha)}: entra a las ${horaCorta(s.entrada)}.`)
+  const saltados = enBloque(p.saltados.map((s) => s.fecha))
+  if (saltados) out.push(`No se marcan ${saltados}: entra a esa hora o más tarde.`)
+  else for (const s of p.saltados) out.push(`No se marca el ${fechaCorta(s.fecha)}: entra a las ${horaCorta(s.entrada)}.`)
   return out
 }

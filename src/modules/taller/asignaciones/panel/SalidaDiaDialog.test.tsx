@@ -67,7 +67,7 @@ describe('SalidaDiaDialog', () => {
     await elegir('Sale a las', /^18:00/)
     expect(screen.getByText('Se marcará 1 día hasta las 18:00: 28/12.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(puts).toEqual([{ salida: '18:00', hasta: null, quitar: null }]))
+    await waitFor(() => expect(puts).toEqual([{ salida: '18:00', hasta: '2026-12-28', quitar: null }]))
     await waitFor(() => expect(onGuardado).toHaveBeenCalledTimes(1))
     expect(onCerrar).toHaveBeenCalledTimes(1)
     expect(avisos).toEqual([{ texto: 'Guardado: hasta las 18:00 el 28/12', tipo: 'ok' }])
@@ -182,11 +182,11 @@ describe('SalidaDiaDialog', () => {
     await elegir('Sale a las', /^14:30/)
     expect(screen.getByText('Vuelve a su salida normal: 28/12.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(puts).toEqual([{ salida: '14:30', hasta: null, quitar: null }]))
+    await waitFor(() => expect(puts).toEqual([{ salida: '14:30', hasta: '2026-12-28', quitar: null }]))
   })
 
   it('si no se pueden cargar sus horas, lo dice y no enseña los controles', async () => {
-    server.use(http.get('*/api/tecnicos/21/salidas', () => HttpResponse.json({ message: 'x' }, { status: 404 })))
+    server.use(http.get('*/api/tecnicos/21/salidas', () => HttpResponse.json({ message: 'x' }, { status: 500 })))
     montar()
     expect(await screen.findByText('No se pudieron cargar sus horas de hoy.')).toBeInTheDocument()
     expect(screen.queryByText('Cargando…')).not.toBeInTheDocument()
@@ -507,6 +507,153 @@ describe('SalidaDiaDialog', () => {
     montar()
     expect(await screen.findByText('No cambia nada.')).toBeInTheDocument()
     expect(screen.queryByText(HOY_NO)).not.toBeInTheDocument()
+  })
+
+  // ── Lote final ─────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  it('lo quitado se dice dentro de la ventana, no con el aviso de fuera, y se va al cambiar algo', async () => {
+    servirQuitando('2026-12-28', '2026-12-29')
+    const avisos: unknown[] = []
+    const dejarDeOir = onAviso((a) => avisos.push(a))
+    const onGuardado = vi.fn()
+    montar({ onGuardado })
+    const estado = within(await screen.findByRole('region', { name: 'Días marcados' })).getByRole('status')
+    expect(estado).toBeEmptyDOMElement()
+    await pulsar('Quitar el 29/12')
+    await waitFor(() => expect(estado).toHaveTextContent(/^Quitado: 29\/12$/))
+    expect(onGuardado).toHaveBeenCalledTimes(1)
+    await pulsar('Quitar el 28/12')
+    await waitFor(() => expect(estado).toHaveTextContent('Quitado: 28/12. Hoy vuelve a su salida normal.'))
+    expect(avisos).toEqual([])
+    await elegir('Sale a las', /^19:00/)
+    expect(estado).toBeEmptyDOMElement()
+    dejarDeOir()
+  })
+
+  it.each<[string, () => Promise<void>]>([
+    ['«Solo hoy»', () => pulsar('Solo hoy')],
+    ['«Hasta el…»', () => pulsar('Hasta el…')],
+  ])('lo quitado también se va al pulsar %s', async (_, cambiar) => {
+    servirQuitando('2026-12-29')
+    montar()
+    await screen.findByRole('combobox', { name: 'Sale a las' })
+    await pulsar('Quitar el 29/12')
+    await screen.findByText('Quitado: 29/12')
+    await cambiar()
+    expect(screen.queryByText('Quitado: 29/12')).not.toBeInTheDocument()
+  })
+
+  it('✕ aplicada pero con respuesta 500, con «Hasta el…»: no propone volver a marcarlo', async () => {
+    let marcadas = [marcada('2026-12-28'), marcada('2026-12-29'), marcada('2026-12-30')]
+    server.use(
+      http.get('*/api/tecnicos/21/salidas', () => HttpResponse.json({ ...VISTA, marcadas })),
+      http.put('*/api/tecnicos/21/salidas', () => {
+        marcadas = marcadas.filter((m) => m.fecha !== '2026-12-29')
+        return HttpResponse.json({ message: 'x' }, { status: 500 })
+      }),
+    )
+    montar()
+    await screen.findByRole('combobox', { name: 'Sale a las' })
+    await pulsar('Hasta el…')
+    await pulsar('Quitar el 29/12')
+    await waitFor(() => expect(screen.queryByTitle('Quitar el 29/12')).not.toBeInTheDocument())
+    // Un 5xx abre además el diálogo de error de la app, encima de la ventana.
+    await screen.findByRole('dialog', { name: 'Error' })
+    await userEvent.keyboard('{Escape}')
+    await screen.findByRole('dialog', { name: 'Salida de Técnico A' })
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo guardar la salida.')
+    expect(screen.queryByText(/^Quitado/)).not.toBeInTheDocument()
+    esperarSoloHoySinCambios()
+  })
+
+  it('pasada la medianoche en el servidor, «Solo hoy» manda su fecha: 422, lo dice y empieza de cero', async () => {
+    const puts: unknown[] = []
+    let vista: VistaSalidas = VISTA
+    server.use(
+      http.get('*/api/tecnicos/21/salidas', () => HttpResponse.json(vista)),
+      http.put('*/api/tecnicos/21/salidas', async ({ request }) => {
+        puts.push(await request.json())
+        return HttpResponse.json({ message: '«Hasta» tiene que ser de hoy a 31 días.' }, { status: 422 })
+      }),
+    )
+    const onCerrar = vi.fn()
+    montar({ onCerrar })
+    await elegir('Sale a las', /^18:00/)
+    vista = { ...VISTA, hoy: '2026-12-29', dias: VISTA.dias.slice(1) }
+    await pulsar('Guardar')
+    await waitFor(() => expect(hora()).toHaveTextContent('14:30'))
+    expect(puts).toEqual([{ salida: '18:00', hasta: '2026-12-28', quitar: null }])
+    esperarSoloHoySinCambios()
+    expect(screen.getByRole('alert')).toHaveTextContent('«Hasta» tiene que ser de hoy a 31 días.')
+    expect(onCerrar).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, string[]]>([
+    ['se marca otro día', ['2026-12-28', '2026-12-29', '2026-12-30']],
+    ['los quitan todos', []],
+  ])('«Quitar todos» quita los días que enseñó al abrirse, aunque mientras %s', async (_, luego) => {
+    const llega = await montarYRecargar({ ...VISTA, marcadas: [marcada('2026-12-28'), marcada('2026-12-29')] })
+    await pulsar('Quitar todos')
+    const conf = await screen.findByRole('dialog', { name: '¿Quitar todos los días marcados?' })
+    await llega({ ...VISTA, marcadas: luego.map((f) => marcada(f)) })
+    const puts = servir({ ...VISTA, marcadas: [] })
+    expect(within(conf).getByText('2 días: 28/12, 29/12. Su panel vuelve a su horario esos días.')).toBeInTheDocument()
+    await userEvent.click(within(conf).getByRole('button', { name: 'Quitar todos' }))
+    await waitFor(() => expect(puts).toEqual([{ salida: null, hasta: null, quitar: ['2026-12-28', '2026-12-29'] }]))
+    expect(await screen.findByText('Quitados: 28/12, 29/12. Hoy vuelve a su salida normal.')).toBeInTheDocument()
+  })
+
+  it('mientras carga hay un «Cerrar», y el foco está en la ventana, no en la ✕', async () => {
+    server.use(http.get('*/api/tecnicos/21/salidas', () => new Promise<never>(() => {})))
+    const onCerrar = vi.fn()
+    montar({ onCerrar })
+    expect(screen.getByText('Cargando…')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Salida de Técnico A' })).toHaveFocus()
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+  })
+
+  it('al llegar los datos el foco sigue en la ventana y Tab va a la hora', async () => {
+    servir()
+    montar()
+    await screen.findByRole('combobox', { name: 'Sale a las' })
+    expect(screen.getByRole('dialog', { name: 'Salida de Técnico A' })).toHaveFocus()
+    await userEvent.tab()
+    expect(hora()).toHaveFocus()
+  })
+
+  it('con los datos ya en la caché, el foco también está en la ventana', () => {
+    montarConCache(VISTA, VISTA)
+    expect(screen.getByRole('dialog', { name: 'Salida de Técnico A' })).toHaveFocus()
+  })
+
+  it.each([
+    [404, 'Ese técnico ya no está activo.'],
+    [500, 'No se pudieron cargar sus horas de hoy.'],
+  ])('un %i al cargar lo dice y se puede cerrar', async (status, texto) => {
+    server.use(http.get('*/api/tecnicos/21/salidas', () => HttpResponse.json({ message: 'x' }, { status })))
+    const onCerrar = vi.fn()
+    montar({ onCerrar })
+    expect(await screen.findByText(texto)).toBeInTheDocument()
+    await pulsar('Cerrar')
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+  })
+
+  it('desde 8 días, el resumen y el aviso dicen cuántos y de cuál a cuál', async () => {
+    const dias = Array.from({ length: 8 }, (_, i) => ({ fecha: `2027-01-${String(i + 11)}`, entrada: '08:30', salidaNormal: '14:30' }))
+    const avisos: unknown[] = []
+    const dejarDeOir = onAviso((a) => avisos.push(a))
+    servir({ ...VISTA, hoy: '2027-01-11', dias })
+    montar()
+    await elegir('Sale a las', /^18:00/)
+    await pulsar('Hasta el…')
+    await elegir('Hasta el día', 'lun 18/01')
+    expect(screen.getByText('Se marcarán 8 días, del 11/01 al 18/01, hasta las 18:00.')).toBeInTheDocument()
+    await pulsar('Guardar')
+    await waitFor(() => expect(avisos).toEqual([{ texto: 'Guardado: 8 días, del 11/01 al 18/01, hasta las 18:00', tipo: 'ok' }]))
+    dejarDeOir()
   })
 
   describe('en el móvil', () => {

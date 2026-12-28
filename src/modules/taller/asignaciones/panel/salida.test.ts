@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { VistaSalidas } from '@/shared/api/client'
-import { fechaLarga, formatearHoras, hastaPorDefecto, horas, lineasResumen, opcionesHora, planear } from './salida'
+import { elFechas, fechaLarga, fechas, formatearHoras, hastaPorDefecto, horas, lineasResumen, opcionesHora, planear } from './salida'
 
 // Lunes 28/12/2026. De lunes a viernes de 8:30 a 14:30; el miércoles de 15:00 a 21:00; no viene el 31/12; festivo el 01/01.
 const VISTA: VistaSalidas = {
@@ -127,5 +127,19 @@ describe('salida del día', () => {
     ])
     expect(lineasResumen(planear(VISTA, '14:30', '2026-12-29'), '14:30')).toEqual(['Vuelve a su salida normal: 29/12.'])
     expect(lineasResumen(planear(VISTA, '14:30', null), '14:30')).toEqual(['No cambia nada.'])
+  })
+
+  it('hasta 7 fechas se nombran; desde 8, cuántas y de cuál a cuál', () => {
+    const f = Array.from({ length: 8 }, (_, i) => `2027-01-0${i + 1}`)
+    expect(fechas(f.slice(0, 7))).toBe('01/01, 02/01, 03/01, 04/01, 05/01, 06/01, 07/01')
+    expect(elFechas(f.slice(0, 2))).toBe('el 01/01, 02/01')
+    expect(fechas(f)).toBe('8 días, del 01/01 al 08/01')
+    expect(elFechas(f)).toBe('8 días, del 01/01 al 08/01')
+    const p = { poner: f, quitar: f, saltados: f.map((fecha) => ({ fecha, entrada: '15:00' })) }
+    expect(lineasResumen(p, '13:00')).toEqual([
+      'Se marcarán 8 días, del 01/01 al 08/01, hasta las 13:00.',
+      'Vuelven a su salida normal: 8 días, del 01/01 al 08/01.',
+      'No se marcan 8 días, del 01/01 al 08/01: entra a esa hora o más tarde.',
+    ])
   })
 })
