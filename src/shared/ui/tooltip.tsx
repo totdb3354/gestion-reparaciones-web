@@ -53,4 +53,16 @@ function TooltipContent({
   )
 }
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }
+/** Para el `onFocus` de lo que abre un tooltip. Radix lo abre con cualquier foco que no venga de pulsar, también el que
+ *  devuelve una ventana al cerrarse; con esto solo lo abre el foco de teclado (:focus-visible). */
+function soloConTeclado(e: React.FocusEvent<HTMLElement>) {
+  let teclado: boolean
+  try {
+    teclado = e.currentTarget.matches(":focus-visible")
+  } catch {
+    teclado = false
+  }
+  if (!teclado) e.preventDefault()
+}
+
+export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider, soloConTeclado }

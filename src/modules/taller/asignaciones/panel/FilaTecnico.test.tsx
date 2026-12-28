@@ -1,12 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { simularMovil } from '@/test/movil'
 import { desglose, filaCarga } from '../../test/fabrica'
 import { FilaTecnico } from './FilaTecnico'
 
-/** Pasa el ratón por la fila y devuelve la burbuja. Radix pinta, además de la visible, una copia con role="tooltip" para los
- *  lectores de pantalla, con el mismo texto: se mira esa. */
+/** Pasa el ratón por la fila y devuelve la burbuja: Radix pone role="tooltip" en el propio contenido visible (sin
+ *  `aria-label` no hay copia oculta para los lectores de pantalla). */
 async function burbuja(nombre = 'Técnico A') {
   await userEvent.hover(screen.getByText(nombre))
   return screen.findByRole('tooltip')
@@ -113,7 +113,40 @@ describe('burbuja de la fila (1.20.0)', () => {
     expect(vacia).toHaveTextContent('nada asignado')
     unmount()
     render(<FilaTecnico fila={filaCarga({ hechoPorTarea: null })} alcance="total" />)
-    expect(await burbuja()).toHaveTextContent('no se pudo contar ahora')
+    const sinContar = await burbuja()
+    expect(sinContar).toHaveTextContent('no se pudo contar ahora')
+    expect(sinContar).not.toHaveTextContent('nada todavía')
+  })
+
+  it('con un servidor anterior, que no manda hechoPorTarea: «no se pudo contar ahora», no «nada todavía»', async () => {
+    render(<FilaTecnico fila={filaCarga({ hechoPorTarea: undefined as unknown as null })} alcance="total" />)
+    const b = await burbuja()
+    expect(b).toHaveTextContent('no se pudo contar ahora')
+    expect(b).not.toHaveTextContent('nada todavía')
+  })
+
+  /** Da el foco a la fila por código, con `:focus-visible` a mano (jsdom no distingue el foco de teclado). */
+  function enfocar(conTeclado: boolean) {
+    render(<FilaTecnico fila={filaCarga()} alcance="total" onElegir={() => {}} />)
+    const boton = screen.getByRole('button')
+    const matches = vi.spyOn(boton, 'matches')
+      .mockImplementation((sel) => (sel === ':focus-visible' ? conTeclado : Element.prototype.matches.call(boton, sel)))
+    act(() => boton.focus())
+    expect(boton).toHaveFocus()
+    return matches
+  }
+
+  it('el foco de teclado abre la burbuja', async () => {
+    const matches = enfocar(true)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Hecho hoy')
+    expect(matches).toHaveBeenCalledWith(':focus-visible')   // se abre por la regla, no por falta de ella
+  })
+
+  it('el foco que no es de teclado (el que devuelve una ventana al cerrarse) no la abre', async () => {
+    const matches = enfocar(false)
+    await act(() => new Promise((r) => setTimeout(r, 600)))
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(matches).toHaveBeenCalledWith(':focus-visible')
   })
 
   it('ausente: «no viene hoy» y lo del reparto de glass, sin secciones', async () => {

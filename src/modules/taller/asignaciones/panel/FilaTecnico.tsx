@@ -1,24 +1,11 @@
 import { Clock } from 'lucide-react'
-import type { FocusEvent } from 'react'
 import type { FilaCarga } from '@/shared/api/client'
 import { useEsMovil } from '@/shared/lib/movil'
 import { cn } from '@/shared/lib/utils'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
+import { soloConTeclado, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
 import { anchoBarra, CLASE_BARRA_NIVEL, CLASE_TEXTO_NIVEL, formatearPct, nivelCarga, pctTotal, textoPuntos, textoSinJornada, type Alcance } from '../carga'
 import { BurbujaFila } from './BurbujaFila'
 import { horaCorta } from './salida'
-
-/** Radix abre la burbuja con cualquier foco que no venga de pulsar; el que devuelve una ventana al cerrarse no debe abrirla
- *  (el mismo arreglo que CeldaTrabajos): solo el foco de teclado (:focus-visible). */
-function soloConTeclado(e: FocusEvent<HTMLElement>) {
-  let teclado: boolean
-  try {
-    teclado = e.currentTarget.matches(':focus-visible')
-  } catch {
-    teclado = false
-  }
-  if (!teclado) e.preventDefault()
-}
 
 /**
  * Una fila del panel de carga (spec 3a §11, en el ancho del panel de la 0.9.20): nombre + las dos barras en la misma escala

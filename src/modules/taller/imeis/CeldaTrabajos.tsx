@@ -1,7 +1,7 @@
 import { cn } from '@/shared/lib/utils'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { CREMA_EN_FILA_SELECCIONADA } from '@/shared/ui/DataTable'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
+import { soloConTeclado, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
 import {
   cabeceraTrabajo, piezasResumen, piezasTrabajo, resumenTipos, textoDesglose, textoPieza, trabajosDe, type GrupoImei,
 } from '../lib/grupoImei'
@@ -21,15 +21,7 @@ export function CeldaTrabajos({ grupo }: { grupo: GrupoImei }) {
             type="button"
             // Radix abre el tooltip en cualquier foco sin puntero pulsado; al cerrar la ventana «Trabajos de …», AlertaProvider
             // devuelve el foco por código y el tooltip salía solo. Solo se abre con el foco de teclado (:focus-visible).
-            onFocus={(e) => {
-              let teclado: boolean
-              try {
-                teclado = e.currentTarget.matches(':focus-visible')
-              } catch {
-                teclado = false
-              }
-              if (!teclado) e.preventDefault()
-            }}
+            onFocus={soloConTeclado}
             onClick={() => mostrarTexto(`Trabajos de ${grupo.imei}`, textoDesglose(grupo))}
             className="flex w-full min-w-0 cursor-pointer flex-col text-left"
           >
