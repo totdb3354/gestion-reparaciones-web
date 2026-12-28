@@ -21,6 +21,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - En el ordenador no cambia nada (la prueba visual de escritorio ahora incluye Asignaciones con filas, «Asignar trabajos» y
   «Técnicos de glass»). Solo cambia el texto de dos avisos de error de «Deshacer»: «Recarga la lista» en vez de «la tabla».
 
+## [1.18.4] - Sin publicar — Objetivo del mes por racha y mejor semana
+
+- Objetivo del mes por racha y mejor semana, medido en el último año: objetivo = racha + 10 % hacia la media de rachas + 25 % hacia la referencia del mejor ((su mejor semana + su racha) ÷ 2). El mejor también tiene algo que subir y a quien hace más siempre se le pide más.
+- Un solo objetivo en todo el ERP: Estadísticas (Equipo, Datos y método y los colores) usa el de Carga por puntos.
+- Técnicos: columnas Racha y Mejor semana, la referencia del mejor en la cabecera y unidades en los puntos del mes por tipo.
+- Objetivos: cuatro campos (peso de la media de rachas, peso de la referencia, jornadas de la racha y jornadas para contar en el equipo).
+- La referencia del mejor es su racha cuando su mejor semana no llega a ella o no tiene una semana válida (con 4 días trabajados o más).
+- Cada mes se queda con los cuatro valores con que se calculó: lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente, aunque el mes se rehaga antes. Al desplegar un técnico en Técnicos, la cuenta sale con los valores de su mes.
+- El panel de carga mide a cada persona contra su objetivo del mes (a quien no lo tiene, contra su nivel).
+
 ## [1.18.3] - Sin publicar — Glass: pantalla rota
 
 - «Pantalla rota» es una **etiqueta del teléfono (IMEI)**, no una línea del formulario. El técnico de glass la pone desde el

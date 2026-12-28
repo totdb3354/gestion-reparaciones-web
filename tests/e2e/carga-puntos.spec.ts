@@ -357,6 +357,31 @@ test('la vista: tres pestañas', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Carga por puntos', exact: true })).toBeVisible()
 
   await expect(page.getByRole('table', { name: 'Equipo' })).toBeVisible()
+  // Regla por racha (spec 2026-12-23-objetivo-por-racha): Racha y Mejor semana entre el Nivel y el Objetivo.
+  await expect(page.getByRole('table', { name: 'Equipo' }).getByRole('columnheader')).toHaveText(
+    ['Técnico', 'Nivel', 'Racha', 'Mejor semana', 'Objetivo', 'Este mes', 'Mes anterior', 'Esta semana', 'Semana anterior', 'Horas extra'])
+  // Desplegar el primer técnico y ver la cuenta (spec 2026-12-23-objetivo-por-racha §11). Solo lee: nada que limpiar.
+  // La primera línea es una de las de Explicacion (TabTecnicos.tsx): sin puntos propios, sin racha, la referencia del
+  // mejor o la cuenta de su objetivo; con racha, además la línea «Racha: N jornadas seguidas…» con los valores del mes.
+  const equipo = page.getByRole('table', { name: 'Equipo' })
+  const primero = equipo.getByRole('button').first()
+  await primero.click()
+  await expect(primero).toHaveAttribute('aria-expanded', 'true')
+  const explicacion = equipo.locator('td[colspan]').first()
+  await expect(explicacion).toBeVisible()
+  const N = String.raw`\d+,\d`
+  await expect(explicacion.locator('p').first()).toHaveText(new RegExp('^(' + [
+    'Sin jornadas con puntos propias: se usa la mediana del taller',
+    String.raw`Con menos de \d+ jornadas aún no tiene racha ni objetivo`,
+    String.raw`Es el mejor del equipo: referencia = (\(mejor semana ${N} \+ racha ${N}\) ÷ 2 = ${N}|su racha \(${N}\))`,
+    `Su objetivo es su racha: ${N}`,
+    String.raw`${N}( \+ \d+ % × \(${N} − ${N}\))+ = ${N}`,
+  ].join('|') + ')$'))
+  if (await explicacion.getByText(/^(Sin jornadas con puntos propias|Con menos de)/).count() === 0)
+    await expect(explicacion.getByText(/^Racha: /)).toHaveText(new RegExp(String.raw`^Racha: \d+ jornadas seguidas del \d{2}/\d{2} al \d{2}/\d{2} \(\d+ días\)`))
+  await expect(explicacion).not.toContainText(/undefined|NaN|null/)
+  await primero.click()
+  await expect(primero).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByText(/puntos al día este mes/)).toBeVisible()
   await expect(page.getByText(/^Lo que genera el taller este mes: /)).toBeVisible()
 
@@ -372,12 +397,20 @@ test('la vista: tres pestañas', async ({ page }) => {
   // La estimación por asignación está en la misma pestaña.
   await expect(page.getByRole('table', { name: 'Estimación por asignación' })).toBeVisible()
 
-  // La vista previa sale solo con un valor distinto del guardado: se cambia el peso del mejor y se descarta (no guarda nada).
+  // La vista previa sale solo con un valor distinto del guardado: se cambia el peso de la referencia del mejor y se descarta (no guarda nada).
   await page.getByRole('tab', { name: 'Objetivos' }).click()
-  const pesoMejor = page.getByRole('textbox', { name: 'Peso del mejor (%)' })
+  // Los cuatro campos de la regla por racha.
+  for (const campo of ['Peso de la media de rachas (%)', 'Peso de la referencia del mejor (%)', 'Jornadas seguidas de la racha', 'Jornadas mínimas para contar en el equipo'])
+    await expect(page.getByRole('textbox', { name: campo, exact: true })).toBeVisible()
+  const pesoMejor = page.getByRole('textbox', { name: 'Peso de la referencia del mejor (%)' })
   const pesoAntes = await pesoMejor.inputValue()
-  await pesoMejor.fill(String(Number(pesoAntes) + 5))
-  await expect(page.getByRole('table', { name: 'Vista previa de objetivos' })).toBeVisible()
+  // Baja 5 (sube si está por debajo de 5): los dos pesos juntos tienen que sumar menos de 100, si no no hay vista previa.
+  const pesoNum = Number(pesoAntes.replace(',', '.'))
+  await pesoMejor.fill(String(pesoNum >= 5 ? pesoNum - 5 : pesoNum + 5))
+  const previa = page.getByRole('table', { name: 'Vista previa de objetivos' })
+  await expect(previa).toBeVisible()
+  await expect(previa.getByRole('columnheader')).toHaveText(
+    ['Técnico', 'Grupo', 'Nivel', 'Racha', 'Mejor semana', 'Objetivo de este mes', 'Objetivo con estos valores'])
   await page.getByRole('button', { name: 'Descartar' }).click()
   await expect(pesoMejor).toHaveValue(pesoAntes)
   await expect(page.getByRole('table', { name: 'Vista previa de objetivos' })).toHaveCount(0)

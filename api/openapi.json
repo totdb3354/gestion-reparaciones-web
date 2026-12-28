@@ -663,6 +663,35 @@
         }
       }
     },
+    "/api/reparaciones/asignaciones/{idRep}/pantalla-rota" : {
+      "put" : {
+        "tags" : [ "reparacion-controller" ],
+        "operationId" : "ponerPantallaRota",
+        "parameters" : [ {
+          "name" : "idRep",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReparacionPantallaRotaRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/rendimiento/puntos-fila" : {
       "get" : {
         "tags" : [ "rendimiento-controller" ],
@@ -3589,35 +3618,6 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/ReparacionPorCerrarRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        }
-      }
-    },
-    "/api/reparaciones/asignaciones/{idRep}/pantalla-rota" : {
-      "put" : {
-        "tags" : [ "reparacion-controller" ],
-        "operationId" : "ponerPantallaRota",
-        "parameters" : [ {
-          "name" : "idRep",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ReparacionPantallaRotaRequest"
               }
             }
           },
@@ -6557,17 +6557,6 @@
   },
   "components" : {
     "schemas" : {
-      "ReparacionPantallaRotaRequest" : {
-        "required" : [ "tipo" ],
-        "type" : "object",
-        "properties" : {
-          "tipo" : {
-            "type" : "string",
-            "nullable" : true,
-            "enum" : [ "GLASS", "ABRIR" ]
-          }
-        }
-      },
       "ValorDificultad" : {
         "required" : [ "clave", "puntos" ],
         "type" : "object",
@@ -6790,6 +6779,17 @@
         "properties" : {
           "contenido" : {
             "type" : "string"
+          }
+        }
+      },
+      "ReparacionPantallaRotaRequest" : {
+        "required" : [ "tipo" ],
+        "type" : "object",
+        "properties" : {
+          "tipo" : {
+            "type" : "string",
+            "nullable" : true,
+            "enum" : [ "GLASS", "ABRIR" ]
           }
         }
       },
@@ -7776,7 +7776,7 @@
         }
       },
       "VistasRendimientoPreviaObjetivo" : {
-        "required" : [ "idTec", "nivel", "nombre", "objetivoActual", "objetivoNuevo", "papel", "usaMediana" ],
+        "required" : [ "idTec", "nivel", "nombre", "objetivoActual", "objetivoNuevo", "papel", "racha", "semana", "usaMediana" ],
         "type" : "object",
         "properties" : {
           "idTec" : {
@@ -7795,6 +7795,16 @@
           },
           "usaMediana" : {
             "type" : "boolean"
+          },
+          "racha" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "semana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
           },
           "objetivoActual" : {
             "type" : "number",
@@ -11308,11 +11318,6 @@
           "esChasis" : {
             "type" : "boolean"
           },
-          "pantallaRota" : {
-            "type" : "string",
-            "nullable" : true,
-            "enum" : [ "GLASS", "ABRIR" ]
-          },
           "porCerrar" : {
             "type" : "boolean"
           },
@@ -11373,6 +11378,11 @@
           },
           "normalAbierta" : {
             "type" : "boolean"
+          },
+          "pantallaRota" : {
+            "type" : "string",
+            "nullable" : true,
+            "enum" : [ "GLASS", "ABRIR" ]
           },
           "normalTecnicoNombre" : {
             "type" : "string",
@@ -11500,7 +11510,7 @@
         }
       },
       "VistaTecnicos" : {
-        "required" : [ "apoyo", "equipo", "filas", "hasta", "media", "mejor", "produccion", "taller" ],
+        "required" : [ "apoyo", "equipo", "filas", "hasta", "idMejor", "media", "mejor", "parametros", "produccion", "referencia", "semanaMejor", "taller" ],
         "type" : "object",
         "properties" : {
           "hasta" : {
@@ -11523,6 +11533,27 @@
             "format" : "double",
             "nullable" : true
           },
+          "semanaMejor" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "referencia" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "idMejor" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "parametros" : {
+            "nullable" : true,
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/VistasRendimientoObjetivos"
+            } ]
+          },
           "filas" : {
             "type" : "array",
             "items" : {
@@ -11541,10 +11572,15 @@
         }
       },
       "VistaTecnicosEquipo" : {
-        "required" : [ "estaSemana", "esteMes", "horasExtraMes", "mesAnterior", "nivel", "objetivo", "semanaAnterior" ],
+        "required" : [ "estaSemana", "esteMes", "horasExtraMes", "mesAnterior", "nivel", "objetivo", "racha", "semanaAnterior" ],
         "type" : "object",
         "properties" : {
           "nivel" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "racha" : {
             "type" : "number",
             "format" : "double",
             "nullable" : true
@@ -11626,7 +11662,7 @@
         }
       },
       "VistaTecnicosFilaTecnico" : {
-        "required" : [ "estaSemana", "esteMes", "horarioPropio", "horasExtraMes", "idTec", "jornadas", "mediaGrupo", "mejorGrupo", "mesAnterior", "mesPorCategoria", "nivel", "nombre", "objetivo", "semanaAnterior", "usaMediana" ],
+        "required" : [ "estaSemana", "esteMes", "horarioPropio", "horasExtraMes", "idTec", "jornadas", "mediaGrupo", "mejorGrupo", "mesAnterior", "mesPorCategoria", "nivel", "nombre", "objetivo", "racha", "rachaDesde", "rachaDias", "rachaHasta", "semana", "semanaAnterior", "semanaDesde", "semanaDias", "usaMediana" ],
         "type" : "object",
         "properties" : {
           "idTec" : {
@@ -11694,11 +11730,46 @@
             "items" : {
               "$ref" : "#/components/schemas/VistaTecnicosPorCategoria"
             }
+          },
+          "racha" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "rachaDesde" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "rachaHasta" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "rachaDias" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "semana" : {
+            "type" : "number",
+            "format" : "double",
+            "nullable" : true
+          },
+          "semanaDesde" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "semanaDias" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
           }
         }
       },
       "VistaTecnicosPorCategoria" : {
-        "required" : [ "categoria", "puntos" ],
+        "required" : [ "categoria", "puntos", "unidades" ],
         "type" : "object",
         "properties" : {
           "categoria" : {
@@ -11707,6 +11778,10 @@
           "puntos" : {
             "type" : "number",
             "format" : "double"
+          },
+          "unidades" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -12491,23 +12566,20 @@
         }
       },
       "EstObjetivo" : {
-        "required" : [ "mantener", "nivel", "objetivo", "resto" ],
+        "required" : [ "nivel", "objetivo", "racha" ],
         "type" : "object",
         "properties" : {
           "nivel" : {
             "type" : "number",
             "format" : "double"
           },
-          "resto" : {
+          "racha" : {
             "type" : "number",
             "format" : "double"
           },
           "objetivo" : {
             "type" : "number",
             "format" : "double"
-          },
-          "mantener" : {
-            "type" : "boolean"
           }
         }
       },

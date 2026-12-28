@@ -212,6 +212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reparaciones/asignaciones/{idRep}/pantalla-rota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["ponerPantallaRota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rendimiento/puntos-fila": {
         parameters: {
             query?: never;
@@ -1474,22 +1490,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["actualizarPorCerrar"];
-        trace?: never;
-    };
-    "/api/reparaciones/asignaciones/{idRep}/pantalla-rota": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["ponerPantallaRota"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/reparaciones/asignaciones/{idRep}/llegada": {
@@ -3112,10 +3112,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        ReparacionPantallaRotaRequest: {
-            /** @enum {string|null} */
-            tipo: "GLASS" | "ABRIR" | null;
-        };
         ValorDificultad: {
             clave: string;
             /** Format: double */
@@ -3186,6 +3182,10 @@ export interface components {
         };
         ReparacionBorradorRequest: {
             contenido: string;
+        };
+        ReparacionPantallaRotaRequest: {
+            /** @enum {string|null} */
+            tipo: "GLASS" | "ABRIR" | null;
         };
         VistasRendimientoCambioValor: {
             clave: string;
@@ -3526,6 +3526,10 @@ export interface components {
             /** Format: double */
             nivel: number;
             usaMediana: boolean;
+            /** Format: double */
+            racha: number | null;
+            /** Format: double */
+            semana: number | null;
             /** Format: double */
             objetivoActual: number | null;
             /** Format: double */
@@ -4735,8 +4739,6 @@ export interface components {
             observacionTelefono: string | null;
             urgente: boolean;
             esChasis: boolean;
-            /** @enum {string|null} */
-            pantallaRota: "GLASS" | "ABRIR" | null;
             porCerrar: boolean;
             tieneAsignaciones: boolean;
             nombreTecnicoAsigna: string | null;
@@ -4757,6 +4759,8 @@ export interface components {
             glassEntregadoPor: number | null;
             glassTecnicoNombre: string | null;
             normalAbierta: boolean;
+            /** @enum {string|null} */
+            pantallaRota: "GLASS" | "ABRIR" | null;
             normalTecnicoNombre: string | null;
             capacidad: string | null;
             color: string | null;
@@ -4812,6 +4816,13 @@ export interface components {
             media: number | null;
             /** Format: double */
             mejor: number | null;
+            /** Format: double */
+            semanaMejor: number | null;
+            /** Format: double */
+            referencia: number | null;
+            /** Format: int32 */
+            idMejor: number | null;
+            parametros: components["schemas"]["VistasRendimientoObjetivos"] | null;
             filas: components["schemas"]["VistaTecnicosFilaTecnico"][];
             equipo: components["schemas"]["VistaTecnicosEquipo"];
             apoyo: components["schemas"]["VistaTecnicosFilaApoyo"][];
@@ -4819,6 +4830,8 @@ export interface components {
         VistaTecnicosEquipo: {
             /** Format: double */
             nivel: number | null;
+            /** Format: double */
+            racha: number | null;
             /** Format: double */
             objetivo: number | null;
             /** Format: double */
@@ -4880,11 +4893,27 @@ export interface components {
             /** Format: double */
             mejorGrupo: number | null;
             mesPorCategoria: components["schemas"]["VistaTecnicosPorCategoria"][];
+            /** Format: double */
+            racha: number | null;
+            /** Format: date */
+            rachaDesde: string | null;
+            /** Format: date */
+            rachaHasta: string | null;
+            /** Format: int32 */
+            rachaDias: number | null;
+            /** Format: double */
+            semana: number | null;
+            /** Format: date */
+            semanaDesde: string | null;
+            /** Format: int32 */
+            semanaDias: number | null;
         };
         VistaTecnicosPorCategoria: {
             categoria: string;
             /** Format: double */
             puntos: number;
+            /** Format: int32 */
+            unidades: number;
         };
         VistaTecnicosProduccion: {
             /** Format: double */
@@ -5160,10 +5189,9 @@ export interface components {
             /** Format: double */
             nivel: number;
             /** Format: double */
-            resto: number;
+            racha: number;
             /** Format: double */
             objetivo: number;
-            mantener: boolean;
         };
         EstPeriodo: {
             id: string;
@@ -6175,6 +6203,30 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ponerPantallaRota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idRep: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReparacionPantallaRotaRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8832,30 +8884,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReparacionPorCerrarRequest"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ponerPantallaRota: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                idRep: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReparacionPantallaRotaRequest"];
             };
         };
         responses: {
