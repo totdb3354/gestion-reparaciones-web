@@ -38,16 +38,16 @@ async function sinDesbordar(page: Page, ventana?: Locator) {
   if (ventana) expect(await ventana.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
 }
 
-/** El ojo mide 44×44, no pisa el hueco del texto y su dibujo sigue a 18 px de ancho, a 13 px del borde (antes 12). */
+/** El ojo mide 44×44, no pisa el hueco del texto y su dibujo sigue a 18 px de ancho, a 13 px del borde (antes 12). Las tres cajas se
+ *  miden en el mismo instante: la nota de la contraseña nueva llega después de escribirla y empuja el campo de debajo. */
 async function ojoBien(campo: Locator) {
-  const ojo = campo.locator('..').getByRole('button')
-  await deDedo(ojo)
-  const c = await caja(campo)
-  const o = await caja(ojo)
-  const d = await caja(ojo.locator('img'))
-  const finTexto = await campo.evaluate((el) => {
+  await deDedo(campo.locator('..').getByRole('button'))
+  const { c, o, d, finTexto } = await campo.evaluate((el) => {
+    const caja = (e: Element) => { const { x, y, width, height } = e.getBoundingClientRect(); return { x, y, width, height } }
+    const ojo = el.parentElement!.querySelector('button')!
     const e = getComputedStyle(el)
-    return el.getBoundingClientRect().right - parseFloat(e.paddingRight) - parseFloat(e.borderRightWidth)
+    const c = caja(el)
+    return { c, o: caja(ojo), d: caja(ojo.querySelector('img')!), finTexto: c.x + c.width - parseFloat(e.paddingRight) - parseFloat(e.borderRightWidth) }
   })
   expect(o.x).toBeGreaterThanOrEqual(finTexto)
   expect(o.x + o.width).toBeLessThanOrEqual(c.x + c.width + 0.5)
@@ -73,7 +73,6 @@ test('a 390×844: ✕, ojos y botones de dedo, campos a 16 px; el ojo enseña y 
   const actual = ventana.getByLabel('Contraseña actual', { exact: true })
   await ventana.getByRole('button', { name: 'Mostrar contraseña' }).first().tap()
   await expect(actual).toHaveAttribute('type', 'text')
-  await page.screenshot({ path: '.superpowers/sdd/password-390x844.png' })
   await cerrar.tap()
   await expect(ventana).toBeHidden()
 })
@@ -81,6 +80,8 @@ test('a 390×844: ✕, ojos y botones de dedo, campos a 16 px; el ojo enseña y 
 test('a 390×320, desplazada al final: la barra y la ✕ siguen arriba', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 320 })
   const ventana = await abrirVentana(page)
+  // Con overflow hidden el scrollTo también movería la ventana: se comprueba que el dedo puede desplazarla.
+  expect(await ventana.evaluate((el) => getComputedStyle(el).overflowY)).toBe('auto')
   await ventana.evaluate((el) => el.scrollTo(0, el.scrollHeight))
   await expect.poll(() => ventana.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
   const barra = ventana.getByRole('heading', { name: 'Cambiar contraseña' }).locator('..')
@@ -90,7 +91,6 @@ test('a 390×320, desplazada al final: la barra y la ✕ siguen arriba', async (
   await deDedo(cerrar)
   await expect(ventana.getByRole('button', { name: 'Guardar' })).toBeInViewport({ ratio: 1 })
   await sinDesbordar(page, ventana)
-  await page.screenshot({ path: '.superpowers/sdd/password-390x320.png' })
   await cerrar.tap()
   await expect(ventana).toBeHidden()
 })
@@ -104,5 +104,4 @@ test('en la entrada, el ojo mide 44 px sin moverse de sitio ni tapar el texto', 
   await page.getByRole('button', { name: 'Mostrar contraseña' }).tap()
   await expect(campo).toHaveAttribute('type', 'text')
   await sinDesbordar(page)
-  await page.screenshot({ path: '.superpowers/sdd/password-entrada-390x844.png' })
 })
