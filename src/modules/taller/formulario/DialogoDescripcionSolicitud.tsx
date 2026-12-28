@@ -5,7 +5,8 @@ import { Dialog, DialogClose, DialogContent, DialogFooter, DialogTitle } from '@
 type Props = { abierto: boolean; inicial: string; onGuardar: (descripcion: string) => void; onCancelarSolicitud: () => void; onCancelar: () => void }
 
 /** Diálogo "Editar descripción de solicitud" (440 px) de una solicitud LOCAL aún sin enviar. No tiene cabecera visible: el título
- *  va en sr-only para que el diálogo tenga nombre accesible; en el móvil hay además una cabecera fija con título y ✕. Tres botones, en este orden: "Guardar descripción" (ámbar),
+ *  va en sr-only para que el diálogo tenga nombre accesible; en el móvil hay además una cabecera fija con título
+ *  y ✕. Tres botones, en este orden: "Guardar descripción" (ámbar),
  *  "Cancelar solicitud" (rojo) y "Cancelar" (cierra sin cambios). */
 export function DialogoDescripcionSolicitud({ abierto, inicial, onGuardar, onCancelarSolicitud, onCancelar }: Props) {
   const [texto, setTexto] = useState(inicial)
@@ -28,7 +29,8 @@ export function DialogoDescripcionSolicitud({ abierto, inicial, onGuardar, onCan
         }}
       >
         <DialogTitle className="sr-only">Editar descripción de solicitud</DialogTitle>
-        {/* Solo en el móvil (1.20.1): título a la vista y ✕ de 44 px, fijos arriba. El nombre accesible sigue siendo el DialogTitle. */}
+        {/* Solo en el móvil (1.20.1): título a la vista y ✕ de 44 px, fijos arriba. El nombre accesible sigue siendo el DialogTitle.
+            `-top-4` y no `top-0`: el tope de un `sticky` se cuenta desde dentro del `p-4` de la ventana. */}
         <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex shrink-0 items-center gap-2 border-b border-fila-sep bg-fondo-input py-1 pr-1 pl-4 md:hidden">
           <span aria-hidden="true" className="min-w-0 flex-1 text-[14px] font-bold text-azul-medio">Descripción de la solicitud</span>
           <DialogClose asChild>
