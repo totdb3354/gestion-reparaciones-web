@@ -11623,7 +11623,7 @@
         }
       },
       "CargaTecnicosRespuestaFilaCarga" : {
-        "required" : [ "ausente", "hecho", "horarioPropio", "horasHoy", "idTec", "nombre", "objetivoDia", "pctHecho", "pctPendiente", "pendiente", "puntosCien", "puntosHecho", "puntosPendiente", "salidaHoy", "salidaHoyPor", "sinJornada", "usaMediana" ],
+        "required" : [ "ausente", "hecho", "hechoPorTarea", "horarioPropio", "horasHoy", "idTec", "nombre", "objetivoDia", "pctHecho", "pctPendiente", "pendiente", "puntosCien", "puntosHecho", "puntosPendiente", "salidaHoy", "salidaHoyPor", "sinJornada", "usaMediana" ],
         "type" : "object",
         "properties" : {
           "idTec" : {
@@ -11689,6 +11689,30 @@
             "nullable" : true
           },
           "salidaHoyPor" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "hechoPorTarea" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "$ref" : "#/components/schemas/CargaTecnicosRespuestaTareaHecha"
+            }
+          }
+        }
+      },
+      "CargaTecnicosRespuestaTareaHecha" : {
+        "required" : [ "cantidad", "detalle", "tarea" ],
+        "type" : "object",
+        "properties" : {
+          "tarea" : {
+            "type" : "string"
+          },
+          "cantidad" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "detalle" : {
             "type" : "string",
             "nullable" : true
           }

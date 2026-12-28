@@ -1,11 +1,24 @@
 import { Clock } from 'lucide-react'
+import type { FocusEvent } from 'react'
 import type { FilaCarga } from '@/shared/api/client'
+import { useEsMovil } from '@/shared/lib/movil'
 import { cn } from '@/shared/lib/utils'
-import { anchoBarra, CLASE_BARRA_NIVEL, CLASE_TEXTO_NIVEL, formatearPct, lineaJornada, nivelCarga, pctTotal, lineasPuntos, TOOLTIP_AUSENTE, textoDesglose, textoPuntos, textoSinJornada, type Alcance } from '../carga'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
+import { anchoBarra, CLASE_BARRA_NIVEL, CLASE_TEXTO_NIVEL, formatearPct, nivelCarga, pctTotal, textoPuntos, textoSinJornada, type Alcance } from '../carga'
+import { BurbujaFila } from './BurbujaFila'
 import { horaCorta } from './salida'
 
-/** Segunda línea del tooltip: la fila es pulsable y no hay otra pista visual que lo diga. */
-const PISTA_CLICK = 'Click: ver sus asignaciones'
+/** Radix abre la burbuja con cualquier foco que no venga de pulsar; el que devuelve una ventana al cerrarse no debe abrirla
+ *  (el mismo arreglo que CeldaTrabajos): solo el foco de teclado (:focus-visible). */
+function soloConTeclado(e: FocusEvent<HTMLElement>) {
+  let teclado: boolean
+  try {
+    teclado = e.currentTarget.matches(':focus-visible')
+  } catch {
+    teclado = false
+  }
+  if (!teclado) e.preventDefault()
+}
 
 /**
  * Una fila del panel de carga (spec 3a §11, en el ancho del panel de la 0.9.20): nombre + las dos barras en la misma escala
@@ -15,9 +28,11 @@ const PISTA_CLICK = 'Click: ver sus asignaciones'
  * 2026-12-17 §12.1); en el móvil no sale (§12.4).
  * 1.20.0: con salida marcada hoy, «hasta 18:00» bajo el nombre (para todos). Con `onSalida`, a la derecha y fuera del botón
  * de la fila, el reloj «Salida de hoy»; quien no viene o no trabaja hoy deja su hueco vacío, para que las columnas cuadren.
- * Sin `onSalida` la fila es la de siempre.
+ * Sin `onSalida` la fila es la de siempre. La burbuja es el Tooltip del ERP a la izquierda de la fila (spec
+ * 2026-12-28-salida-del-dia §8.2), no el `title`; en el móvil no hay burbuja, como antes.
  */
 export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void; onSalida?: () => void }) {
+  const movil = useEsMovil()
   const total = pctTotal(fila)
   const nivel = nivelCarga(total)
   const puntos = textoPuntos(fila)
@@ -63,29 +78,37 @@ export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaC
       </span>
     </>
   )
-  const titulo = (fila.ausente
-    ? [TOOLTIP_AUSENTE, onElegir ? PISTA_CLICK : null]
-    : [textoDesglose(fila, alcance), lineaJornada(fila), ...lineasPuntos(fila), onElegir ? PISTA_CLICK : null]
-  ).filter(Boolean).join('\n')
   const atenuada = fila.ausente ? 'opacity-55' : ''
   const filaBase = !onElegir ? (
-    <div title={titulo} className={cn('flex w-full items-center gap-2 rounded px-1 py-1 text-left', atenuada)}>
+    <div className={cn('flex w-full items-center gap-2 rounded px-1 py-1 text-left', atenuada)}>
       {contenido}
     </div>
   ) : (
     <button
       type="button"
       onClick={onElegir}
-      title={titulo}
+      onFocus={soloConTeclado}
       className={cn('flex w-full cursor-pointer items-center gap-2 rounded px-1 py-1 text-left hover:bg-seleccion-suave', atenuada)}
     >
       {contenido}
     </button>
   )
-  if (!onSalida) return filaBase
+  // El provider va en la fila, como en CeldaTrabajos: así la fila vale sola (pruebas) y el panel no necesita uno.
+  const conBurbuja = movil ? filaBase : (
+    <TooltipProvider delayDuration={400} disableHoverableContent>
+      <Tooltip>
+        <TooltipTrigger asChild>{filaBase}</TooltipTrigger>
+        {/* z-[56]: por encima del panel, que sube a z-[55] con otra ventana abierta. */}
+        <TooltipContent side="left" sideOffset={8} collisionPadding={8} className="z-[56] max-w-[380px] py-2 text-left text-[12px] leading-snug">
+          <BurbujaFila fila={fila} alcance={alcance} conPista={onElegir !== undefined} />
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+  if (!onSalida) return conBurbuja
   return (
     <div className="flex w-full items-center gap-1">
-      <div className="min-w-0 flex-1">{filaBase}</div>
+      <div className="min-w-0 flex-1">{conBurbuja}</div>
       {fila.ausente || fila.sinJornada ? <span aria-hidden className="w-6 shrink-0 max-md:w-11" /> : (
         <button
           type="button"

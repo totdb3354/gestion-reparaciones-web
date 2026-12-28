@@ -150,11 +150,27 @@ describe('PanelCarga: abierto', () => {
     expect(panel()).toHaveStyle({ left: '20px', top: '100px' })
   })
 
-  it('el tooltip de la fila lleva el desglose y la pista del clic', async () => {
-    servirCarga()
+  it('la burbuja de la fila: lo de su alcance, la pista del clic y sin title (1.20.0)', async () => {
+    servirCarga({
+      pedidos: [{ ...RESPUESTA.pedidos[0], hechoPorTarea: [{ tarea: 'Batería', cantidad: 2, detalle: null }] }, ...RESPUESTA.pedidos.slice(1)],
+      total: [{ ...RESPUESTA.total[0], hechoPorTarea: [{ tarea: 'Batería', cantidad: 3, detalle: null }, { tarea: 'Chasis', cantidad: 4, detalle: null }] }, ...RESPUESTA.total.slice(1)],
+    })
     montar()
     await esperarLista()
-    expect(filaDe('Técnico A')).toHaveAttribute('title', 'Pendiente: 3 normales\nClick: ver sus asignaciones')
+    expect(filaDe('Técnico A')).not.toHaveAttribute('title')
+    await userEvent.hover(filaDe('Técnico A'))
+    const enPedidos = await screen.findByRole('tooltip')
+    expect(enPedidos).toHaveTextContent('Pedidos 50 % · 20 % hecho')
+    expect(enPedidos).toHaveTextContent(/Hecho hoy\s*2\s*Batería\s*Pendiente\s*3\s*normales/)
+    expect(enPedidos).toHaveTextContent('Click: ver sus asignaciones')
+    await userEvent.unhover(filaDe('Técnico A'))
+    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
+    // «Pedidos | Total» cambia lo que cuentan las dos secciones
+    await userEvent.click(within(panel()).getByRole('button', { name: 'Total' }))
+    await userEvent.hover(filaDe('Técnico A'))
+    const enTotal = await screen.findByRole('tooltip')
+    expect(enTotal).toHaveTextContent('Total 95 % · 50 % hecho')
+    expect(enTotal).toHaveTextContent(/Hecho hoy\s*3\s*Batería\s*4\s*Chasis\s*Pendiente\s*nada asignado/)
   })
 
   it('sin técnicos activos lo dice', async () => {
@@ -244,6 +260,19 @@ describe('PanelCarga: actualización', () => {
     expect(nombres()).toEqual(['Técnico B', 'Técnico A', 'Técnico C'])
     fireEvent.pointerLeave(panel())
     expect(nombres()).toEqual(['Técnico C', 'Técnico A', 'Técnico B'])
+  })
+
+  it('pasar por la burbuja al salir no deja el panel congelado', async () => {
+    servirCarga()
+    const { queryClient } = montar()
+    await esperarLista()
+    await userEvent.hover(filaDe('Técnico A'))
+    await screen.findByRole('tooltip')
+    fireEvent.pointerLeave(panel())
+    fireEvent.pointerEnter(document.querySelector('[data-slot="tooltip-content"]')!)
+    servirCarga(SIGUIENTE)
+    await act(() => queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+    await waitFor(() => expect(nombres()).toEqual(['Técnico C', 'Técnico A', 'Técnico B']))
   })
 
   it('mientras llega la primera respuesta, el panel dice «Cargando…»', async () => {

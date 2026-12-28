@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CargaTecnicosRespuesta } from '@/shared/api/client'
 import { desglose, filaCarga } from '../test/fabrica'
-import { altoMiniBarra, anchoBarra, cuantosAlta, formatearPct, formatearPuntos, lineasPuntos, textoPuntos, lineaJornada, nivelCarga, ordenarPorCarga, pctTotal, separarAusentes, textoDesglose, textoSinJornada, textoTramo } from './carga'
+import { altoMiniBarra, anchoBarra, cabeceraBurbuja, cuantosAlta, formatearPct, formatearPuntos, LINEAS_AUSENTE, lineasPendiente, lineasPie, lineasPuntos, textoPuntos, lineaJornada, nivelCarga, ordenarPorCarga, pctTotal, separarAusentes, textoSinJornada } from './carga'
 
 describe('pctTotal y nivelCarga', () => {
   it('el total del día es lo hecho más lo pendiente y puede pasar de 100', () => {
@@ -46,22 +46,33 @@ describe('ordenarPorCarga', () => {
   })
 })
 
-describe('textoTramo y textoDesglose', () => {
-  it('el tramo omite los ceros y une con punto medio', () => {
-    expect(textoTramo(desglose({ normales: 3, chasis: 1, enEsperaPieza: 2 }))).toBe('3 normales · 1 chasis · 2 en espera de pieza')
-    expect(textoTramo(desglose({ porCerrar: 4, glass: 5 }))).toBe('4 por cerrar · 5 glass')
-    expect(textoTramo(desglose())).toBe('')
+describe('burbuja de la fila (1.20.0)', () => {
+  it('pendiente: una línea por tipo, sin ceros, en el orden de siempre', () => {
+    expect(lineasPendiente(desglose({ normales: 3, chasis: 1, enEsperaPieza: 2 }))).toEqual([
+      { tarea: 'normales', cantidad: 3, detalle: null },
+      { tarea: 'chasis', cantidad: 1, detalle: null },
+      { tarea: 'en espera de pieza', cantidad: 2, detalle: null },
+    ])
+    expect(lineasPendiente(desglose({ porCerrar: 4, glass: 5 })).map((l) => l.tarea)).toEqual(['por cerrar', 'glass'])
+    expect(lineasPendiente(desglose())).toEqual([])
   })
 
-  it('los dos tramos se unen con raya, y el vacío se omite', () => {
-    const fila = filaCarga({ pendiente: desglose({ normales: 3 }), hecho: desglose({ glass: 1 }) })
-    expect(textoDesglose(fila, 'pedidos')).toBe('Pendiente: 3 normales — Hecho hoy: 1 glass')
-    expect(textoDesglose(filaCarga({ hecho: desglose({ glass: 1 }) }), 'total')).toBe('Hecho hoy: 1 glass')
+  it('cabecera: el alcance con sus dos % redondeados, o por qué hoy no hay', () => {
+    expect(cabeceraBurbuja(filaCarga({ pctHecho: 37.4, pctPendiente: 27.8 }), 'total')).toBe('Total 65 % · 37 % hecho')
+    expect(cabeceraBurbuja(filaCarga({ pctHecho: 20, pctPendiente: 30 }), 'pedidos')).toBe('Pedidos 50 % · 20 % hecho')
+    expect(cabeceraBurbuja(filaCarga({ ausente: true }), 'total')).toBe('no viene hoy')
+    expect(cabeceraBurbuja(filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0 }), 'total')).toBe('no trabaja hoy')
+    expect(cabeceraBurbuja(filaCarga({ sinJornada: true, horarioPropio: false, horasHoy: 0 }), 'pedidos')).toBe('sin jornada hoy')
   })
 
-  it('sin nada en ninguno de los dos tramos, el texto depende del alcance', () => {
-    expect(textoDesglose(filaCarga({}), 'pedidos')).toBe('sin carga de cliente')
-    expect(textoDesglose(filaCarga({}), 'total')).toBe('sin carga')
+  it('bajo la raya: la jornada y los puntos si vienen; el ausente, lo del reparto de glass; sin jornada, nada', () => {
+    expect(lineasPie(filaCarga())).toEqual([])
+    expect(lineasPie(filaCarga({ horarioPropio: true, horasHoy: 6 }))).toEqual(['Jornada de hoy: 6 h (horario propio)'])
+    expect(lineasPie(filaCarga({ puntosHecho: 10.84, puntosPendiente: 3.1, puntosCien: 19.12, objetivoDia: 19.12, usaMediana: false })))
+      .toEqual(['Puntos: 10,8 hechos + 3,1 estimados', '100 % = su objetivo de hoy: 19,1 puntos'])
+    expect(lineasPie(filaCarga({ ausente: true }))).toEqual(LINEAS_AUSENTE)
+    expect(LINEAS_AUSENTE).toEqual(['El reparto automático de glass no le da nada hoy.', 'Se le puede asignar a mano.'])
+    expect(lineasPie(filaCarga({ sinJornada: true, horarioPropio: true, horasHoy: 0, puntosHecho: 0, puntosCien: 0 }))).toEqual([])
   })
 })
 

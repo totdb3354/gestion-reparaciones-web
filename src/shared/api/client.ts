@@ -112,6 +112,8 @@ export type PreviaObjetivo = components['schemas']['VistasRendimientoPreviaObjet
 export type Calculo = components['schemas']['VistasRendimientoCalculo']
 export type LineaCalculo = components['schemas']['VistasRendimientoLineaCalculo']
 export type DesgloseCarga = components['schemas']['CargaTecnicosRespuestaDesgloseDto']
+/** Una línea de «Hecho hoy» de la burbuja del panel (1.20.0, spec 2026-12-28-salida-del-dia §8.2). */
+export type TareaHecha = components['schemas']['CargaTecnicosRespuestaTareaHecha']
 
 /** Guardado por lotes del modal "Asignar trabajos" (sub-proyecto 3b). */
 export type PeticionLote = components['schemas']['LoteAsignacionesPeticion']

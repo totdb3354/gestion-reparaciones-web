@@ -4856,6 +4856,13 @@ export interface components {
             ausente: boolean;
             salidaHoy: string | null;
             salidaHoyPor: string | null;
+            hechoPorTarea: components["schemas"]["CargaTecnicosRespuestaTareaHecha"][] | null;
+        };
+        CargaTecnicosRespuestaTareaHecha: {
+            tarea: string;
+            /** Format: int32 */
+            cantidad: number;
+            detalle: string | null;
         };
         VistaTecnicos: {
             /** Format: date */
