@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref, type RefObject } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router'
+import { CLAVE_CARGA_TECNICOS } from '@/shared/api/cargaTecnicos'
 import type { CargaTecnicosRespuesta } from '@/shared/api/client'
 import {
   abrirPanelCarga, cambiarAlcancePanelCarga, cerrarPanelCarga, minimizarPanelCarga, moverPanelCarga, pedirFiltroPorTecnico,
@@ -52,12 +54,21 @@ function PanelCargaVisible() {
     setEstadoVisto(recordado.estado)
     setEncimaDe(null)
   }
-  const datos = useCongelado(consulta.data, encimaDe === recordado.estado)
+  // Al guardar una salida (spec 2026-12-28 §6.2) no se congela hasta pintar la carga siguiente, aunque el ratón entre antes de
+  // que llegue. Se apunta la fecha de los datos de ese momento, leída de la caché: la del render sería la de cuando se pulsó
+  // «Guardar», y pudo llegar otra carga entretanto. La lectura pedida antes de guardar no cuenta: la regla general del
+  // QueryClient ya la ha cancelado al volver a pedir. Si la nueva falla, se espera a la siguiente que llegue.
+  const queryClient = useQueryClient()
+  const [guardadoCon, setGuardadoCon] = useState<number | null>(null)
+  const descongelar = () => setGuardadoCon(queryClient.getQueryState(CLAVE_CARGA_TECNICOS)?.dataUpdatedAt ?? null)
+  if (guardadoCon !== null && consulta.dataUpdatedAt !== guardadoCon) setGuardadoCon(null)
+  // Con `guardadoCon` aún puesto, este render ya pinta (y copia) la carga nueva; el siguiente vuelve a congelar.
+  const datos = useCongelado(consulta.data, encimaDe === recordado.estado && guardadoCon === null)
   const raton = { onPointerEnter: () => setEncimaDe(recordado.estado), onPointerLeave: () => setEncimaDe(null) }
 
   if (recordado.estado === 'cerrado') return null
   if (recordado.estado === 'minimizado') return <Pastilla recordado={recordado} datos={datos} {...raton} />
-  return <Ventana recordado={recordado} datos={datos} error={consulta.isError} {...raton} />
+  return <Ventana recordado={recordado} datos={datos} error={consulta.isError} onDescongelar={descongelar} {...raton} />
 }
 
 /** `valor`, salvo mientras `congelado`: entonces, el último que se pintó. Solo congela si ya hay algo pintado (`copia`
@@ -71,7 +82,8 @@ function useCongelado<T>(valor: T, congelado: boolean): T {
 }
 
 /** Ratón encima según el DOM, no según React: la burbuja y la ventana son portales y, colgando del panel, React las cuenta
- *  como «dentro»; al cerrarse bajo el ratón no llega la salida y el panel se quedaría congelado. */
+ *  como «dentro»; al cerrarse bajo el ratón no llega la salida y el panel se quedaría congelado.
+ *  La caja de `ref` tiene que pintarse siempre: el efecto no se entera si aparece o cambia más tarde. */
 function useRatonEncima(ref: RefObject<HTMLElement | null>, entrar: () => void, salir: () => void) {
   useEffect(() => {
     const caja = ref.current
@@ -116,7 +128,7 @@ const CAPA = 'z-30 [body:has([data-slot=dialog-overlay])_&]:z-[55] max-md:[body:
  *  panel y la pastilla se suben por encima de ella (76 px = 68 + 8 de hueco). Sin barra, no cambia nada; en el escritorio tampoco. */
 const ENCIMA = { [ATRIBUTO_ENCIMA_DE_VENTANAS]: '' }
 
-function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: PropsVista & { error: boolean }) {
+function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave, onDescongelar }: PropsVista & { error: boolean; onDescongelar: () => void }) {
   const cajaRef = useRef<HTMLElement>(null)
   useColocarAnclado(cajaRef, recordado.ancla)
   useRatonEncima(cajaRef, onPointerEnter, onPointerLeave)
@@ -129,11 +141,15 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
   const puedeSalida = tiene(sesion, 'RENDIMIENTO')
   const [salidaDe, setSalidaDe] = useState<{ idTec: number; nombre: string } | null>(null)
   // La ventana se abre sin `DialogTrigger`, así que Radix no sabe a quién devolver el foco al cerrarla: se hace aquí.
+  // Si el reloj ya no está (pasó a ausente, o su fila se fue), va al botón de minimizar, que está siempre.
   const focoAntes = useRef<Element | null>(null)
+  const minimizarRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    if (salidaDe) return
-    if (focoAntes.current instanceof HTMLElement) focoAntes.current.focus()
+    const antes = focoAntes.current
+    if (salidaDe || !antes) return
     focoAntes.current = null
+    const destino = antes.isConnected ? antes : minimizarRef.current
+    if (destino instanceof HTMLElement) destino.focus()
   }, [salidaDe])
   const abrirSalida = (idTec: number, nombre: string) => {
     focoAntes.current = document.activeElement
@@ -175,7 +191,7 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
           <h2 className="text-[13px] font-bold whitespace-nowrap text-azul-medio">Carga de técnicos</h2>
           <ToggleAlcance valor={recordado.alcance} onCambio={cambiarAlcancePanelCarga} />
           <span className="flex-1" />
-          <BotonIcono etiqueta="Minimizar el panel de carga" titulo="Minimizar" onClick={minimizarPanelCarga}>–</BotonIcono>
+          <BotonIcono ref={minimizarRef} etiqueta="Minimizar el panel de carga" titulo="Minimizar" onClick={minimizarPanelCarga}>–</BotonIcono>
           <BotonIcono etiqueta="Cerrar el panel de carga" titulo="Cerrar" onClick={cerrarPanelCarga}>×</BotonIcono>
         </div>
         <div
@@ -217,17 +233,17 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
           idTec={salidaDe.idTec}
           nombre={salidaDe.nombre}
           onCerrar={() => setSalidaDe(null)}
-          // Descongela el panel (spec §6.2): el ratón sigue «encima» desde que pulsó el reloj y la barra nueva no se pintaría.
-          onGuardado={() => onPointerLeave()}
+          onGuardado={onDescongelar}
         />
       )}
     </>
   )
 }
 
-function BotonIcono({ etiqueta, titulo, onClick, children }: { etiqueta: string; titulo: string; onClick: () => void; children: ReactNode }) {
+function BotonIcono({ ref, etiqueta, titulo, onClick, children }: { ref?: Ref<HTMLButtonElement>; etiqueta: string; titulo: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
+      ref={ref}
       type="button"
       data-no-arrastre
       aria-label={etiqueta}

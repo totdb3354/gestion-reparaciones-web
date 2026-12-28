@@ -863,4 +863,152 @@ describe('salida del día', () => {
         .toEqual(['Técnico C', 'Técnico A', 'Técnico B'])
     })
   })
+
+  it('si el reloj ya no está al cerrar la ventana (pasó a ausente), el foco va al botón de minimizar', async () => {
+    servirCarga()
+    servirSalidas()
+    abrirPanelCarga()
+    const { queryClient } = montar(SESION_RENDIMIENTO)
+    const boton = await reloj()
+    await abrirVentana()
+    servirCarga({ ...RESPUESTA, pedidos: RESPUESTA.pedidos.map((f) => (f.idTec === 1 ? { ...f, ausente: true } : f)) })
+    fireEvent.pointerLeave(screen.getByTestId('panel-carga'))
+    await act(() => queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+    await waitFor(() => expect(boton).not.toBeInTheDocument())
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(within(panel()).getByRole('button', { name: 'Minimizar el panel de carga' })).toHaveFocus()
+  })
+
+  describe('tras guardar, con el ratón encima del panel', () => {
+    const ANTES = ['Técnico B', 'Técnico A', 'Técnico C']
+    const DESPUES = ['Técnico C', 'Técnico A', 'Técnico B']
+    const HOY = { fecha: '2026-12-28', salida: '18:00', por: 'Responsable' }
+    const MANANA = { fecha: '2026-12-29', salida: '18:00', por: 'Responsable' }
+
+    /** Cada petición de la carga espera su turno: `responder(n, …)` contesta a la n-ésima (desde 0); sin respuesta, un 500. */
+    function cargaPorTurnos() {
+      const turnos: ((r?: CargaTecnicosRespuesta) => void)[] = []
+      server.use(
+        http.get('*/api/reparaciones/carga-tecnicos', async () => {
+          const r = await new Promise<CargaTecnicosRespuesta | undefined>((ok) => turnos.push(ok))
+          return r ? HttpResponse.json(r) : new HttpResponse(null, { status: 500 })
+        }),
+      )
+      return {
+        pedidas: (n: number) => waitFor(() => expect(turnos).toHaveLength(n)),
+        responder: async (n: number, r?: CargaTecnicosRespuesta) => {
+          await act(async () => {
+            turnos[n](r)
+            await new Promise((ok) => setTimeout(ok, 50))
+          })
+        },
+      }
+    }
+    /** Como `nombres`, también con la ventana abierta (el panel queda `aria-hidden`). */
+    const orden = () =>
+      within(within(screen.getByTestId('panel-carga')).getByRole('list', { name: 'Carga por técnico', hidden: true }))
+        .getAllByRole('listitem', { hidden: true })
+        .map((li) => li.querySelector('span')?.textContent)
+    const ratonEncima = () => fireEvent.pointerEnter(screen.getByTestId('panel-carga'))
+
+    /** Panel pintado con la carga de antes y la ventana abierta; las cargas siguientes van por turnos. */
+    async function preparar(marcadas = VISTA.marcadas) {
+      servirCarga()
+      servirSalidas({ ...VISTA, marcadas })
+      server.use(http.put('*/api/tecnicos/1/salidas', () => HttpResponse.json({ ...VISTA, marcadas: marcadas.slice(1) })))
+      abrirPanelCarga()
+      const { queryClient } = montar(SESION_RENDIMIENTO)
+      const ventana = await abrirVentana()
+      return { queryClient, ventana, carga: cargaPorTurnos() }
+    }
+    async function guardar1800() {
+      await userEvent.click(await screen.findByRole('combobox', { name: 'Sale a las' }))
+      await userEvent.click(within(screen.getByRole('listbox', { name: 'Sale a las' })).getByRole('button', { name: /^18:00/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    }
+    /** La espera ya acabó: con el ratón encima, la carga siguiente (`n`) no se pinta hasta que sale. */
+    async function esperarQueCongela(queryClient: ReturnType<typeof montar>['queryClient'], carga: ReturnType<typeof cargaPorTurnos>, n: number) {
+      act(() => void queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+      await carga.pedidas(n + 1)
+      await carga.responder(n, RESPUESTA)
+      expect(orden()).toEqual(DESPUES)
+      fireEvent.pointerLeave(screen.getByTestId('panel-carga'))
+      expect(orden()).toEqual(ANTES)
+    }
+
+    it('la carga nueva se pinta al llegar aunque el ratón entre antes; luego vuelve a congelar', async () => {
+      const { queryClient, carga } = await preparar()
+      await guardar1800()
+      await carga.pedidas(1)
+      ratonEncima()
+      expect(orden()).toEqual(ANTES)
+      await carga.responder(0, SIGUIENTE)
+      expect(orden()).toEqual(DESPUES)
+      await esperarQueCongela(queryClient, carga, 1)
+    })
+
+    it('si esa carga falla, se pinta la siguiente que llegue; luego vuelve a congelar', async () => {
+      const { queryClient, carga } = await preparar()
+      await guardar1800()
+      await carga.pedidas(1)
+      ratonEncima()
+      await carga.responder(0)
+      expect(orden()).toEqual(ANTES)
+      act(() => void queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+      await carga.pedidas(2)
+      await carga.responder(1, SIGUIENTE)
+      expect(orden()).toEqual(DESPUES)
+      await esperarQueCongela(queryClient, carga, 2)
+    })
+
+    it('una carga pedida antes de guardar se descarta: ni se pinta ni acaba la espera', async () => {
+      const { queryClient, carga } = await preparar()
+      act(() => void queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+      await carga.pedidas(1)
+      await guardar1800()
+      await carga.pedidas(2)
+      ratonEncima()
+      await carga.responder(0, { pedidos: [], total: [] })
+      expect(orden()).toEqual(ANTES)
+      await carga.responder(1, SIGUIENTE)
+      expect(orden()).toEqual(DESPUES)
+    })
+
+    it('una carga que llega entre pulsar «Guardar» y su respuesta no acaba la espera', async () => {
+      const { queryClient, carga } = await preparar()
+      let contestar!: () => void
+      const espera = new Promise<void>((ok) => { contestar = ok })
+      server.use(http.put('*/api/tecnicos/1/salidas', async () => { await espera; return HttpResponse.json(VISTA) }))
+      await userEvent.click(await screen.findByRole('combobox', { name: 'Sale a las' }))
+      await userEvent.click(within(screen.getByRole('listbox', { name: 'Sale a las' })).getByRole('button', { name: /^18:00/ }))
+      await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      act(() => void queryClient.invalidateQueries({ queryKey: CLAVE_CARGA_TECNICOS }))
+      await carga.pedidas(1)
+      await carga.responder(0, RESPUESTA)
+      contestar()
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      await carga.pedidas(2)
+      ratonEncima()
+      await carga.responder(1, SIGUIENTE)
+      expect(orden()).toEqual(DESPUES)
+    })
+
+    it('dos ✕ seguidas, sin cerrar la ventana: se pinta la carga de la segunda', async () => {
+      const { queryClient, ventana, carga } = await preparar([HOY, MANANA])
+      await userEvent.click(await within(ventana).findByRole('button', { name: 'Quitar el 28/12' }))
+      await carga.pedidas(1)
+      await waitFor(() => expect(within(ventana).queryByRole('button', { name: 'Quitar el 28/12' })).toBeNull())
+      await userEvent.click(within(ventana).getByRole('button', { name: 'Quitar el 29/12' }))
+      await carga.pedidas(2)
+      ratonEncima()
+      await carga.responder(0, { pedidos: [], total: [] })
+      expect(orden()).toEqual(ANTES)
+      await carga.responder(1, SIGUIENTE)
+      expect(orden()).toEqual(DESPUES)
+      expect(ventana).toBeInTheDocument()
+      await esperarQueCongela(queryClient, carga, 2)
+    })
+  })
 })
