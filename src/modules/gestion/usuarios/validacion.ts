@@ -1,10 +1,17 @@
 import type { UsuarioVista } from '@/shared/api/client'
 
-/** Los roles que se marcan en la pantalla (1.4.0): Técnico y Logística. ADMIN se gestiona fuera de la aplicación y
- *  «Supertécnico» es marcar los dos (sin atajo). */
-export const ROLES_PANTALLA = ['TECNICO', 'LOGISTICA'] as const
+/** Los roles que se marcan en la pantalla: Técnico, Logística y (carga por puntos) Rendimiento. ADMIN se gestiona fuera de
+ *  la aplicación y «Supertécnico» es marcar Técnico y Logística (sin atajo). Rendimiento se puede dar también a un técnico (desde el 22/12/2026). */
+export const ROLES_PANTALLA = ['TECNICO', 'LOGISTICA', 'RENDIMIENTO'] as const
 export type RolPantalla = (typeof ROLES_PANTALLA)[number]
-export const ETIQUETA_ROL: Record<RolPantalla, string> = { TECNICO: 'Técnico', LOGISTICA: 'Logística' }
+export const ETIQUETA_ROL: Record<RolPantalla, string> = { TECNICO: 'Técnico', LOGISTICA: 'Logística', RENDIMIENTO: 'Rendimiento' }
+
+/** Grupo de un técnico en Rendimiento: Taller (el equipo) o Apoyo (aparte) (spec 2026-12-17 §9.3). */
+export const GRUPOS = ['TALLER', 'APOYO'] as const
+export type Grupo = (typeof GRUPOS)[number]
+export const ETIQUETA_GRUPO: Record<Grupo, string> = {
+  TALLER: 'Taller', APOYO: 'Apoyo',
+}
 
 /** Ordenados como ROLES_PANTALLA y sin roles que la pantalla no marca. */
 export function rolesDePantalla(roles: readonly string[]): RolPantalla[] {

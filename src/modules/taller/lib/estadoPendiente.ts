@@ -1,5 +1,6 @@
 import type { ReparacionResumen } from '@/shared/api/client'
 import { textoBadgeEntrega, tooltipEntrega } from './entregaGlass'
+import { CLASES_PANTALLA_ROTA, TEXTO_PANTALLA_ROTA } from './pantallaRota'
 
 export type BadgeEstado = { texto: string; clases: string; tooltip?: string; sub?: string }
 
@@ -19,6 +20,7 @@ export function badgesEstado(rep: ReparacionResumen, hoy: string | null): BadgeE
   if (rep.porCerrar) badges.push({ texto: 'Por cerrar', clases: POR_CERRAR })
   const entrega = textoBadgeEntrega(rep, hoy)
   if (entrega) badges.push({ texto: entrega, clases: ENTREGA, tooltip: tooltipEntrega(rep) ?? undefined })
+  if (rep.pantallaRota) badges.push({ texto: TEXTO_PANTALLA_ROTA[rep.pantallaRota], clases: CLASES_PANTALLA_ROTA })
   if (rep.esIncidencia) {
     badges.push({ texto: 'Incidencia', clases: INCIDENCIA })
   } else if (rep.esSolicitud > 0) {

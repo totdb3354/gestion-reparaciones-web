@@ -26,7 +26,7 @@ describe('menú del móvil (1.6.0)', () => {
 
   it('al tocar un enlace navega y el menú se cierra', async () => {
     server.use(...handlersNotificaciones()) // el ADMIN incluye LOGISTICA: tiene campana (como en TopBar.test.tsx)
-    montar(SESION_ADMIN, '/estadisticas')
+    montar(SESION_ADMIN, '/clientes')
     await abrir()
     await userEvent.click(menu().getByRole('link', { name: 'Usuarios' }))
     expect(screen.queryByRole('navigation', { name: 'Menú' })).toBeNull()

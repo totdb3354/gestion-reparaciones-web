@@ -51,3 +51,12 @@ describe('PanelRastro: lo del taller (spec 0.9.21 §2.4)', () => {
     expect(screen.getByText('Lo del taller')).toBeInTheDocument()
   })
 })
+
+describe('PanelRastro: pantalla rota (1.18.3)', () => {
+  it('el evento sale y la leyenda explica el lila de «Pantalla rota»', () => {
+    render(<PanelRastro imei="351900000000041" eventos={[eventoRastro({ fuente: 'ERP', tipo: 'PANTALLA_ROTA', categoria: 'GLASS', lote: null,
+      de: null, a: null, aNsys: null, tecnico: 'Técnico 1', usuario: 'Usuario 1' })]} onCerrar={() => {}} onIrATrabajo={() => {}} />)
+    expect(screen.getByText('Pantalla rota en glass')).toBeInTheDocument()
+    expect(screen.getByText('Pantalla rota')).toBeInTheDocument()
+  })
+})

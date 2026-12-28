@@ -10,7 +10,8 @@ export { SIN_CLIENTE }
 // sigue viviendo en shared/lib/tipoTrabajo (ya en producción en Historial y en el detalle de IMEIs).
 export { tipoDe, type TipoTrabajo }
 
-export type EstadoAsignacion = 'SOLICITUD' | 'INCIDENCIA' | 'ASIGNACION'
+/** 'PANTALLA_ROTA' no es un estado más: se combina con Y con el resto (solo las filas con la etiqueta puesta). */
+export type EstadoAsignacion = 'SOLICITUD' | 'INCIDENCIA' | 'ASIGNACION' | 'PANTALLA_ROTA'
 
 export type EstadoFiltros = {
   imei: string
@@ -45,7 +46,7 @@ export function incorporarClientesNuevos(
 // Traduce EstadoAsignacion (API pública de este módulo, en mayúsculas) a TipoPendiente
 // (el vocabulario de pasaTipo en lib/filtros, en minúsculas). 'ASIGNACION' no tiene
 // equivalente en marcados: pasaTipo ya la trata como "ni solicitud ni incidencia".
-const A_TIPO_PENDIENTE: Record<Exclude<EstadoAsignacion, 'ASIGNACION'>, TipoPendiente> = {
+const A_TIPO_PENDIENTE: Record<Exclude<EstadoAsignacion, 'ASIGNACION' | 'PANTALLA_ROTA'>, TipoPendiente> = {
   SOLICITUD: 'solicitud',
   INCIDENCIA: 'incidencia',
 }
@@ -53,6 +54,7 @@ const A_TIPO_PENDIENTE: Record<Exclude<EstadoAsignacion, 'ASIGNACION'>, TipoPend
 function marcadosPendiente(estados: EstadoAsignacion[]): Set<TipoPendiente> {
   const marcados = new Set<TipoPendiente>()
   for (const e of estados) {
+    if (e === 'PANTALLA_ROTA') continue
     if (e === 'ASIGNACION') marcados.add('asignacion')
     else marcados.add(A_TIPO_PENDIENTE[e])
   }
@@ -72,6 +74,7 @@ export function aplicarFiltros(filas: ReparacionResumen[], f: EstadoFiltros): Re
   const clientes = new Set(f.clientes)
   const tipos = new Set(f.tipos)
   const estados = marcadosPendiente(f.estados)
+  const soloPantallaRota = f.estados.includes('PANTALLA_ROTA')
 
   return filas.filter(
     (r) =>
@@ -79,6 +82,7 @@ export function aplicarFiltros(filas: ReparacionResumen[], f: EstadoFiltros): Re
       pasaTecnico(r.idTec, tecnicos) &&
       pasaCliente(r.cliente, clientes) &&
       (tipos.size === 0 || tipos.has(tipoDe(r.idRep))) &&
-      pasaTipo(r, estados),
+      pasaTipo(r, estados) &&
+      (!soloPantallaRota || r.pantallaRota != null),
   )
 }

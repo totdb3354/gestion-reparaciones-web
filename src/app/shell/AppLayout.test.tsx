@@ -16,8 +16,8 @@ function VistaCargando({ sinCapa = false }: { sinCapa?: boolean }) {
   return <p>vista</p>
 }
 
-function VistaEscribiendo() {
-  const { mutate } = useMutation({ mutationFn: nunca })
+function VistaEscribiendo({ sinCapa = false }: { sinCapa?: boolean }) {
+  const { mutate } = useMutation({ mutationFn: nunca, meta: sinCapa ? { sinCapa: true } : undefined })
   return <button type="button" onClick={() => mutate()}>Guardar</button>
 }
 
@@ -51,6 +51,16 @@ describe('AppLayout: overlay de carga (web 0.8.3)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     expect(screen.queryByText('Cargando…')).not.toBeInTheDocument()
     expect(await screen.findByText('Cargando…', {}, { timeout: RETARDO_CAPA_MS * 5 })).toBeInTheDocument()
+  })
+
+  it('una escritura marcada sinCapa (el IMEI de Pedidos) no enciende la capa ni corta el teclado', async () => {
+    const { container } = renderConProviders(<VistaEscribiendo sinCapa />, { sesion: SESION_TEC, layout: <AppLayout /> })
+    const boton = screen.getByRole('button', { name: 'Guardar' })
+    fireEvent.click(boton)
+    await act(() => pasado(RETARDO_CAPA_MS * 2))
+    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument()
+    expect(container.querySelector('[aria-busy]')).toBeNull()
+    expect(fireEvent.keyDown(boton, { key: '3' })).toBe(true) // false = la capa la habría cancelado
   })
 
   it('una consulta marcada sinCapa (sondeos del shell) no enciende la capa', async () => {

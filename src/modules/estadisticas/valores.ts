@@ -1,4 +1,4 @@
-/** Valores de puntos de la valoración v7 (1.15.0, spec §5.4). Un punto son 15 minutos de trabajo estándar. */
+/** Valores de puntos de la valoración v7 (1.15.0, spec §5.4). Un punto es lo que cuesta una batería (desde la 1.18.2; antes, 15 minutos de trabajo estándar). */
 
 export const NOMBRES_TAREAS: [string, string, string?][] = [
   ['bateria', 'Batería'], ['chasis', 'Chasis'], ['pantalla', 'Pantalla'], ['glass', 'Glass'], ['marco', 'Marco'],
@@ -9,7 +9,7 @@ export const NOMBRES_TAREAS: [string, string, string?][] = [
 
 export const NOMBRES_COMBINACION: [string, string, string][] = [
   ['comb_segunda', 'Segunda tarea principal', 'factor: 0,5 = a la mitad'],
-  ['comb_bateria_chasis', 'Batería o tapa con chasis', 'puntos que añade'],
+  ['comb_bateria_chasis', 'Batería con chasis', 'puntos que añade (la tapa con chasis no suma)'],
   ['comb_tope_otro', 'Máximo de «otro» por reparación', 'puntos'],
   ['comb_tope_telefono', 'Máximo por reparación', 'puntos'],
   ['union_dias', 'Días de hueco para que sea la misma reparación', 'días'],

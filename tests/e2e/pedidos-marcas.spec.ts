@@ -139,7 +139,7 @@ test.beforeAll(async ({ browser }, info) => {
   expect(token, 'hay sesión').not.toBe('')
 
   // La lista exacta que enseña la hoja (la misma petición y el mismo orden), para elegir las filas por la API.
-  const respuesta = page.waitForResponse((r) => /\/api\/pedidos\/filas\?/.test(r.url()) && r.request().method() === 'GET')
+  const respuesta = page.waitForResponse((r) => /\/api\/pedidos\/filas\?/.test(r.url()) && !r.url().includes('vista=') && r.request().method() === 'GET')
   await page.getByRole('navigation', { name: 'Sub-navegación' }).getByRole('link', { name: 'Pedidos', exact: true }).click()
   const r = await respuesta
   const url = new URL(r.url())

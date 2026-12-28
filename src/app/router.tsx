@@ -4,10 +4,11 @@ import { ProveedoresPage } from '@/modules/almacen/proveedores/ProveedoresPage'
 import { RequiereAccesoPedidos } from '@/modules/almacen/rutas'
 import { StockPage } from '@/modules/almacen/stock/StockPage'
 import { EstadisticasPage } from '@/modules/estadisticas/EstadisticasPage'
-import { RedirigirADia, RequiereAdminEstadisticas } from '@/modules/estadisticas/rutas'
+import { RendimientoPage } from '@/modules/estadisticas/rendimiento/RendimientoPage'
+import { EntradaEstadisticas, RequiereAdminEstadisticas, RequiereRendimiento } from '@/modules/estadisticas/rutas'
 import { ClientesPage } from '@/modules/gestion/clientes/ClientesPage'
 import { LogsPage } from '@/modules/gestion/logs/LogsPage'
-import { RequiereAdmin } from '@/modules/gestion/rutas'
+import { RequiereAdmin, RequiereAdminORendimiento } from '@/modules/gestion/rutas'
 import { UsuariosPage } from '@/modules/gestion/usuarios/UsuariosPage'
 import { AsignacionesPage } from '@/modules/taller/asignaciones/AsignacionesPage'
 import { FormularioEditarRuta, FormularioNuevoRuta } from '@/modules/taller/formulario/rutas'
@@ -98,23 +99,33 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            // Carga por puntos (spec 2026-12-17 §12.2): solo RENDIMIENTO; el resto, por URL, recibe el aviso y vuelve. Ruta
+            // fija: gana a la /estadisticas/:pestana de la 1.15.0 (la de abajo), que tiene sus propias redirecciones.
+            element: <RequiereRendimiento />,
+            children: [{ path: '/estadisticas/rendimiento', element: <RendimientoPage /> }],
+          },
+          // /estadisticas lleva a cada uno a la suya: el admin a la 1.15.0 y quien solo tiene RENDIMIENTO a la carga por puntos.
+          { path: '/estadisticas', element: <EntradaEstadisticas /> },
+          {
             // 1.15.0: Estadísticas › Rendimiento, solo ADMIN (el servidor también lo comprueba).
             element: <RequiereAdminEstadisticas />,
-            children: [
-              { path: '/estadisticas', element: <RedirigirADia /> },
-              { path: '/estadisticas/:pestana', element: <EstadisticasPage /> },
-            ],
+            children: [{ path: '/estadisticas/:pestana', element: <EstadisticasPage /> }],
           },
           { path: '/clientes', element: <ClientesPage /> },
           {
-            // Solo ADMIN (spec 6): TECNICO y SUPERTECNICO por URL reciben el aviso genérico y vuelven a /reparaciones.
-            element: <RequiereAdmin />,
+            // ADMIN y RENDIMIENTO (carga por puntos, spec 2026-12-17 §9.2): RENDIMIENTO solo ve la lista y el reloj ⏱.
+            // El resto, por URL, recibe el aviso genérico y vuelve a /reparaciones.
+            element: <RequiereAdminORendimiento />,
             children: [
               { path: '/gestion/usuarios', element: <UsuariosPage /> },
               // 1.4.0: «Técnicos» pasa a ser «Usuarios»; los enlaces guardados siguen funcionando.
               { path: '/gestion/tecnicos', element: <Navigate to="/gestion/usuarios" replace /> },
-              { path: '/gestion/logs', element: <LogsPage /> },
             ],
+          },
+          {
+            // Solo ADMIN (spec 6): el resto por URL recibe el aviso genérico y vuelve a /reparaciones.
+            element: <RequiereAdmin />,
+            children: [{ path: '/gestion/logs', element: <LogsPage /> }],
           },
           // Una URL desconocida (enlace viejo, ruta aún sin migrar) vuelve al panel inicial en vez de dar 404.
           { path: '*', element: <Navigate to="/" replace /> },

@@ -15,9 +15,11 @@ type Props = {
   onCerrar: () => void
 }
 
-/** «Cambiar roles» (1.4.0, prototipo aprobado el 04/12): las casillas de Técnico y Logística y el resumen «Antes →
- *  Después». «Guardar» espera a que haya algún rol y algún cambio. Un rechazo del servidor (p. ej. quitar Técnico a quien
- *  tiene trabajo sin terminar) sale dentro del diálogo, que sigue abierto. La persona afectada tendrá que volver a entrar. */
+/** «Cambiar roles» (1.4.0, prototipo aprobado el 04/12): las casillas de Técnico, Logística y Rendimiento (un técnico puede
+ *  tener también Rendimiento) y el resumen «Antes → Después». Solo roles: el grupo del
+ *  técnico (Taller o Apoyo) se cambia en la columna «Grupo» de la tabla; a quien se le da Técnico empieza en Taller.
+ *  «Guardar» espera a que haya algún rol y algún cambio. Un rechazo del servidor (p. ej. quitar Técnico a quien tiene trabajo sin terminar) sale
+ *  dentro del diálogo, que sigue abierto. La persona afectada tendrá que volver a entrar. */
 export function CambiarRolesDialog({ usuario, onCerrar }: Props) {
   return (
     <Dialog open={usuario !== null} onOpenChange={(o) => { if (!o) onCerrar() }}>
@@ -32,8 +34,8 @@ function Contenido({ usuario, onCerrar }: { usuario: UsuarioVista; onCerrar: () 
   const [roles, setRoles] = useState<RolPantalla[]>(antes)
   const [error, setError] = useState<string | null>(null)
   const cambiar = useCambiarRoles()
-  const sinCambios = roles.join() === antes.join()
-  const puedeGuardar = roles.length > 0 && !sinCambios && !cambiar.isPending
+  const rolesCambian = roles.join() !== antes.join()
+  const puedeGuardar = roles.length > 0 && rolesCambian && !cambiar.isPending
 
   function guardar() {
     setError(null)

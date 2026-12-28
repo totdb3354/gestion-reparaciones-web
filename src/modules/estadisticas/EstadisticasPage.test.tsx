@@ -7,7 +7,7 @@ import { MSG_SIN_PERMISOS } from '@/shared/api/errors'
 import { renderConProviders, renderConRouter, SESION_ADMIN } from '@/test/render'
 import { server } from '@/test/server'
 import { EstadisticasPage } from './EstadisticasPage'
-import { RedirigirADia, RequiereAdminEstadisticas } from './rutas'
+import { EntradaEstadisticas, RequiereAdminEstadisticas } from './rutas'
 import { periodo } from './test/datos'
 
 const periodos = {
@@ -107,8 +107,9 @@ describe('Estadísticas › acceso solo ADMIN', () => {
   const con = (roles: string[], rol = roles[0]) => ({ ...base, rol, roles, idTec: 3 })
   const arbol = [
     { path: '/reparaciones', element: <p>Contenido de reparaciones</p> },
+    // Como en el router: /estadisticas reparte según el rol, fuera de la guarda de la 1.15.0.
+    { path: '/estadisticas', element: <EntradaEstadisticas /> },
     { element: <RequiereAdminEstadisticas />, children: [
-      { path: '/estadisticas', element: <RedirigirADia /> },
       { path: '/estadisticas/:pestana', element: <EstadisticasPage /> },
     ] },
   ]
@@ -118,6 +119,12 @@ describe('Estadísticas › acceso solo ADMIN', () => {
     expect(await screen.findByText('Contenido de reparaciones')).toBeInTheDocument()
     expect(screen.getByText(MSG_SIN_PERMISOS)).toBeInTheDocument()
     expect(screen.queryByText('Rendimiento del taller')).not.toBeInTheDocument()
+  })
+
+  it('/estadisticas sin ADMIN ni RENDIMIENTO: el aviso y a /reparaciones', async () => {
+    renderConRouter(arbol, { sesion: con(['SUPERTECNICO']), ruta: '/estadisticas' })
+    expect(await screen.findByText('Contenido de reparaciones')).toBeInTheDocument()
+    expect(screen.getByText(MSG_SIN_PERMISOS)).toBeInTheDocument()
   })
 
   it('ADMIN junto a otros roles llega a la página, y /estadisticas conserva la dirección al redirigir', async () => {

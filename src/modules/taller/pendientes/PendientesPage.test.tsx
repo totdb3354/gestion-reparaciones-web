@@ -22,7 +22,7 @@ const filas = [
   resumen({ idRep: 'A20260915_29', imei: '355400000000111', modelo: '14plus', cliente: 'CLIENTE F', nombreTecnicoAsigna: 'Técnico E', urgente: true, fechaAsig: '2026-09-15T08:53:00' }),
   { ...normal(true, null), idRep: 'A20260916_12', imei: '355100000000101', modelo: '14', esChasis: true, cliente: 'AMAZON', fechaAsig: '2026-09-16T07:02:00' },
   resumen({ idRep: 'A20260916_1', imei: '353400000000081', modelo: '15pro', cliente: null, esSolicitud: 2, tiposSolicitud: 'Batería, Pantalla', fechaAsig: '2026-09-16T06:50:00' }),
-  resumen({ idRep: 'A20260916_2', imei: '350200000000011', esIncidencia: true, porCerrar: true, cliente: null }),
+  resumen({ idRep: 'A20260916_2', imei: '350200000000011', esIncidencia: true, idRepAnterior: 'R20260910_4', porCerrar: true, cliente: null }),
 ]
 
 beforeEach(() => {
@@ -193,11 +193,11 @@ describe('PendientesPage (ficha docs/paridad/pendientes.md)', () => {
     expect(within(screen.getByRole('row', { name: /AG20260916_1/ })).queryByRole('button', { name: 'Añadir glass' })).not.toBeInTheDocument()
     expect(within(screen.getByRole('row', { name: /AG20260916_2/ })).getByRole('button', { name: 'Añadir glass' })).toBeInTheDocument()
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('AG20260916_1') })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Marcar que llegó'])
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Marcar que llegó', 'Pantalla rota en glass', 'Pantalla rota al abrir'])
     await userEvent.click(screen.getByRole('menuitem', { name: 'Marcar que llegó' }))
     await waitFor(() => expect(llegadaLlamada).toBe(true))
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('AG20260916_2') })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Deshacer llegada'])
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Deshacer llegada', 'Pantalla rota en glass', 'Pantalla rota al abrir'])
     await userEvent.click(screen.getByRole('menuitem', { name: 'Deshacer llegada' }))
     await waitFor(() => expect(deshacerLlamada).toBe(true))
     unmount()
@@ -205,12 +205,35 @@ describe('PendientesPage (ficha docs/paridad/pendientes.md)', () => {
     renderConProviders(<PendientesPage tipo="GLASS" />, { sesion: SESION_TEC, ruta: '/reparaciones/pendientes/glass' })
     expect(await screen.findByText('No tienes asignaciones pendientes')).toBeInTheDocument()
   })
-  it('la papelera solo la ve el supertécnico y borra la asignación o la incidencia activa', async () => {
+  it('pestaña Glass: el técnico marca, cambia y quita la pantalla rota de su AG; la etiqueta sale en la fila', async () => {
+    const sinMarca = { ...glass(null), idRep: 'AG20260916_1', imei: '351111111111111' }
+    const conMarca = { ...glass(null), idRep: 'AG20260916_2', imei: '352222222222222', pantallaRota: 'GLASS' as const }
+    const cuerpos: Record<string, unknown> = {}
+    server.use(
+      http.get('*/api/glass/asignaciones', () => HttpResponse.json([sinMarca, conMarca])),
+      http.put('*/api/reparaciones/asignaciones/:idRep/pantalla-rota', async ({ params, request }) => {
+        cuerpos[String(params.idRep)] = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderConProviders(<PendientesPage tipo="GLASS" />, { sesion: SESION_TEC, ruta: '/reparaciones/pendientes/glass' })
+    await screen.findByText('AG20260916_1')
+    expect(within(screen.getByRole('row', { name: /AG20260916_2/ })).getByText('P.rota glass')).toBeInTheDocument()
+    expect(within(screen.getByRole('row', { name: /AG20260916_1/ })).queryByText(/P\.rota/)).not.toBeInTheDocument()
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('AG20260916_1') })
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Pantalla rota al abrir' }))
+    await waitFor(() => expect(cuerpos).toEqual({ AG20260916_1: { tipo: 'ABRIR' } }))
+    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('AG20260916_2') })
+    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda', 'Cambiar a rota al abrir', 'Quitar pantalla rota'])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Quitar pantalla rota' }))
+    await waitFor(() => expect(cuerpos).toEqual({ AG20260916_1: { tipo: 'ABRIR' }, AG20260916_2: { tipo: null } }))
+  })
+  it('la papelera solo la ve el supertécnico y borra la asignación o cancela la incidencia de la que viene', async () => {
     let borrada: string | null = null
     server.use(
       http.get('*/api/reparaciones/asignaciones', ({ request }) => { expect(new URL(request.url).searchParams.get('tecnico')).toBe('3'); return HttpResponse.json(filas) }),
       http.delete('*/api/reparaciones/asignaciones/A20260915_29', () => { borrada = 'asig'; return new HttpResponse(null, { status: 204 }) }),
-      http.delete('*/api/reparaciones/imei/350200000000011/incidencia-activa', ({ request }) => { borrada = `inc:${new URL(request.url).searchParams.get('tipo')}`; return new HttpResponse(null, { status: 204 }) }),
+      http.delete('*/api/reparacion-componentes/:idRep/incidencia', ({ params }) => { borrada = `inc:${params.idRep}`; return new HttpResponse(null, { status: 204 }) }),
     )
     abrir(SESION_SUPER)
     await screen.findByText('A20260915_29')
@@ -223,7 +246,21 @@ describe('PendientesPage (ficha docs/paridad/pendientes.md)', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Borrar asignación' })[3])
     expect(screen.getByText('El técnico dejará de verla en su lista de pendientes y la incidencia se marcará como no activa en la tabla principal.')).toBeInTheDocument()
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar asignación' }))
-    await waitFor(() => expect(borrada).toBe('inc:R'))
+    await waitFor(() => expect(borrada).toBe('inc:R20260910_4'))
+  })
+  it('una incidencia sin trabajo anterior borra solo esa asignación, y el diálogo no promete más', async () => {
+    let borrada: unknown = null
+    server.use(
+      http.get('*/api/reparaciones/asignaciones', () => HttpResponse.json([{ ...filas[3], idRepAnterior: null }])),
+      http.delete('*/api/reparaciones/asignaciones/:idAsig', ({ params }) => { borrada = params.idAsig; return new HttpResponse(null, { status: 204 }) }),
+    )
+    abrir(SESION_SUPER)
+    await screen.findByText('A20260916_2')
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar asignación' }))
+    const dlg = screen.getByRole('dialog', { name: 'Borrar asignación A20260916_2' })
+    expect(within(dlg).getByText('El técnico dejará de verla en su lista de pendientes.')).toBeInTheDocument()
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Borrar asignación' }))
+    await waitFor(() => expect(borrada).toBe('A20260916_2'))
   })
   it('un técnico no ve la papelera', async () => {
     abrir()

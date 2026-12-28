@@ -35,7 +35,8 @@ export function horasDia(f: Franja | null): number {
 export const horasSemana = (d: DiasEditor) => d.reduce((s, f) => s + horasDia(f), 0)
 
 export const fmtHoras = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(1).replace('.', ',')} h`
-const fmtHora = (hhmm: string) => hhmm.replace(/^0/, '')
+/** «8:30» (sin el cero de delante), como el resto de la 1.11.0. */
+export const fmtHora = (hhmm: string) => hhmm.replace(/^0/, '')
 
 export function fmtFecha(iso: string): string {
   const [a, m, d] = iso.split('-')

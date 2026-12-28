@@ -18,7 +18,7 @@ import { HorarioDialog } from './HorarioDialog'
 import { DialogoPasswordTemporal } from './DialogoPasswordTemporal'
 import { mensajeInline } from './errores'
 import {
-  MSG_ERROR_CARGA, MSG_ERROR_COMPROBAR, MSG_ERROR_ELIMINAR, MSG_ERROR_ESTADO, MSG_ERROR_PAPEL, MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER,
+  MSG_ERROR_CARGA, MSG_ERROR_COMPROBAR, MSG_ERROR_ELIMINAR, MSG_ERROR_ESTADO, MSG_ERROR_GRUPO, MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER,
   TEXTO_VACIO_TABLA, TITULO_ELIMINAR, TITULO_NO_ELIMINAR, TITULO_RESTABLECER, textoEliminar, textoNoEliminar, textoRestablecer,
 } from './textos'
 import { cuerpoAlta, duplicadosEnVivo, validarAlta, type DatosAlta } from './validacion'
@@ -42,10 +42,13 @@ const CLASE_CAMPO = 'h-auto rounded-lg border-borde-input bg-superficie px-3 py-
  *  RegisterController de hotfix/0.16.3). Misma página con dos cambios: el alta lleva las casillas de Técnico y Logística en
  *  vez del combo de rol, y cada fila tiene «Cambiar roles». Los administradores no salen (se gestionan fuera de la
  *  aplicación). La línea de error inline recoge la validación del alta y los fallos de carga, candado y borrado; se vacía
- *  al empezar cada acción y enseña el message del servidor en 404/409/422 (G9). Sin sondeo, sin CSV, sin ordenación. */
+ *  al empezar cada acción y enseña el message del servidor en 404/409/422 (G9). Sin sondeo, sin CSV, sin ordenación.
+ *  Carga por puntos (spec 2026-12-17 §9.2 y §12.3): quien tiene RENDIMIENTO sin ser ADMIN ve la misma tabla, pero sin el
+ *  alta y con solo el reloj ⏱ de los técnicos (horario y días que no viene). */
 export function UsuariosPage() {
   const { mostrarAviso } = useAlerta()
   const { sesion } = useSession()
+  const admin = tiene(sesion, 'ADMIN')
   const idBase = useId()
   const { data: usuarios = SIN_USUARIOS, isError, errorUpdatedAt } = useUsuarios()
   const registrar = useRegistrar()
@@ -108,17 +111,18 @@ export function UsuariosPage() {
     () => columnasUsuarios({
       onCambiarRoles: (u) => { setError(null); setACambiarRoles(u) },
       onHorario: (u) => { setError(null); setAHorario(u) },
-      onCambiarPapel: (u, papel) => {
+      onCambiarGrupo: (u, grupo) => {
         setError(null)
-        mutarPapel({ idUsu: u.idUsu, papel }, { onError: () => setError(MSG_ERROR_PAPEL) })
+        mutarPapel({ idUsu: u.idUsu, papel: grupo }, { onError: () => setError(MSG_ERROR_GRUPO) })
       },
       onToggle: alternarActivo,
       onEliminar: (u) => { void pedirEliminar(u) },
-      // Solo el administrador entrega contraseñas temporales (spec sp7b §5.4). La ruta ya es suya, pero la condición va
-      // aquí para que la acción no aparezca si algún día la página se monta en otro sitio.
-      onRestablecer: tiene(sesion, 'ADMIN') ? setARestablecer : null,
+      // Solo el administrador entrega contraseñas temporales (spec sp7b §5.4). Desde la carga por puntos RENDIMIENTO también
+      // entra en la página, y aun con soloHorario la condición sigue aquí por si algún día la página se monta en otro sitio.
+      onRestablecer: admin ? setARestablecer : null,
+      soloHorario: !admin,
     }),
-    [alternarActivo, mutarPapel, pedirEliminar, sesion],
+    [alternarActivo, mutarPapel, pedirEliminar, admin],
   )
 
   function cambiar(clave: CampoTexto, valor: string) {
@@ -174,7 +178,7 @@ export function UsuariosPage() {
           </div>
         </div>
 
-        <div className="flex gap-3">
+        {admin && <div className="flex gap-3">
           {CAMPOS.map((c) => {
             const id = `${idBase}-${c.clave}`
             const aviso = c.clave === 'nombre' ? dup.nombre : dup.usuario
@@ -196,23 +200,27 @@ export function UsuariosPage() {
               </div>
             )
           })}
-        </div>
+        </div>}
 
         <div className="flex items-center gap-3">
           {/* Ocupa su hueco aunque esté vacía (lblError visible=false pero managed) y empuja las casillas y el botón a la derecha. */}
           <p role="alert" className="min-h-4 min-w-0 flex-1 text-[11px] text-texto-error">
             {error ?? ''}
           </p>
-          <CasillasRoles etiqueta="Roles del nuevo usuario" valor={form.roles} onCambio={(roles) => setForm((f) => ({ ...f, roles }))} />
-          <Button
-            type="button"
-            disabled={hayDuplicado || registrar.isPending || form.roles.length === 0}
-            title={form.roles.length === 0 ? 'Elige al menos un rol.' : undefined}
-            onClick={() => enviarAlta(onRegistrar)}
-            className="h-auto rounded-3xl bg-azul-noche px-6 py-2.5 text-[13px] font-bold text-crema hover:bg-azul-noche-hover"
-          >
-            Registrar usuario
-          </Button>
+          {admin && (
+            <>
+              <CasillasRoles etiqueta="Roles del nuevo usuario" valor={form.roles} onCambio={(roles) => setForm((f) => ({ ...f, roles }))} />
+              <Button
+                type="button"
+                disabled={hayDuplicado || registrar.isPending || form.roles.length === 0}
+                title={form.roles.length === 0 ? 'Elige al menos un rol.' : undefined}
+                onClick={() => enviarAlta(onRegistrar)}
+                className="h-auto rounded-3xl bg-azul-noche px-6 py-2.5 text-[13px] font-bold text-crema hover:bg-azul-noche-hover"
+              >
+                Registrar usuario
+              </Button>
+            </>
+          )}
         </div>
         <hr className="border-borde-input" />
       </div>
@@ -232,7 +240,8 @@ export function UsuariosPage() {
         />
       </div>
 
-      <CambiarRolesDialog usuario={aCambiarRoles} onCerrar={() => setACambiarRoles(null)} />
+      {/* Roles y grupo (Taller/Apoyo): solo ADMIN (§9.2). RENDIMIENTO no tiene el botón, y el diálogo ni se monta. */}
+      {admin && <CambiarRolesDialog usuario={aCambiarRoles} onCerrar={() => setACambiarRoles(null)} />}
       <HorarioDialog usuario={aHorario} onCerrar={() => setAHorario(null)} />
 
       <ConfirmDialog

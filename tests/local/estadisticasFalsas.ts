@@ -10,14 +10,15 @@ const tec = (i: number, p: Partial<ReturnType<typeof fila>> = {}) => fila({
   kpi: kpi({ telefonos: 40 + i * 3, telefonosTotal: 45 + i * 3, telefonosExtra: 5, jornadas: 4 + i * 0.25, puntos: 70 + i * 4, puntosExtra: 9, horasExtra: 3.5,
     telPorJornada: 9.5 - i * 0.3, puntosPorTelefono: 1.6 + i * 0.05, puntosPorJornada: 17 - i, puntosPorHoraExtra: 2.1 }),
   referencia: kpi({ jornadas: 24, puntosPorJornada: 16.5, telPorJornada: 9.2 }),
-  objetivo: { nivel: 16, resto: 17, objetivo: 16.5, mantener: false },
+  objetivo: { nivel: 15, racha: 16, objetivo: 17.8 },
   color: i % 2 ? 'malo' : 'bueno', cumple: i % 2 === 0, tendencia: ocho(16), ...p,
 })
 const GRUPO = (id: string, nombre: string, desde: number, hasta: number) => ({
   id, nombre, total: kpi({ telefonos: 160, jornadas: 17, puntosPorJornada: 16.2, telPorJornada: 9.4 }), referencia: kpi(), tendencia: ocho(16),
   tecnicos: NOMBRES.slice(desde, hasta).map((_, k) => tec(desde + k)),
 })
-const GRUPOS = [GRUPO('grupo:reparacion', 'Reparación (batería, chasis y posventa)', 0, 3), GRUPO('grupo:cristal', 'Línea de cristal', 3, 5)]
+// Un solo equipo, «Taller» (carga por puntos); el apoyo va aparte.
+const GRUPOS = [GRUPO('grupo:taller', 'Taller', 0, 5)]
 const TALLER = kpi({ telefonosTotal: 356, telefonos: 330, telefonosExtra: 26, telefonosSoloExtra: 20, telefonosApoyo: 5, jornadas: 32, diasTrabajados: 5, diasConTrabajo: 5,
   puntos: 480, puntosExtra: 70, horasExtra: 30, puntosPorJornada: 15.1, telPorJornada: 9.7, puntosPorTelefono: 1.55, puntosPorHoraExtra: 2.3, puntosPorHora: 1.9, pctPuntosExtra: 13 })
 const APOYO = [fila({ idTec: 9, nombre: 'Apoyo Y', papel: 'APOYO', kpi: kpi({ telefonosTotal: 5, puntos: 6 }) })]
@@ -53,7 +54,7 @@ export const PRODUCTIVIDAD = {
   grupos: GRUPOS,
   composicion: [...NOMBRES.map((nombre, i) => ({ ambitoId: `tec:${i + 1}`, nombre, media: false, total: 17,
     porCategoria: cat({ Chasis: 5 + i, Batería: 8, Pantalla: 2, Pulido: 0.5, 'Abrir y cerrar': 1.5 - i * 0.2 }) })),
-    { ambitoId: 'grupo:reparacion', nombre: 'Reparación (batería, chasis y posventa)', media: true, total: 16.9, porCategoria: cat({ Chasis: 5, Batería: 9, Pantalla: 2.9 }) }],
+    { ambitoId: 'grupo:taller', nombre: 'Taller', media: true, total: 16.9, porCategoria: cat({ Chasis: 5, Batería: 9, Pantalla: 2.9 }) }],
   horasExtra: NOMBRES.slice(0, 3).map((nombre, i) => ({ idTec: i + 1, nombre, apoyo: false,
     kpi: kpi({ horasExtra: 6.9, telefonosExtra: 9, puntosExtra: 14.5, puntosPorHoraExtra: 2.1, puntosPorHora: 2.3 }) })),
   ritmo: {
@@ -73,8 +74,8 @@ export const METODO = {
   calculadoA: '12:40', datosDesde: '2026-06-11', ultimoCierre: '14/12/2026 12:31',
   controles: [{ estado: 'REVISAR', control: 'Técnicos con muchos menos días de lo normal en la última semana', valor: '1', umbral: '0', detalle: 'Técnico B: 0 días (lo normal, 5).' },
               { estado: 'OK', control: 'Líneas duplicadas quitadas', valor: '14', umbral: 'informativo', detalle: '' }],
-  objetivos: NOMBRES.map((nombre, i) => ({ idTec: i + 1, nombre, grupo: i < 3 ? 'reparacion' : 'cristal', papel: i < 3 ? 'REPARACION' : 'CRISTAL',
-    objetivo: { nivel: 15, resto: 17, objetivo: 16, mantener: false } })),
+  objetivos: NOMBRES.map((nombre, i) => ({ idTec: i + 1, nombre, grupo: 'taller', papel: 'TALLER',
+    objetivo: { nivel: 15, racha: 16, objetivo: 17.8 } })),
   calibracion: [{ tarea: 'Batería', puntos: 1, estandarMin: 15, medidoMin: 20, desviacionPct: 33.3, base: '4 técnicos', porUnidades: false },
                 { tarea: 'otro', puntos: 0.75, estandarMin: 11, medidoMin: 12, desviacionPct: 8, base: '4 técnicos', porUnidades: false }],
   anotacion: NOMBRES.slice(0, 3).map((nombre, i) => ({ ambitoId: `tec:${i + 1}`, nombre, media: false, telefonos: 120, lineasPorTelefono: 1.5, pctTareaComentada: 30, pctLavado: 6,

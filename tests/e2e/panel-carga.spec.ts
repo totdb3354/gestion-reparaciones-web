@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { credenciales } from './credenciales.ts'
+import { entrar as entrarSinLetrero } from './entrar.ts'
 
 /**
  * Panel flotante «Carga de técnicos» (0.9.20, spec raíz 2026-10-20). Solo contra PREPRODUCCIÓN: se niega a seguir sin el
@@ -60,11 +61,7 @@ test.afterAll(async () => {
 })
 
 async function entrar(page: Page, usuario: string, clave: string) {
-  await page.goto('/login')
-  await page.getByPlaceholder('Usuario').fill(usuario)
-  await page.getByPlaceholder('Contraseña').fill(clave)
-  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
-  await expect(page.getByText('FSGR:')).toBeVisible()
+  await entrarSinLetrero(page, usuario, clave)
   expect(await page.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
 }
 

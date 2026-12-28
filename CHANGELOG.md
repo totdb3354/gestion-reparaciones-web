@@ -4,6 +4,75 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.18.4] - Sin publicar — Objetivo del mes por racha y mejor semana
+
+- Objetivo del mes por racha y mejor semana, medido en el último año: objetivo = racha + 10 % hacia la media de rachas + 25 % hacia la referencia del mejor ((su mejor semana + su racha) ÷ 2). El mejor también tiene algo que subir y a quien hace más siempre se le pide más.
+- Un solo objetivo en todo el ERP: Estadísticas (Equipo, Datos y método y los colores) usa el de Carga por puntos.
+- Técnicos: columnas Racha y Mejor semana, la referencia del mejor en la cabecera y unidades en los puntos del mes por tipo.
+- Objetivos: cuatro campos (peso de la media de rachas, peso de la referencia, jornadas de la racha y jornadas para contar en el equipo).
+- La referencia del mejor es su racha cuando su mejor semana no llega a ella o no tiene una semana válida (con 4 días trabajados o más).
+- Cada mes se queda con los cuatro valores con que se calculó: lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente, aunque el mes se rehaga antes. Al desplegar un técnico en Técnicos, la cuenta sale con los valores de su mes.
+- El panel de carga mide a cada persona contra su objetivo del mes (a quien no lo tiene, contra su nivel).
+
+## [1.18.3] - Sin publicar — Glass: pantalla rota
+
+- «Pantalla rota» es una **etiqueta del teléfono (IMEI)**, no una línea del formulario. El técnico de glass la pone desde el
+  menú de su fila de glass («Pantalla rota en glass» o «Pantalla rota al abrir»).
+- La etiqueta («P.rota glass» o «P.rota taller», en lila) sale en todas las asignaciones abiertas del IMEI (glass y reparación), en Pendientes, Asignaciones y la
+  cabecera del formulario. Asignaciones tiene el filtro «Pantalla rota» dentro de «Estado».
+- Logística puede ponerla, cambiarla o quitarla en cualquier asignación abierta. Borrar la asignación de glass no la quita.
+- Al guardar una reparación del IMEI con una pieza de pantalla (nueva o reutilizada), la etiqueta se cierra sola.
+- El Rastro del teléfono enseña la pantalla rota: cuándo se puso, a quién se carga, y cuándo se cerró (con la R…) o se quitó.
+
+## [1.18.2] - Sin publicar — La tabla de puntos por fila se calibra sola cada mes
+
+- **Puntos por fila se calibra sola el día 1 de cada mes** con los días mezclados del mes anterior: cada día de un técnico
+  de Taller es una cuenta (los minutos que trabajó = la suma de lo que hizo × lo que cuesta cada tarea). La batería es la
+  referencia (1 punto) y la velocidad de cada técnico se tiene en cuenta.
+- Solo cambian solas las filas que se miden con precisión (al menos 40 casos, margen de ±20 % como mucho y un cambio de 0,05
+  o más). Las demás y las que se ponen a mano no se tocan. Después se igualan glass, marco y láser y se rehace el mes.
+- La pestaña «Estimación por asignación» se junta con «Puntos por fila» en una sola pestaña, **Puntos**. «Puntos por fila» se
+  queda con las columnas Tarea y Puntos. En las dos tablas lo que calcula el ERP sale atenuado y lo puesto a mano, en negrita,
+  con el botón «↺ ERP …» para volver al valor del ERP (antes, la «×»).
+- Si la calibración falla, se reintenta cada hora, la igualación de glass espera y queda una línea al día en el Log.
+
+## [1.18.0] - 2026-12-22 — Carga por puntos y Estadísticas con un solo equipo
+
+- El panel **Carga de técnicos** cuenta **puntos** en vez de asignaciones. La barra verde son los puntos de lo que cada uno
+  ya ha hecho hoy, con la valoración v7. La de arriba son los puntos estimados de lo que tiene asignado y sin cerrar. El
+  100 % es el nivel propio de cada técnico: sus últimos 6 meses, escalado a su horario de hoy.
+- Rol nuevo **Rendimiento**. Ve **Estadísticas › Carga por puntos**, con el nivel y el **objetivo del mes** de cada técnico,
+  la comparación con la semana y el mes anteriores, y las dos tablas de puntos (por tipo de asignación y por fila). En
+  **Gestión › Usuarios** solo ve el reloj ⏱ de cada técnico.
+- La estimación por tipo de asignación la calcula el ERP cada noche; en la tabla de puntos por fila, glass, marco y láser se
+  igualan cada mes y lo demás se cambia a mano. El valor calculado sale en gris; el que se pone a mano sale en negro, con una
+  «×» para volver al del ERP.
+- La **tapa trasera** que va con un chasis en la misma reparación ya no suma puntos (cambiar el chasis ya incluye la tapa).
+- **Días que no viene**: en el reloj ⏱ de Gestión › Usuarios se marcan días enteros. Ese día el técnico sale atenuado y abajo
+  en el panel como «Ausente», y la glass automática no le asigna nada. Si registra una reparación ese día, la marca de hoy
+  se quita sola.
+- **Estadísticas con un solo equipo.** Rendimiento del taller ya no separa Reparación y Cristal: todos están en **Taller**.
+  La escala de glass, marco y láser se iguala cada mes para que un día de glass valga lo mismo que uno de reparación. Quien
+  está en **Apoyo** queda fuera de las cifras del equipo, pero lo que hace suma en lo que genera el taller.
+- En Gestión › Usuarios, la columna **Grupo** (Taller / Apoyo) solo la cambia el administrador. «Cambiar roles» ya no lleva
+  el grupo.
+- **Rendimiento también para un técnico.** Se puede dar Rendimiento a quien ya es Técnico (desde el 22/12): conserva todo lo
+  del técnico y ve además Carga por puntos, los puntos del panel y Gestión › Usuarios con el reloj ⏱, como cualquier
+  Rendimiento. Antes «Cambiar roles» lo rechazaba.
+- Menú de Estadísticas: «Rendimiento" (la pantalla del taller, solo administrador) y «Carga por puntos».
+
+## [1.17.2] - 2026-12-22 — Arreglos de la revisión del ERP
+
+- **Papelera de una incidencia** (Pendientes y Asignaciones): quita solo esa incidencia y las asignaciones que vienen de ella. Antes
+  borraba también las demás reparaciones abiertas del mismo móvil, aunque fueran de otro técnico.
+- **Formulario de reparación:** si se corta la conexión al guardar y se cambia la fila antes de reintentar, primero se confirma lo que
+  se envió; la fila vuelve a esos datos y avisa. Así una pieza no se descuenta dos veces.
+- **Pedidos:** poner un IMEI ya no tapa la pantalla mientras se guarda (el lector puede seguir). La píldora de ShippyPro avisa también
+  si fallan las reservas, la fecha de salida o el Simulador, o si no llega ningún pedido. El móvil de una fila cancelada
+  queda libre para otro pedido, también con la etiqueta impresa.
+- **Mis pulidos pendientes:** la selección ya no se pierde cuando la lista se recarga sola. Solo se pueden completar los propios.
+- **Solicitudes de pieza:** una rechazada ya no tapa a la que ya se ha recibido.
+
 ## [1.17.1] - 2026-12-21 — Móvil: fechas a 16 px y el panel de carga minimizado
 
 - En el móvil, los campos de fecha «Desde» / «Hasta» (detalle del IMEI, Historial, Historial de pulidos, Compras y Logs) van a

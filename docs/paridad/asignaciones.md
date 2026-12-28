@@ -145,7 +145,7 @@ Anchos en píxeles, los `prefWidth` del FXML.
 - [x] La papelera de la última columna abre la confirmación; **no pide motivo** (`asig-confirm-borrar`).
 - [x] Título "Borrar asignación `<idRep>`"; texto "El técnico dejará de verla en su lista de pendientes."; botones "Borrar asignación" (rojo) y "Cancelar".
 - [x] Si la fila es una incidencia, el texto añade "y la incidencia se marcará como no activa en la tabla principal.".
-- [x] Tres endpoints según la fila, calco del JavaFX: el pulido por `DELETE /api/pulidos/asignaciones/{idAP}`; una incidencia por `DELETE /api/reparaciones/imei/{imei}/incidencia-activa?tipo=R|G` (así deja de ser activa también en el historial); el resto por `DELETE /api/reparaciones/asignaciones/{idAsig}`. Ninguna manda cuerpo.
+- [x] Tres endpoints según la fila: el pulido por `DELETE /api/pulidos/asignaciones/{idAP}`; una incidencia por `DELETE /api/reparacion-componentes/{idRepAnterior}/incidencia` (así deja de ser activa también en el historial; diferencia deliberada: el JavaFX borraba por IMEI y se llevaba también las asignaciones abiertas de otros técnicos); el resto por `DELETE /api/reparaciones/asignaciones/{idAsig}`. Ninguna manda cuerpo.
 - [x] "Cancelar" no borra. Tras borrar se recargan la lista y la carga de técnicos.
 - [x] Mientras la confirmación está abierta el sondeo se congela (D4): una recarga movería la fila y la confirmación caería sobre otra.
 

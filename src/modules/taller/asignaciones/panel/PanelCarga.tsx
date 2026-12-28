@@ -10,7 +10,7 @@ import { ATRIBUTO_ENCIMA_DE_VENTANAS } from '@/shared/ui/dialog'
 import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
 import { useCargaTecnicos } from '../api'
-import { altoMiniBarra, CLASE_BARRA_NIVEL, cuantosAlta, nivelCarga, ordenarPorCarga, pctTotal } from '../carga'
+import { altoMiniBarra, CLASE_BARRA_NIVEL, cuantosAlta, nivelCarga, ordenarPorCarga, pctTotal, separarAusentes } from '../carga'
 import { FilaTecnico } from './FilaTecnico'
 import { ToggleAlcance } from './ToggleAlcance'
 import { useArrastre } from './useArrastre'
@@ -26,12 +26,12 @@ const ETIQUETA_LISTA = 'Carga por técnico'
 /** Hay una ventana abierta si existe su fondo oscuro (el mismo criterio que usa la capa CSS del panel). */
 const hayVentanaAbierta = () => document.querySelector('[data-slot="dialog-overlay"]') !== null
 
-/** Panel flotante «Carga de técnicos» (spec 0.9.20): en cualquier pantalla, solo para supertécnico y admin; para el resto
+/** Panel flotante «Carga de técnicos» (spec 0.9.20): en cualquier pantalla, solo para quien asigna (LOGISTICA) o mide (RENDIMIENTO); para el resto
  *  no monta nada ni pide nada. Abierto, minimizado (pastilla) o cerrado, según lo que recuerde el navegador. */
 export function PanelCarga() {
   const { sesion } = useSession()
   const { pathname } = useLocation()
-  if (!tiene(sesion, 'LOGISTICA')) return null
+  if (!tiene(sesion, 'LOGISTICA') && !tiene(sesion, 'RENDIMIENTO')) return null
   // En «Teléfonos › Pedidos» no se pinta (taparía las cabeceras de la tabla). No se toca lo recordado: al salir vuelve como estaba.
   if (RUTAS_SIN_PANEL.includes(pathname.replace(/\/+$/, ''))) return null
   return <PanelCargaVisible />
@@ -105,7 +105,16 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
   useColocarAnclado(cajaRef, recordado.ancla)
   const asa = useArrastre(cajaRef, moverPanelCarga)
   const elegir = useElegirTecnico()
+  // Elegir lleva a Asignaciones, que RENDIMIENTO sin LOGISTICA no tiene: esa fila no se pulsa.
+  const { sesion } = useSession()
+  const puedeElegir = tiene(sesion, 'LOGISTICA')
   const filas = datos ? ordenarPorCarga(datos[recordado.alcance]) : null
+  const { presentes, ausentes } = separarAusentes(filas ?? [])
+  const fila = (f: (typeof presentes)[number]) => (
+    <li key={f.idTec} className="py-[3px] transition-opacity duration-150 group-hover/carga:opacity-35 hover:opacity-100!">
+      <FilaTecnico fila={f} alcance={recordado.alcance} onElegir={puedeElegir ? () => elegir(f.idTec) : undefined} />
+    </li>
+  )
   return (
     <section
       ref={cajaRef}
@@ -153,11 +162,15 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave }: Pr
           // group/carga: al pasar el ratón por la lista, las demás filas se atenúan (como en la ventana de antes). La
           // separación es padding de cada <li>, no `gap` del <ul>, para que no haya hueco que atenúe sin resaltar nada.
           <ul aria-label={ETIQUETA_LISTA} className="group/carga flex flex-col">
-            {filas.map((f) => (
-              <li key={f.idTec} className="py-[3px] transition-opacity duration-150 group-hover/carga:opacity-35 hover:opacity-100!">
-                <FilaTecnico fila={f} alcance={recordado.alcance} onElegir={() => elegir(f.idTec)} />
+            {presentes.map(fila)}
+            {ausentes.length > 0 && (
+              // Separador: no es una fila, así que no se atenúa con el ratón.
+              <li className="flex items-center gap-2 px-1 pt-2 pb-0.5">
+                <span className="text-[10px] font-semibold tracking-wide text-azul-gris uppercase">No vienen hoy</span>
+                <span aria-hidden className="h-px flex-1 bg-carga-pista" />
               </li>
-            ))}
+            )}
+            {ausentes.map(fila)}
           </ul>
         )}
       </div>
@@ -190,6 +203,8 @@ function Pastilla({ recordado, datos, onPointerEnter, onPointerLeave }: PropsVis
   const asa = useArrastre(cajaRef, moverPanelCarga)
   const filas = datos ? ordenarPorCarga(datos[recordado.alcance]) : null
   const altas = filas ? cuantosAlta(filas) : 0
+  const separadas = separarAusentes(filas ?? [])
+  const enOrden = [...separadas.presentes, ...separadas.ausentes]
   return (
     <div
       ref={cajaRef}
@@ -216,10 +231,10 @@ function Pastilla({ recordado, datos, onPointerEnter, onPointerLeave }: PropsVis
         {filas !== null && (
           <>
             <span aria-hidden className="flex h-4 items-end gap-0.5">
-              {filas.map((f) => (
+              {enOrden.map((f) => (
                 <i
                   key={f.idTec}
-                  className={cn('block w-1 rounded-[1px]', f.sinJornada ? 'bg-texto-sub' : CLASE_BARRA_NIVEL[nivelCarga(pctTotal(f))])}
+                  className={cn('block w-1 rounded-[1px]', f.ausente || f.sinJornada ? 'bg-texto-sub' : CLASE_BARRA_NIVEL[nivelCarga(pctTotal(f))])}
                   style={{ height: `${altoMiniBarra(f)}px` }}
                 />
               ))}

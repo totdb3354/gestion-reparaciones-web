@@ -23,13 +23,14 @@ import { useRegistrarExportable } from '@/shared/ui/exportable'
 import { FiltroImei } from '@/shared/ui/FiltroImei'
 import { MultiSelect } from '@/shared/ui/MultiSelect'
 import { PildoraContador } from '@/shared/ui/PildoraContador'
-import { useAsignaciones, useBorrarAsignacion, useBorrarIncidenciaActiva, useDeshacerLlegada, useEntregaGlass, useMarcarLlegada, usePorCerrar } from '../api'
+import { useAsignaciones, useBorrarAsignacion, useCancelarIncidencia, useDeshacerLlegada, useEntregaGlass, useMarcarLlegada, useMarcarPantallaRota, usePorCerrar } from '../api'
 import { BadgesEstadoPendiente } from '../componentes/BadgesEstadoPendiente'
 import { BotonPapelera } from '../componentes/BotonPapelera'
 import { CeldaImeiPendiente } from '../componentes/CeldaImeiPendiente'
 import { TogglesPendientes } from '../componentes/TogglesPendientes'
 import { filtroImeiPendientes, tipoPendientes } from '../estado'
 import { avisoDeshacer, avisoEntrega, avisoLlegada } from '../lib/entregaGlass'
+import { marcaDeOpcion } from '../lib/pantallaRota'
 import { etiquetaContador, ordenarPendientes, pasaImeis, pasaTipo, type TipoPendiente } from '../lib/filtros'
 import { descripcionTrabajo } from '../lib/modelos'
 import { opcionesPendiente, type ClaveOpcionPendiente } from '../lib/opcionesPendiente'
@@ -60,9 +61,10 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
   const porCerrar = usePorCerrar()
   const entrega = useEntregaGlass()
   const llegada = useMarcarLlegada()
+  const pantallaRota = useMarcarPantallaRota()
   const deshacerLlegada = useDeshacerLlegada()
   const borrarAsignacion = useBorrarAsignacion()
-  const borrarIncidencia = useBorrarIncidenciaActiva()
+  const cancelarIncidencia = useCancelarIncidencia()
   const movil = useEsMovil()
   const [hojaDe, setHojaDe] = useState<ReparacionResumen | null>(null)
   const [botonHoja, setBotonHoja] = useState<HTMLElement | null>(null)
@@ -109,6 +111,9 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
         onSuccess: (res) => { if (res) avisar(entregar ? avisoEntrega(res, r.glassTecnicoNombre) : avisoDeshacer(res, false)) },
       })
     },
+    pantallaGlass: (r: ReparacionResumen) => pantallaRota.mutate({ idRep: r.idRep, tipo: marcaDeOpcion('pantallaGlass') }),
+    pantallaAbrir: (r: ReparacionResumen) => pantallaRota.mutate({ idRep: r.idRep, tipo: marcaDeOpcion('pantallaAbrir') }),
+    quitarPantalla: (r: ReparacionResumen) => pantallaRota.mutate({ idRep: r.idRep, tipo: marcaDeOpcion('quitarPantalla') }),
     llegada: (r: ReparacionResumen) => llegada.mutate(r.idRep, { onSuccess: (res) => { if (res) avisar(avisoLlegada(res)) } }),
     deshacerLlegada: (r: ReparacionResumen) =>
       deshacerLlegada.mutate(r.idRep, { onSuccess: (res) => { if (res) avisar(avisoDeshacer(res, true)) } }),
@@ -132,7 +137,8 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
     if (!aBorrar) return
     const rep = aBorrar
     setABorrar(null)
-    if (rep.esIncidencia) borrarIncidencia.mutate({ imei: rep.imei, tipo: glass ? 'G' : 'R' })
+    // Por la incidencia de la que viene la fila, no por IMEI: el móvil puede tener abiertas asignaciones de otros técnicos.
+    if (rep.esIncidencia && rep.idRepAnterior) cancelarIncidencia.mutate(rep.idRepAnterior)
     else borrarAsignacion.mutate(rep.idRep)
   }
 
@@ -179,7 +185,7 @@ export function PendientesPage({ tipo }: { tipo: 'REPARACION' | 'GLASS' }) {
       <ConfirmDialog
         abierto={aBorrar !== null}
         titulo={`Borrar asignación ${aBorrar?.idRep ?? ''}`}
-        descripcion={aBorrar?.esIncidencia ? 'El técnico dejará de verla en su lista de pendientes y la incidencia se marcará como no activa en la tabla principal.' : 'El técnico dejará de verla en su lista de pendientes.'}
+        descripcion={aBorrar?.esIncidencia && aBorrar.idRepAnterior ? 'El técnico dejará de verla en su lista de pendientes y la incidencia se marcará como no activa en la tabla principal.' : 'El técnico dejará de verla en su lista de pendientes.'}
         textoAccion="Borrar asignación"
         onCancelar={() => setABorrar(null)}
         onConfirmar={confirmarBorrado}

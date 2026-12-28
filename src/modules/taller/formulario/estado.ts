@@ -2,6 +2,7 @@ import type {
   AgotarRequest, AsignacionActiva, Componente, ComponentesAgrupados, DetalleEdicion, EditarReparacionRequest, FilaReparacion,
   GuardarFilaRequest, InsertarCompletaRequest, SolicitudAsignacion,
 } from '@/shared/api/client'
+import type { PantallaRota } from '../lib/pantallaRota'
 import { PREFIJO_CHASIS, PREFIJO_TAPA, PREFIJOS_CON_COLOR, leerSku, mismoColor } from '../lib/colores'
 import { MODELOS_ORDENADOS, extraerModelo, modelosDisponibles } from '../lib/modelos'
 import { PREFIJO_OTRO, nombreTipo, prefijosDeFila } from '../lib/piezas'
@@ -103,6 +104,8 @@ export type EstadoFormulario = {
   /** El IMEI tiene una asignación de glass (AG) abierta: el teléfono sigue en glass y aún no toca cerrarlo; el atajo
    *  «+ Cerrar» espera a que la glass se complete o se elimine. false en edición y en glass. */
   glassAbiertaEnImei: boolean
+  /** Etiqueta «Pantalla rota» del IMEI, tal como venía en la asignación al abrir (solo se muestra; null en edición). */
+  pantallaRota: PantallaRota | null
   siguienteIdAccion: number
   edicion: EdicionEstado | null
   guardado: GuardadoEstado
@@ -127,6 +130,7 @@ export type DatosNuevo = {
   modeloTelefono: string | null // '' o fuera de la lista = null; solo se usa si tras las solicitudes no hay modelo
   accionesImei?: string[] // acciones «otro» guardadas del IMEI (reparación + glass), para «+ Cerrar»; sin el campo, []
   glassAbiertaEnImei?: boolean // hay una AG abierta en el IMEI (de quien sea): «+ Cerrar» no sale; sin el campo, false
+  pantallaRota?: PantallaRota | null // etiqueta del IMEI que trae la asignación; sin el campo, null
 }
 export type DatosEditar = {
   modo: 'editar'
@@ -150,7 +154,7 @@ export type AccionFormulario =
   // guardar fila, agotado local, otras acciones y zona de guardar
   | { tipo: 'PEDIR_CONFIRMACION_FILA'; prefijo: string } // 1.er clic → "✓ Confirmar"
   | { tipo: 'INICIO_GUARDAR_FILA'; prefijo: string } // 2.º clic: guardando = true
-  | { tipo: 'FILA_GUARDADA'; prefijo: string; idRep: string; fecha: string }
+  | { tipo: 'FILA_GUARDADA'; prefijo: string; idRep: string; fecha: string; enviada?: FilaReparacion } // enviada: se cambió tras un fallo dudoso; la fila vuelve a lo guardado
   | { tipo: 'FALLO_GUARDAR_FILA'; prefijo: string } // rehabilita, vuelve a "✓ Guardar fila"
   | { tipo: 'CONFIRMAR_AGOTADO'; prefijo: string; descripcion: string } // local; recorta; borra la observación
   | { tipo: 'EDITAR_DESCRIPCION_AGOTADO'; prefijo: string; descripcion: string } // NO sube revision
@@ -162,7 +166,7 @@ export type AccionFormulario =
   | { tipo: 'QUITAR_ACCION'; id: number }
   | { tipo: 'PEDIR_CONFIRMACION_ACCION'; id: number }
   | { tipo: 'INICIO_GUARDAR_ACCION'; id: number }
-  | { tipo: 'ACCION_GUARDADA'; id: number; idRep: string; fecha: string }
+  | { tipo: 'ACCION_GUARDADA'; id: number; idRep: string; fecha: string; texto?: string } // texto: el guardado, si se cambió tras un fallo dudoso
   | { tipo: 'FALLO_GUARDAR_ACCION'; id: number } // rehabilita; el texto SIGUE en "✓ Confirmar" pero pide otro clic
   | { tipo: 'PEDIR_CONFIRMACION_GUARDAR' } // zona: 1.er clic
   | { tipo: 'INICIO_GUARDADO' } // zona: 2.º clic
@@ -265,6 +269,7 @@ function estadoBase(d: DatosBase): EstadoFormulario {
     otros: [],
     accionesImei: [],
     glassAbiertaEnImei: false,
+    pantallaRota: null,
     siguienteIdAccion: 1,
     edicion: null,
     guardado: { clics: 0, textoConfirmacion: false, enCurso: false },
@@ -374,6 +379,7 @@ function inicialNuevo(datos: DatosNuevo): EstadoFormulario {
     filas,
     accionesImei: datos.accionesImei ?? [],
     glassAbiertaEnImei: datos.glassAbiertaEnImei ?? false,
+    pantallaRota: datos.pantallaRota ?? null,
   }
 }
 
@@ -665,11 +671,20 @@ function inicioGuardarFila(estado: EstadoFormulario, prefijo: string): EstadoFor
   return sustituirFila(estado, prefijo, (fila) => (fila.confirmandoGuardar && !fila.guardando ? { ...fila, guardando: true } : null))
 }
 
-function filaGuardada(estado: EstadoFormulario, prefijo: string, guardada: Guardada): EstadoFormulario {
+/** La fila con los datos que se enviaron. Su SKU puede haber salido de las opciones al cambiar de modelo: se vuelve a poner. */
+function conLoEnviado(fila: FilaEstado, enviada: FilaReparacion): FilaEstado {
+  const c = fila.opciones.some((o) => o.idCom === enviada.idCom) ? undefined : fila.skus.find((s) => s.idCom === enviada.idCom)
+  return {
+    ...fila, opciones: c === undefined ? fila.opciones : [...fila.opciones, c], idCom: enviada.idCom, cantidad: enviada.cantidad,
+    reutilizado: enviada.reutilizado, eleccion: enviada.reutilizado ? 'reutilizada' : 'nueva', observacion: enviada.observacion, agotado: null,
+  }
+}
+
+function filaGuardada(estado: EstadoFormulario, prefijo: string, guardada: Guardada, enviada?: FilaReparacion): EstadoFormulario {
   const siguiente = sustituirFila(estado, prefijo, (fila) =>
     fila.guardada !== null
       ? null
-      : { ...fila, guardada, guardando: false, confirmandoGuardar: false, recibidoPendienteUso: false, controles: CONTROLES_APAGADOS },
+      : { ...(enviada ? conLoEnviado(fila, enviada) : fila), guardada, guardando: false, confirmandoGuardar: false, recibidoPendienteUso: false, controles: CONTROLES_APAGADOS },
   )
   return siguiente === estado ? estado : { ...siguiente, volcados: estado.volcados + 1 }
 }
@@ -940,7 +955,7 @@ export function reducir(estado: EstadoFormulario, accion: AccionFormulario): Est
     case 'INICIO_GUARDAR_FILA':
       return inicioGuardarFila(estado, accion.prefijo)
     case 'FILA_GUARDADA':
-      return filaGuardada(estado, accion.prefijo, { idRep: accion.idRep, fecha: accion.fecha })
+      return filaGuardada(estado, accion.prefijo, { idRep: accion.idRep, fecha: accion.fecha }, accion.enviada)
     case 'FALLO_GUARDAR_FILA':
       return falloGuardarFila(estado, accion.prefijo)
     case 'CONFIRMAR_AGOTADO':
@@ -970,7 +985,7 @@ export function reducir(estado: EstadoFormulario, accion: AccionFormulario): Est
     case 'ACCION_GUARDADA': {
       const guardada: Guardada = { idRep: accion.idRep, fecha: accion.fecha }
       const siguiente = cambiarAccion(estado, accion.id, false, (a) =>
-        a.guardada !== null ? null : { ...a, texto: a.texto.trim(), guardada, confirmando: false, guardando: false, pideOtroClic: false },
+        a.guardada !== null ? null : { ...a, texto: (accion.texto ?? a.texto).trim(), guardada, confirmando: false, guardando: false, pideOtroClic: false },
       )
       return siguiente === estado ? estado : { ...siguiente, volcados: estado.volcados + 1 }
     }

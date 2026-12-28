@@ -69,7 +69,3 @@ export function avisoPeriodo(p: EstPeriodo): string | null {
   if (p.incompleto) partes.push('empieza antes del 11/06/2026, cuando arranca el ERP')
   return partes.length ? `Este periodo ${partes.join(' y ')}.` : null
 }
-
-export const NOMBRE_PAPEL: Record<string, string> = {
-  REPARACION: 'Reparación', CRISTAL: 'Línea de cristal', POSVENTA: 'Posventa', APOYO: 'Apoyo', NO_CUENTA: 'No cuenta',
-}

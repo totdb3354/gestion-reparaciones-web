@@ -18,3 +18,16 @@ export function RequiereAdmin() {
   if (!permitido) return <Navigate to="/reparaciones" replace />
   return <Outlet />
 }
+
+/** Gestión › Usuarios (carga por puntos, spec 2026-12-17 §9.2): también quien tiene RENDIMIENTO, que ve la lista y el reloj ⏱
+ *  (horario y días que no viene). El resto de la página sigue siendo solo del ADMIN, y Logs también (RequiereAdmin). */
+export function RequiereAdminORendimiento() {
+  const { sesion } = useSession()
+  const { mostrarError } = useAlerta()
+  const permitido = tiene(sesion, 'ADMIN') || tiene(sesion, 'RENDIMIENTO')
+  useEffect(() => {
+    if (!permitido) mostrarError(MSG_SIN_PERMISOS)
+  }, [permitido, mostrarError])
+  if (!permitido) return <Navigate to="/reparaciones" replace />
+  return <Outlet />
+}

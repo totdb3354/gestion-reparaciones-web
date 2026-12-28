@@ -9,7 +9,7 @@ import { INTERVALO_CARGA_MS } from '@/shared/api/refresco'
 import {
   abrirPanelCarga, CLAVE_PANEL_CARGA, cerrarPanelCarga, minimizarPanelCarga, moverPanelCarga, panelCarga, recibirFiltroPorTecnico,
 } from '@/shared/lib/panelCarga'
-import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC, SESION_TEC_RENDIMIENTO } from '@/test/render'
 import { server } from '@/test/server'
 import { desglose, filaCarga } from '../../test/fabrica'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
@@ -108,6 +108,25 @@ describe('PanelCarga: quién lo ve', () => {
   it('el admin también lo ve', async () => {
     servirCarga()
     montar(SESION_ADMIN)
+    expect(await esperarLista()).toBeInTheDocument()
+  })
+})
+
+describe('PanelCarga: RENDIMIENTO sin LOGISTICA', () => {
+  it('ve la lista y la fila no es un botón: pulsarla no navega', async () => {
+    servirCarga()
+    montar(SESION_RENDIMIENTO)
+    const lista = await esperarLista()
+    expect(within(lista).queryAllByRole('button')).toHaveLength(0)
+    await userEvent.click(within(panel()).getByText('Técnico A'))
+    expect(screen.getByRole('region', { name: 'Carga de técnicos' })).toBeInTheDocument()
+  })
+})
+
+describe('PanelCarga: técnico con RENDIMIENTO', () => {
+  it('ve el panel como RENDIMIENTO aunque también sea técnico', async () => {
+    servirCarga()
+    montar(SESION_TEC_RENDIMIENTO)
     expect(await esperarLista()).toBeInTheDocument()
   })
 })
@@ -681,5 +700,32 @@ describe('PanelCarga: arrastre en el móvil (< 768 px)', () => {
     fireEvent.pointerUp(asa, { pointerId: 2, clientX: 900, clientY: 700 })
     expect(panel().style.left).toBe('')
     expect(localStorage.getItem(CLAVE_PANEL_CARGA)).toBe(antes)
+  })
+})
+
+describe('PanelCarga: quien no viene hoy', () => {
+  const conAusente: CargaTecnicosRespuesta = {
+    pedidos: [filaCarga({ idTec: 1, nombre: 'Técnico A', pctHecho: 20, pctPendiente: 30 }), filaCarga({ idTec: 2, nombre: 'Técnico B', ausente: true })],
+    total: [filaCarga({ idTec: 1, nombre: 'Técnico A', pctHecho: 20, pctPendiente: 30 }), filaCarga({ idTec: 2, nombre: 'Técnico B', ausente: true })],
+  }
+
+  it('quien no viene hoy sale abajo, bajo «No vienen hoy», sin barras', async () => {
+    servirCarga(conAusente)
+    abrirPanelCarga()
+    montar()
+    const lista = await esperarLista()
+    const items = within(lista).getAllByRole('listitem')
+    expect(items.at(-1)).toHaveTextContent('Técnico B')
+    expect(items.at(-1)).toHaveTextContent('Ausente')
+    expect(within(items.at(-1)!).getByText('No viene hoy')).toBeInTheDocument()
+    expect(screen.getByText('No vienen hoy')).toBeInTheDocument()
+  })
+
+  it('sin ausentes no sale el separador', async () => {
+    servirCarga()
+    abrirPanelCarga()
+    montar()
+    await esperarLista()
+    expect(screen.queryByText('No vienen hoy')).not.toBeInTheDocument()
   })
 })

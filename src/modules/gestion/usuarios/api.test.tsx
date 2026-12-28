@@ -7,7 +7,7 @@ import { NoEncontradoError, StaleDataError } from '@/shared/api/errors'
 import { crearQueryClient } from '@/shared/api/queryClient'
 import { onError } from '@/shared/ui/alertas'
 import { server } from '@/test/server'
-import { consultarTieneHistorial, useBorrarPeriodo, useCambiarActivo, useCambiarRoles, useEliminar, useGuardarPeriodo, usePeriodosHorario, useRegistrar } from './api'
+import { consultarTieneHistorial, useBorrarPeriodo, useCambiarActivo, useCambiarPapel, useCambiarRoles, useEliminar, useGuardarPeriodo, usePeriodosHorario, useRegistrar } from './api'
 import { MSG_ERROR_REGISTRO } from './textos'
 
 function envoltorio() {
@@ -146,5 +146,23 @@ describe('api de usuarios (1.4.0)', () => {
   it('consultarTieneHistorial con 404 rechaza con NoEncontradoError', async () => {
     server.use(http.get('*/api/usuarios/:idUsu/tiene-historial', () => HttpResponse.json({ message: 'Usuario no encontrado.' }, { status: 404 })))
     await expect(consultarTieneHistorial(99)).rejects.toBeInstanceOf(NoEncontradoError)
+  })
+  it('useCambiarPapel manda el grupo y recarga la lista, las estadísticas y el rendimiento', async () => {
+    let cuerpo: unknown = null
+    server.use(http.put('*/api/usuarios/:idUsu/papel-estadistica', async ({ request, params }) => {
+      cuerpo = { id: params.idUsu, ...(await request.json() as object) }
+      return new HttpResponse(null, { status: 204 })
+    }))
+    const { qc, wrapper } = envoltorio()
+    qc.setQueryData(['estadisticas', 'dia'], {})
+    qc.setQueryData(['rendimiento', 'vista'], {})
+    const { result } = renderHook(() => useCambiarPapel(), { wrapper })
+    result.current.mutate({ idUsu: 11, papel: 'APOYO' })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(cuerpo).toEqual({ id: '11', papel: 'APOYO' })
+    expect(caducadas(qc).usuarios).toBe(true)
+    // El servidor recalcula las estadísticas y rehace el mes del rendimiento.
+    expect(qc.getQueryState(['estadisticas', 'dia'])?.isInvalidated).toBe(true)
+    expect(qc.getQueryState(['rendimiento', 'vista'])?.isInvalidated).toBe(true)
   })
 })

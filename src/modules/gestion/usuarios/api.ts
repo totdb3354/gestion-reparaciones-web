@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { api, type DiaHorario, type PeriodoHorario } from '@/shared/api/client'
+import { api, type CalendarioAusencias, type DiaHorario, type PeriodoHorario } from '@/shared/api/client'
 import { CLAVE_TECNICOS_LITERAL, CLAVE_USUARIOS } from '../api'
+import { rangoMes } from './ausencias'
 import { MSG_ERROR_REGISTRO, MSG_ERROR_RESTABLECER } from './textos'
-import type { CuerpoAlta, RolPantalla } from './validacion'
+import type { CuerpoAlta, Grupo, RolPantalla } from './validacion'
 
 /** Tras una escritura con éxito (spec 6, §7): la tabla de esta página (['usuarios', …]) y los combos y listas de técnicos
  *  del resto de la web (['tecnicos', …]): dar o quitar Técnico cambia a quién se le puede asignar trabajo. */
@@ -132,20 +133,54 @@ export function useBorrarPeriodo(): UseMutationResult<void, Error, { idUsu: numb
   })
 }
 
-/** 1.15.0: cambia el papel en estadísticas. El servidor lo apunta en el Log y recalcula las estadísticas, así que además
- *  de la lista se recargan las consultas de Estadísticas (prefijo ['estadisticas']). */
-export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: string }> {
+/** Cambia el grupo de un técnico, Taller o Apoyo (spec 2026-12-17 §9.3), desde la columna «Grupo» de la tabla. El servidor
+ *  lo apunta en el Log, recalcula las estadísticas de la 1.15.0 y rehace el mes del rendimiento, así que además de la lista
+ *  se recargan las consultas de Estadísticas (prefijo ['estadisticas']) y de la carga por puntos (prefijo ['rendimiento']). */
+export function useCambiarPapel(): UseMutationResult<void, Error, { idUsu: number; papel: Grupo }> {
   const recargar = useRecargaUsuarios()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ idUsu, papel }: { idUsu: number; papel: string }) => {
+    mutationFn: async ({ idUsu, papel }: { idUsu: number; papel: Grupo }) => {
       await api.PUT('/api/usuarios/{idUsu}/papel-estadistica', { params: { path: { idUsu } }, body: { papel } })
     },
     meta: { silenciarError: true },
     onSuccess: () => {
       recargar()
-      // Literal: un módulo no importa de otro (CLAVE_ESTADISTICAS vive en modules/estadisticas/api).
+      // Literales: un módulo no importa de otro (las claves viven en modules/estadisticas).
       void qc.invalidateQueries({ queryKey: ['estadisticas'] })
+      void qc.invalidateQueries({ queryKey: ['rendimiento'] })
+    },
+  })
+}
+
+/** Días que no viene (carga por puntos, spec 2026-12-17 §17): lo que pinta el calendario de un mes. ADMIN y RENDIMIENTO. */
+export const claveAusencias = (idUsu: number, mes: string) => [...CLAVE_USUARIOS, 'ausencias', idUsu, mes] as const
+
+export function useAusencias(idUsu: number, mes: string): UseQueryResult<CalendarioAusencias> {
+  return useQuery({
+    queryKey: claveAusencias(idUsu, mes),
+    queryFn: async () => {
+      const { desde, hasta } = rangoMes(mes)
+      const { data } = await api.GET('/api/usuarios/{idUsu}/ausencias', { params: { path: { idUsu }, query: { desde, hasta } } })
+      return data!
+    },
+    meta: { silenciarError: true },
+  })
+}
+
+/** Marcar y quitar días. Sin Idempotency-Key: repetirlo deja lo mismo (el servidor solo escribe lo que cambia). Recarga la
+ *  lista (las etiquetas) y el calendario, que cuelgan de CLAVE_USUARIOS, y la mutación espera a esa recarga: si no, lo
+ *  guardado sale sin marcar mientras llega el calendario nuevo y «Hoy no viene» se puede volver a pulsar. */
+export function useCambiarAusencias(): UseMutationResult<void, Error, { idUsu: number; marcar: string[]; quitar: string[] }> {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ idUsu, marcar, quitar }) => {
+      await api.PUT('/api/usuarios/{idUsu}/ausencias', { params: { path: { idUsu } }, body: { marcar, quitar } })
+    },
+    meta: { silenciarError: true },
+    onSuccess: async () => {
+      void qc.invalidateQueries({ queryKey: CLAVE_TECNICOS_LITERAL })
+      await qc.invalidateQueries({ queryKey: CLAVE_USUARIOS })
     },
   })
 }

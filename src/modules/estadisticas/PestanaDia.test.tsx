@@ -7,16 +7,16 @@ import type { EstDia } from '@/shared/api/client'
 import { renderConProviders, SESION_ADMIN } from '@/test/render'
 import { server } from '@/test/server'
 import { PestanaDia } from './PestanaDia'
-import { fila, kpi, periodo } from './test/datos'
+import { fila, grupo, kpi, periodo } from './test/datos'
 
 const dia: EstDia = {
   dia: periodo({ id: 'dia:2026-12-15', tipo: 'dia', desde: '2026-12-15', hasta: '2026-12-15', enCurso: true, minJornadas: 0.5 }),
   hoy: true, hasta: '12:40', calculadoA: '12:40', diasReferencia: 7,
   taller: kpi({ telefonosTotal: 34, telefonos: 33, telefonosApoyo: 1, jornadas: 3.4, puntos: 56, puntosPorJornada: 16.5, telPorJornada: 9.8, puntosPorTelefono: 1.69 }),
   referencia: kpi({ telefonosTotal: 266, diasConTrabajo: 7, jornadas: 23.8, puntosPorJornada: 14.9, telPorJornada: 9.4 }),
-  grupos: [{ id: 'grupo:reparacion', nombre: 'Reparación (batería, chasis y posventa)', total: kpi(), referencia: kpi(), tendencia: null,
+  grupos: [grupo({
     tecnicos: [fila({ kpi: kpi({ telefonosTotal: 4, puntos: 10, jornadas: 0.5, puntosPorJornada: 19.1 }), referencia: kpi({ jornadas: 3, puntosPorJornada: 18.8 }) }),
-               fila({ idTec: 3, nombre: 'Técnico P', papel: 'POSVENTA', kpi: kpi({ telefonosTotal: 2, jornadas: 0.5, puntosPorJornada: 6 }) })] }],
+               fila({ idTec: 3, nombre: 'Técnico P', kpi: kpi({ telefonosTotal: 2, jornadas: 0.5, puntosPorJornada: 6 }), referencia: kpi({ jornadas: 2, puntosPorJornada: 7.5 }) })] })],
   apoyo: [fila({ idTec: 5, nombre: 'Apoyo Y', papel: 'APOYO', kpi: kpi({ telefonosTotal: 1, puntos: 1 }) })],
   sinTrabajo: ['Cristal C'], festivosDespues: [], revisar: [],
 }
@@ -34,10 +34,22 @@ describe('Hoy / Ayer (1.15.0)', () => {
     expect(within(tel).getByText('38')).toBeInTheDocument() // 266 / 7
     const tabla = screen.getByRole('table', { name: 'Quién hizo qué ese día' })
     expect(within(tabla).getByText('19,1')).toBeInTheDocument()
-    expect(within(within(tabla).getByText('Técnico P').closest('tr') as HTMLElement).getAllByText('–').length).toBeGreaterThan(0) // posventa: sin ritmo
+    const p = within(within(tabla).getByText('Técnico P').closest('tr') as HTMLElement)
+    expect(p.getByText('6,0')).toBeInTheDocument() // sin posventa: el ritmo y sus días salen siempre
+    expect(p.getByText('7,5')).toBeInTheDocument()
     expect(within(tabla).getByText('Apoyo Y')).toBeInTheDocument()
     expect(within(tabla).getByRole('columnheader', { name: 'Horas extra' })).toBeInTheDocument() // sin horas extra, la columna sigue con «–»
     expect(screen.getByText(/Sin trabajo cerrado ese día:/).closest('p')).toHaveTextContent('Cristal C')
+  })
+
+  it('un solo grupo Taller; no sale «Línea de cristal» ni «Reparación (batería…)»', async () => {
+    server.use(http.get('*/api/estadisticas/dia', () => HttpResponse.json(dia)))
+    renderConProviders(<PestanaDia fecha="2026-12-15" hoyIso="2026-12-15" />, { sesion: SESION_ADMIN })
+    const tabla = await screen.findByRole('table', { name: 'Quién hizo qué ese día' })
+    expect(within(tabla).getByText('Taller')).toBeInTheDocument()
+    expect(screen.queryByText(/Línea de cristal/)).toBeNull()
+    expect(screen.queryByText(/Reparación \(batería/)).toBeNull()
+    expect(screen.queryByText('posventa')).toBeNull()
   })
 
   it('una referencia nula (técnico sin días anteriores) sale con guion, no con un 0', async () => {

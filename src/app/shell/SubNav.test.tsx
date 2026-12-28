@@ -70,6 +70,16 @@ describe('columna lateral por grupos', () => {
     expect(screen.getByRole('link', { name: 'Stock actual' })).not.toHaveAttribute('aria-current')
   })
 
+  it('en /estadisticas/rendimiento solo «Carga por puntos» está activa; en /estadisticas/equipo, «Rendimiento»', () => {
+    const { unmount } = renderConProviders(<SubNav />, { sesion: SESION_ADMIN, ruta: '/estadisticas/rendimiento' })
+    expect(columna().getByRole('link', { name: 'Carga por puntos' })).toHaveAttribute('aria-current', 'page')
+    expect(columna().getByRole('link', { name: 'Rendimiento' })).not.toHaveAttribute('aria-current')
+    unmount()
+    renderConProviders(<SubNav />, { sesion: SESION_ADMIN, ruta: '/estadisticas/equipo' })
+    expect(columna().getByRole('link', { name: 'Rendimiento' })).toHaveAttribute('aria-current', 'page')
+    expect(columna().getByRole('link', { name: 'Carga por puntos' })).not.toHaveAttribute('aria-current')
+  })
+
   it('cada enlace lleva su icono delante del nombre, decorativo', () => {
     renderConProviders(<SubNav />, { sesion: SESION_ADMIN, ruta: '/stock' })
     for (const nombre of ['Stock actual', 'Compras', 'Proveedores', 'Rendimiento', 'Listado']) {

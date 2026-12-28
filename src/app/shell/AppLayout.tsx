@@ -1,4 +1,4 @@
-import { useIsFetching, useIsMutating, type Query } from '@tanstack/react-query'
+import { useIsFetching, useIsMutating, type Mutation, type Query } from '@tanstack/react-query'
 import { Outlet } from 'react-router'
 import { FormulariosPedido } from '@/modules/almacen/pedidos/formulario/FormulariosPedido'
 import { AvisosTaller } from '@/modules/taller/avisos/AvisosTaller'
@@ -15,10 +15,13 @@ import { SubNav } from './SubNav'
  *  datos. Las consultas marcadas `sinCapa` (sondeos del propio shell: campana y badges del lateral) no cuentan. */
 const esCargaInicial = (q: Query) => q.state.status === 'pending' && q.meta?.sinCapa !== true
 
+/** Escritura que enciende la capa: todas menos las marcadas `sinCapa` (el IMEI de Pedidos, que se guarda mientras se lee el siguiente). */
+const esEscrituraConCapa = (m: Mutation) => m.meta?.sinCapa !== true
+
 /** Overlay de carga (CapaCarga) activo mientras alguna vista hace su carga inicial o hay una escritura en curso. */
 function useCapaActiva(): boolean {
   const cargando = useIsFetching({ predicate: esCargaInicial }) > 0
-  const escribiendo = useIsMutating() > 0
+  const escribiendo = useIsMutating({ predicate: esEscrituraConCapa }) > 0
   return cargando || escribiendo
 }
 

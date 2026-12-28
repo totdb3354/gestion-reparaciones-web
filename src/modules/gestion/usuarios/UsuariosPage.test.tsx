@@ -1,17 +1,18 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { delay, HttpResponse, http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UsuarioVista } from '@/shared/api/client'
 import { crearQueryClient } from '@/shared/api/queryClient'
 import { ExportableProvider, useExportable } from '@/shared/ui/exportable'
-import { renderConProviders, SESION_ADMIN, SESION_SUPER } from '@/test/render'
+import type { Sesion } from '@/shared/session/storage'
+import { renderConProviders, SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER } from '@/test/render'
 import { server } from '@/test/server'
 import { UsuariosPage } from './UsuariosPage'
 
 const usuarios: UsuarioVista[] = [
-  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null },
-  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, papelEstadistica: 'REPARACION', horarioDesde: null, horarioDias: null },
+  { idUsu: 11, nombre: 'Persona A', nombreUsuario: 'usuario-a', roles: ['TECNICO'], activo: true, idTec: 21, esGlass: false, papelEstadistica: 'TALLER', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  { idUsu: 12, nombre: 'Persona B', nombreUsuario: 'usuario-b', roles: ['TECNICO', 'LOGISTICA'], activo: false, idTec: 22, esGlass: false, papelEstadistica: 'TALLER', horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
 ]
 const cargas = { n: 0 }
 
@@ -50,10 +51,13 @@ function SondaCsv() {
  *  roles que se suman. Prototipo aprobado el 04/12: dos casillas, sin atajo y sin administradores en la lista. */
 describe('UsuariosPage', () => {
   it('el reloj abre el diálogo de horario de esa persona', async () => {
-    server.use(http.get('*/api/usuarios/11/horario', () => HttpResponse.json([])))
+    server.use(
+      http.get('*/api/usuarios/11/horario', () => HttpResponse.json([])),
+      http.get('*/api/usuarios/11/ausencias', () => HttpResponse.json({ ausencias: [], trabajados: [], festivos: [], sinHorario: [], tramos: [], desdeHoy: 0 })),
+    )
     montar()
-    await userEvent.click(within(await screen.findByRole('row', { name: /^Persona A/ })).getByRole('button', { name: 'Horario' }))
-    expect(await screen.findByRole('heading', { name: 'Horario de Persona A' })).toBeInTheDocument()
+    await userEvent.click(within(await screen.findByRole('row', { name: /^Persona A/ })).getByRole('button', { name: 'Horario y días que no viene' }))
+    expect(await screen.findByRole('heading', { name: 'Persona A' })).toBeInTheDocument()
   })
   it('cabecera con logo, dos campos con sus etiquetas y placeholders, casillas de rol y tabla', async () => {
     const { container } = montar()
@@ -70,10 +74,11 @@ describe('UsuariosPage', () => {
       expect(campo).toHaveValue('')
     }
     expect(screen.queryByPlaceholderText('Contraseña')).toBeNull()
-    // Dos casillas, sin marcar; sin Admin ni atajo «Supertécnico».
-    expect(within(casillasAlta()).getAllByRole('checkbox').map((c) => c.getAttribute('aria-checked') ?? (c as HTMLInputElement).checked)).toEqual([false, false])
+    // Tres casillas, sin marcar; sin Admin ni atajo «Supertécnico».
+    expect(within(casillasAlta()).getAllByRole('checkbox').map((c) => c.getAttribute('aria-checked') ?? (c as HTMLInputElement).checked)).toEqual([false, false, false])
     expect(within(casillasAlta()).getByRole('checkbox', { name: 'Técnico' })).toBeInTheDocument()
     expect(within(casillasAlta()).getByRole('checkbox', { name: 'Logística' })).toBeInTheDocument()
+    expect(within(casillasAlta()).getByRole('checkbox', { name: 'Rendimiento' })).toBeInTheDocument()
     expect(screen.queryByRole('checkbox', { name: 'Admin' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Supertécnico' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Rol' })).not.toBeInTheDocument()
@@ -240,7 +245,7 @@ describe('UsuariosPage', () => {
     expect(c).not.toBe(a)
     expect(d).not.toBe(c)
   })
-  it('papel en estadísticas: envía el papel elegido y recarga la lista', async () => {
+  it('grupo: elegir «Apoyo» en la columna manda su PUT y recarga la lista', async () => {
     const cuerpos: { ruta: string; cuerpo: unknown }[] = []
     server.use(http.put('*/api/usuarios/:idUsu/papel-estadistica', async ({ request }) => {
       cuerpos.push({ ruta: new URL(request.url).pathname, cuerpo: await request.json() })
@@ -248,17 +253,19 @@ describe('UsuariosPage', () => {
     }))
     montar()
     await screen.findByText('Persona A')
-    await userEvent.selectOptions(within(fila('Persona A')).getByRole('combobox', { name: 'Papel en estadísticas de Persona A' }), 'Apoyo')
+    await userEvent.click(within(fila('Persona A')).getByRole('combobox', { name: 'Grupo de Persona A' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Apoyo' }))
     await waitFor(() => expect(cargas.n).toBe(2))
     expect(cuerpos).toEqual([{ ruta: '/api/usuarios/11/papel-estadistica', cuerpo: { papel: 'APOYO' } }])
     expect(linea()).toBeEmptyDOMElement()
   })
-  it('papel en estadísticas con error: texto inline y sin recarga', async () => {
+  it('grupo con error: «No se pudo cambiar el grupo.» en la línea y sin recarga', async () => {
     server.use(http.put('*/api/usuarios/:idUsu/papel-estadistica', () => new HttpResponse('boom', { status: 400 })))
     montar()
     await screen.findByText('Persona A')
-    await userEvent.selectOptions(within(fila('Persona A')).getByRole('combobox', { name: 'Papel en estadísticas de Persona A' }), 'Apoyo')
-    expect(await screen.findByText('No se pudo cambiar el papel en estadísticas.')).toBe(linea())
+    await userEvent.click(within(fila('Persona A')).getByRole('combobox', { name: 'Grupo de Persona A' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Apoyo' }))
+    expect(await screen.findByText('No se pudo cambiar el grupo.')).toBe(linea())
     expect(cargas.n).toBe(1)
   })
   it('candado sin confirmación: desactiva al activo, activa al inactivo y recarga tras cada uno', async () => {
@@ -510,6 +517,27 @@ describe('UsuariosPage · Cambiar roles', () => {
     expect(screen.getByRole('dialog', { name: 'Cambiar roles' })).toBeInTheDocument()
     expect(cargas.n).toBe(1)
   })
+  const conGrupo = (papel: UsuarioVista['papelEstadistica'] = 'TALLER') => server.use(http.get('*/api/usuarios', () =>
+    HttpResponse.json([{ ...usuarios[0], papelEstadistica: papel }, usuarios[1]])))
+
+  it('Técnico y Rendimiento se pueden marcar juntos, sin casillas desactivadas', async () => {
+    conGrupo()
+    montar()
+    const dlg = await abrirRoles('Persona A')
+    const rendimiento = within(dlg).getByRole('checkbox', { name: 'Rendimiento' })
+    expect(rendimiento).toBeEnabled()
+    await userEvent.click(rendimiento)
+    expect(rendimiento).toBeChecked()
+    expect(within(dlg).getByRole('checkbox', { name: 'Técnico' })).toBeEnabled()
+    expect(within(dlg).getByRole('checkbox', { name: 'Técnico' })).toBeChecked()
+  })
+  it('«Cambiar roles» ya no tiene «Grupo»: el grupo se cambia en su columna de la tabla', async () => {
+    conGrupo()
+    montar()
+    const dlg = await abrirRoles('Persona A')
+    expect(screen.queryByRole('combobox', { name: 'Grupo' })).toBeNull()
+    expect(within(dlg).queryAllByRole('combobox')).toHaveLength(0)
+  })
   it('«Cancelar» cierra sin guardar', async () => {
     let puts = 0
     server.use(http.put('*/api/usuarios/:idUsu/roles', () => { puts += 1; return new HttpResponse(null, { status: 204 }) }))
@@ -519,5 +547,112 @@ describe('UsuariosPage · Cambiar roles', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: 'Cancelar' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cambiar roles' })).not.toBeInTheDocument())
     expect(puts).toBe(0)
+  })
+})
+
+/** Carga por puntos (spec 2026-12-17 §9.2 y §12.3; prototipo 2026-12-18-ausencias-prototipo.html): RENDIMIENTO entra en
+ *  Usuarios y ve la misma tabla, pero solo con el reloj; las etiquetas del horario y de los días que no viene. */
+describe('UsuariosPage · RENDIMIENTO y etiquetas', () => {
+  const ejemplo: UsuarioVista[] = [
+    {
+      idUsu: 31, nombre: 'Técnico A', nombreUsuario: 'tec-a', roles: ['TECNICO'], activo: true, idTec: 41, esGlass: false,
+      papelEstadistica: 'TALLER', horarioDesde: '2026-09-01',
+      horarioDias: [
+        { dia: 1, entrada: '08:30', salida: '14:30' }, { dia: 2, entrada: '08:30', salida: '14:30' },
+        { dia: 3, entrada: '08:30', salida: '13:00' }, { dia: 4, entrada: '10:00', salida: '14:30' },
+      ],
+      ausenteHoy: true, ausenciaDesde: '2026-12-18', ausenciaHasta: '2026-12-18',
+    },
+    { idUsu: 32, nombre: 'Logística A', nombreUsuario: 'log-a', roles: ['LOGISTICA'], activo: true, idTec: null, esGlass: null, papelEstadistica: null, horarioDesde: null, horarioDias: null, ausenteHoy: false, ausenciaDesde: null, ausenciaHasta: null },
+  ]
+  const pedidas: string[] = []
+  const apuntar = ({ request }: { request: Request }) => { pedidas.push(`${request.method} ${new URL(request.url).pathname}`) }
+  beforeEach(() => {
+    pedidas.length = 0
+    server.use(http.get('*/api/usuarios', () => HttpResponse.json(ejemplo)))
+    server.events.on('request:start', apuntar)
+  })
+  afterEach(() => { server.events.removeListener('request:start', apuntar) })
+  const renderPagina = (sesion: Sesion) => renderConProviders(<UsuariosPage />, { sesion, ruta: '/gestion/usuarios' })
+
+  it('RENDIMIENTO ve la misma tabla con solo el reloj y sin el alta', async () => {
+    renderPagina(SESION_RENDIMIENTO)
+    const fila = (await screen.findByText('Técnico A')).closest('tr')!
+    expect(within(fila).getByRole('button', { name: 'Horario y días que no viene' })).toBeInTheDocument()
+    expect(within(fila).queryByRole('button', { name: /Cambiar roles/ })).not.toBeInTheDocument()
+    expect(within(fila).queryByRole('button', { name: 'Eliminar' })).not.toBeInTheDocument()
+    expect(within(fila).queryByRole('button', { name: /Desactivar|Activar/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Registrar' })).not.toBeInTheDocument()
+    expect(within(fila).getByText('No viene hoy')).toBeInTheDocument()
+    // Más allá del brief: el botón real se llama «Registrar usuario», y los campos del alta tampoco salen.
+    expect(screen.queryByRole('button', { name: 'Registrar usuario' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Nombre de usuario')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Roles del nuevo usuario' })).not.toBeInTheDocument()
+  })
+
+  it('RENDIMIENTO no tiene ninguna acción en quien no es técnico, ni la llave', async () => {
+    renderPagina(SESION_RENDIMIENTO)
+    const fila = (await screen.findByText('Logística A')).closest('tr')!
+    expect(within(fila).queryAllByRole('button')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Restablecer contraseña' })).not.toBeInTheDocument()
+  })
+
+  it('RENDIMIENTO no llega a «Cambiar roles» ni al grupo Taller/Apoyo, que siguen siendo solo del ADMIN', async () => {
+    renderPagina(SESION_RENDIMIENTO)
+    await screen.findByText('Técnico A')
+    expect(screen.queryAllByRole('button', { name: /Cambiar roles/ })).toHaveLength(0)
+    expect(screen.queryByRole('combobox', { name: 'Grupo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('al montar, RENDIMIENTO solo pide la lista (lo de ADMIN, como «tiene-historial», no se pide)', async () => {
+    renderPagina(SESION_RENDIMIENTO)
+    await screen.findByText('Técnico A')
+    expect(pedidas.filter((p) => p.includes('/api/usuarios'))).toEqual(['GET /api/usuarios'])
+  })
+
+  it('el reloj de RENDIMIENTO abre la ventana del técnico', async () => {
+    server.use(
+      http.get('*/api/usuarios/31/horario', () => HttpResponse.json([])),
+      http.get('*/api/usuarios/31/ausencias', () => HttpResponse.json({ ausencias: [], trabajados: [], festivos: [], sinHorario: [], tramos: [], desdeHoy: 0 })),
+    )
+    renderPagina(SESION_RENDIMIENTO)
+    const fila = (await screen.findByText('Técnico A')).closest('tr')!
+    await userEvent.click(within(fila).getByRole('button', { name: 'Horario y días que no viene' }))
+    expect(await screen.findByRole('heading', { name: 'Técnico A' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Días que no viene/ })).toBeInTheDocument()
+  })
+
+  it('la etiqueta del horario explica el horario al pasar, al enfocar o al tocar', async () => {
+    const user = userEvent.setup()
+    renderPagina(SESION_ADMIN)
+    const chip = await screen.findByRole('button', { name: /Horario propio/ })
+    await user.click(chip)
+    expect(await screen.findByText('Horario propio desde el 01/09/2026')).toBeInTheDocument()
+    expect(screen.getByText(/Semana: \d+(,\d)? h \(el taller, 40 h\)/)).toBeInTheDocument()
+    // Más allá del brief: cada día con sus horas y los que no trabaja, como en el prototipo.
+    expect(screen.getByText('Miércoles: 8:30–13:00 · 4,5 h')).toBeInTheDocument()
+    expect(screen.getByText('No trabaja: viernes, sábado, domingo')).toBeInTheDocument()
+    expect(screen.getByText('Semana: 21 h (el taller, 40 h)')).toBeInTheDocument()
+  })
+
+  it('el tooltip se abre con el teclado y se cierra al salir', async () => {
+    const user = userEvent.setup()
+    renderPagina(SESION_ADMIN)
+    const chip = await screen.findByRole('button', { name: /Horario propio/ })
+    act(() => chip.focus())
+    expect(await screen.findByText('Horario propio desde el 01/09/2026')).toBeInTheDocument()
+    await user.tab()
+    await waitFor(() => expect(screen.queryByText('Horario propio desde el 01/09/2026')).not.toBeInTheDocument())
+  })
+
+  it('el tooltip se abre al pasar el ratón y se cierra al irse', async () => {
+    const user = userEvent.setup()
+    renderPagina(SESION_ADMIN)
+    const chip = await screen.findByRole('button', { name: /Horario propio/ })
+    await user.hover(chip)
+    expect(await screen.findByText('Horario propio desde el 01/09/2026')).toBeInTheDocument()
+    await user.unhover(chip)
+    await waitFor(() => expect(screen.queryByText('Horario propio desde el 01/09/2026')).not.toBeInTheDocument())
   })
 })

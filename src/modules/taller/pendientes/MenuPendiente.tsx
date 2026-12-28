@@ -10,6 +10,9 @@ export type AccionesPendiente = {
   entrega: (rep: ReparacionResumen) => void
   llegada: (rep: ReparacionResumen) => void
   deshacerLlegada: (rep: ReparacionResumen) => void
+  pantallaGlass: (rep: ReparacionResumen) => void
+  pantallaAbrir: (rep: ReparacionResumen) => void
+  quitarPantalla: (rep: ReparacionResumen) => void
 }
 
 /** Menú contextual de Mis pendientes (calco del setRowFactory de PendientesTecnicoController). */

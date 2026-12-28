@@ -1,9 +1,10 @@
 /**
  * Roles que se suman (1.4.0, spec 2026-12-03 §6.1). Lo que puede hacer alguien es la suma de sus roles: TECNICO repara y
  * recibe trabajo, LOGISTICA gestiona (asignar, corregir, compras, proveedores, teléfonos) y ADMIN administra. El servidor
- * manda los roles EFECTIVOS (con ADMIN va también LOGISTICA), así que aquí no se repite esa regla.
+ * manda los roles EFECTIVOS (con ADMIN van también LOGISTICA y RENDIMIENTO), así que aquí no se repite esa regla.
+ * RENDIMIENTO ve los puntos y Estadísticas › Rendimiento; con ADMIN van LOGISTICA y RENDIMIENTO.
  */
-export type Rol = 'TECNICO' | 'LOGISTICA' | 'ADMIN'
+export type Rol = 'TECNICO' | 'LOGISTICA' | 'ADMIN' | 'RENDIMIENTO'
 
 /** Lo mínimo de una sesión para saber sus roles: los de la 1.4.0 o, en una sesión guardada por la 1.3.1, su rol único. */
 type ConRoles = { roles?: readonly string[] | null; rol?: string | null }
@@ -16,7 +17,7 @@ export function rolesDesdeAntiguo(rol: string): Rol[] {
     case 'SUPERTECNICO':
       return ['TECNICO', 'LOGISTICA']
     case 'ADMIN':
-      return ['LOGISTICA', 'ADMIN']
+      return ['LOGISTICA', 'ADMIN', 'RENDIMIENTO']
     default:
       return []
   }

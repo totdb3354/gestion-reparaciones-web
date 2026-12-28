@@ -1,6 +1,6 @@
-import { ChartColumn, ScrollText, UserCog, Users } from 'lucide-react'
+import { ChartColumn, Gauge, ScrollText, UserCog, Users } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
-import { SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC, SESION_TEC_RENDIMIENTO } from '@/test/render'
 import { gruposNav } from './navegacion'
 
 const resumen = (grupos: ReturnType<typeof gruposNav>) => grupos.map((g) => [g.id, g.titulo, g.enlaces.map((e) => e.label)])
@@ -37,13 +37,40 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     ])
   })
 
-  it('Rendimiento, Listado, Usuarios y Logs llevan sus iconos', () => {
-    const enlaces = gruposNav(SESION_ADMIN).flatMap((g) => g.enlaces)
+  it('Rendimiento, Carga por puntos, Listado, Usuarios y Logs llevan sus iconos', () => {
+    const enlaces = gruposNav(SESION_RENDIMIENTO).concat(gruposNav(SESION_ADMIN)).flatMap((g) => g.enlaces)
     const de = (label: string) => enlaces.find((e) => e.label === label)
     expect([de('Rendimiento')?.to, de('Rendimiento')?.icono]).toEqual(['/estadisticas', ChartColumn])
+    expect([de('Carga por puntos')?.to, de('Carga por puntos')?.icono]).toEqual(['/estadisticas/rendimiento', Gauge])
     expect([de('Listado')?.to, de('Listado')?.icono]).toEqual(['/clientes', Users])
     expect(de('Usuarios')?.icono).toBe(UserCog)
     expect(de('Logs')?.icono).toBe(ScrollText)
+  })
+
+  it('Estadísticas con RENDIMIENTO o ADMIN: el admin las dos pestañas, RENDIMIENTO solo la carga por puntos; el supertécnico y el técnico no', () => {
+    expect(gruposNav(SESION_SUPER).some((g) => g.id === 'estadisticas')).toBe(false)
+    expect(gruposNav(SESION_TEC).some((g) => g.id === 'estadisticas')).toBe(false)
+    expect(gruposNav(SESION_ADMIN).some((g) => g.id === 'estadisticas')).toBe(true)
+    expect(gruposNav(SESION_ADMIN).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([
+      ['Rendimiento', '/estadisticas'],
+      ['Carga por puntos', '/estadisticas/rendimiento'],
+    ])
+    // «Rendimiento» (/estadisticas, con sus pestañas /estadisticas/dia…) no se enciende en la carga por puntos.
+    expect(gruposNav(SESION_ADMIN).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => e.excepto)).toEqual([['/estadisticas/rendimiento'], undefined])
+    expect(gruposNav(SESION_RENDIMIENTO).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([['Carga por puntos', '/estadisticas/rendimiento']])
+    expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes', 'gestion'])
+  })
+
+  it('técnico con RENDIMIENTO: Pendientes del técnico y además Carga por puntos y Gestión › Usuarios', () => {
+    const grupos = gruposNav(SESION_TEC_RENDIMIENTO)
+    expect(grupos.find((g) => g.id === 'reparaciones')?.enlaces.map((e) => e.label)).toContain('Pendientes')
+    expect(grupos.find((g) => g.id === 'estadisticas')?.enlaces.map((e) => e.label)).toEqual(['Carga por puntos'])
+    expect(grupos.find((g) => g.id === 'gestion')?.enlaces.map((e) => e.label)).toEqual(['Usuarios'])
+  })
+
+  it('RENDIMIENTO sin ADMIN ve Gestión con solo Usuarios', () => {
+    const g = gruposNav(SESION_RENDIMIENTO).find((x) => x.id === 'gestion')
+    expect(g?.enlaces.map((e) => e.label)).toEqual(['Usuarios'])
   })
 
   it('sin sesión: sin Gestión y sin números', () => {
@@ -76,7 +103,7 @@ describe('menú por combinación de roles (1.4.0)', () => {
   })
 
   it('una sesión de la 1.3.1 (solo rol) da el mismo menú que con sus roles traducidos', () => {
-    expect(resumen(gruposNav(SESION_ADMIN))).toEqual(resumen(gruposNav(con(['LOGISTICA', 'ADMIN'], null))))
+    expect(resumen(gruposNav(SESION_ADMIN))).toEqual(resumen(gruposNav(con(['LOGISTICA', 'ADMIN', 'RENDIMIENTO'], null))))
     expect(resumen(gruposNav(SESION_TEC))).toEqual(resumen(gruposNav(con(['TECNICO'], 4))))
   })
 })

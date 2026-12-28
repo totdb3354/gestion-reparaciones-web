@@ -1,4 +1,4 @@
-import type { EstFilaTecnico, EstPeriodo, KpiEst } from '@/shared/api/client'
+import type { EstFilaTecnico, EstGrupo, EstPeriodo, KpiEst } from '@/shared/api/client'
 
 /** Datos inventados para las pruebas de Estadísticas. */
 export function kpi(p: Partial<KpiEst> = {}): KpiEst {
@@ -18,6 +18,11 @@ export function periodo(p: Partial<EstPeriodo> = {}): EstPeriodo {
 }
 
 export function fila(p: Partial<EstFilaTecnico> = {}): EstFilaTecnico {
-  return { idTec: 1, nombre: 'Técnico A', papel: 'REPARACION', kpi: kpi(), referencia: null, objetivo: null, color: null, cumple: null,
+  return { idTec: 1, nombre: 'Técnico A', papel: 'TALLER', kpi: kpi(), referencia: null, objetivo: null, color: null, cumple: null,
     tendencia: null, ...p }
+}
+
+/** El único grupo de las estadísticas: el equipo, «Taller» (carga por puntos, un solo equipo). El apoyo va aparte. */
+export function grupo(p: Partial<EstGrupo> = {}): EstGrupo {
+  return { id: 'grupo:taller', nombre: 'Taller', tecnicos: [], total: kpi(), referencia: kpi(), tendencia: null, ...p }
 }
