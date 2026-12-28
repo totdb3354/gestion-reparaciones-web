@@ -64,6 +64,12 @@ describe('CampoPassword', () => {
     expect(alCambiar).toHaveBeenLastCalledWith('abc')
     expect(screen.getByLabelText('Nueva contraseña')).toHaveClass('clase-extra', 'px-3.5', 'pr-11')
   })
+  it('en el móvil el ojo se toca en 44×44 y el dibujo sigue a 18 px', () => {
+    render(<Demo />)
+    const ojo = screen.getByRole('button', { name: 'Mostrar contraseña' })
+    expect(ojo).toHaveClass('max-md:right-0', 'max-md:flex', 'max-md:size-11', 'max-md:items-center', 'max-md:justify-center', 'right-3')
+    expect(ojo.querySelector('img')).toHaveClass('size-[18px]')
+  })
   it('id, autoComplete y autoFocus llegan al input', () => {
     render(<CampoPassword valor="" onChange={() => {}} placeholder="Contraseña actual" aria-label="Contraseña actual" id="campo-actual" autoComplete="current-password" autoFocus />)
     const campo = screen.getByLabelText('Contraseña actual')

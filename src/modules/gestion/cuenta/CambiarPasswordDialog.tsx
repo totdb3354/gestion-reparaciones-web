@@ -6,7 +6,7 @@ import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { Button } from '@/shared/ui/button'
 import { CampoPassword } from '@/shared/ui/CampoPassword'
-import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { useCambiarPassword } from './api'
 import { bloqueaGuardar, useNotaPassword } from './medidor'
 import { MedidorPassword } from './MedidorPassword'
@@ -15,9 +15,10 @@ import { MSG_EXITO, TITULO_EXITO, validarCambioPassword } from './validacion'
 type Props = { abierto: boolean; onCerrar: () => void }
 
 /** Campo de CambiarPasswordView.fxml (:24-105): fondo blanco, borde #D4D8DE, radio 8, padding 13 44 13 14 (44 a la derecha
- *  para el ojo), 13 px, texto #2C3B54, prompt #A0A8B4: los del login, que CampoPassword ya pinta con el ojo a la derecha. */
+ *  para el ojo), 13 px, texto #2C3B54, prompt #A0A8B4: los del login, que CampoPassword ya pinta con el ojo a la derecha.
+ *  En el móvil, 16 px: con menos, el iPhone hace zoom al enfocar. */
 const CLASE_CAMPO =
-  'h-auto rounded-lg border-borde-input bg-superficie py-[13px] pr-11 pl-3.5 text-[13px] md:text-[13px] text-azul-medio placeholder:text-texto-suave'
+  'h-auto rounded-lg border-borde-input bg-superficie py-[13px] pr-11 pl-3.5 text-[13px] md:text-[13px] max-md:text-[16px] text-azul-medio placeholder:text-texto-suave'
 
 function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
@@ -29,7 +30,9 @@ function Campo({ etiqueta, children }: { etiqueta: string; children: ReactNode }
 }
 
 /** "Cambiar contraseña" (spec §6.3, G6): diálogo de 380 px sobre la vista actual, sin el marco de DialogoAlmacen: barra
- *  navy con el título y cuerpo blanco. No se cierra mientras responde (el JavaFX congela la ventana en la llamada). */
+ *  navy con el título y cuerpo blanco. No se cierra mientras responde (el JavaFX congela la ventana en la llamada).
+ *  En el móvil la barra se queda fija arriba y lleva una ✕ (igual que "Cancelar"). Para eso la ventana pasa de rejilla a
+ *  columna: en una rejilla, un `sticky` solo se pega dentro de su propia fila. */
 export function CambiarPasswordDialog({ abierto, onCerrar }: Props) {
   const cambiar = useCambiarPassword()
   return (
@@ -39,10 +42,19 @@ export function CambiarPasswordDialog({ abierto, onCerrar }: Props) {
         showCloseButton={false}
         // El Stage modal del JavaFX no se cierra pulsando fuera: quedan Esc y "Cancelar".
         onInteractOutside={(e) => e.preventDefault()}
-        className="w-[380px] max-w-[min(380px,calc(100%-2rem))] gap-0 overflow-hidden border-0 bg-superficie p-0"
+        // Desde el menú del usuario el `autoFocus` se pierde (el menú aún retiene el foco) y Radix enfocaría lo primero de la
+        // ventana, que en el móvil es la ✕: se pide el primer campo, "Contraseña actual".
+        onOpenAutoFocus={(e) => {
+          e.preventDefault()
+          ;(e.currentTarget as HTMLElement).querySelector('input')?.focus()
+        }}
+        className="w-[380px] max-w-[min(380px,calc(100%-2rem))] gap-0 overflow-hidden border-0 bg-superficie p-0 max-md:flex max-md:flex-col"
       >
-        <div className="bg-azul-noche px-5 py-4">
+        <div className="bg-azul-noche px-5 py-4 max-md:sticky max-md:top-0 max-md:z-10 max-md:flex max-md:shrink-0 max-md:items-center max-md:justify-between max-md:py-1.5 max-md:pr-1.5">
           <DialogTitle className="text-[15px] leading-normal font-bold text-white">Cambiar contraseña</DialogTitle>
+          <DialogClose asChild>
+            <button type="button" aria-label="Cerrar" disabled={cambiar.isPending} className="size-11 shrink-0 cursor-pointer text-[20px] leading-none font-bold text-white disabled:opacity-50 md:hidden">✕</button>
+          </DialogClose>
         </div>
         {/* Hijo de DialogContent: Radix lo desmonta al cerrar, así que cada apertura empieza con los campos vacíos. */}
         <Cuerpo cambiar={cambiar} onCerrar={onCerrar} />
@@ -109,11 +121,11 @@ function Cuerpo({ cambiar, onCerrar }: { cambiar: ReturnType<typeof useCambiarPa
           variant="outline"
           disabled={enviando}
           onClick={onCerrar}
-          className="h-auto rounded-md border-fila-sep bg-superficie px-[18px] py-2 text-[13px] font-normal text-azul-medio shadow-none hover:bg-superficie"
+          className="h-auto rounded-md border-fila-sep bg-superficie px-[18px] py-2 text-[13px] font-normal text-azul-medio shadow-none hover:bg-superficie max-md:min-h-11"
         >
           Cancelar
         </Button>
-        <Button type="submit" disabled={enviando || bloqueaGuardar(nota)} className="h-auto rounded-md bg-azul-noche px-[18px] py-2 text-[13px] font-bold text-white hover:bg-azul-noche-hover">
+        <Button type="submit" disabled={enviando || bloqueaGuardar(nota)} className="h-auto rounded-md bg-azul-noche px-[18px] py-2 text-[13px] font-bold text-white hover:bg-azul-noche-hover max-md:min-h-11">
           Guardar
         </Button>
       </div>
