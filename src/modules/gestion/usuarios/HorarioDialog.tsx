@@ -53,8 +53,8 @@ function Ventana({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar: 
           </DialogDescription>
         </DialogHeader>
 
-        {/* min-h-fit: en el móvil la ventana es una rejilla de alto fijo y, con overflow-hidden, su fila se quedaría en 0. */}
-        <div role="group" aria-label="Qué ver" className="flex min-h-fit overflow-hidden rounded-lg border border-[#b8c2d3]">
+        {/* En el móvil la ventana es una rejilla de alto fijo y, con overflow-hidden, su fila se queda corta: alto mínimo de 44 px. */}
+        <div role="group" aria-label="Qué ver" className="flex min-h-fit overflow-hidden max-md:min-h-11 rounded-lg border border-[#b8c2d3]">
           {([['horario', '⏱', 'Horario'], ['dias', '📅', 'Días que no viene']] as const).map(([clave, icono, texto]) => {
             const activa = hoja === clave
             return (

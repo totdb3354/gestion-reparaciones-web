@@ -207,6 +207,10 @@ test('Usuarios: horario de alguien con un nombre largo', async ({ page }) => {
   await page.goto('/gestion/usuarios')
   await esperarCarga(page)
   await page.getByRole('row', { name: new RegExp(NOMBRE_LARGO) }).getByRole('button', { name: /horario/i }).click()
+  // Las pestañas se quedaban por debajo de 44 px, y cortadas con la ventana llena: su fila de la rejilla encogía.
+  const pestanas = page.getByRole('group', { name: 'Qué ver' })
+  await expect(pestanas).toBeVisible()
+  await expect.poll(async () => (await pestanas.boundingBox())!.height).toBeGreaterThanOrEqual(44)
   await comprobarCerrar(page, NOMBRE_LARGO)
 })
 
