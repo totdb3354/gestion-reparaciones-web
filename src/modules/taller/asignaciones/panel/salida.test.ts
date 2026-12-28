@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import type { VistaSalidas } from '@/shared/api/client'
+import { fechaLarga, formatearHoras, hastaPorDefecto, horas, lineasResumen, opcionesHora, planear } from './salida'
+
+// Lunes 28/12/2026. De lunes a viernes de 8:30 a 14:30; el miércoles de 15:00 a 21:00; no viene el 31/12; festivo el 01/01.
+const VISTA: VistaSalidas = {
+  hoy: '2026-12-28',
+  entradaHoy: '08:30',
+  salidaNormalHoy: '14:30',
+  dias: [
+    { fecha: '2026-12-28', entrada: '08:30', salidaNormal: '14:30' },
+    { fecha: '2026-12-29', entrada: '08:30', salidaNormal: '14:30' },
+    { fecha: '2026-12-30', entrada: '15:00', salidaNormal: '21:00' },
+    { fecha: '2027-01-04', entrada: '08:30', salidaNormal: '14:30' },
+    { fecha: '2027-01-05', entrada: '08:30', salidaNormal: '14:30' },
+  ],
+  marcadas: [{ fecha: '2026-12-29', salida: '18:00', por: 'Responsable' }],
+  saltados: [],
+}
+
+describe('salida del día', () => {
+  it('horas con la media hora de comida si pasa de 6 h', () => {
+    expect(horas('08:30', '18:00')).toBe(9)
+    expect(horas('08:30', '14:30')).toBe(6)
+    expect(horas('08:30', '12:30')).toBe(4)
+    expect(formatearHoras(4.5)).toBe('4,5')
+    expect(formatearHoras(9)).toBe('9')
+  })
+
+  it('opciones cada 30 min desde la entrada + 30 hasta las 21:00, con su salida marcada', () => {
+    const o = opcionesHora('08:30', '14:30')
+    expect(o[0]).toMatchObject({ valor: '09:00', etiqueta: '9:00 · 0,5 h', etiquetaBoton: '9:00' })
+    expect(o.at(-1)).toMatchObject({ valor: '21:00', etiqueta: '21:00 · 12 h', etiquetaBoton: '21:00' })
+    expect(o).toHaveLength(25)
+    expect(o.find((x) => x.valor === '14:30')?.etiqueta).toBe('14:30 · su salida')
+    expect(o.find((x) => x.valor === '18:00')?.etiqueta).toBe('18:00 · 9 h')
+  })
+
+  it('solo hoy: pone hoy; su salida normal no pone nada', () => {
+    expect(planear(VISTA, '18:00', null)).toEqual({ poner: ['2026-12-28'], quitar: [], saltados: [] })
+    expect(planear(VISTA, '14:30', null)).toEqual({ poner: [], quitar: [], saltados: [] })
+  })
+
+  it('hasta un día: salta lo que no cuadra, no repite lo que ya está y la normal quita lo marcado', () => {
+    expect(planear(VISTA, '13:00', '2027-01-04')).toEqual({
+      poner: ['2026-12-28', '2026-12-29', '2027-01-04'], quitar: [], saltados: [{ fecha: '2026-12-30', entrada: '15:00' }],
+    })
+    expect(planear(VISTA, '18:00', '2026-12-29').poner).toEqual(['2026-12-28'])
+    expect(planear(VISTA, '14:30', '2026-12-29')).toEqual({ poner: [], quitar: ['2026-12-29'], saltados: [] })
+  })
+
+  it('«Hasta el…» viene en el último laborable de esta semana', () => {
+    expect(hastaPorDefecto(VISTA)).toBe('2026-12-30')
+    expect(hastaPorDefecto({ ...VISTA, dias: VISTA.dias.slice(0, 1) })).toBeNull()
+    expect(hastaPorDefecto({ ...VISTA, dias: [VISTA.dias[0], VISTA.dias[3]] })).toBe('2027-01-04')
+  })
+
+  it('resumen y fechas', () => {
+    expect(fechaLarga('2026-12-30')).toBe('mié 30/12')
+    expect(lineasResumen(planear(VISTA, '13:00', '2027-01-04'), '13:00')).toEqual([
+      'Se marcarán 3 días hasta las 13:00: 28/12, 29/12, 04/01.',
+      'No se marca el 30/12: entra a las 15:00.',
+    ])
+    expect(lineasResumen(planear(VISTA, '14:30', '2026-12-29'), '14:30')).toEqual(['Vuelve a su salida normal: 29/12.'])
+    expect(lineasResumen(planear(VISTA, '14:30', null), '14:30')).toEqual(['No cambia nada.'])
+  })
+})
