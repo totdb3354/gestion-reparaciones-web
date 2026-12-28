@@ -280,7 +280,7 @@ describe('ComboNavy · irAlElegido (1.20.0)', () => {
   /** Medidas que jsdom no tiene: la lista empieza a 10 px y enseña 280; las opciones, de 28 px, una detrás de otra. */
   function medidas() {
     vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
-      return this.getAttribute('role') === 'option' ? 10 + 28 * [...this.parentElement!.children].indexOf(this) : 10
+      return this.getAttribute('role') === 'option' ? 10 + 28 * Array.from(this.parentElement!.children).indexOf(this) : 10
     })
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(28)
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(280)
