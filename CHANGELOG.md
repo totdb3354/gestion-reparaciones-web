@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.20.0] - Sin publicar — Panel de carga: «Sale hoy a las…» y burbuja nueva
+## [1.20.0] - 2026-12-28 — Panel de carga: «Sale hoy a las…» y burbuja nueva
 
 - **Salida del día.** Cada fila del panel de carga tiene un reloj (solo RENDIMIENTO y ADMIN) que abre «Salida de …»: a qué hora
   sale hoy ese técnico, antes o después de lo normal, «Solo hoy» o «Hasta el…» (31 días como mucho). El 100 % de su barra pasa
