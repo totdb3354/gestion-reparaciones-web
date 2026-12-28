@@ -36,6 +36,15 @@ const DEL_ARMAZON: Record<string, unknown> = {
   '/api/reparaciones/pendientes/contadores': { reparaciones: 0, glass: 0, pulidos: 0 },
 }
 
+/** «Salida de …» (1.20.0): jornada de 8:30 a 14:30, salvo el miércoles, que entra a las 15:00. */
+const dia = (fecha: string, entrada = '08:30', salidaNormal = '14:30') => ({ fecha, entrada, salidaNormal })
+const SALIDAS = {
+  hoy: '2026-12-14', entradaHoy: '08:30', salidaNormalHoy: '14:30',
+  dias: [dia('2026-12-14'), dia('2026-12-15'), dia('2026-12-16', '15:00', '21:00'), dia('2026-12-17'), dia('2026-12-18'), dia('2026-12-21')],
+  marcadas: [{ fecha: '2026-12-14', salida: '18:00', por: 'Responsable' }, { fecha: '2026-12-15', salida: '18:00', por: 'Responsable' }],
+  saltados: [],
+}
+
 export type PendientesFalsos = { reparaciones?: unknown[]; glass?: unknown[]; pulidos?: unknown[] }
 
 const SESIONES = {
@@ -192,6 +201,7 @@ export async function prepararApiFalsa(
     if (pendientes && ruta === '/api/reparaciones/pendientes/contadores')
       return route.fulfill({ json: { reparaciones: pendientes.reparaciones?.length ?? 0, glass: pendientes.glass?.length ?? 0, pulidos: pendientes.pulidos?.length ?? 0 } })
     if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: carga })
+    if (/^\/api\/tecnicos\/\d+\/salidas$/.test(ruta)) return route.fulfill({ json: SALIDAS })
     if (ruta === '/api/stock-telefonos/estado' && nsys === 'SIN_DATOS') return route.fulfill({ json: { ultimaExportacion: null, nivel: 'SIN_DATOS', ultimoFallo: null, motivoFallo: null } })
     if (Object.hasOwn(DEL_ARMAZON, ruta)) return route.fulfill({ json: DEL_ARMAZON[ruta] })
     if (ruta === '/api/usuarios/yo/color' && route.request().method() === 'PUT') return route.fulfill({ status: 204 })

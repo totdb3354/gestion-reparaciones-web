@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type CargaTecnicosRespuesta, type ReparacionResumen } from '@/shared/api/client'
+import { api, type CambioSalidas, type CargaTecnicosRespuesta, type ReparacionResumen, type VistaSalidas } from '@/shared/api/client'
 import { INTERVALO_CARGA_MS, useIntervaloRefrescoTaller } from '@/shared/api/refresco'
 import { CLAVE_CARGA_TECNICOS } from '@/shared/api/cargaTecnicos'
 import { useRecargaPorAviso } from '@/shared/lib/useRecargaPorAviso'
@@ -284,5 +284,39 @@ export function useMarcarTecnicoGlass() {
     meta: { silenciarError: true },
     // CLAVE_TECNICOS es prefijo de CLAVE_TECNICOS_ACTIVOS, así que invalidar aquí recarga las dos listas.
     onSettled: () => qc.invalidateQueries({ queryKey: CLAVE_TECNICOS }),
+  })
+}
+
+/** «Sale hoy a las…» (spec 2026-12-28-salida-del-dia §5): lo que pinta la ventana del reloj. ADMIN y RENDIMIENTO. */
+export const claveSalidas = (idTec: number) => ['salidas', idTec] as const
+
+export function useSalidas(idTec: number) {
+  return useQuery({
+    queryKey: claveSalidas(idTec),
+    queryFn: async (): Promise<VistaSalidas> =>
+      (await api.GET('/api/tecnicos/{idTec}/salidas', { params: { path: { idTec } } })).data!,
+    meta: { silenciarError: true },
+  })
+}
+
+/** Marcar o quitar. Sin Idempotency-Key: repetirlo deja lo mismo. La respuesta es la vista nueva (con los saltados), que
+ *  pasa a la caché de la ventana; antes se cancela la lectura que hubiera en vuelo, que la pisaría con lo de antes. La carga
+ *  del panel la recarga la regla general del QueryClient tras cualquier escritura (0.9.20). */
+export function useCambiarSalidas() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ idTec, cuerpo }: { idTec: number; cuerpo: CambioSalidas }): Promise<VistaSalidas> =>
+      (await api.PUT('/api/tecnicos/{idTec}/salidas', { params: { path: { idTec } }, body: cuerpo })).data!,
+    meta: { silenciarError: true },
+    onMutate: async ({ idTec }) => {
+      await qc.cancelQueries({ queryKey: claveSalidas(idTec) })
+    },
+    onSuccess: (vista, { idTec }) => {
+      qc.setQueryData(claveSalidas(idTec), vista)
+    },
+    // Lo que se ve puede estar viejo (otra persona, otro horario) y la lectura en vuelo se canceló: se vuelve a pedir.
+    onError: (_error, { idTec }) => {
+      void qc.invalidateQueries({ queryKey: claveSalidas(idTec) })
+    },
   })
 }
