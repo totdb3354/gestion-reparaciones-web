@@ -74,7 +74,7 @@ export function DialogoPedidoBase({ titulo, nLineas, conPrecarga, info, error, b
         }}
         className="max-h-[calc(100vh-24px)] w-[880px] max-w-[min(880px,calc(100%-2rem))] gap-4 overflow-y-auto bg-fondo-vista p-7"
       >
-        <DialogTitle className="text-2xl font-bold text-azul-medio">{titulo}</DialogTitle>
+        <DialogTitle className="text-2xl font-bold text-azul-medio max-md:pr-12">{titulo}</DialogTitle>
         {children}
         {info !== null && <p role="status" className="text-[11px] text-azul-gris">{info}</p>}
         {error !== null && <p role="alert" className="text-[11px] text-texto-error">{error}</p>}

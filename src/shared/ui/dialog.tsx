@@ -53,7 +53,8 @@ function DialogOverlay({
  *  `max-w-[…]` sin prefijo del `className`, así que cada diálogo declara su ancho y ese es el que manda.
  *  1.6.0: por debajo de 768 px, todas las ventanas ocupan la pantalla entera y se desplazan por dentro (`max-md:`); las de un
  *  ancho fijo (`max-w-[420px]`, `w-[min(900px,94vw)]`…) también, porque las utilidades con variante van detrás en la cascada.
- *  La ✕ pasa a `fixed` en el móvil para no salir de la vista al desplazar: por eso sin `translate` ni zoom (un `transform` en la ventana la volvería su bloque contenedor). */
+ *  La ✕ pasa a `fixed` en el móvil para no salir de la vista al desplazar: por eso sin `translate` ni zoom (un `transform` en la ventana la volvería su bloque contenedor).
+ *  1.20.1: en el móvil la ✕ mide 44 px y ocupa la esquina (x 342-386, y 4-48 a 390 px): si el título de una ventana puede llegar hasta ahí, lleva `max-md:pr-12`. */
 function DialogContent({
   className,
   children,
@@ -82,7 +83,7 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-4 right-4 max-md:fixed max-md:top-3 max-md:right-3 max-md:z-10 max-md:rounded-md max-md:bg-background/90 max-md:p-1.5 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            className="absolute top-4 right-4 max-md:fixed max-md:top-1 max-md:right-1 max-md:z-10 max-md:flex max-md:size-11 max-md:items-center max-md:justify-center max-md:rounded-md max-md:bg-background/90 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">Close</span>
