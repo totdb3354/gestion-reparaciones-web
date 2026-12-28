@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.19.0] - Sin publicar — Móvil: Asignaciones
+## [1.19.0] - 2026-12-28 — Móvil: Asignaciones
 
 - En el móvil (pantallas de menos de 768 px), **Asignaciones** es una lista de **tarjetas**, una por asignación: el IMEI, el
   trabajo, los avisos, el cliente, el comentario y quién la asignó. El **técnico se ve en la tarjeta**: un toque abre la lista
