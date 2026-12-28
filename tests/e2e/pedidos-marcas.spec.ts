@@ -18,10 +18,12 @@ import {
 //     `PUT /imei {imei:null, imeiAnterior}` y la marca con `PUT /marca {marca:null, marcaAnterior}`, con su Idempotency-Key, y comprueba
 //     que responde 2xx y que la fila vuelve a no tener IMEI ni marca (los apuntes del historial no se pueden borrar); si la sesión de la
 //     página ya no llega a la API (401 o «Failed to fetch», p. ej. tras suspenderse el PC), vuelve a entrar por la API y lo reintenta;
-//   - antes de elegir, quita los restos de una pasada anterior que se cortó sin su `afterAll` (IMEI 0099…, marcas de prueba:
-//     `limpiarRestos` de pedidos-comun.ts), y justo antes de escribir en cada fila comprueba que sigue sin reserva (si no, se salta).
+//   - antes de elegir, quita los restos de una pasada anterior que se cortó sin su `afterAll` (IMEI 0099…, marcas con nota
+//     «prueba E2E»: `limpiarRestos` de pedidos-comun.ts; si no puede, falla), y justo antes de escribir en cada fila comprueba que sigue sin reserva (si no, se salta).
 // Los IMEI son sintéticos (0099…, con cifra de control válida): no están en el stock (no sueltan ninguna reserva) y saldrán en naranja
 // «no está en NSYS», que es lo esperado. Las lecturas no válidas solo se apuntan en este navegador (localStorage del contexto de la prueba).
+// MIENTRAS CORRE, en preprod no puede haber otra pasada de E2E (tampoco desde otra sesión) ni nadie probando Pedidos a mano con IMEI
+// 0099…: la limpieza del principio quita todos los IMEI 0099… y las marcas con nota «prueba E2E», sean de quien sean.
 const PREFIJO = 'e2e-marcas'
 
 /** `orden`: el lugar de la fila entre las que se ven con ese mismo texto de pedido, en la vista reducida de las pruebas 1-4 y en la entera. */
@@ -44,7 +46,8 @@ let filas: Locator
 // P (prev, tambien para los errores de lectura) → M (marcada, el lector la salta) → N (next, que tambien es la que se cancela).
 let P: Elegida, M: Elegida, N: Elegida, C: Elegida
 let imeiTest1 = ''
-let tocadas: Elegida[] = []
+/** Las filas en las que la prueba ha llegado a escribir (las apunta `sigueLibre`, justo antes): solo esas limpia el `afterAll`. */
+const tocadas = new Set<number>()
 let hayAmazonSinAsociar = false
 /** Las pruebas 1-4 van con la vista reducida a «N sin stock» (y, si hace falta, una tienda); desde la 5, sin filtros. */
 let enVistaReducida = true
@@ -57,11 +60,12 @@ const putsDe = (e: Elegida) => putsImei.filter((id) => id === e.id).length
  *  pruebas que usan las filas se saltan desde ahí: escribir en ella soltaría la reserva (1.5.2) sin vuelta atrás. */
 let parada: string | null = null
 const seguir = () => test.skip(!!parada, parada ?? '')
-/** Justo antes de la primera escritura en una fila elegida. */
+/** Justo antes de la primera escritura en una fila elegida (y otra vez en C, que se marca en dos pruebas). */
 async function sigueLibre(e: Elegida) {
   const f = await filaPorApi(e.id)
   if (f.imeiReservado || f.imei || f.marca) parada = `la fila ${e.id} ya no está libre (reserva ${f.imeiReservado ?? '-'}, IMEI ${f.imei ?? '-'}, marca ${f.marca ?? '-'}): no se escribe en ella`
   seguir()
+  tocadas.add(e.id)
 }
 // La fila por su pedido y su orden entre las del mismo pedido. `orden.todo` cuenta sobre todas las filas que se ven, así que da por
 // hecho que la tabla las pinta todas: con más de UMBRAL_VENTANA (5000, TablaFilas.tsx) filas a la vista la tabla solo pinta las del
@@ -124,8 +128,10 @@ async function cancelarPorElPanel(e: Elegida) {
   const panel = await abrirPanel(e)
   await panel.getByRole('button', { name: 'Cancelar móvil' }).click()
   const d = page.getByRole('dialog', { name: '¿Cancelar este móvil?' })
+  // Con la nota de las pruebas: si la pasada se corta aquí, la siguiente reconoce la cancelación como un resto y la quita.
+  await d.getByRole('textbox', { name: 'Nota de la cancelación' }).fill('prueba E2E cancelar')
   await d.getByRole('button', { name: 'Cancelar el móvil' }).click()
-  await expect.poll(async () => (await filaPorApi(e.id)).marca).toBe('CANCELADO')
+  await expect.poll(async () => { const f = await filaPorApi(e.id); return [f.marca, f.marcaNota] }).toEqual(['CANCELADO', 'prueba E2E cancelar'])
 }
 async function quitarCancelacionPorElPanel(e: Elegida) {
   const panel = await abrirPanel(e)
@@ -172,7 +178,7 @@ test.beforeAll(async ({ browser }, info) => {
   })
 
   // La lista exacta que enseña la hoja (la misma petición y el mismo orden), para elegir las filas por la API. Antes, lo que dejó una
-  // pasada anterior cortada sin su `afterAll` (IMEI 0099…, marcas de prueba) se quita y la hoja se vuelve a cargar.
+  // pasada anterior cortada sin su `afterAll` (IMEI 0099…, marcas con nota «prueba E2E») se quita y la hoja se vuelve a cargar.
   let { url, lista } = await cargarPedidos(false)
   if (await limpiarRestos(api, rutaFilas, lista, usuario)) ({ url, lista } = await cargarPedidos(true))
   filas = page.getByRole('region', { name: 'Tabla de pedidos' }).locator('tbody tr')
@@ -223,7 +229,6 @@ test.beforeAll(async ({ browser }, info) => {
   hayAmazonSinAsociar = visibles.some((f) => (f.canal ?? '') === 'AMAZON' && !f.asociadaEn)
   ;[P, M, N] = elegidas
   C = N
-  tocadas = elegidas
   console.log(`filas de la prueba: ${elegidas.map((e) => e.id).join(', ')}`)
 })
 
@@ -232,7 +237,7 @@ test.afterAll(async ({ playwright }) => {
   if (!page || !token) return
   // Todos los IMEI que pone esta prueba son sintéticos: un IMEI de verdad en una de sus filas lo puso otro y no se toca.
   const fallos = await limpiarAlTerminar({
-    api, rutaFilas, ids: tocadas.map((e) => e.id), usuarioE2E: usuario, esNuestro: esImeiSintetico,
+    api, rutaFilas, ids: [...tocadas], usuarioE2E: usuario, esNuestro: esImeiSintetico,
     nuevaSesion: () => sesionPorApi(playwright, base, usuario, pass, PREFIJO),
   })
   await contexto?.close()
@@ -356,6 +361,7 @@ test('5. el filtro «Con marca» deja solo las filas marcadas', async () => {
   seguir()
   // Fuera la vista reducida de las pruebas 1-4: desde aquí, la tabla entera.
   await sinFiltros()
+  await sigueLibre(C)
   await ponerMarca(C, 'EN_REVISION', 'prueba E2E filtro')
   await page.getByRole('button', { name: /^Filtrar IMEI/ }).click()
   const grupo = page.getByRole('group', { name: 'Con marca' })

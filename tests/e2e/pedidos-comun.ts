@@ -88,13 +88,13 @@ export function imeiSintetico(): string {
 }
 /** ¿Es un IMEI de los que fabrica `imeiSintetico` (0099 + 11 cifras)? */
 export const esImeiSintetico = (imei: string | null): boolean => !!imei && /^0099\d{11}$/.test(imei)
-/** Las marcas que ponen las pruebas: «En espera de stock» y «En revisión» (con nota «prueba E2E …») y «Cancelado» (marcas, prueba 4: sin nota). */
-const MARCAS_DE_LAS_PRUEBAS = new Set(['ESPERA_STOCK', 'EN_REVISION', 'CANCELADO'])
-/** ¿Es una marca puesta por una prueba? Con la nota «prueba E2E …», o una de las marcas de las pruebas puesta por el usuario de las E2E
- *  (`marcaPor` es su nombre de usuario, el mismo del login; la cancelación de la prueba 4 de marcas va sin nota). */
-export const esMarcaDePrueba = (f: Fila, usuarioE2E: string): boolean => !!f.marca
-  && ((f.marcaNota ?? '').startsWith('prueba E2E')
-    || (MARCAS_DE_LAS_PRUEBAS.has(f.marca) && !!f.marcaPor && f.marcaPor.toLowerCase() === usuarioE2E.toLowerCase()))
+/** ¿Es una marca con la nota de las pruebas («prueba E2E …»)? Lo único que la limpieza del principio quita en filas que no son suyas. */
+export const tieneNotaDePrueba = (f: Fila): boolean => !!f.marca && (f.marcaNota ?? '').startsWith('prueba E2E')
+/** ¿La puso el usuario de las E2E? (`marcaPor` es su nombre de usuario, el mismo del login). Esa cuenta también se usa a mano en preprod. */
+const esDelUsuario = (f: Fila, usuarioE2E: string): boolean => !!f.marca && f.marcaPor?.toLowerCase() === usuarioE2E.toLowerCase()
+/** ¿Es una marca puesta por la prueba en una de SUS filas? Con su nota o puesta por el usuario de las E2E. Solo para el `afterAll`, que
+ *  mira las filas que la propia prueba ha tocado; en las demás filas vale solo `tieneNotaDePrueba`. */
+const esMarcaDePrueba = (f: Fila, usuarioE2E: string): boolean => tieneNotaDePrueba(f) || esDelUsuario(f, usuarioE2E)
 
 export const escapar = (c: string) => c.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&')
 export const claveIdem = (prefijo: string) => `${prefijo}-${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -167,9 +167,9 @@ export async function filaPorApi(api: Api, rutaFilas: string, id: number): Promi
 // ── Limpieza ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Deja como estaban las filas `ids`: primero los IMEI (quitar «Cancelado» con su IMEI puesto en otra fila viva daría 409) y después
  *  las marcas, y comprueba que quedan sin ellos. Solo quita lo que es de las pruebas: un IMEI si `esNuestro(imei)` y una marca si
- *  `esMarcaDePrueba`; lo demás (un IMEI o una marca que alguien puso a mano mientras tanto) no lo toca y lo avisa en `ajeno`.
+ *  `esMarcaNuestra(fila)`; lo demás (un IMEI o una marca que alguien puso a mano mientras tanto) no lo toca y lo avisa en `ajeno`.
  *  `caida`: la sesión dejó de llegar a la API a mitad (lo que falte se reintenta con otra sesión). */
-export async function limpiarFilas(api: Api, rutaFilas: string, ids: number[], usuarioE2E: string, esNuestro: (imei: string) => boolean):
+export async function limpiarFilas(api: Api, rutaFilas: string, ids: number[], esNuestro: (imei: string) => boolean, esMarcaNuestra: (f: Fila) => boolean):
   Promise<{ hechos: string[]; fallos: string[]; ajeno: string[]; caida: boolean }> {
   const hechos: string[] = [], fallos: string[] = [], ajeno: string[] = []
   if (ids.length === 0) return { hechos, fallos, ajeno, caida: false }
@@ -185,14 +185,14 @@ export async function limpiarFilas(api: Api, rutaFilas: string, ids: number[], u
     }
     for (const [id, f] of de(await leerFilas(api, rutaFilas))) {
       if (!f?.marca) continue
-      if (!esMarcaDePrueba(f, usuarioE2E)) { ajeno.push(`fila ${id}: tiene la marca ${f.marca} de ${f.marcaPor ?? '¿?'}, que no puso la prueba (no se toca)`); continue }
+      if (!esMarcaNuestra(f)) { ajeno.push(`fila ${id}: tiene la marca ${f.marca} de ${f.marcaPor ?? '¿?'}, que no puso la prueba (no se toca)`); continue }
       const r = await api('PUT', `/api/pedidos/filas/${id}/marca`, { marca: null, nota: null, marcaAnterior: f.marca })
       if (r.status >= 300) fallos.push(`fila ${id}: no se pudo quitar la marca ${f.marca} (HTTP ${r.status})`)
       else hechos.push(`fila ${id}: quitada la marca ${f.marca}`)
     }
     for (const [id, f] of de(await leerFilas(api, rutaFilas))) {
       if (!f) continue
-      if ((f.imei && esNuestro(f.imei)) || (f.marca && esMarcaDePrueba(f, usuarioE2E))) fallos.push(`fila ${id}: quedó con imei=${f.imei} marca=${f.marca}`)
+      if ((f.imei && esNuestro(f.imei)) || (f.marca && esMarcaNuestra(f))) fallos.push(`fila ${id}: quedó con imei=${f.imei} marca=${f.marca}`)
     }
   } catch (err) {
     if (err instanceof SesionCaida) return { hechos, fallos, ajeno, caida: true }
@@ -207,12 +207,13 @@ export async function limpiarAlTerminar(o: {
   api: Api; nuevaSesion: () => Promise<{ api: Api; cerrar: () => Promise<void> }>; rutaFilas: string; ids: number[]; usuarioE2E: string
   esNuestro: (imei: string) => boolean
 }): Promise<string[]> {
-  let r = await limpiarFilas(o.api, o.rutaFilas, o.ids, o.usuarioE2E, o.esNuestro)
+  const esMarcaNuestra = (f: Fila) => esMarcaDePrueba(f, o.usuarioE2E)
+  let r = await limpiarFilas(o.api, o.rutaFilas, o.ids, o.esNuestro, esMarcaNuestra)
   if (r.caida) {
     console.log('limpieza: la sesión de la página ya no llega a la API; se vuelve a entrar por la API y se reintenta')
     let s: { api: Api; cerrar: () => Promise<void> }
     try { s = await o.nuevaSesion() } catch (err) { return [...r.fallos, `no se pudo volver a entrar: ${String(err)}`] }
-    try { r = await limpiarFilas(s.api, o.rutaFilas, o.ids, o.usuarioE2E, o.esNuestro) } finally { await s.cerrar() }
+    try { r = await limpiarFilas(s.api, o.rutaFilas, o.ids, o.esNuestro, esMarcaNuestra) } finally { await s.cerrar() }
     if (r.caida) r.fallos.push('la sesión nueva tampoco llega a la API')
   }
   for (const h of r.hechos) console.log(`limpieza: ${h}`)
@@ -221,16 +222,19 @@ export async function limpiarAlTerminar(o: {
 }
 
 /** Al empezar, antes de elegir filas: los restos de una pasada anterior que se cortó sin su `afterAll` (p. ej. el PC suspendido). Mira
- *  solo `lista` y solo toca lo que es sin duda de las pruebas: un IMEI sintético (0099 + 11 cifras) y una marca de prueba
- *  (`esMarcaDePrueba`). Devuelve cuántas filas ha mirado (0: nada que limpiar, la lista sigue valiendo; si no, hay que volver a leerla).
- *  Lo que no pueda quitar lo dice en el log y no frena la prueba (las filas que se elijan no tendrán IMEI ni marca). */
+ *  solo `lista` y solo quita un IMEI sintético (0099 + 11 cifras) y una marca con la nota «prueba E2E …». Otra marca del usuario de las
+ *  E2E puede ser de alguien que prueba a mano con esa cuenta: se dice en el log y no se toca. Devuelve cuántas filas ha limpiado (0: la
+ *  lista sigue valiendo; si no, hay que volver a leerla). Si queda algo sin quitar, falla: no se sigue con datos sucios. */
 export async function limpiarRestos(api: Api, rutaFilas: string, lista: Fila[], usuarioE2E: string): Promise<number> {
-  const ids = lista.filter((f) => esImeiSintetico(f.imei) || esMarcaDePrueba(f, usuarioE2E)).map((f) => f.idFila)
+  const otras = lista.filter((f) => esDelUsuario(f, usuarioE2E) && !tieneNotaDePrueba(f))
+  if (otras.length > 0) console.warn(`marcas del usuario de las E2E sin la nota «prueba E2E» (no se tocan): ${otras.map((f) => `fila ${f.idFila} ${f.marca}`).join(', ')}`)
+  const ids = lista.filter((f) => esImeiSintetico(f.imei) || tieneNotaDePrueba(f)).map((f) => f.idFila)
   if (ids.length === 0) return 0
   console.log(`restos de una pasada anterior en ${ids.length} filas (${ids.join(', ')}): se limpian antes de empezar`)
-  const r = await limpiarFilas(api, rutaFilas, ids, usuarioE2E, esImeiSintetico)
+  const r = await limpiarFilas(api, rutaFilas, ids, esImeiSintetico, tieneNotaDePrueba)
   for (const h of r.hechos) console.log(`restos: ${h}`)
-  for (const a of [...r.ajeno, ...r.fallos]) console.warn(`restos: ${a}`)
-  if (r.caida) throw new Error('la sesión no llega a la API al limpiar los restos')
+  for (const a of r.ajeno) console.warn(`restos: ${a}`)
+  if (r.caida) r.fallos.push(`la sesión dejó de llegar a la API al limpiar los restos (filas ${ids.join(', ')})`)
+  if (r.fallos.length > 0) throw new Error(`HAY QUE LIMPIAR A MANO (restos de una pasada anterior): ${r.fallos.join(' | ')}`)
   return ids.length
 }

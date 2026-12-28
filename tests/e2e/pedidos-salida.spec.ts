@@ -16,14 +16,16 @@ import {
 //     El IMEI prestado no puede estar reservado en ninguna fila: ponerlo a mano soltaría esa reserva (1.5.2) y no se podría devolver.
 //   - Los intentos que deben dar 409 no escriben nada (se comprueba que la fila sigue sin IMEI). Aun así la fila se apunta como tocada
 //     antes de cada PUT, y justo antes la prueba comprueba que sigue sin reserva, IMEI ni marca (si no, se salta).
-//   - Al empezar quita los restos de una pasada anterior que se cortó sin su `afterAll` (IMEI 0099…, marcas de prueba: `limpiarRestos`
-//     de pedidos-comun.ts); si al terminar la sesión de la página ya no llega a la API, vuelve a entrar por la API y limpia otra vez.
+//   - Al empezar quita los restos de una pasada anterior que se cortó sin su `afterAll` (IMEI 0099…, marcas con nota «prueba E2E»:
+//     `limpiarRestos` de pedidos-comun.ts; si no puede, falla); si al terminar la sesión de la página ya no llega a la API, vuelve a entrar por la API y limpia otra vez.
 //   - Los tres Excel y lo que debería salir en ellos (calculado aquí desde /api/pedidos/filas) se guardan en E2E_SALIDA_DIR (por defecto
 //     test-results/pedidos-salida) para compararlos fuera con openpyxl. En WEBS el Excel va por web (DISTRIBUIDORES, PARTICULARES,
 //     BACKIPHONE), cliente + SKU + día de entrada: `esperado.WEBS` lleva canal, cliente (plataforma) y fecha de cada fila y
 //     `esperadoWebs` ya trae los bloques agrupados (cliente + SKU sin mayúsculas + día, uds) en el orden del Excel.
 //   - Los contadores cuentan lo que se ve (0.9.38 y 1.2.0): las filas del periodo sin las que «ya no están»; no las abiertas de otras
 //     fechas que el servidor manda además.
+// MIENTRAS CORRE, en preprod no puede haber otra pasada de E2E (tampoco desde otra sesión) ni nadie probando Pedidos a mano con IMEI
+// 0099…: la limpieza del principio quita todos los IMEI 0099… y las marcas con nota «prueba E2E», sean de quien sean.
 const DIR = process.env.E2E_SALIDA_DIR ?? join('test-results', 'pedidos-salida')
 const PREFIJO = 'e2e-salida'
 
@@ -124,7 +126,7 @@ test.beforeAll(async ({ browser }, info) => {
   expect(token, 'hay sesión').not.toBe('')
   api = apiDePagina(page, token, PREFIJO)
   let url = await cargarPedidos(false)
-  // Lo que dejó una pasada anterior cortada sin su `afterAll` (IMEI 0099…, marcas de prueba): se quita y se vuelve a cargar la hoja.
+  // Lo que dejó una pasada anterior cortada sin su `afterAll` (IMEI 0099…, marcas con nota «prueba E2E»): se quita y se vuelve a cargar la hoja.
   if (await limpiarRestos(api, rutaFilas, lista, usuario)) url = await cargarPedidos(true)
   const desde = url.searchParams.get('desde') ?? '', hasta = url.searchParams.get('hasta') ?? ''
   visibles = filasVisibles(lista, desde, hasta)
