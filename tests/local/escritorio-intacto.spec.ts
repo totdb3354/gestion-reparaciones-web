@@ -250,5 +250,41 @@ test.describe(`escritorio a ${ancho} px`, () => {
       await expect(page.getByRole('dialog', { name: 'Técnicos de glass' }).getByLabel('Técnico D')).toBeVisible()
       await comparar(page, `tecnicos-glass-${ancho}.png`)
     })
+
+    test('desplegable de casillas abierto con una marcada (Tipo en Pendientes)', async ({ page }) => {
+      await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES })
+      await page.goto('/reparaciones/pendientes')
+      await expect(page.getByRole('row').nth(1)).toBeVisible()
+      await esperarCarga(page)
+      await page.getByRole('button', { name: 'Tipo', exact: true }).click()
+      const casilla = page.getByRole('dialog').getByRole('checkbox').first()
+      await casilla.click()
+      await expect(casilla).toBeChecked()
+      await comparar(page, `multiselect-abierto-${ancho}.png`)
+    })
+
+    test('ventana «Cambiar contraseña» abierta', async ({ page }) => {
+      await prepararApiFalsa(page)
+      await page.goto('/stock')
+      await esperarCarga(page)
+      await page.getByRole('button', { name: /Hola, admin/ }).click()
+      await page.getByRole('menuitem', { name: 'Cambiar contraseña' }).click()
+      await expect(page.getByRole('dialog', { name: 'Cambiar contraseña' })).toBeVisible()
+      await comparar(page, `cambiar-password-${ancho}.png`)
+    })
+
+    test('ventana «Editar descripción de solicitud» abierta', async ({ page }) => {
+      // Copia: la batería se queda sin stock solo en esta prueba.
+      const formulario = structuredClone(FORMULARIO)
+      formulario.agrupados.bat.filter((s) => s.tipo === 'bati13').forEach((s) => { s.stock = 0 })
+      await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES, formulario })
+      await page.goto(RUTA_FORMULARIO)
+      await expect(page.getByTestId('fila-bat')).toBeVisible()
+      await page.getByRole('button', { name: 'Solicitar pieza Batería' }).click()
+      await page.getByRole('button', { name: 'Confirmar: solicitar pieza' }).click()
+      await page.getByRole('button', { name: 'Editar descripción de solicitud de Batería' }).click()
+      await expect(page.getByRole('dialog', { name: 'Editar descripción de solicitud' })).toBeVisible()
+      await comparar(page, `descripcion-solicitud-${ancho}.png`)
+    })
   })
 }
