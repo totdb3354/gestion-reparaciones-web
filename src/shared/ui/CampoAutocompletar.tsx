@@ -97,7 +97,7 @@ export function CampoAutocompletar({
             onBlur={onBlur}
             onFocus={abrirAlEnfocar ? () => setAbierto(true) : undefined}
             onClick={abrirAlEnfocar ? () => setAbierto(true) : undefined}
-            className="w-full rounded-full bg-azul-noche px-3 py-1 text-[12px] font-bold text-crema placeholder:text-crema/45 disabled:opacity-60"
+            className="w-full rounded-full bg-azul-noche px-3 py-1 text-[12px] font-bold text-crema placeholder:text-crema/45 disabled:opacity-60 max-md:min-h-11 max-md:text-base"
           />
         </PopoverAnchor>
         {/* Portal (Radix Popover) en vez de `position: absolute` dentro de la celda: la fila puede vivir en una tabla
@@ -124,7 +124,8 @@ export function CampoAutocompletar({
             id={idLista}
             role="listbox"
             style={{ maxHeight: `${ALTO_FILA * VISIBLES}px` }}
-            className="overflow-y-auto"
+            // Móvil: filas de 44 px (dedo) con el mismo número de visibles; `!` porque el alto va en style.
+            className="overflow-y-auto max-md:!max-h-[264px]"
           >
             {filtradas.map((o) => (
               <li
@@ -134,7 +135,7 @@ export function CampoAutocompletar({
                 title={o.etiqueta}
                 // mousedown en vez de click: se adelanta al blur del input, que si no cerraría la lista antes
                 onMouseDown={(ev) => { ev.preventDefault(); elegir(o) }}
-                className={cn('mx-1.5 cursor-pointer truncate rounded-lg px-3 text-[12px] font-bold text-azul-noche hover:bg-azul-noche hover:text-white')}
+                className={cn('mx-1.5 cursor-pointer truncate rounded-lg px-3 text-[12px] font-bold text-azul-noche hover:bg-azul-noche hover:text-white max-md:!leading-[44px] max-md:text-[15px]')}
                 style={{ lineHeight: `${ALTO_FILA}px` }}
               >
                 {o.etiqueta}

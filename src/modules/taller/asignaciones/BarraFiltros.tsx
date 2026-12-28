@@ -1,23 +1,8 @@
 import type { Tecnico } from '@/shared/api/client'
-import { TIPO_TRABAJO } from '@/shared/lib/tipoTrabajo'
 import { BotonSecundario } from '@/shared/ui/Botones'
 import { FiltroImei } from '@/shared/ui/FiltroImei'
 import { MultiSelect } from '@/shared/ui/MultiSelect'
-import { FILTROS_VACIOS, type EstadoAsignacion, type EstadoFiltros, type TipoTrabajo } from './filtros'
-
-const OPCIONES_TIPO: { clave: TipoTrabajo; etiqueta: string }[] = (Object.keys(TIPO_TRABAJO) as TipoTrabajo[]).map((t) => ({
-  clave: t,
-  etiqueta: TIPO_TRABAJO[t].etiqueta,
-}))
-
-/** Las tres casillas de "Estado" del JavaFX; mismos textos que las de Pendientes del técnico. */
-const OPCIONES_ESTADO: { clave: EstadoAsignacion; etiqueta: string }[] = [
-  { clave: 'SOLICITUD', etiqueta: 'Solicitudes pieza' },
-  { clave: 'INCIDENCIA', etiqueta: 'Incidencias' },
-  { clave: 'ASIGNACION', etiqueta: 'Asignaciones' },
-  // No es un estado de la asignación sino la etiqueta del IMEI; va aquí para no alargar la barra (se combina con Y).
-  { clave: 'PANTALLA_ROTA', etiqueta: 'Pantalla rota' },
-]
+import { FILTROS_VACIOS, OPCIONES_ESTADO, OPCIONES_TIPO, type EstadoAsignacion, type EstadoFiltros, type TipoTrabajo } from './filtros'
 
 type Props = {
   valor: EstadoFiltros

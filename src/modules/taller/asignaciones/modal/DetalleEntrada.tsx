@@ -49,9 +49,9 @@ export function DetalleEntrada({ estado, dispatch, tecnicos, carga, clientes, ul
         <span className={ETIQUETA}>Comentario (opcional)</span>
         <textarea aria-label="Comentario" rows={2} placeholder="Instrucciones para el técnico..." value={estado.borrador.comentario}
           onChange={(ev) => dispatch({ tipo: 'CAMBIAR_COMENTARIO', texto: ev.target.value })}
-          className="rounded border border-borde-input bg-white p-2 text-[13px] text-azul-medio" />
+          className="rounded border border-borde-input bg-white p-2 text-[13px] text-azul-medio max-md:text-base" />
         {esRep && (
-          <label className="flex items-center gap-2 text-[12px] text-azul-gris">
+          <label className="flex items-center gap-2 text-[12px] text-azul-gris max-md:min-h-11 max-md:text-[14px]">
             <Checkbox aria-label="Reparación de chasis" checked={estado.borrador.esChasis}
               onCheckedChange={(v) => dispatch({ tipo: 'CAMBIAR_CHASIS', valor: v === true })} />
             Reparación de chasis
@@ -59,7 +59,7 @@ export function DetalleEntrada({ estado, dispatch, tecnicos, carga, clientes, ul
         )}
         {esRep && (
           <div className="flex items-center gap-2">
-            <label className="flex items-center gap-2 text-[12px] text-azul-gris">
+            <label className="flex items-center gap-2 text-[12px] text-azul-gris max-md:min-h-11 max-md:text-[14px]">
               <Checkbox aria-label="Lleva glass" checked={!!e?.llevaGlass} disabled={glassBd != null}
                 onCheckedChange={(v) => dispatch({ tipo: 'MARCAR_LLEVA_GLASS', valor: v === true })} />
               Lleva glass
@@ -67,7 +67,7 @@ export function DetalleEntrada({ estado, dispatch, tecnicos, carga, clientes, ul
             {glassBd && <span className="text-[10.5px] italic text-azul-gris">ya tiene glass: {glassBd}</span>}
           </div>
         )}
-        <BotonPrimario className="w-full" disabled={!asignarHabilitado(estado)} onClick={() => dispatch({ tipo: 'ASIGNAR' })}>
+        <BotonPrimario className="w-full max-md:sticky max-md:bottom-0 max-md:h-12" disabled={!asignarHabilitado(estado)} onClick={() => dispatch({ tipo: 'ASIGNAR' })}>
           {e?.asignada ? 'Guardar cambios' : 'Asignar →'}
         </BotonPrimario>
       </div>
