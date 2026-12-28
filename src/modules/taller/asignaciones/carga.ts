@@ -153,3 +153,9 @@ export function lineasPie(f: FilaCarga): string[] {
   const jornada = lineaJornada(f)
   return [...(jornada ? [jornada] : []), ...lineasPuntos(f)]
 }
+
+/** Separador de los ausentes, en el panel de carga y en la hoja de técnicos del móvil (en pantalla, en mayúsculas por CSS). */
+export const TEXTO_NO_VIENEN_HOY = 'No vienen hoy'
+
+/** Pastilla naranja «Ausente» del panel de carga y de la hoja de técnicos del móvil. */
+export const CLASES_PASTILLA_AUSENTE = 'rounded-full bg-[#fde4d3] px-2 text-[10.5px] font-bold whitespace-nowrap text-[#9a3412]'

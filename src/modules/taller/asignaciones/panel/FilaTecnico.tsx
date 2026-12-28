@@ -3,7 +3,7 @@ import type { FilaCarga } from '@/shared/api/client'
 import { useEsMovil } from '@/shared/lib/movil'
 import { cn } from '@/shared/lib/utils'
 import { soloConTeclado, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
-import { anchoBarra, CLASE_BARRA_NIVEL, CLASE_TEXTO_NIVEL, formatearPct, nivelCarga, pctTotal, textoPuntos, textoSinJornada, type Alcance } from '../carga'
+import { anchoBarra, CLASE_BARRA_NIVEL, CLASES_PASTILLA_AUSENTE, CLASE_TEXTO_NIVEL, formatearPct, nivelCarga, pctTotal, textoPuntos, textoSinJornada, type Alcance } from '../carga'
 import { BurbujaFila } from './BurbujaFila'
 import { horaCorta } from './salida'
 
@@ -35,7 +35,7 @@ export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaC
       {nombre}
       <span className="flex-1 text-[12px] text-azul-gris italic">No viene hoy</span>
       <span className={cn('flex shrink-0 justify-end', puntos ? 'w-[96px] max-md:w-[58px]' : 'w-[58px]')}>
-        <span className="rounded-full bg-[#fde4d3] px-2 text-[10.5px] font-bold whitespace-nowrap text-[#9a3412]">Ausente</span>
+        <span className={CLASES_PASTILLA_AUSENTE}>Ausente</span>
       </span>
     </>
   )

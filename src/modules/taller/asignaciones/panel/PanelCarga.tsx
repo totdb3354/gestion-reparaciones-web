@@ -12,7 +12,7 @@ import { ATRIBUTO_ENCIMA_DE_VENTANAS } from '@/shared/ui/dialog'
 import { useSession } from '@/shared/session/SessionProvider'
 import { tiene } from '@/shared/session/roles'
 import { useCargaTecnicos } from '../api'
-import { altoMiniBarra, CLASE_BARRA_NIVEL, cuantosAlta, nivelCarga, ordenarPorCarga, pctTotal, separarAusentes } from '../carga'
+import { altoMiniBarra, CLASE_BARRA_NIVEL, cuantosAlta, nivelCarga, ordenarPorCarga, pctTotal, separarAusentes, TEXTO_NO_VIENEN_HOY } from '../carga'
 import { FilaTecnico } from './FilaTecnico'
 import { SalidaDiaDialog } from './SalidaDiaDialog'
 import { ToggleAlcance } from './ToggleAlcance'
@@ -218,7 +218,7 @@ function Ventana({ recordado, datos, error, onPointerEnter, onPointerLeave, onDe
               {ausentes.length > 0 && (
                 // Separador: no es una fila, así que no se atenúa con el ratón.
                 <li className="flex items-center gap-2 px-1 pt-2 pb-0.5">
-                  <span className="text-[10px] font-semibold tracking-wide text-azul-gris uppercase">No vienen hoy</span>
+                  <span className="text-[10px] font-semibold tracking-wide text-azul-gris uppercase">{TEXTO_NO_VIENEN_HOY}</span>
                   <span aria-hidden className="h-px flex-1 bg-carga-pista" />
                 </li>
               )}

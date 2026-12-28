@@ -159,13 +159,15 @@ function respuestaPedidos(metodo: string, url: URL, filas: PedidosFalsos['filas'
 
 export async function prepararApiFalsa(
   page: Page,
-  opciones: { /** null: el navegador no tiene nada guardado del panel (lo de fábrica). */ panel?: 'abierto' | 'minimizado' | 'cerrado' | null; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; stock?: StockFalso; pedidos?: PedidosFalsos; asignaciones?: AsignacionesFalsas; color?: string } = {},
+  opciones: { /** null: el navegador no tiene nada guardado del panel (lo de fábrica). */ panel?: 'abierto' | 'minimizado' | 'cerrado' | null; plegada?: boolean; nsys?: 'OK' | 'SIN_DATOS'; sesion?: keyof typeof SESIONES; pendientes?: PendientesFalsos; formulario?: FormularioFalso; stock?: StockFalso; pedidos?: PedidosFalsos; asignaciones?: AsignacionesFalsas; color?: string; /** 1.19.1: idTec que hoy no vienen en la carga falsa. Solo para pruebas del móvil: la carga de siempre la usan las capturas de escritorio. */ cargaAusentes?: number[] } = {},
 ) {
-  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario, stock, pedidos, asignaciones, color } = opciones
+  const { panel = 'cerrado', plegada = false, nsys = 'OK', sesion = 'admin', pendientes, formulario, stock, pedidos, asignaciones, color, cargaAusentes = [] } = opciones
   const datosSesion = color === undefined ? SESIONES[sesion] : { ...SESIONES[sesion], color }
   // Copia por página (las escrituras de una prueba no pasan a la siguiente).
   const filasPedidos = pedidos ? structuredClone(pedidos.filas) : []
   const asig = asignaciones ? structuredClone(asignaciones) : null
+  const marcar = (filas: Array<Record<string, unknown>>) => filas.map((f) => (cargaAusentes.includes(f.idTec as number) ? { ...f, ausente: true } : f))
+  const carga = cargaAusentes.length === 0 ? CARGA : { pedidos: marcar(CARGA.pedidos), total: marcar(CARGA.total) }
   await page.clock.setFixedTime(HORA_FIJA)
   await page.addInitScript(([panel, plegada, datosSesion]) => {
     localStorage.setItem('fsgr.sesion', JSON.stringify(datosSesion))
@@ -198,7 +200,7 @@ export async function prepararApiFalsa(
     if (pendientes && lista && (sesion === 'tecnico' || url.searchParams.has('tecnico'))) return route.fulfill({ json: pendientes[lista] ?? [] })
     if (pendientes && ruta === '/api/reparaciones/pendientes/contadores')
       return route.fulfill({ json: { reparaciones: pendientes.reparaciones?.length ?? 0, glass: pendientes.glass?.length ?? 0, pulidos: pendientes.pulidos?.length ?? 0 } })
-    if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: CARGA })
+    if (ruta === '/api/reparaciones/carga-tecnicos') return route.fulfill({ json: carga })
     if (/^\/api\/tecnicos\/\d+\/salidas$/.test(ruta)) return route.fulfill({ json: SALIDAS })
     if (ruta === '/api/stock-telefonos/estado' && nsys === 'SIN_DATOS') return route.fulfill({ json: { ultimaExportacion: null, nivel: 'SIN_DATOS', ultimoFallo: null, motivoFallo: null } })
     if (Object.hasOwn(DEL_ARMAZON, ruta)) return route.fulfill({ json: DEL_ARMAZON[ruta] })
