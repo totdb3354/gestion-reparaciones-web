@@ -198,7 +198,7 @@ const ventanaSalida = (page: Page) => page.getByRole('dialog', { name: 'Salida d
 
 /** Arrastra el panel por su cabecera hasta el borde izquierdo: allí la burbuja sale a la derecha de la fila. */
 async function llevarPanelALaIzquierda(page: Page) {
-  const asa = (await panelDe(page).getByRole('heading', { name: 'Carga de técnicos' }).boundingBox())!
+  const asa = (await panelDe(page).getByText('Carga de técnicos', { exact: true }).boundingBox())!
   await page.mouse.move(asa.x + 10, asa.y + 5)
   await page.mouse.down()
   await page.mouse.move(40, asa.y + 5, { steps: 10 })
@@ -212,6 +212,36 @@ async function sinTapar(cosa: Locator, que: string) {
     const r = el.getBoundingClientRect()
     return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
   }), que).toBe(true)
+}
+
+/** Con el panel a la izquierda y la burbuja de la fila encima del reloj: pulsa el reloj nada más llegar y poco después, en el
+ *  centro y a la derecha; cada vez se abre «Salida de …», que se cierra con Escape. `tras`: qué mirar después de cada una. */
+async function pulsarRelojBajoLaBurbuja(page: Page, tras?: () => Promise<void>) {
+  const nombre = panelDe(page).getByText('Técnico A', { exact: true })
+  const reloj = relojDe(page, 'Técnico A')
+  const burbuja = burbujaDe(page)
+  const r = (await reloj.boundingBox())!
+  // La flecha llega al centro del reloj; la burbuja y su envoltorio de Radix (otra caja, del mismo tamaño), a su mitad derecha.
+  const centro = { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+  const derecha = { x: r.x + r.width - 4, y: centro.y }
+  // ms entre llegar al reloj y pulsar: la burbuja sigue ahí, cerrándose, unos 150.
+  for (const [punto, espera] of [[centro, 0], [derecha, 0], [derecha, 50], [derecha, 100], [derecha, 150]] as const) {
+    await nombre.hover()
+    await expect(burbuja).toHaveAttribute('data-side', 'right')
+    // Con la burbuja abierta encima, lo que recibe el puntero en todo el reloj es el reloj.
+    await expect.poll(async () => (await burbuja.boundingBox())!.x, 'la burbuja cubre la derecha del reloj').toBeLessThan(derecha.x)
+    for (const p of [centro, derecha])
+      expect(await reloj.evaluate((el, q) => el.contains(document.elementFromPoint(q.x, q.y)), p), 'el puntero llega al reloj').toBe(true)
+    await page.mouse.move(punto.x, punto.y)
+    if (espera) await page.waitForTimeout(espera)
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(ventanaSalida(page), `clic a los ${espera} ms`).toBeVisible()
+    await expect(burbuja).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(ventanaSalida(page)).toHaveCount(0)
+    await tras?.()
+  }
 }
 
 const ANCHOS = [
@@ -488,10 +518,12 @@ test.describe('panel de carga y ventanas, solo escritorio (1.20.0)', () => {
     await panelDe(page).getByText('Técnico A', { exact: true }).hover()
     const burbuja = burbujaDe(page)
     await expect(burbuja).toBeVisible()
-    // La burbuja no coge el puntero, y así `elementFromPoint` no la ve: se le devuelve solo para mirar qué hay arriba del todo.
+    // La burbuja no coge el puntero, tampoco con una ventana abierta, y así `elementFromPoint` no la ve: se le devuelve solo para
+    // mirar qué hay arriba del todo.
+    await expect(burbuja).toHaveCSS('pointer-events', 'none')
     await burbuja.evaluate((el) => { el.style.pointerEvents = 'auto' })
     await sinTapar(burbuja, 'la burbuja')
-    await burbuja.evaluate((el) => { el.style.pointerEvents = '' })
+    await burbuja.evaluate((el) => { el.style.pointerEvents = 'none' })
     // Un Escape quita la burbuja, no la ventana.
     await page.keyboard.press('Escape')
     await expect(burbuja).toHaveCount(0)
@@ -557,29 +589,21 @@ test.describe('panel de carga y ventanas, solo escritorio (1.20.0)', () => {
     await page.goto('/stock')
     await esperarCarga(page)
     await llevarPanelALaIzquierda(page)
-    const nombre = panelDe(page).getByText('Técnico A', { exact: true })
-    const reloj = relojDe(page, 'Técnico A')
-    const burbuja = burbujaDe(page)
-    const r = (await reloj.boundingBox())!
-    // La flecha llega al centro del reloj; la burbuja y su envoltorio de Radix (otra caja, del mismo tamaño), a su mitad derecha.
-    const centro = { x: r.x + r.width / 2, y: r.y + r.height / 2 }
-    const derecha = { x: r.x + r.width - 4, y: centro.y }
-    // ms entre llegar al reloj y pulsar: la burbuja sigue ahí, cerrándose, unos 150.
-    for (const [punto, espera] of [[centro, 0], [derecha, 0], [derecha, 50], [derecha, 100], [derecha, 150]] as const) {
-      await nombre.hover()
-      await expect(burbuja).toHaveAttribute('data-side', 'right')
-      // Con la burbuja abierta encima, lo que recibe el puntero en todo el reloj es el reloj.
-      await expect.poll(async () => (await burbuja.boundingBox())!.x, 'la burbuja cubre la derecha del reloj').toBeLessThan(derecha.x)
-      for (const p of [centro, derecha])
-        expect(await reloj.evaluate((el, q) => el.contains(document.elementFromPoint(q.x, q.y)), p), 'el puntero llega al reloj').toBe(true)
-      await page.mouse.move(punto.x, punto.y)
-      if (espera) await page.waitForTimeout(espera)
-      await page.mouse.down()
-      await page.mouse.up()
-      await expect(ventanaSalida(page), `clic a los ${espera} ms`).toBeVisible()
-      await expect(burbuja).toHaveCount(0)
-      await page.keyboard.press('Escape')
-      await expect(ventanaSalida(page)).toHaveCount(0)
-    }
+    await pulsarRelojBajoLaBurbuja(page)
+  })
+
+  test('con el panel a la izquierda y «Asignar trabajos» abierta, la burbuja tampoco se lleva el clic del reloj', async ({ page }) => {
+    await preparar(page, 'admin', { panel: 'abierto', asignaciones: ASIGNACIONES_FALSAS })
+    await page.goto('/reparaciones/asignaciones')
+    await esperarCarga(page)
+    await page.getByRole('button', { name: 'Asignar', exact: true }).click()
+    const campo = page.getByPlaceholder('Escanea o escribe el IMEI (15 dígitos)...')
+    await campo.fill('3500000')
+    await llevarPanelALaIzquierda(page)
+    // Si el clic cayera en la burbuja, la ventana lo tomaría por un clic fuera y preguntaría si se cierra.
+    await pulsarRelojBajoLaBurbuja(page, async () => {
+      await expect(page.getByRole('dialog')).toHaveCount(1)
+      await expect(campo).toHaveValue('3500000')
+    })
   })
 })

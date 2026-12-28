@@ -86,9 +86,10 @@ export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaC
       <Tooltip>
         <TooltipTrigger asChild>{filaBase}</TooltipTrigger>
         {/* z-[56]: por encima del panel, que sube a z-[55] con otra ventana abierta. Sin puntero: con el panel a la izquierda sale
-            encima del reloj y, mientras se cierra, se llevaba su clic. La segunda clase se lo quita al envoltorio de Radix (el
-            padre de la burbuja, otra caja del mismo tamaño), que si no lo seguiría cogiendo. */}
-        <TooltipContent side="left" sideOffset={8} collisionPadding={8} className="pointer-events-none [[data-radix-popper-content-wrapper]:has(>&)]:pointer-events-none z-[56] max-w-[380px] py-2 text-left text-[12px] leading-snug">
+            encima del reloj y, mientras se cierra, se llevaba su clic. En `style` y no en una clase: con otra ventana
+            abierta, Radix le pone `pointer-events: auto` en línea. La clase `:has` se lo quita al envoltorio de Radix (el padre de
+            la burbuja, otra caja del mismo tamaño), que si no lo seguiría cogiendo. */}
+        <TooltipContent side="left" sideOffset={8} collisionPadding={8} style={{ pointerEvents: 'none' }} className="[[data-radix-popper-content-wrapper]:has(>&)]:pointer-events-none z-[56] max-w-[380px] py-2 text-left text-[12px] leading-snug">
           <BurbujaFila fila={fila} alcance={alcance} conPista={onElegir !== undefined} />
         </TooltipContent>
       </Tooltip>

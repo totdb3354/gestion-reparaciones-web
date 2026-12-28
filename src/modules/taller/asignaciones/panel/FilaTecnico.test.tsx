@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { simularMovil } from '@/test/movil'
 import { desglose, filaCarga } from '../../test/fabrica'
 import { FilaTecnico } from './FilaTecnico'
@@ -107,8 +108,24 @@ describe('burbuja de la fila (1.20.0)', () => {
 
   it('no coge el puntero (ni su envoltorio): con el panel a la izquierda sale encima del reloj', async () => {
     render(<FilaTecnico fila={filaCarga()} alcance="total" onSalida={vi.fn()} />)
-    // Las clases; que el clic llega al reloj, en tests/local/carga-puntos-visual.spec.ts.
-    expect(await burbuja()).toHaveClass('pointer-events-none', '[[data-radix-popper-content-wrapper]:has(>&)]:pointer-events-none')
+    // El estilo y la clase; que el clic llega al reloj, en tests/local/carga-puntos-visual.spec.ts.
+    const b = await burbuja()
+    expect(b).toHaveStyle({ pointerEvents: 'none' })
+    expect(b).toHaveClass('[[data-radix-popper-content-wrapper]:has(>&)]:pointer-events-none')
+  })
+
+  it('tampoco coge el puntero con otra ventana abierta (Radix le pone entonces `pointer-events: auto`)', async () => {
+    render(
+      <>
+        <Dialog open>
+          <DialogContent aria-describedby={undefined}><DialogTitle>Asignar trabajos</DialogTitle></DialogContent>
+        </Dialog>
+        {/* Como el panel, que sigue cogiendo el puntero con una ventana abierta. */}
+        <div style={{ pointerEvents: 'auto' }}><FilaTecnico fila={filaCarga()} alcance="total" onSalida={vi.fn()} /></div>
+      </>,
+    )
+    expect(document.body).toHaveStyle({ pointerEvents: 'none' })
+    expect(await burbuja()).toHaveStyle({ pointerEvents: 'none' })
   })
 
   it('vacíos: «nada todavía» y «nada asignado»; sin recuentos del servidor, «no se pudo contar ahora»', async () => {
