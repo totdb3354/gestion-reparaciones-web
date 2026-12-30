@@ -55,8 +55,7 @@ function Leyenda({ tecnicos }: { tecnicos: FilaDias100[] }) {
         <Muestra clase="terminado" texto="✓78">poca carga, hecha</Muestra>
         <Muestra clase="ausencia" texto="–">no vino</Muestra>
         <Muestra clase="festivo" texto="F">festivo</Muestra>
-        <Muestra clase="nolaborable" texto="">fin de semana</Muestra>
-        {hay('NO_LABORABLE') && <Muestra clase="nolaborable" texto="">no trabaja</Muestra>}
+        <Muestra clase="nolaborable" texto="">{hay('NO_LABORABLE') ? 'fin de semana o no trabaja' : 'fin de semana'}</Muestra>
         {hay('SIN_OBJETIVO') && <Muestra clase="sinobjetivo" texto="○">sin objetivo</Muestra>}
         {hay('SIN_FOTO') && <Muestra clase="sinfoto" texto="·">sin datos</Muestra>}
       </Grupo>
@@ -75,7 +74,7 @@ export function Calendario({ datos, onMes, cargando }: { datos: Dias100; onMes: 
   const { mes, mesActual, hoy, desde } = datos
   const marco = useRef<HTMLDivElement>(null)
   const tabla = useRef<HTMLTableElement>(null)
-  const anterior = useRef<HTMLButtonElement>(null)
+  const nombre = useRef<HTMLSpanElement>(null)
   const ancla = useRef<HTMLElement | null>(null)
   const [ultima, setUltima] = useState<Celda | null>(null)
   const [foco, setFoco] = useState<Celda | null>(null)
@@ -105,7 +104,9 @@ export function Calendario({ datos, onMes, cargando }: { datos: Dias100; onMes: 
   }, [mes])
 
   const cerrar = () => { setRaton(null); setFoco(null) }
-  const ir = (m: string) => { if (!cargando) onMes(m) }
+  const primerMes = desde === null ? mesActual : desde.slice(0, 7)
+  // En los bordes el botón pulsado desaparece o se desactiva: el foco pasa al nombre del mes para no perderse.
+  const ir = (m: string) => { if (cargando) return; onMes(m); if (m === primerMes || m === mesActual) nombre.current?.focus() }
   const alPulsar = (e: KeyboardEvent, c: Celda) => {
     if (!TECLAS.has(e.key) || e.ctrlKey || e.altKey || e.metaKey) return
     e.preventDefault()
@@ -139,7 +140,6 @@ export function Calendario({ datos, onMes, cargando }: { datos: Dias100; onMes: 
     )
   }
 
-  const primerMes = desde === null ? mesActual : desde.slice(0, 7)
   return (
     <section className="cal100 rounded-xl bg-superficie p-3 text-azul-medio shadow-sm md:p-4">
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -149,13 +149,12 @@ export function Calendario({ datos, onMes, cargando }: { datos: Dias100; onMes: 
         </div>
         <div className="flex items-center gap-2 max-md:w-full max-md:justify-between">
           {mes !== mesActual && (
-            // El botón desaparece al volver: el foco pasa a la flecha para no perderse.
-            <button type="button" onClick={() => { ir(mesActual); anterior.current?.focus() }} className={cn(BOTON, 'h-8 px-3 max-md:h-11')}>Mes actual</button>
+            <button type="button" onClick={() => ir(mesActual)} className={cn(BOTON, 'h-8 px-3 max-md:h-11')}>Mes actual</button>
           )}
-          <button ref={anterior} type="button" aria-label="Mes anterior" disabled={mes <= primerMes} onClick={() => ir(mesMas(mes, -1))} className={cn(BOTON, 'size-8 max-md:size-11')}>
+          <button type="button" aria-label="Mes anterior" disabled={mes <= primerMes} onClick={() => ir(mesMas(mes, -1))} className={cn(BOTON, 'size-8 max-md:size-11')}>
             <ChevronLeft aria-hidden className="size-4" />
           </button>
-          <span aria-live="polite" className="text-center text-[13px] font-bold md:min-w-[150px]">{`${mayus(nombreMes(mes))} de ${mes.slice(0, 4)}`}</span>
+          <span ref={nombre} tabIndex={-1} aria-live="polite" className="text-center text-[13px] font-bold outline-none md:min-w-[150px]">{`${mayus(nombreMes(mes))} de ${mes.slice(0, 4)}`}</span>
           <button type="button" aria-label="Mes siguiente" disabled={mes >= mesActual} onClick={() => ir(mesMas(mes, 1))} className={cn(BOTON, 'size-8 max-md:size-11')}>
             <ChevronRight aria-hidden className="size-4" />
           </button>

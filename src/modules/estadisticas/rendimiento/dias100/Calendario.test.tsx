@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Dias100, DiaDias100, FilaDias100 } from '@/shared/api/client'
 import { Calendario } from './Calendario'
@@ -112,7 +113,13 @@ describe('calendario de «Días al 100 %»', () => {
     }
     expect(screen.queryByText('sin objetivo')).not.toBeInTheDocument()
     expect(screen.queryByText('sin datos')).not.toBeInTheDocument()
-    expect(screen.queryByText('no trabaja')).not.toBeInTheDocument()
+    expect(screen.getByText('fin de semana')).toBeInTheDocument()
+    expect(screen.queryByText('fin de semana o no trabaja')).not.toBeInTheDocument()
+  })
+  it('si alguien no trabaja un día, comparte muestra con el fin de semana', () => {
+    pintar({ ...DATOS, tecnicos: [tecnico(1, 'Técnico A', { dias: [dia('2026-12-10', 'NO_LABORABLE')] })] })
+    expect(screen.getByText('fin de semana o no trabaja')).toBeInTheDocument()
+    expect(screen.queryByText('fin de semana')).not.toBeInTheDocument()
   })
 })
 
@@ -155,5 +162,24 @@ describe('calendario: cambiar de mes', () => {
     expect(screen.getAllByText('hoy')).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Mes anterior' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Mes siguiente' })).toBeDisabled()
+  })
+})
+
+describe('calendario: el foco al cambiar de mes', () => {
+  function ConMes({ inicial }: { inicial: string }) {
+    const [mes, setMes] = useState(inicial)
+    return <Calendario datos={{ ...DATOS, mes }} onMes={setMes} cargando={false} />
+  }
+  it.each([
+    ['2026-11', 'Mes actual', 'Diciembre de 2026'],
+    ['2026-12', 'Mes anterior', 'Noviembre de 2026'],
+    ['2026-11', 'Mes siguiente', 'Diciembre de 2026'],
+  ])('desde %s con «%s» no se pierde: va al nombre del mes', async (inicial, boton, nombre) => {
+    const user = userEvent.setup()
+    render(<ConMes inicial={inicial} />)
+    screen.getByRole('button', { name: boton }).focus()
+    await user.keyboard('{Enter}')
+    expect(document.body).not.toHaveFocus()
+    expect(screen.getByText(nombre)).toHaveFocus()
   })
 })
