@@ -1,7 +1,7 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { cn } from '@/shared/lib/utils'
 import { nivelDe } from '../tramos'
-import { usePestanaOculta } from './movimiento'
+import { useBucles, usePestanaOculta } from './movimiento'
 import { PiezasLlama } from './piezas'
 import './fuego.css'
 
@@ -14,6 +14,8 @@ export function LlamaEscalon({ escalon, className }: { escalon: number; classNam
   const encendida = escalon >= 0
   const oculta = usePestanaOculta()
   const [estado, setEstado] = useState({ montada: encendida, prende: false })
+  const raiz = useRef<HTMLSpanElement>(null)
+  useBucles(raiz, `${nivelDe(escalon)} ${encendida} ${estado.montada} ${oculta}`)
   if (encendida && !estado.montada) setEstado({ montada: true, prende: true })
   useEffect(() => {
     if (encendida || !estado.montada) return
@@ -23,6 +25,7 @@ export function LlamaEscalon({ escalon, className }: { escalon: number; classNam
   if (!encendida && !estado.montada) return null
   return (
     <span
+      ref={raiz}
       className={cn('fuego fuego-llama', className)}
       data-nivel={nivelDe(escalon)}
       data-encendida={encendida ? '' : undefined}

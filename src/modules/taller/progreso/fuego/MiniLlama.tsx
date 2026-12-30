@@ -1,6 +1,7 @@
+import { useRef } from 'react'
 import { cn } from '@/shared/lib/utils'
 import type { Nivel } from '../tramos'
-import { usePestanaOculta } from './movimiento'
+import { useBucles, usePestanaOculta } from './movimiento'
 import { PiezasMini } from './piezas'
 import './fuego.css'
 
@@ -12,9 +13,11 @@ const DENTRO = 'M53 54C55 68 73 76 74 96C75 113 64 121 50 121C36 121 26 112 27 9
 export function MiniLlama({ nivel = 2, apagada = false, viva = false, className }: { nivel?: Nivel; apagada?: boolean; viva?: boolean; className?: string }) {
   const oculta = usePestanaOculta()
   const apagado = apagada ? '' : undefined
+  const raiz = useRef<HTMLSpanElement>(null)
+  useBucles(raiz, `${viva} ${apagada} ${oculta}`)
   if (viva) {
     return (
-      <span className={cn('fuego fuego-viva', className)} data-apagada={apagado} data-oculta={oculta ? '' : undefined} aria-hidden="true">
+      <span ref={raiz} className={cn('fuego fuego-viva', className)} data-apagada={apagado} data-oculta={oculta ? '' : undefined} aria-hidden="true">
         <PiezasMini />
       </span>
     )

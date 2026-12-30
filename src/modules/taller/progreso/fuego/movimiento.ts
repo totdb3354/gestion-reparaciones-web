@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { sinMovimiento } from '@/shared/ui/Deslizante'
 import { nivelDe } from '../tramos'
 
@@ -90,18 +90,61 @@ const alCambiarPestana = (f: () => void) => {
 /** ¿Está oculta la pestaña? Con ella oculta no se mueve nada. */
 export const usePestanaOculta = () => useSyncExternalStore(alCambiarPestana, () => document.hidden)
 
-const PULSO = new Set(['fuego-ola', 'fuego-bulto', 'fuego-cabeza', 'fuego-anhelo', 'fuego-latido', 'fuego-recibe'])
-
-/** Pone en hora la ola y el latido de la chispa o la llama: empiezan a la vez, y la llama late justo cuando le llega la ola. Las paradas
- *  no se tocan: ponerles hora las echaría a andar y dejarían de obedecer al CSS. */
-export function acompasar(raiz: HTMLElement): () => void {
-  const marco = requestAnimationFrame(() => {
-    if (typeof raiz.getAnimations !== 'function') return // jsdom
-    for (const a of raiz.getAnimations({ subtree: true })) {
-      if (PULSO.has((a as CSSAnimation).animationName) && a.playState !== 'paused') a.startTime = 0
-    }
+/** Copia con la API cada animación CSS sin fin de `raiz` (mismos fotogramas y tiempos: el movimiento se escribe solo en `fuego.css`) y
+ *  apaga la original. Con las de CSS, Chromium despierta el hilo principal en cada vuelta, porque React escucha `animationiteration`;
+ *  con las de la API, no. Todas salen en hora: la ola y el latido van a la par. Devuelve cómo deshacerlo. */
+export function relanzar(raiz: HTMLElement): () => void {
+  if (typeof raiz.animate !== 'function' || typeof raiz.getAnimations !== 'function') return () => {} // jsdom
+  // primero se leen todas y después se apagan: cada escritura obligaría a recalcular estilos
+  const css = raiz.getAnimations({ subtree: true }).flatMap((a) => {
+    const efecto = a.effect as KeyframeEffect | null
+    if (!('animationName' in a) || efecto?.getTiming().iterations !== Infinity) return []
+    return [{ nombre: (a as CSSAnimation).animationName, el: efecto.target as HTMLElement, fotogramas: efecto.getKeyframes(), tiempos: efecto.getTiming(), quieta: a.playState === 'paused' }]
   })
-  return () => cancelAnimationFrame(marco)
+  const copias = css.map(({ nombre, el, fotogramas, tiempos, quieta }) => {
+    el.style.animationName = 'none'
+    const copia = el.animate(fotogramas, tiempos)
+    copia.id = nombre
+    if (quieta) copia.pause()
+    else copia.startTime = 0
+    return copia
+  })
+  return () => {
+    copias.forEach((c) => c.cancel())
+    css.forEach(({ el }) => (el.style.animationName = ''))
+  }
+}
+
+const REDUCIR = '(prefers-reduced-motion: reduce)'
+const alCambiarReducir = (f: () => void) => {
+  const consulta = window.matchMedia?.(REDUCIR)
+  consulta?.addEventListener('change', f)
+  return () => consulta?.removeEventListener('change', f)
+}
+
+/** Mantiene en la API las animaciones sin fin de `ref`. `estado` resume todo lo que cambia cuáles hay o si están en pausa: al cambiar, se
+ *  devuelve el mando al CSS y se vuelven a copiar. */
+export function useBucles(ref: RefObject<HTMLElement | null>, estado: string) {
+  const reducido = useSyncExternalStore(alCambiarReducir, sinMovimiento)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const seVe = () => el.getClientRects().length > 0
+    let visto = seVe()
+    let deshacer = relanzar(el)
+    // Con `display: none` (poco sitio) las de CSS se cancelan solas y las copias no; y al volver a verse hay que copiarlas de nuevo.
+    const ojo = new ResizeObserver(() => {
+      if (seVe() === visto) return
+      visto = !visto
+      deshacer()
+      deshacer = relanzar(el)
+    })
+    ojo.observe(el)
+    return () => {
+      ojo.disconnect()
+      deshacer()
+    }
+  }, [ref, estado, reducido])
 }
 
 const puedeAnimar = (raiz: HTMLElement) => typeof raiz.animate === 'function' && !sinMovimiento()

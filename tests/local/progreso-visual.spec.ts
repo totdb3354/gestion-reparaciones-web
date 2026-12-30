@@ -178,15 +178,25 @@ async function captura(cosa: Page | Locator, nombre: string) {
   await expect(cosa as Locator).toHaveScreenshot(nombre, { maxDiffPixels: 0, animations: 'disabled', timeout: 20_000 })
 }
 
-/** Animaciones sin fin que se están moviendo en la cabecera: cuánto dura cada una y qué propiedades cambia. */
+/** Animaciones sin fin que se están moviendo en la cabecera: cómo se llama cada una, cuándo salió, cuánto dura y qué propiedades cambia. */
 const animaciones = (page: Page) =>
   cabecera(page).evaluate((h) => h.getAnimations({ subtree: true })
     .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity)
     .map((a) => ({
+      nombre: a.id,
+      salida: a.startTime,
       ms: Math.round(Number(a.effect!.getComputedTiming().duration)),
       propiedades: [...new Set((a.effect as KeyframeEffect).getKeyframes().flatMap((k) => Object.keys(k)))]
         .filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)),
     })))
+
+/** Las que se mueven sin fin en toda la página, y cuántas de ellas son de CSS. Ninguna puede serlo: con las de CSS, el hilo principal
+ *  despierta en cada vuelta (React escucha `animationiteration`). */
+const enMarcha = (page: Page) =>
+  page.evaluate(() => {
+    const a = document.getAnimations().filter((x) => x.playState === 'running' && x.effect?.getComputedTiming().iterations === Infinity)
+    return { total: a.length, css: a.filter((x) => x instanceof CSSAnimation).length }
+  })
 
 for (const { ancho, alto } of ANCHOS) {
   const movil = ancho < 768
@@ -289,9 +299,65 @@ test.describe('el movimiento', () => {
       await expect(boton(page)).toBeVisible()
       await asentar(page)
       const a = await animaciones(page)
-      expect(a.map((x) => x.ms), `el pulso al ${pct} %`).toContain(ms)
+      expect(a.filter((x) => x.nombre === 'fuego-ola').map((x) => x.ms), `el pulso al ${pct} %`).toEqual([ms])
+      // Lo que recibe la ola (el latido, la chispa o la llama) va al mismo ritmo y salió a la vez.
+      const recibe = a.filter((x) => x.nombre === (pct < 90 ? 'fuego-latido' : 'fuego-recibe'))
+      expect(recibe.map((x) => [x.ms, x.salida]), `quien recibe la ola al ${pct} %`).toEqual([[ms, 0]])
+      expect((await enMarcha(page)).css, 'ninguna sin fin en CSS').toBe(0)
       expect([...new Set(a.flatMap((x) => x.propiedades))].filter((p) => !['transform', 'scale', 'opacity'].includes(p))).toEqual([])
     }
+  })
+
+  test('al cambiar de porcentaje sin recargar no quedan animaciones de más, ni ninguna de CSS', async ({ page }) => {
+    test.setTimeout(180_000)
+    const { poner } = await preparar(page, progreso(40))
+    const llevarA = async (pct: number) => {
+      poner(progreso(pct))
+      await refrescar(page)
+      await expect(boton(page)).toHaveAccessibleName(new RegExp(`${pct}\\s%`))
+      await asentar(page)
+    }
+    // Cuántas hay recién cargada la página en cada porcentaje, con el detalle cerrado y abierto.
+    const recien: Record<number, number[]> = {}
+    for (const pct of [40, 92, 150]) {
+      poner(progreso(pct))
+      await abrir(page)
+      await expect(boton(page)).toBeVisible()
+      await asentar(page)
+      const cerrado = await enMarcha(page)
+      await abrirDetalle(page)
+      const abierto = await enMarcha(page)
+      expect([cerrado.css, abierto.css], `al ${pct} %, ninguna sin fin en CSS`).toEqual([0, 0])
+      expect(abierto.total).toBeGreaterThan(cerrado.total)
+      recien[pct] = [cerrado.total, abierto.total]
+    }
+    for (const pct of [40, 150, 92, 40, 150]) {
+      await page.keyboard.press('Escape')
+      await llevarA(pct)
+      expect(await enMarcha(page), `al volver al ${pct} %`).toEqual({ total: recien[pct][0], css: 0 })
+      await abrirDetalle(page)
+      expect(await enMarcha(page), `al volver al ${pct} %, con el detalle`).toEqual({ total: recien[pct][1], css: 0 })
+    }
+    // Sin recargar: se quita todo al pedir menos movimiento y vuelve al retirarlo.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(async () => (await enMarcha(page)).total, 'reducir movimiento en caliente').toBe(0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await expect.poll(async () => enMarcha(page)).toEqual({ total: recien[150][1], css: 0 })
+  })
+
+  test('si la barra se oculta (poco sitio) no queda nada corriendo, y al volver a verse tampoco hay ninguna de CSS', async ({ page }) => {
+    await preparar(page, progreso(150))
+    await abrir(page)
+    await expect(boton(page)).toBeVisible()
+    await asentar(page)
+    const antes = await enMarcha(page)
+    const sinCaja = () => page.evaluate(() => document.getAnimations()
+      .filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect).target?.getClientRects().length === 0).length)
+    const oculta = await page.addStyleTag({ content: '.pc-barra { display: none !important }' })
+    await expect.poll(sinCaja, 'corriendo en algo que no se ve').toBe(0)
+    expect((await enMarcha(page)).total).toBeLessThan(antes.total)
+    await oculta.evaluate((e) => (e as HTMLStyleElement).remove())
+    await expect.poll(() => enMarcha(page)).toEqual(antes)
   })
 
   test('con «reducir movimiento» o con la pestaña oculta, todo quieto', async ({ page }) => {

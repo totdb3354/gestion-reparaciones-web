@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { acompasar, contar, recorrer, type Fiesta } from './movimiento'
+import { contar, recorrer, relanzar, type Fiesta } from './movimiento'
 
 const reducir = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }))
 
@@ -70,13 +70,46 @@ describe('recorrer', () => {
   })
 })
 
-describe('acompasar', () => {
-  it('pone en hora solo el pulso que está en marcha', () => {
-    const hecha = (animationName: string, playState = 'running') => ({ animationName, playState, startTime: 700 })
-    const ola = hecha('fuego-ola'), recibe = hecha('fuego-recibe'), vaiven = hecha('fuego-vaiven'), parada = hecha('fuego-bulto', 'paused')
-    const raiz = Object.assign(document.createElement('div'), { getAnimations: () => [ola, recibe, vaiven, parada] as unknown as Animation[] })
-    acompasar(raiz)
-    vi.advanceTimersByTime(50)
-    expect([ola, recibe, vaiven, parada].map((a) => a.startTime)).toEqual([0, 0, 700, 700])
+describe('relanzar', () => {
+  const montar = () => {
+    const raiz = document.createElement('div')
+    const copias: { id?: string; el: HTMLElement; fotogramas: unknown; tiempos: unknown; startTime: number | null; pause: ReturnType<typeof vi.fn>; cancel: ReturnType<typeof vi.fn> }[] = []
+    const css = (playState = 'running', iterations = Infinity) => {
+      const el = raiz.appendChild(document.createElement('i'))
+      const tiempos = { duration: 3200, delay: -700, iterations }
+      el.animate = ((fotogramas: unknown, t: unknown) => {
+        const copia = { el, fotogramas, tiempos: t, startTime: null, pause: vi.fn(), cancel: vi.fn() }
+        copias.push(copia)
+        return copia
+      }) as unknown as HTMLElement['animate']
+      return { animationName: 'fuego-ola', playState, effect: { target: el, getTiming: () => tiempos, getKeyframes: () => [{ opacity: '0' }] } }
+    }
+    const lista = [css(), css('paused'), css('running', 1), { playState: 'running', effect: null }]
+    Object.assign(raiz, { animate: () => {}, getAnimations: () => lista as unknown as Animation[] })
+    return { raiz, copias, hijos: Array.from(raiz.children) as HTMLElement[] }
+  }
+
+  it('copia las CSS que no paran, con sus fotogramas y tiempos, todas en hora, y apaga las originales', () => {
+    const { raiz, copias, hijos } = montar()
+    relanzar(raiz)
+    expect(copias.map((c) => c.el)).toEqual([hijos[0], hijos[1]])
+    expect(copias[0].fotogramas).toEqual([{ opacity: '0' }])
+    expect(copias[0].tiempos).toEqual({ duration: 3200, delay: -700, iterations: Infinity })
+    expect(copias[0].id).toBe('fuego-ola') // el nombre de la de CSS: así se reconoce en las pruebas del navegador
+    expect(copias[0].startTime).toBe(0)
+    expect(copias[0].pause).not.toHaveBeenCalled()
+    expect(copias[1].pause).toHaveBeenCalled() // la que el CSS tiene en pausa sigue en pausa
+    expect(hijos.map((h) => h.style.animationName)).toEqual(['none', 'none', ''])
+  })
+
+  it('al deshacerlo quita las copias y devuelve el mando al CSS', () => {
+    const { raiz, copias, hijos } = montar()
+    relanzar(raiz)()
+    copias.forEach((c) => expect(c.cancel).toHaveBeenCalled())
+    expect(hijos.map((h) => h.style.animationName)).toEqual(['', '', ''])
+  })
+
+  it('sin la API de animaciones no hace nada', () => {
+    expect(() => relanzar(document.createElement('div'))()).not.toThrow()
   })
 })

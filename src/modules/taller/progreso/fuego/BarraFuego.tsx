@@ -3,7 +3,7 @@ import { cn } from '@/shared/lib/utils'
 import { sinMovimiento } from '@/shared/ui/Deslizante'
 import { colorPunta, escalonDe, nivelDe } from '../tramos'
 import { LlamaEscalon } from './Llama'
-import { acompasar, celebracion, contar, golpear, MODOS, usePestanaOculta, useRecorrido } from './movimiento'
+import { celebracion, contar, golpear, MODOS, useBucles, usePestanaOculta, useRecorrido } from './movimiento'
 import './fuego.css'
 
 /** Hacia dónde salta cada brizna de la chispa (px) y cuándo (s). */
@@ -36,6 +36,7 @@ export function BarraFuego({ pct, terminado, tamano, celebrar = false, etiqueta,
   pct: number; terminado: boolean; tamano: 'cabecera' | 'detalle'; celebrar?: boolean; etiqueta: string; className?: string
 }) {
   const raiz = useRef<HTMLSpanElement>(null)
+  const barra = useRef<HTMLSpanElement>(null) // la llama se ocupa de las suyas
   const anterior = useRef<number | null>(null) // el último `pct`; null al entrar
   const contado = useRef(0) // por dónde va la punta
   const seLlena = tamano === 'cabecera'
@@ -71,9 +72,7 @@ export function BarraFuego({ pct, terminado, tamano, celebrar = false, etiqueta,
   }, [pct, seLlena, ir])
   useLayoutEffect(() => () => { anterior.current = null }, [])
 
-  useEffect(() => {
-    if (raiz.current && !oculta) return acompasar(raiz.current)
-  }, [nivel, oculta])
+  useBucles(barra, `${nivel} ${oculta}`)
   useEffect(() => {
     if (raiz.current && paso.fiesta) celebracion(raiz.current, paso.fiesta === 'grande')
   }, [paso])
@@ -89,6 +88,7 @@ export function BarraFuego({ pct, terminado, tamano, celebrar = false, etiqueta,
       data-oculta={oculta ? '' : undefined}
     >
       <span
+        ref={barra}
         className="fuego-barra"
         role="progressbar"
         aria-label="Tu progreso de hoy"
