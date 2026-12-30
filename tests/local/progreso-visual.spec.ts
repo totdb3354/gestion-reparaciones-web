@@ -58,7 +58,7 @@ async function preparar(page: Page, primera: Progreso | number, opciones: Parame
   let respuesta = primera
   await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES, ...opciones })
   await page.route('**/api/mi-progreso', (route) =>
-    typeof respuesta === 'number' ? route.fulfill({ status: respuesta, json: {} }) : route.fulfill({ json: respuesta }))
+    typeof respuesta === 'number' ? route.fulfill({ status: respuesta, json: respuesta === 503 ? { message: 'No se puede calcular tu progreso ahora.' } : {} }) : route.fulfill({ json: respuesta }))
   return { poner: (r: Progreso | number) => { respuesta = r } }
 }
 
