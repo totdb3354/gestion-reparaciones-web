@@ -10,6 +10,7 @@ import { useMiProgreso } from './api'
 import { DetalleProgreso } from './DetalleProgreso'
 import { BarraFuego } from './fuego/BarraFuego'
 import { MiniLlama } from './fuego/MiniLlama'
+import { usePestanaOculta } from './fuego/movimiento'
 import { etiquetaDe, mensajeDe } from './mensajes'
 import { Porcentaje } from './Porcentaje'
 import { apuntarCelebrado, leerCelebrado } from './recuerdo'
@@ -39,6 +40,7 @@ export function ProgresoCabecera() {
 
 function Indicador({ idUsu, progreso: p }: { idUsu: number; progreso: MiProgreso }) {
   const movil = useEsMovil()
+  const oculta = usePestanaOculta()
   const [abierto, setAbierto] = useState(false)
   // Lo último que se vio. Solo cambia con el porcentaje o al terminar todo: un refresco igual ni cambia el mensaje ni celebra.
   const [visto, setVisto] = useState(() => ({ pct: p.pct, terminado: p.terminado, vuelta: 0, celebrar: porCelebrar(idUsu, p) }))
@@ -49,10 +51,11 @@ function Indicador({ idUsu, progreso: p }: { idUsu: number; progreso: MiProgreso
   const mensaje = mensajeDe(p, { vuelta: visto.vuelta })
   const aviso = mensaje.fino ? `${mensaje.texto} ${mensaje.fino}` : mensaje.texto
   useEffect(() => {
+    if (oculta) return // el aviso dura 4 s: se guarda para cuando se vea, si otra pestaña no lo ha dado ya
     if (visto.celebrar <= leerCelebrado(idUsu, p.fecha)) return
     apuntarCelebrado(idUsu, p.fecha, visto.celebrar)
     avisar({ texto: aviso, tipo: 'ok' })
-  }, [visto, idUsu, p.fecha, aviso])
+  }, [visto, idUsu, p.fecha, aviso, oculta])
 
   const etiqueta = etiquetaDe(p)
   const boton = { className: 'pc-boton', 'aria-label': `${TITULO}. ${etiqueta}` }

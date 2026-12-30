@@ -9,6 +9,7 @@ import { renderConProviders, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
 import { CLAVE_MI_PROGRESO } from './api'
 import { ProgresoCabecera } from './ProgresoCabecera'
+import { apuntarCelebrado, leerCelebrado } from './recuerdo'
 import { progreso } from './test/fabrica'
 
 vi.mock('./fuego/BarraFuego', () => ({
@@ -27,6 +28,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   baja()
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -172,6 +174,33 @@ describe('la celebración (spec §6.4): una vez por nivel y día', () => {
     await llega(progreso({ pct: 95 }))
     await llega(progreso({ pct: 62 }))
     expect(barra()).toHaveAttribute('data-pct', '62')
+    expect(avisos).toEqual([])
+  })
+})
+
+describe('con dos pestañas (spec §10, caso 6): la que no se ve no gasta la celebración', () => {
+  const FECHA = progreso().fecha
+  const pestana = () => {
+    const oculta = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    return { volver: () => { oculta.mockReturnValue(false); act(() => { document.dispatchEvent(new Event('visibilitychange')) }) } }
+  }
+
+  it('oculta ni apunta ni avisa; al volver, avisa', async () => {
+    const { volver } = pestana()
+    const { llega } = await abrir(progreso({ pct: 92 }))
+    await llega(progreso({ pct: 101, racha: 5 }))
+    expect(leerCelebrado(SESION_TEC.idUsu, FECHA)).toBe(0)
+    expect(avisos).toEqual([])
+    volver()
+    expect(avisos).toEqual(['Día completo. Bien hecho.'])
+    expect(leerCelebrado(SESION_TEC.idUsu, FECHA)).toBe(2)
+  })
+  it('al volver, si otra pestaña ya lo celebró, calla', async () => {
+    const { volver } = pestana()
+    const { llega } = await abrir(progreso({ pct: 92 }))
+    await llega(progreso({ pct: 101, racha: 5 }))
+    apuntarCelebrado(SESION_TEC.idUsu, FECHA, 2)
+    volver()
     expect(avisos).toEqual([])
   })
 })
