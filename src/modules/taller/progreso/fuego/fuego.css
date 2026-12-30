@@ -1,6 +1,7 @@
 /* El fuego del progreso del técnico (prototipo aprobado: docs/superpowers/specs/assets/2026-12-29-progreso-tecnico-prototipo.html).
    Todo lo que se repite usa solo transform, scale y opacity. Los colores son propios: no son los de los avisos ni los del panel de carga.
    Las animaciones sin fin se escriben aquí, pero las mueve relanzar() (movimiento.ts) con la API: en CSS gastan hilo principal.
+   No mezclar en un mismo elemento una animación finita y una sin fin: relanzar() le pone `animation-name: none` y las apaga todas.
    Quien lo usa pone el ancho de la barra o el tamaño de MiniLlama con su clase. */
 .fuego {
   --fuego-l1: #ffa51f;

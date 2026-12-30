@@ -1,5 +1,6 @@
+import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { contar, recorrer, relanzar, type Fiesta } from './movimiento'
+import { contar, recorrer, relanzar, useBucles, type Fiesta } from './movimiento'
 
 const reducir = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }))
 
@@ -111,5 +112,42 @@ describe('relanzar', () => {
 
   it('sin la API de animaciones no hace nada', () => {
     expect(() => relanzar(document.createElement('div'))()).not.toThrow()
+  })
+})
+
+describe('useBucles', () => {
+  it('al cambiar el estado y al desmontar quita las copias y deja de observar', () => {
+    const ojos: { observe: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }[] = []
+    vi.stubGlobal('ResizeObserver', class {
+      observe = vi.fn()
+      disconnect = vi.fn()
+      constructor() {
+        ojos.push(this)
+      }
+    })
+    const el = document.createElement('div')
+    const copias: { cancel: ReturnType<typeof vi.fn> }[] = []
+    el.animate = (() => {
+      const copia = { cancel: vi.fn(), pause: vi.fn() }
+      copias.push(copia)
+      return copia
+    }) as unknown as HTMLElement['animate']
+    const css = { animationName: 'fuego-ola', playState: 'running', effect: { target: el, getTiming: () => ({ iterations: Infinity }), getKeyframes: () => [] } }
+    el.getAnimations = () => [css] as unknown as Animation[]
+    const ref = { current: el }
+    const { rerender, unmount } = renderHook(({ estado }) => useBucles(ref, estado), { initialProps: { estado: '1' } })
+    expect([copias.length, ojos.length]).toEqual([1, 1])
+    expect(ojos[0].observe).toHaveBeenCalledWith(el)
+
+    rerender({ estado: '2' })
+    expect(ojos[0].disconnect).toHaveBeenCalled()
+    expect(copias[0].cancel).toHaveBeenCalled()
+    expect([copias.length, ojos.length]).toEqual([2, 2])
+    expect(copias[1].cancel).not.toHaveBeenCalled()
+
+    unmount()
+    expect(ojos[1].disconnect).toHaveBeenCalled()
+    expect(copias[1].cancel).toHaveBeenCalled()
+    expect(el.style.animationName).toBe('')
   })
 })
