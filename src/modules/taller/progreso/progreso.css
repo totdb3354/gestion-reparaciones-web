@@ -34,7 +34,8 @@
 }
 
 /* ── El detalle ── */
-.pc-detalle { color: var(--color-azul-medio); font-size: 13.5px; }
+/* La luz de la barra se corta en el borde del panel o de la hoja, a 18 px. Por arriba no: ahí arde la llama. */
+.pc-detalle { margin: 0 -18px; padding: 0 18px; overflow-x: clip; color: var(--color-azul-medio); font-size: 13.5px; }
 /* La llama grande crece menos por escalón que la del prototipo y, encendida, el número baja 20 px: así, ni en la azul se sale del panel (taparía el botón) ni la corta el borde de la hoja. */
 .pc-detalle { --fuego-llama: 84px; }
 .pc-detalle .fuego-llama { --fuego-esc: calc(0.6 + 0.022 * var(--fuego-escalon)); --fuego-estira: calc(1 + 0.006 * var(--fuego-escalon)); }
