@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AvisoBreveHost, DURACION_AVISO_MS } from './AvisoBreve'
 import { avisar } from './avisos'
+import { Dialog, DialogContent, DialogTitle } from './dialog'
 
 describe('AvisoBreve (spec 2026-10-13 §2.7)', () => {
   afterEach(() => vi.useRealTimers())
@@ -52,6 +53,12 @@ describe('AvisoBreve (spec 2026-10-13 §2.7)', () => {
     expect(screen.getByTestId('aviso-breve')).toHaveTextContent('Segundo')
     act(() => vi.advanceTimersByTime(1000))
     expect(screen.queryByTestId('aviso-breve')).not.toBeInTheDocument()
+  })
+
+  it('con una ventana abierta también se lee: no queda dentro de lo que ella oculta al lector de pantalla', () => {
+    render(<><AvisoBreveHost /><Dialog open><DialogContent aria-describedby={undefined}><DialogTitle>Ventana</DialogTitle></DialogContent></Dialog></>)
+    act(() => avisar({ texto: 'Día completo. Bien hecho.', tipo: 'ok' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Día completo. Bien hecho.')
   })
 
   it('un clic lo cierra', async () => {

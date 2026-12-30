@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { onAviso, type AvisoBreve, type TipoAviso } from './avisos'
 
 /** Lo que dura el aviso: la barra encoge en este tiempo (clase .aviso-barra, globals.css) y al acabar se cierra. */
@@ -14,6 +15,8 @@ const ICONO: Record<TipoAviso, { simbolo: string; clase: string }> = {
  * Aviso breve abajo al centro (spec 2026-10-13 §2.7). No es un modal: no oscurece, no roba el foco y no hay que pulsar nada.
  * Una barra amarilla encoge en 4 s y al acabar se cierra; un clic (o la × de la derecha) lo cierra antes; uno nuevo sustituye al anterior y, al
  * cambiar la clave, la barra vuelve a empezar. Los errores siguen yendo por AlertaProvider.
+ * 1.21.0: cuelga de `body`: dentro de la aplicación, una ventana abierta lo ocultaba al lector de pantalla. Con `data-sube-avisos` en la página
+ * (el progreso en el formulario de reparación) se puede cerrar con la ventana abierta y, en el móvil, sale por encima de «Terminar asignación».
  */
 export function AvisoBreveHost() {
   const [actual, setActual] = useState<(AvisoBreve & { clave: number }) | null>(null)
@@ -25,7 +28,7 @@ export function AvisoBreveHost() {
   }, [actual])
   if (actual === null) return null
   const icono = ICONO[actual.tipo]
-  return (
+  return createPortal(
     <div
       key={actual.clave}
       role="status"
@@ -33,7 +36,7 @@ export function AvisoBreveHost() {
       data-testid="aviso-breve"
       data-tipo={actual.tipo}
       onClick={() => setActual(null)}
-      className="fixed bottom-[26px] left-1/2 z-[90] flex max-w-[min(560px,92vw)] min-w-[320px] -translate-x-1/2 cursor-pointer items-center gap-2.5 overflow-hidden rounded-[10px] bg-azul-noche py-3 pr-[18px] pb-[15px] pl-3.5 text-[13px] font-semibold text-crema shadow-lg max-md:w-[calc(100vw-1rem)] max-md:max-w-none max-md:min-w-0"
+      className="fixed bottom-[26px] left-1/2 z-[90] flex max-w-[min(560px,92vw)] min-w-[320px] -translate-x-1/2 cursor-pointer items-center gap-2.5 overflow-hidden rounded-[10px] bg-azul-noche py-3 pr-[18px] pb-[15px] pl-3.5 text-[13px] font-semibold text-crema shadow-lg max-md:w-[calc(100vw-1rem)] max-md:max-w-none max-md:min-w-0 [body:has([data-sube-avisos])_&]:pointer-events-auto max-md:[body:has([data-sube-avisos])_&]:bottom-[88px]"
     >
       <span aria-hidden="true" className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full text-[12px] font-extrabold ${icono.clase}`}>
         {icono.simbolo}
@@ -54,6 +57,7 @@ export function AvisoBreveHost() {
       <div className="absolute inset-x-0 bottom-0 h-1 bg-superficie/10">
         <i className="aviso-barra block h-full bg-amarillo" />
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
