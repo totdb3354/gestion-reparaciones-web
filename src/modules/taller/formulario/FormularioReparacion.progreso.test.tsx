@@ -1,11 +1,12 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent, { PointerEventsCheckLevel } from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { Outlet } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MiProgreso } from '@/shared/api/client'
 import type { Sesion } from '@/shared/session/storage'
 import { AvisoBreveHost } from '@/shared/ui/AvisoBreve'
+import { avisar } from '@/shared/ui/avisos'
 import { simularMovil } from '@/test/movil'
 import { renderConRouter, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
@@ -104,7 +105,7 @@ for (const movil of [false, true]) {
       await guardarBateria()
       expect(await within(formulario).findByRole('button', { name: /^Tu progreso de hoy\. 101 %/ })).toBeInTheDocument()
       expect(peticiones()).toBe(antes + 1)
-      expect(await screen.findByRole('status')).toHaveTextContent('Día completo. Bien hecho.')
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Día completo. Bien hecho.'))
     })
   })
 }
@@ -120,8 +121,22 @@ describe('el progreso en el formulario: al terminar y cuando no sale', () => {
     await userEvent.click(zona.getByRole('button'))
     expect(await screen.findByText('Lista')).toBeInTheDocument()
     expect(await within(screen.getByRole('banner')).findByRole('button', { name: /^Tu progreso de hoy\. 101 %/ })).toBeInTheDocument()
-    expect(await screen.findByRole('status')).toHaveTextContent('Día completo. Bien hecho.')
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Día completo. Bien hecho.'))
     expect(llamadas.filter((l) => l.ruta.endsWith('/completa'))).toHaveLength(1)
+  })
+
+  it('en el móvil, con el detalle abierto, tocar el aviso quita solo el aviso', async () => {
+    simularMovil(true)
+    const { formulario } = await abrir()
+    await userEvent.click(await boton(formulario))
+    const hoja = await screen.findByRole('dialog', { name: 'Tu progreso de hoy' })
+    act(() => avisar({ texto: 'Día completo. Bien hecho.', tipo: 'ok' }))
+    // Sin la hoja de estilos no llega el `pointer-events: auto` que el aviso tiene con el formulario abierto.
+    await userEvent.setup({ pointerEventsCheck: PointerEventsCheckLevel.Never }).click(screen.getByTestId('aviso-breve'))
+    expect(screen.queryByTestId('aviso-breve')).not.toBeInTheDocument()
+    await new Promise((r) => { setTimeout(r, 30) })
+    expect(hoja).toBeInTheDocument()
+    expect(formulario).toBeInTheDocument()
   })
 
   it('si el progreso falla al guardar, el guardado sigue bien y no sale nada', async () => {

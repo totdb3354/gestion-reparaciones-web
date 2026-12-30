@@ -6,6 +6,7 @@ import { useEsMovil } from '@/shared/lib/movil'
 import { crearStore, useStore } from '@/shared/lib/store'
 import { useSession } from '@/shared/session/SessionProvider'
 import { avisar } from '@/shared/ui/avisos'
+import { ATRIBUTO_ENCIMA_DE_VENTANAS } from '@/shared/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { useMiProgreso } from './api'
 import { DetalleProgreso } from './DetalleProgreso'
@@ -112,6 +113,9 @@ function Indicador({ p, vuelta, celebrar, desdeCero }: Vista) {
             <DialogPrimitive.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-50 bg-black/45" />
             <DialogPrimitive.Content
               aria-describedby={undefined}
+              onInteractOutside={(e) => {
+                if (e.target instanceof Element && e.target.closest(`[${ATRIBUTO_ENCIMA_DE_VENTANAS}]`)) e.preventDefault()
+              }}
               className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-x-hidden overflow-y-auto rounded-t-2xl bg-superficie px-[18px] pt-2 pb-[18px] shadow-lg"
             >
               <div aria-hidden className="mx-auto mb-1.5 h-1.5 w-10 rounded-full bg-pill-borde" />

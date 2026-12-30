@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AvisoBreveHost, DURACION_AVISO_MS } from './AvisoBreve'
@@ -13,10 +13,26 @@ describe('AvisoBreve (spec 2026-10-13 §2.7)', () => {
     expect(screen.queryByTestId('aviso-breve')).not.toBeInTheDocument()
   })
 
+  it('la región que lee el lector de pantalla está antes de que llegue el texto, vacía, y es siempre la misma', () => {
+    vi.useFakeTimers()
+    render(<AvisoBreveHost />)
+    const region = screen.getByRole('status')
+    expect(region).toBeEmptyDOMElement()
+    expect(region).not.toHaveAttribute('class')
+    expect(region.parentElement).toBe(document.body)
+    act(() => avisar({ texto: 'Primero', tipo: 'ok' }))
+    act(() => avisar({ texto: 'Segundo', tipo: 'ok' }))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toHaveTextContent('Segundo')
+    act(() => vi.advanceTimersByTime(DURACION_AVISO_MS))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toBeEmptyDOMElement()
+  })
+
   it('enseña el texto con su icono y no es un diálogo', () => {
     render(<AvisoBreveHost />)
     act(() => avisar({ texto: 'Entregado a Técnico H · Abierto', tipo: 'ok' }))
-    const aviso = screen.getByRole('status')
+    const aviso = within(screen.getByRole('status')).getByTestId('aviso-breve')
     expect(aviso).toHaveTextContent('Entregado a Técnico H · Abierto')
     expect(aviso).toHaveAttribute('data-tipo', 'ok')
     expect(aviso).toHaveTextContent('✓')
