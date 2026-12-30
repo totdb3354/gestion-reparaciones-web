@@ -4,6 +4,22 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.21.0] - Sin publicar — El progreso de cada técnico y «Días al 100 %»
+
+- **Tu progreso de hoy.** Cada técnico ve en la cabecera, en todas las pantallas, su «% hecho» del panel de carga como una barra, con una
+  chispa desde el 90 %, una llama desde el 100 % (crece y cambia de color hasta el 150 %) y su racha de días al 100 %. Al pulsarla se abre el
+  detalle con la mejor racha y los últimos diez días. Es la misma cifra que ve quien reparte: si el panel baja, la barra también. Solo
+  porcentajes, sin puntos. El apoyo no la ve.
+- **Días al 100 %.** Pestaña nueva en Carga por puntos (RENDIMIENTO y ADMIN): la racha, el récord y los días al 100 % de cada técnico, sus
+  rachas con lo que cortó cada una, y el calendario del mes. El histórico empieza el día que se instala.
+- **Historial e IMEIs, solo con LOGISTICA.** Quien no la tiene no los ve en el menú y por la dirección recibe el aviso de permisos. Quien solo
+  tiene RENDIMIENTO entra en Carga por puntos.
+- **«Mejor tramo».** Es el nombre nuevo de la «racha» de las mejores jornadas seguidas en Carga por puntos y en Datos y método. El cálculo no
+  cambia.
+- En el móvil, el progreso va entre el logotipo y el usuario y su detalle es una hoja desde abajo; en «Días al 100 %», una tarjeta por técnico y
+  el calendario con el nombre fijo.
+- Necesita el servidor 1.21.0 y su migración (`sql/migracion-progreso-dia.sql`).
+
 ## [1.20.0] - 2026-12-28 — Panel de carga: «Sale hoy a las…» y burbuja nueva
 
 - **Salida del día.** Cada fila del panel de carga tiene un reloj (solo RENDIMIENTO y ADMIN) que abre «Salida de …»: a qué hora
