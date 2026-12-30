@@ -43,8 +43,8 @@ export function PestanaMetodo() {
       </Tabla>
 
       <Titulo>Objetivos de cada técnico</Titulo>
-      <Nota>Un solo objetivo en todo el ERP: el del mes de Carga por puntos. Sale de su racha (sus mejores N jornadas seguidas del último año: las que fija Carga por puntos › Objetivos, 20 de partida), un paso hacia la media de rachas del equipo y otro hacia la referencia del mejor ((su mejor semana + su racha) ÷ 2, o su racha si no tiene semana válida o su semana queda por debajo). Se calcula el día 1 de cada mes con los valores de Objetivos de ese día, que quedan guardados para todo el mes: si el mes se rehace (por ejemplo, al cambiar la tabla de puntos) usa esos mismos valores, y lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente. El apoyo no tiene objetivo de ritmo.</Nota>
-      <Tabla etiqueta="Objetivos de cada técnico" cabeceras={['Técnico', 'Nivel del año', 'Racha', 'Objetivo de puntos/jornada']}>
+      <Nota>Un solo objetivo en todo el ERP: el del mes de Carga por puntos. Sale de su mejor tramo (sus mejores N jornadas seguidas del último año: las que fija Carga por puntos › Objetivos, 20 de partida), un paso hacia la media de los mejores tramos del equipo y otro hacia la referencia del mejor ((su mejor semana + su mejor tramo) ÷ 2, o su mejor tramo si no tiene semana válida o su semana queda por debajo). Se calcula el día 1 de cada mes con los valores de Objetivos de ese día, que quedan guardados para todo el mes: si el mes se rehace (por ejemplo, al cambiar la tabla de puntos) usa esos mismos valores, y lo que se guarde en Objetivos cuenta desde el día 1 del mes siguiente. El apoyo no tiene objetivo de ritmo.</Nota>
+      <Tabla etiqueta="Objetivos de cada técnico" cabeceras={['Técnico', 'Nivel del año', 'Mejor tramo', 'Objetivo de puntos/jornada']}>
         {m.objetivos.length > 0 && <FilaGrupo columnas={4}>Taller</FilaGrupo>}
         {m.objetivos.map((o) => (
           <tr key={o.idTec}>

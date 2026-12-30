@@ -10,9 +10,9 @@ type Campo = keyof ObjetivosRendimiento
 type Texto = Record<Campo, string>
 
 const CAMPOS: { id: Campo; etiqueta: string; corto: string }[] = [
-  { id: 'pesoMedia', etiqueta: 'Peso de la media de rachas (%)', corto: 'Peso de la media de rachas' },
+  { id: 'pesoMedia', etiqueta: 'Peso de la media de los mejores tramos (%)', corto: 'Peso de la media de los mejores tramos' },
   { id: 'pesoMejor', etiqueta: 'Peso de la referencia del mejor (%)', corto: 'Peso de la referencia del mejor' },
-  { id: 'minObjetivo', etiqueta: 'Jornadas seguidas de la racha', corto: 'Jornadas seguidas de la racha' },
+  { id: 'minObjetivo', etiqueta: 'Jornadas seguidas del mejor tramo', corto: 'Jornadas seguidas del mejor tramo' },
   { id: 'minEquipo', etiqueta: 'Jornadas mínimas para contar en el equipo', corto: 'Jornadas mínimas para contar en el equipo' },
 ]
 const AVISO = 'Se aplica el día 1 del mes que viene.'
@@ -31,7 +31,7 @@ function validar(t: Texto): { valores: ObjetivosRendimiento | null; error: strin
   const v = { pesoMedia: leerNumero(t.pesoMedia), pesoMejor: leerNumero(t.pesoMejor), minEquipo: leerNumero(t.minEquipo), minObjetivo: leerNumero(t.minObjetivo) }
   if (!(v.pesoMedia >= 0 && v.pesoMedia <= 100 && v.pesoMejor >= 0 && v.pesoMejor <= 100)) return { valores: null, error: 'Los pesos van de 0 a 100.' }
   if (Math.round(v.pesoMedia) + Math.round(v.pesoMejor) >= 100) return { valores: null, error: 'Los dos pesos juntos tienen que sumar menos de 100.' }
-  if (!(v.minObjetivo >= 5 && v.minObjetivo <= 120)) return { valores: null, error: 'Las jornadas de la racha van de 5 a 120.' }
+  if (!(v.minObjetivo >= 5 && v.minObjetivo <= 120)) return { valores: null, error: 'Las jornadas del mejor tramo van de 5 a 120.' }
   if (!(v.minEquipo >= 1 && v.minEquipo <= 250)) return { valores: null, error: 'Las jornadas mínimas para contar en el equipo van de 1 a 250.' }
   return { valores: v, error: null }
 }
@@ -86,12 +86,12 @@ export function TabObjetivos() {
         <p>Cada día 1 se calcula el objetivo del mes de cada técnico con lo que ha hecho en el último año (desde el 06/07/2026 mientras no haya un año de datos), solo en su horario:</p>
         <ul className="list-disc pl-5">
           <li><b>Nivel</b>: puntos ÷ jornadas de 8 h del año. Es la base del objetivo y el rojo de los colores; el 100 % del panel de carga es su objetivo (quien no lo tiene, su nivel).</li>
-          <li><b>Racha</b>: {`su mejor media de ${num(data.minObjetivo)} jornadas seguidas del año (los días que no trabaja no la cortan). Con menos de ${num(data.minObjetivo)} jornadas no tiene racha ni objetivo.`}</li>
+          <li><b>Mejor tramo</b>: {`su mejor media de ${num(data.minObjetivo)} jornadas seguidas del año (los días que no trabaja no la cortan). Con menos de ${num(data.minObjetivo)} jornadas no tiene mejor tramo ni objetivo.`}</li>
           <li><b>Mejor semana</b>: su semana de lunes a domingo con más puntos por jornada del año, con 4 días trabajados o más.</li>
-          <li><b>Referencia</b> = (mejor semana del mejor + racha del mejor) ÷ 2, o su racha si no tiene semana válida o su semana queda por debajo. El mejor es el de racha más alta entre los que cuentan en el equipo.</li>
+          <li><b>Referencia</b> = (mejor semana del mejor + mejor tramo del mejor) ÷ 2, o su mejor tramo si no tiene semana válida o su semana queda por debajo. El mejor es el que tiene el mejor tramo más alto entre los que cuentan en el equipo.</li>
         </ul>
         <p className="font-semibold">
-          {`objetivo = racha + ${num(data.pesoMedia)} % × (media de rachas − racha) + ${num(data.pesoMejor)} % × (referencia − racha), cada parte solo si es positiva`}
+          {`objetivo = mejor tramo + ${num(data.pesoMedia)} % × (media de los mejores tramos − mejor tramo) + ${num(data.pesoMejor)} % × (referencia − mejor tramo), cada parte solo si es positiva`}
         </p>
         <p className="text-azul-gris">
           {`Con ${num(data.minEquipo)} jornadas en el año cuenta en la media, el mejor y la mediana del equipo, así un nuevo no rebaja la media. Los dos pesos juntos, menos de 100: así a quien hace más siempre se le pide más.`}
@@ -124,7 +124,7 @@ export function TabObjetivos() {
                   <th className={TH}>Técnico</th>
                   <th className={TH}>Grupo</th>
                   <th className={TH}>Nivel</th>
-                  <th className={TH}>Racha</th>
+                  <th className={TH}>Mejor tramo</th>
                   <th className={TH}>Mejor semana</th>
                   <th className={TH}>Objetivo de este mes</th>
                   <th className={TH}>Objetivo con estos valores</th>

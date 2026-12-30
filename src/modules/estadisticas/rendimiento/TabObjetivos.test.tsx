@@ -28,11 +28,11 @@ describe('pestaña Objetivos', () => {
   it('cuatro campos con los nombres nuevos y la fórmula con los pesos vigentes', async () => {
     server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json(GUARDADOS)))
     renderConProviders(<TabObjetivos />, { sesion: SESION_RENDIMIENTO })
-    expect(await screen.findByLabelText('Peso de la media de rachas (%)')).toHaveValue('10')
+    expect(await screen.findByLabelText('Peso de la media de los mejores tramos (%)')).toHaveValue('10')
     expect(screen.getByLabelText('Peso de la referencia del mejor (%)')).toHaveValue('25')
-    expect(screen.getByLabelText('Jornadas seguidas de la racha')).toHaveValue('20')
+    expect(screen.getByLabelText('Jornadas seguidas del mejor tramo')).toHaveValue('20')
     expect(screen.getByLabelText('Jornadas mínimas para contar en el equipo')).toHaveValue('60')
-    expect(screen.getByText('objetivo = racha + 10 % × (media de rachas − racha) + 25 % × (referencia − racha), cada parte solo si es positiva')).toBeInTheDocument()
+    expect(screen.getByText('objetivo = mejor tramo + 10 % × (media de los mejores tramos − mejor tramo) + 25 % × (referencia − mejor tramo), cada parte solo si es positiva')).toBeInTheDocument()
   })
 
   it('los dos pesos juntos tienen que sumar menos de 100', async () => {
@@ -44,7 +44,18 @@ describe('pestaña Objetivos', () => {
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
   })
 
-  it('la vista previa enseña racha y mejor semana', async () => {
+  it('las jornadas del mejor tramo van de 5 a 120, con el mismo texto que el servidor', async () => {
+    server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json(GUARDADOS)))
+    const user = userEvent.setup()
+    renderConProviders(<TabObjetivos />, { sesion: SESION_RENDIMIENTO })
+    const campo = await screen.findByLabelText('Jornadas seguidas del mejor tramo')
+    await user.clear(campo)
+    await user.type(campo, '4')
+    expect(screen.getByRole('alert')).toHaveTextContent('Las jornadas del mejor tramo van de 5 a 120.')
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+  })
+
+  it('la vista previa enseña mejor tramo y mejor semana', async () => {
     server.use(
       http.get('*/api/rendimiento/objetivos', () => HttpResponse.json(GUARDADOS)),
       http.post('*/api/rendimiento/objetivos/previa', () => HttpResponse.json([
@@ -55,7 +66,7 @@ describe('pestaña Objetivos', () => {
     renderConProviders(<TabObjetivos />, { sesion: SESION_RENDIMIENTO })
     await cambiarPesoMejor(user, '30')
     const tabla = await screen.findByRole('table', { name: 'Vista previa de objetivos' })
-    expect(within(tabla).getByRole('columnheader', { name: 'Racha' })).toBeInTheDocument()
+    expect(within(tabla).getByRole('columnheader', { name: 'Mejor tramo' })).toBeInTheDocument()
     expect(within(tabla).getByText('18,4')).toBeInTheDocument()
     expect(within(tabla).getByText('17,8 → 18,1')).toBeInTheDocument()
   })

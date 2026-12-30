@@ -30,7 +30,7 @@ const VISTA: VistaTecnicos = {
   apoyo: [{ idTec: 9, nombre: 'Técnico Z', puntosMes: 21.5, telefonosMes: 9, puntosMesAnterior: 12, telefonosMesAnterior: 5,
             puntosSemana: 4, telefonosSemana: 2, puntosSemanaAnterior: 0, telefonosSemanaAnterior: 0 }],
 }
-const TEXTO_CABECERA = 'media de rachas 17,7 · mejor: Técnico A (racha 21,0 · mejor semana 24,0) · referencia 22,5'
+const TEXTO_CABECERA = 'media de los mejores tramos 17,7 · mejor: Técnico A (mejor tramo 21,0 · mejor semana 24,0) · referencia 22,5'
 
 describe('pestaña Técnicos', () => {
   beforeEach(() => server.use(
@@ -51,10 +51,10 @@ describe('pestaña Técnicos', () => {
     expect(await screen.findByText('12/60 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
     expect(screen.getByText('jornada reducida')).toBeInTheDocument()
   })
-  it('columnas Racha y Mejor semana con sus fechas', async () => {
+  it('columnas Mejor tramo y Mejor semana con sus fechas', async () => {
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     const tabla = await screen.findByRole('table', { name: 'Equipo' })
-    expect(within(tabla).getByRole('columnheader', { name: 'Racha' })).toBeInTheDocument()
+    expect(within(tabla).getByRole('columnheader', { name: 'Mejor tramo' })).toBeInTheDocument()
     expect(within(tabla).getByRole('columnheader', { name: 'Mejor semana' })).toBeInTheDocument()
     expect(within(tabla).getByText('06/10 – 12/11')).toBeInTheDocument()
     expect(within(tabla).getByText('sem. del 19/10')).toBeInTheDocument()
@@ -62,14 +62,14 @@ describe('pestaña Técnicos', () => {
   it('si el mejor ya no está entre las filas, la cabecera sale sin nombre', async () => {
     server.use(http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ ...VISTA, idMejor: 99 })))
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
-    expect(await screen.findByText('media de rachas 17,7 · mejor: racha 21,0 · mejor semana 24,0 · referencia 22,5')).toBeInTheDocument()
+    expect(await screen.findByText('media de los mejores tramos 17,7 · mejor: 21,0 · mejor semana 24,0 · referencia 22,5')).toBeInTheDocument()
   })
-  it('al pulsar un técnico, la cuenta de su objetivo con racha, media y referencia, y los puntos por tipo con unidades', async () => {
+  it('al pulsar un técnico, la cuenta de su objetivo con mejor tramo, media y referencia, y los puntos por tipo con unidades', async () => {
     const user = userEvent.setup()
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     await user.click(await screen.findByRole('button', { name: /Técnico D/ }))
     expect(screen.getByText('16,0 + 10 % × (17,7 − 16,0) + 25 % × (22,5 − 16,0) = 17,8')).toBeInTheDocument()
-    expect(screen.getByText(/Racha: 20 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
+    expect(screen.getByText(/Mejor tramo: 20 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
     const linea = screen.getByText(/Puntos del mes por tipo/)
     expect(linea.textContent).toContain('Batería 88,0 (92 u.)')
   })
@@ -77,24 +77,31 @@ describe('pestaña Técnicos', () => {
     const user = userEvent.setup()
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     await user.click(await screen.findByRole('button', { name: /Técnico A/ }))
-    expect(screen.getByText('Es el mejor del equipo: referencia = (mejor semana 24,0 + racha 21,0) ÷ 2 = 22,5')).toBeInTheDocument()
+    expect(screen.getByText('Es el mejor del equipo: referencia = (mejor semana 24,0 + mejor tramo 21,0) ÷ 2 = 22,5')).toBeInTheDocument()
     expect(screen.getByText('21,0 + 25 % × (22,5 − 21,0) = 21,4')).toBeInTheDocument()
+  })
+  it('si ni la media ni la referencia lo superan, su objetivo es su mejor tramo', async () => {
+    server.use(http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ ...VISTA, referencia: 21.0 })))
+    const user = userEvent.setup()
+    renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
+    await user.click(await screen.findByRole('button', { name: /Técnico A/ }))
+    expect(screen.getByText('Su objetivo es su mejor tramo: 21,4')).toBeInTheDocument()
   })
   it.each([
     ['sin mejor semana', null],
-    ['con la mejor semana por debajo de la racha', 18.0],
-  ])('el mejor %s: la referencia es su racha', async (_caso, semanaMejor) => {
+    ['con la mejor semana por debajo del mejor tramo', 18.0],
+  ])('el mejor %s: la referencia es su mejor tramo', async (_caso, semanaMejor) => {
     server.use(http.get('*/api/rendimiento/tecnicos', () => HttpResponse.json({ ...VISTA, semanaMejor, referencia: 21.0 })))
     const user = userEvent.setup()
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     await user.click(await screen.findByRole('button', { name: /Técnico A/ }))
-    expect(screen.getByText('Es el mejor del equipo: referencia = su racha (21,0)')).toBeInTheDocument()
+    expect(screen.getByText('Es el mejor del equipo: referencia = su mejor tramo (21,0)')).toBeInTheDocument()
   })
-  it('sin racha: aún no tiene racha ni objetivo', async () => {
+  it('sin mejor tramo: aún no tiene mejor tramo ni objetivo', async () => {
     const user = userEvent.setup()
     renderConProviders(<TabTecnicos />, { sesion: SESION_RENDIMIENTO })
     await user.click(await screen.findByRole('button', { name: /Técnico F/ }))
-    expect(screen.getByText('Con menos de 20 jornadas aún no tiene racha ni objetivo')).toBeInTheDocument()
+    expect(screen.getByText('Con menos de 20 jornadas aún no tiene mejor tramo ni objetivo')).toBeInTheDocument()
   })
   it('la explicación usa los valores con que se calculó el mes, no los guardados después en Objetivos', async () => {
     server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ pesoMedia: 30, pesoMejor: 40, minEquipo: 90, minObjetivo: 35 })))
@@ -103,9 +110,9 @@ describe('pestaña Técnicos', () => {
     expect(await screen.findByText('12/60 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Técnico D/ }))
     expect(screen.getByText('16,0 + 10 % × (17,7 − 16,0) + 25 % × (22,5 − 16,0) = 17,8')).toBeInTheDocument()
-    expect(screen.getByText(/Racha: 20 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
+    expect(screen.getByText(/Mejor tramo: 20 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Técnico F/ }))
-    expect(screen.getByText('Con menos de 20 jornadas aún no tiene racha ni objetivo')).toBeInTheDocument()
+    expect(screen.getByText('Con menos de 20 jornadas aún no tiene mejor tramo ni objetivo')).toBeInTheDocument()
     expect(screen.getByText('Hasta 60 jornadas no cuenta en la media, el mejor ni la mediana del equipo')).toBeInTheDocument()
     expect(screen.queryByText(/30 %|40 %|35 jornadas|90 jornadas/)).not.toBeInTheDocument()
   })
@@ -119,9 +126,9 @@ describe('pestaña Técnicos', () => {
     expect(await screen.findByText('12/50 jornadas: aún no cuenta en el equipo')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Técnico D/ }))
     expect(screen.getByText(/^16,0 \+ 15 % × \(17,7 − 16,0\) \+ 30 % × \(22,5 − 16,0\) = /)).toBeInTheDocument()
-    expect(screen.getByText(/Racha: 25 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
+    expect(screen.getByText(/Mejor tramo: 25 jornadas seguidas del 06\/10 al 12\/11/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /Técnico F/ }))
-    expect(screen.getByText('Con menos de 25 jornadas aún no tiene racha ni objetivo')).toBeInTheDocument()
+    expect(screen.getByText('Con menos de 25 jornadas aún no tiene mejor tramo ni objetivo')).toBeInTheDocument()
   })
   it('con los valores del mes, un fallo al leer Objetivos no impide ver la pestaña', async () => {
     server.use(http.get('*/api/rendimiento/objetivos', () => HttpResponse.json({ mensaje: 'fallo' }, { status: 500 })))

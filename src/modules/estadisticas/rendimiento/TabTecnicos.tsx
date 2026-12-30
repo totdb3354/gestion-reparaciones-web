@@ -3,7 +3,7 @@ import type { EquipoRendimiento, FilaApoyoRendimiento, FilaTecnicoRendimiento, O
 import { useObjetivos, useVistaTecnicos } from './api'
 import { CLASE_COLOR, colorCifra, flecha, fmt } from './formato'
 
-const CABECERAS = ['Técnico', 'Nivel', 'Racha', 'Mejor semana', 'Objetivo', 'Este mes', 'Mes anterior', 'Esta semana', 'Semana anterior', 'Horas extra']
+const CABECERAS = ['Técnico', 'Nivel', 'Mejor tramo', 'Mejor semana', 'Objetivo', 'Este mes', 'Mes anterior', 'Esta semana', 'Semana anterior', 'Horas extra']
 const CELDA = 'px-3 py-2 text-right text-[13px] whitespace-nowrap'
 
 function Flecha({ actual, anterior }: { actual: number | null; anterior: number | null }) {
@@ -40,26 +40,26 @@ function CeldaTramo({ valor, debajo }: { valor: number | null | undefined; debaj
   )
 }
 
-/** Cómo sale el objetivo del técnico (spec §8): su racha, más una parte de lo que la media y la referencia superan a su racha. */
+/** Cómo sale el objetivo del técnico (spec §8): su mejor tramo (`racha` en la API), más una parte de lo que la media y la referencia lo superan. */
 function Explicacion({ f, obj, v }: { f: FilaTecnicoRendimiento; obj: ObjetivosRendimiento; v: VistaTecnicos }) {
   const lineas: { texto: string; cuenta?: boolean }[] = []
   if (f.usaMediana) {
     lineas.push({ texto: 'Sin jornadas con puntos propias: se usa la mediana del taller' })
   } else if (f.racha == null || f.objetivo == null) {
-    lineas.push({ texto: `Con menos de ${obj.minObjetivo} jornadas aún no tiene racha ni objetivo` })
+    lineas.push({ texto: `Con menos de ${obj.minObjetivo} jornadas aún no tiene mejor tramo ni objetivo` })
   } else {
     if (f.idTec === v.idMejor && v.referencia != null) {
       const promedia = v.semanaMejor != null && v.mejor != null && (v.semanaMejor + v.mejor) / 2 >= v.mejor
       lineas.push({ cuenta: true, texto: promedia
-        ? `Es el mejor del equipo: referencia = (mejor semana ${fmt(v.semanaMejor)} + racha ${fmt(v.mejor)}) ÷ 2 = ${fmt(v.referencia)}`
-        : `Es el mejor del equipo: referencia = su racha (${fmt(v.referencia)})` })
+        ? `Es el mejor del equipo: referencia = (mejor semana ${fmt(v.semanaMejor)} + mejor tramo ${fmt(v.mejor)}) ÷ 2 = ${fmt(v.referencia)}`
+        : `Es el mejor del equipo: referencia = su mejor tramo (${fmt(v.referencia)})` })
     }
     const terminos: string[] = []
     if (v.media != null && v.media > f.racha) terminos.push(`${obj.pesoMedia} % × (${fmt(v.media)} − ${fmt(f.racha)})`)
     if (v.referencia != null && v.referencia > f.racha) terminos.push(`${obj.pesoMejor} % × (${fmt(v.referencia)} − ${fmt(f.racha)})`)
-    lineas.push({ cuenta: true, texto: terminos.length === 0 ? `Su objetivo es su racha: ${fmt(f.objetivo)}` : `${[fmt(f.racha), ...terminos].join(' + ')} = ${fmt(f.objetivo)}` })
+    lineas.push({ cuenta: true, texto: terminos.length === 0 ? `Su objetivo es su mejor tramo: ${fmt(f.objetivo)}` : `${[fmt(f.racha), ...terminos].join(' + ')} = ${fmt(f.objetivo)}` })
     const semana = f.semana != null ? ` · Mejor semana: ${fmt(f.semana)} la del ${dm(f.semanaDesde)} (${f.semanaDias} días)` : ''
-    lineas.push({ texto: `Racha: ${obj.minObjetivo} jornadas seguidas del ${dm(f.rachaDesde)} al ${dm(f.rachaHasta)} (${f.rachaDias} días)${semana} · Nivel: ${fmt(f.nivel)} en ${fmt(f.jornadas, 0)} jornadas del año` })
+    lineas.push({ texto: `Mejor tramo: ${obj.minObjetivo} jornadas seguidas del ${dm(f.rachaDesde)} al ${dm(f.rachaHasta)} (${f.rachaDias} días)${semana} · Nivel: ${fmt(f.nivel)} en ${fmt(f.jornadas, 0)} jornadas del año` })
   }
   if (f.jornadas < obj.minEquipo) lineas.push({ texto: `Hasta ${obj.minEquipo} jornadas no cuenta en la media, el mejor ni la mediana del equipo` })
   return (
@@ -139,9 +139,9 @@ function FilaEquipo({ e }: { e: EquipoRendimiento }) {
 function textoEquipo(v: VistaTecnicos): string | null {
   if (v.media == null) return null
   const mejor = v.filas.find((f) => f.idTec === v.idMejor)
-  const partes = [`media de rachas ${fmt(v.media)}`]
-  if (mejor) partes.push(`mejor: ${mejor.nombre} (racha ${fmt(v.mejor)} · mejor semana ${fmt(v.semanaMejor)})`)
-  else if (v.mejor != null) partes.push(`mejor: racha ${fmt(v.mejor)} · mejor semana ${fmt(v.semanaMejor)}`)
+  const partes = [`media de los mejores tramos ${fmt(v.media)}`]
+  if (mejor) partes.push(`mejor: ${mejor.nombre} (mejor tramo ${fmt(v.mejor)} · mejor semana ${fmt(v.semanaMejor)})`)
+  else if (v.mejor != null) partes.push(`mejor: ${fmt(v.mejor)} · mejor semana ${fmt(v.semanaMejor)}`)
   if (v.referencia != null) partes.push(`referencia ${fmt(v.referencia)}`)
   return partes.join(' · ')
 }
