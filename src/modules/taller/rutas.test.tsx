@@ -1,30 +1,31 @@
 import { render, screen } from '@testing-library/react'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { ClipboardList, History, Smartphone, Wrench } from 'lucide-react'
 import { crearQueryClient } from '@/shared/api/queryClient'
 import { SessionProvider } from '@/shared/session/SessionProvider'
-import { guardarSesion } from '@/shared/session/storage'
-import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
-import { enlacesReparaciones, InicioReparaciones, RequiereSupertecnico, RequiereSupertecnicoOAdmin, RequiereTecnico } from './rutas'
+import { guardarSesion, type Sesion } from '@/shared/session/storage'
+import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_RENDIMIENTO, SESION_SUPER, SESION_TEC, SESION_TEC_RENDIMIENTO } from '@/test/render'
+import { enlacesReparaciones, InicioReparaciones, RequiereSupertecnicoOAdmin, RequiereTecnico } from './rutas'
+
+const con = (roles: string[], idTec: number | null): Sesion => ({ idUsu: 9, nombreUsuario: 'persona', rol: 'TECNICO', roles, idTec, token: 'jwt', passwordTemporal: false })
 
 const destinos = (
   <>
-    <Route path="/reparaciones/pendientes" element={<p>PENDIENTES</p>} />
     <Route path="/reparaciones/historial" element={<p>HISTORIAL</p>} />
     <Route path="/reparaciones/asignaciones" element={<p>ASIGNACIONES</p>} />
+    <Route path="/estadisticas/rendimiento" element={<p>CARGA POR PUNTOS</p>} />
+    <Route path="/stock" element={<p>STOCK</p>} />
   </>
 )
 
-/** RequiereTecnico es una ruta de layout (envuelve con <Outlet/>, como en router.tsx). renderConProviders
- *  solo añade `rutas` como hermanas de la ruta protegida, nunca como hijas, así que con ese helper el
- *  <Outlet/> nunca tendría nada que renderizar (se probó: da un contenedor vacío). Para comprobar de verdad
- *  que el técnico atraviesa el guard hace falta anidar la ruta protegida como hija suya de verdad. */
-function montarRequiereTecnico(sesion: typeof SESION_ADMIN) {
+/** RequiereTecnico es una ruta de layout (envuelve con <Outlet/>, como en router.tsx): la ruta protegida tiene que ser hija
+ *  suya de verdad, y renderConProviders solo añade hermanas. */
+function montarRequiereTecnico(sesion: Sesion) {
   guardarSesion(sesion)
   const qc = crearQueryClient({ retry: false })
-  render(
+  return render(
     <QueryClientProvider client={qc}>
       <SessionProvider>
         <MemoryRouter initialEntries={['/reparaciones/pendientes']}>
@@ -32,7 +33,7 @@ function montarRequiereTecnico(sesion: typeof SESION_ADMIN) {
             <Route element={<RequiereTecnico />}>
               <Route path="/reparaciones/pendientes" element={<p>PROTEGIDO</p>} />
             </Route>
-            <Route path="/reparaciones/historial" element={<p>HISTORIAL</p>} />
+            {destinos}
           </Routes>
         </MemoryRouter>
       </SessionProvider>
@@ -40,23 +41,38 @@ function montarRequiereTecnico(sesion: typeof SESION_ADMIN) {
   )
 }
 
+/** Entrada por rol (spec 2026-12-29-progreso-tecnicos §8). */
+const ENTRADAS: [string, Sesion, string][] = [
+  ['ADMIN', SESION_ADMIN, 'HISTORIAL'],
+  ['ADMIN + TECNICO', con(['TECNICO', 'LOGISTICA', 'ADMIN', 'RENDIMIENTO'], 5), 'HISTORIAL'],
+  ['TECNICO + LOGISTICA', SESION_SUPER, 'ASIGNACIONES'],
+  ['LOGISTICA', con(['LOGISTICA'], null), 'ASIGNACIONES'],
+  ['TECNICO', SESION_TEC, 'PENDIENTES'],
+  ['TECNICO + RENDIMIENTO', SESION_TEC_RENDIMIENTO, 'PENDIENTES'],
+  ['RENDIMIENTO', SESION_RENDIMIENTO, 'CARGA POR PUNTOS'],
+  ['TECNICO sin ficha', con(['TECNICO'], null), 'STOCK'],
+  ['sin roles', con([], null), 'STOCK'],
+]
+
 describe('rutas del taller', () => {
-  it('/reparaciones entra como el JavaFX: técnico en Pendientes, supertécnico en Asignaciones y admin en Historial', () => {
-    renderConProviders(<InicioReparaciones />, { sesion: SESION_TEC, ruta: '/reparaciones', rutas: destinos })
-    expect(screen.getByText('PENDIENTES')).toBeInTheDocument()
-    renderConProviders(<InicioReparaciones />, { sesion: SESION_SUPER, ruta: '/reparaciones', rutas: destinos })
-    expect(screen.getByText('ASIGNACIONES')).toBeInTheDocument()
-    renderConProviders(<InicioReparaciones />, { sesion: SESION_ADMIN, ruta: '/reparaciones', rutas: destinos })
-    expect(screen.getByText('HISTORIAL')).toBeInTheDocument()
+  it.each(ENTRADAS)('/reparaciones con %s entra en su pantalla', (_rol, sesion, destino) => {
+    renderConProviders(<InicioReparaciones />, {
+      sesion, ruta: '/reparaciones',
+      rutas: <>{destinos}<Route path="/reparaciones/pendientes" element={<p>PENDIENTES</p>} /></>,
+    })
+    expect(screen.getByText(destino)).toBeInTheDocument()
   })
-  it('RequiereTecnico deja pasar a quien tiene técnico y manda al admin a Historial', () => {
-    montarRequiereTecnico(SESION_ADMIN)
-    expect(screen.getByText('HISTORIAL')).toBeInTheDocument()
-    montarRequiereTecnico(SESION_TEC)
-    expect(screen.getByText('PROTEGIDO')).toBeInTheDocument()
+
+  it.each(ENTRADAS)('Mis pendientes con %s: pasa quien tiene técnico y ficha; el resto va a su entrada', (_rol, sesion, destino) => {
+    montarRequiereTecnico(sesion)
+    const pasa = (sesion.roles ?? [sesion.rol]).some((r) => r === 'TECNICO' || r === 'SUPERTECNICO') && sesion.idTec !== null
+    expect(screen.getByText(pasa ? 'PROTEGIDO' : destino)).toBeInTheDocument()
   })
-  it('enlaces de la columna por rol, en el orden del JavaFX', () => {
-    expect(enlacesReparaciones(SESION_TEC).map((e) => e.label)).toEqual(['Pendientes', 'Historial', 'IMEIs'])
+
+  it('enlaces de la columna por rol: Historial e IMEIs solo con LOGISTICA (1.21.0)', () => {
+    expect(enlacesReparaciones(SESION_TEC).map((e) => e.label)).toEqual(['Pendientes'])
+    expect(enlacesReparaciones(SESION_TEC_RENDIMIENTO).map((e) => e.label)).toEqual(['Pendientes'])
+    expect(enlacesReparaciones(SESION_RENDIMIENTO)).toEqual([])
     expect(enlacesReparaciones(SESION_SUPER).map((e) => e.label)).toEqual(['Asignaciones', 'Pendientes', 'Historial', 'IMEIs'])
     expect(enlacesReparaciones(SESION_ADMIN).map((e) => e.label)).toEqual(['Asignaciones', 'Historial', 'IMEIs'])
     expect(enlacesReparaciones(SESION_TEC)[0].badge).toBe('pendientes')
@@ -67,36 +83,10 @@ describe('rutas del taller', () => {
 
   it('cada enlace de la columna lleva su icono (0.9.10)', () => {
     expect(enlacesReparaciones(SESION_SUPER).map((e) => e.icono)).toEqual([ClipboardList, Wrench, History, Smartphone])
-    expect(enlacesReparaciones(SESION_TEC).map((e) => e.icono)).toEqual([Wrench, History, Smartphone])
+    expect(enlacesReparaciones(SESION_TEC).map((e) => e.icono)).toEqual([Wrench])
     expect(enlacesReparaciones(SESION_ADMIN)[0].icono).toBe(ClipboardList)
   })
-  it('RequiereSupertecnico: el TECNICO por URL recibe el aviso genérico y vuelve a la lista; el supertécnico y (1.4.0) el ADMIN pasan', async () => {
-    const rutas = [
-      { path: '/reparaciones/historial', element: <><p>HISTORIAL</p><Outlet /></>, children: [{ element: <RequiereSupertecnico />, children: [{ path: 'editar/:idRep', element: <p>FORMULARIO</p> }] }] },
-      { path: '/reparaciones/historial/glass', element: <><p>HISTORIAL GLASS</p><Outlet /></>, children: [{ element: <RequiereSupertecnico />, children: [{ path: 'editar/:idRep', element: <p>FORMULARIO</p> }] }] },
-      { path: '/reparaciones/imeis/:imei', element: <><p>DETALLE IMEI</p><Outlet /></>, children: [{ element: <RequiereSupertecnico />, children: [{ path: 'editar/:idRep', element: <p>FORMULARIO</p> }] }] },
-    ]
-    const tec = renderConRouter(rutas, { sesion: SESION_TEC, ruta: '/reparaciones/historial/editar/R20260916_5' })
-    expect(await screen.findByRole('dialog', { name: 'Error' })).toHaveTextContent('No tienes permisos para realizar esta acción.')
-    expect(tec.router.state.location.pathname).toBe('/reparaciones/historial')
-    expect(screen.queryByText('FORMULARIO')).not.toBeInTheDocument()
-    tec.unmount()
 
-    // 1.4.0: editar una reparación ya hecha es de LOGISTICA, que el ADMIN incluye.
-    const admin = renderConRouter(rutas, { sesion: SESION_ADMIN, ruta: '/reparaciones/imeis/351900000000041/editar/G20260912_1' })
-    expect(await screen.findByText('FORMULARIO')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Error' })).not.toBeInTheDocument()
-    admin.unmount()
-
-    const glass = renderConRouter(rutas, { sesion: SESION_TEC, ruta: '/reparaciones/historial/glass/editar/G20260912_1' })
-    await screen.findByRole('dialog', { name: 'Error' })
-    expect(glass.router.state.location.pathname).toBe('/reparaciones/historial/glass')
-    glass.unmount()
-
-    renderConRouter(rutas, { sesion: SESION_SUPER, ruta: '/reparaciones/historial/editar/R20260916_5' })
-    expect(await screen.findByText('FORMULARIO')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog', { name: 'Error' })).not.toBeInTheDocument()
-  })
   it('RequiereSupertecnicoOAdmin: pasan supertécnico y admin; el TECNICO por URL recibe el aviso y sale a /reparaciones', async () => {
     const rutas = [
       { element: <RequiereSupertecnicoOAdmin />, children: [{ path: '/reparaciones/asignaciones', element: <p>ASIGNACIONES</p> }] },

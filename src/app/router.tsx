@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { PedidosPage, RedirigirPedidosOtros } from '@/modules/almacen/pedidos/PedidosPage'
 import { ProveedoresPage } from '@/modules/almacen/proveedores/ProveedoresPage'
 import { RequiereAccesoPedidos } from '@/modules/almacen/rutas'
@@ -18,7 +18,7 @@ import { ImeiDetallePage } from '@/modules/taller/imeis/ImeiDetallePage'
 import { ImeisPage } from '@/modules/taller/imeis/ImeisPage'
 import { PendientesPage } from '@/modules/taller/pendientes/PendientesPage'
 import { PulidosPendientesPage } from '@/modules/taller/pendientes/PulidosPendientesPage'
-import { InicioReparaciones, RequiereSupertecnico, RequiereSupertecnicoOAdmin, RequiereTecnico } from '@/modules/taller/rutas'
+import { InicioReparaciones, RequiereSupertecnicoOAdmin, RequiereTecnico } from '@/modules/taller/rutas'
 import { RequiereAccesoTelefonos } from '@/modules/telefonos/rutas'
 import { PedidosPage as PedidosTelefonosPage } from '@/modules/telefonos/pedidos/PedidosPage'
 import { StockTelefonosPage } from '@/modules/telefonos/stock/StockTelefonosPage'
@@ -28,7 +28,8 @@ import { RequireSesion, RUTA_CAMBIO_OBLIGATORIO } from './session/RequireSesion'
 import { AppLayout } from './shell/AppLayout'
 import { ErrorRuta } from './shell/ErrorRuta'
 
-export const router = createBrowserRouter([
+/** El árbol, aparte del router, para probar sus guardas (router.test.tsx). */
+export const rutas: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
   {
     element: <RequireSesion />,
@@ -43,8 +44,28 @@ export const router = createBrowserRouter([
           { path: '/', element: <Navigate to="/reparaciones" replace /> },
           { path: '/reparaciones', element: <InicioReparaciones /> },
           {
+            // Asignaciones y, desde la 1.21.0, Historial e IMEIs con sus formularios de editar: solo con LOGISTICA.
             element: <RequiereSupertecnicoOAdmin />,
-            children: [{ path: '/reparaciones/asignaciones', element: <AsignacionesPage /> }],
+            children: [
+              { path: '/reparaciones/asignaciones', element: <AsignacionesPage /> },
+              {
+                path: '/reparaciones/historial',
+                element: <HistorialPage tipo="REPARACION" />,
+                children: [{ path: 'editar/:idRep', element: <FormularioEditarRuta origen="historial" /> }],
+              },
+              {
+                path: '/reparaciones/historial/glass',
+                element: <HistorialPage tipo="GLASS" />,
+                children: [{ path: 'editar/:idRep', element: <FormularioEditarRuta origen="historial-glass" /> }],
+              },
+              { path: '/reparaciones/historial/pulidos', element: <HistorialPulidosPage /> },
+              { path: '/reparaciones/imeis', element: <ImeisPage /> },
+              {
+                path: '/reparaciones/imeis/:imei',
+                element: <ImeiDetallePage />,
+                children: [{ path: 'editar/:idRep', element: <FormularioEditarRuta origen="imei" /> }],
+              },
+            ],
           },
           {
             element: <RequiereTecnico />,
@@ -61,23 +82,6 @@ export const router = createBrowserRouter([
               },
               { path: '/reparaciones/pendientes/pulidos', element: <PulidosPendientesPage /> },
             ],
-          },
-          {
-            path: '/reparaciones/historial',
-            element: <HistorialPage tipo="REPARACION" />,
-            children: [{ element: <RequiereSupertecnico />, children: [{ path: 'editar/:idRep', element: <FormularioEditarRuta origen="historial" /> }] }],
-          },
-          {
-            path: '/reparaciones/historial/glass',
-            element: <HistorialPage tipo="GLASS" />,
-            children: [{ element: <RequiereSupertecnico />, children: [{ path: 'editar/:idRep', element: <FormularioEditarRuta origen="historial-glass" /> }] }],
-          },
-          { path: '/reparaciones/historial/pulidos', element: <HistorialPulidosPage /> },
-          { path: '/reparaciones/imeis', element: <ImeisPage /> },
-          {
-            path: '/reparaciones/imeis/:imei',
-            element: <ImeiDetallePage />,
-            children: [{ element: <RequiereSupertecnico />, children: [{ path: 'editar/:idRep', element: <FormularioEditarRuta origen="imei" /> }] }],
           },
           { path: '/stock', element: <StockPage /> },
           {
@@ -133,4 +137,6 @@ export const router = createBrowserRouter([
       },
     ],
   },
-])
+]
+
+export const router = createBrowserRouter(rutas)

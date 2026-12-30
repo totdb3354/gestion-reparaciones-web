@@ -8,7 +8,7 @@ const resumen = (grupos: ReturnType<typeof gruposNav>) => grupos.map((g) => [g.i
 describe('grupos de la columna lateral (0.9.14)', () => {
   it('técnico: Reparaciones con Pendientes, Stock solo con «Stock actual» (0.9.16), Clientes › Listado, sin Estadísticas ni Gestión', () => {
     expect(resumen(gruposNav(SESION_TEC))).toEqual([
-      ['reparaciones', 'Reparaciones', ['Pendientes', 'Historial', 'IMEIs']],
+      ['reparaciones', 'Reparaciones', ['Pendientes']],
       ['stock', 'Stock', ['Stock actual']],
       ['clientes', 'Clientes', ['Listado']],
     ])
@@ -58,7 +58,8 @@ describe('grupos de la columna lateral (0.9.14)', () => {
     // «Rendimiento» (/estadisticas, con sus pestañas /estadisticas/dia…) no se enciende en la carga por puntos.
     expect(gruposNav(SESION_ADMIN).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => e.excepto)).toEqual([['/estadisticas/rendimiento'], undefined])
     expect(gruposNav(SESION_RENDIMIENTO).find((g) => g.id === 'estadisticas')?.enlaces.map((e) => [e.label, e.to])).toEqual([['Carga por puntos', '/estadisticas/rendimiento']])
-    expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['reparaciones', 'stock', 'estadisticas', 'clientes', 'gestion'])
+    // 1.21.0: sin LOGISTICA ni TECNICO, el grupo Reparaciones se queda sin pestañas y no sale.
+    expect(gruposNav(SESION_RENDIMIENTO).map((g) => g.id)).toEqual(['stock', 'estadisticas', 'clientes', 'gestion'])
   })
 
   it('técnico con RENDIMIENTO: Pendientes del técnico y además Carga por puntos y Gestión › Usuarios', () => {
@@ -75,7 +76,7 @@ describe('grupos de la columna lateral (0.9.14)', () => {
 
   it('sin sesión: sin Gestión y sin números', () => {
     const grupos = gruposNav(null)
-    expect(grupos.map((g) => g.id)).toEqual(['reparaciones', 'stock', 'clientes'])
+    expect(grupos.map((g) => g.id)).toEqual(['stock', 'clientes'])
     expect(grupos.flatMap((g) => g.enlaces).some((e) => e.badge)).toBe(false)
   })
 })
