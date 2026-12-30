@@ -1,0 +1,71 @@
+/* El progreso del técnico en la cabecera y su detalle (spec 2026-12-29-progreso-tecnicos §6.1 y §6.2). El fuego va en fuego/fuego.css. */
+
+/* ── El botón de la cabecera ── */
+.progreso-cabecera { flex: none; }
+.pc-indicador { position: relative; height: 44px; }
+.pc-boton { position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 24px; background: rgb(255 255 255 / 0.07); cursor: pointer; }
+.pc-boton:hover, .pc-boton[data-state='open'] { background: rgb(255 255 255 / 0.15); }
+.pc-dentro { position: relative; display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 14px; color: var(--color-crema); pointer-events: none; }
+.pc-pct { white-space: nowrap; font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pc-pct small { font-size: 0.58em; font-weight: 700; }
+.pc-hecho { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--color-recibido-text); color: var(--color-superficie); font-size: 11px; }
+.pc-racha-cabecera { display: flex; flex: none; align-items: center; gap: 5px; font-size: 13px; font-weight: 800; }
+.pc-racha-cabecera:not(:first-child) { padding-left: 10px; border-left: 1px solid rgb(255 255 255 / 0.22); }
+.pc-racha-cabecera .pc-mini { width: 16px; height: 21px; }
+
+/* Con poco sitio, «NSYS sin datos» se queda en su punto. El texto sigue ahí para los lectores de pantalla. */
+@media (width < 68.75rem) {
+  header:has(.progreso-cabecera) a[href='/telefonos/stock'] { gap: 0; padding: 10px; font-size: 0; }
+}
+
+/* Móvil: ocupa lo que dejan los demás y la barra cede. La consulta es sobre ese hueco, no sobre la pantalla: con campana hay menos. */
+@media (width < 48rem) {
+  .progreso-cabecera { display: flex; flex: 1000 1 0; justify-content: flex-end; min-width: 0; container: progreso / inline-size; }
+  .pc-indicador { min-width: 0; }
+  .pc-dentro { gap: 8px; padding: 0 11px; }
+  .pc-dentro .pc-barra { flex: 0 1 54px; width: 54px; min-width: 0; }
+  .pc-racha-cabecera:not(:first-child) { padding-left: 8px; }
+}
+@container progreso (width < 200px) {
+  .pc-dentro { gap: 6px; padding: 0 8px; }
+}
+@container progreso (width < 160px) {
+  .pc-dentro .pc-barra { display: none; }
+}
+
+/* ── El detalle ── */
+.pc-detalle { color: var(--color-azul-medio); font-size: 13.5px; }
+.pc-detalle ul { margin: 0; padding: 0; list-style: none; }
+.pc-pct.pc-grande { display: block; margin: 4px 0 10px; color: var(--color-azul-noche); font-size: 44px; line-height: 1; letter-spacing: -0.02em; }
+.pc-mensaje { margin-top: 10px; font-weight: 700; line-height: 1.35; }
+.pc-mensaje .pc-hecho { width: 16px; height: 16px; margin-right: 5px; font-size: 10px; vertical-align: 1px; }
+.pc-fino { font-weight: 400; color: var(--color-azul-gris); }
+.pc-detalle .pc-seccion { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-carga-pista); }
+.pc-detalle .pc-seccion:first-child { margin-top: 4px; }
+
+.pc-niveles { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; text-align: center; font-size: 11px; font-weight: 700; color: var(--color-azul-gris); }
+.pc-niveles .pc-ya { color: var(--color-azul-noche); }
+.pc-niveles .pc-mini { display: block; margin: 0 auto 3px; }
+.pc-niveles li:nth-child(1) .pc-mini { width: 17px; height: 24px; }
+.pc-niveles li:nth-child(2) .pc-mini { width: 20px; height: 28px; }
+.pc-niveles li:nth-child(3) .pc-mini { width: 23px; height: 32px; }
+.pc-niveles li:nth-child(4) .pc-mini { width: 26px; height: 36px; }
+.pc-niveles li:nth-child(5) .pc-mini { width: 29px; height: 40px; }
+
+.pc-rachas { display: flex; align-items: center; justify-content: space-between; }
+.pc-rachas p { margin: 0; line-height: 1.4; }
+.pc-rachas p > span { display: block; font-size: 11.5px; color: var(--color-azul-gris); }
+.pc-rachas b { font-size: 17px; color: var(--color-azul-noche); }
+.pc-racha { display: flex; align-items: center; gap: 9px; }
+.pc-racha .pc-mini { width: 28px; height: 36px; }
+.pc-mejor { text-align: right; }
+.pc-rachas .pc-mejor b { font-size: 14px; }
+
+.pc-detalle .pc-dias { display: grid; grid-template-columns: repeat(10, 1fr); margin-top: 12px; text-align: center; font-size: 10.5px; color: var(--color-azul-gris); }
+.pc-marca { display: flex; align-items: center; justify-content: center; height: 26px; }
+.pc-marca .pc-mini { width: 17px; height: 22px; }
+.pc-corta { width: 13px; height: 13px; border: 2px solid var(--color-texto-suave); border-radius: 50%; }
+.pc-neutro { width: 10px; height: 2px; background: var(--color-pill-borde); }
+.pc-hoy { font-weight: 800; color: var(--color-azul-noche); }
+.pc-hoy .pc-mini { width: 20px; height: 26px; }
+.pc-hoy .pc-corta { border-style: dashed; border-color: var(--color-texto-accion); }
