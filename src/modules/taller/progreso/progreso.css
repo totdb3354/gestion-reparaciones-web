@@ -35,11 +35,15 @@
 
 /* ── El detalle ── */
 .pc-detalle { color: var(--color-azul-medio); font-size: 13.5px; }
-/* La llama grande, recogida: ni en la azul se sale del panel (taparía el botón) ni la corta el borde de la hoja. */
-.pc-detalle { --fuego-llama: 72px; }
-.pc-detalle .fuego-llama { --fuego-esc: calc(0.72 + 0.009 * var(--fuego-escalon)); --fuego-estira: calc(1 + 0.006 * var(--fuego-escalon)); }
+/* La llama grande crece menos por escalón que la del prototipo y, encendida, el número baja 20 px: así, ni en la azul se sale del panel (taparía el botón) ni la corta el borde de la hoja. */
+.pc-detalle { --fuego-llama: 84px; }
+.pc-detalle .fuego-llama { --fuego-esc: calc(0.6 + 0.022 * var(--fuego-escalon)); --fuego-estira: calc(1 + 0.006 * var(--fuego-escalon)); }
 .pc-detalle ul { margin: 0; padding: 0; list-style: none; }
-.pc-pct.pc-grande { display: block; margin: 4px 0 10px; color: var(--color-azul-noche); font-size: 44px; line-height: 1; letter-spacing: -0.02em; }
+.pc-pct.pc-grande { display: block; margin: 4px 0 10px; transition: margin-top 0.3s; color: var(--color-azul-noche); font-size: 44px; line-height: 1; letter-spacing: -0.02em; }
+.pc-pct.pc-grande:has(+ .fuego-marco[data-encendida]) { margin-top: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .pc-pct.pc-grande { transition: none; }
+}
 .pc-mensaje { margin-top: 10px; font-weight: 700; line-height: 1.35; }
 .pc-mensaje .pc-hecho { width: 16px; height: 16px; margin-right: 5px; font-size: 10px; vertical-align: 1px; }
 .pc-fino { font-weight: 400; color: var(--color-azul-gris); }
