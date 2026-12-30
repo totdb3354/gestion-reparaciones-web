@@ -1,4 +1,5 @@
-import type { DesgloseCarga, FilaCarga } from '@/shared/api/client'
+import type { DesgloseCarga, FilaCarga, TareaHecha } from '@/shared/api/client'
+import { formatearHoras, horaCorta } from './panel/salida'
 
 /**
  * Lo puro de la ventana "Carga de técnicos" (spec 3a §11): nivel, orden, formato y texto del tooltip. El CÁLCULO
@@ -73,24 +74,10 @@ const ETIQUETAS: [keyof DesgloseCarga, string][] = [
   ['enEsperaPieza', 'en espera de pieza'],
 ]
 
-/** "3 normales · 1 chasis · 2 en espera de pieza"; los ceros no se nombran, y un tramo vacío es "". */
-export function textoTramo(d: DesgloseCarga): string {
-  return ETIQUETAS.filter(([clave]) => d[clave] > 0)
-    .map(([clave, etiqueta]) => `${d[clave]} ${etiqueta}`)
-    .join(' · ')
-}
-
-/** Tooltip de la fila: los dos tramos unidos con raya, omitiendo el que esté vacío. Sin ninguno de los dos, el
- *  texto depende del alcance, porque "sin carga" a secas sería mentira estando en Pedidos (puede tener trabajo
- *  que no es de cliente). */
-export function textoDesglose(f: FilaCarga, alcance: Alcance): string {
-  const pendiente = textoTramo(f.pendiente)
-  const hecho = textoTramo(f.hecho)
-  const tramos: string[] = []
-  if (pendiente !== '') tramos.push(`Pendiente: ${pendiente}`)
-  if (hecho !== '') tramos.push(`Hecho hoy: ${hecho}`)
-  if (tramos.length === 0) return alcance === 'pedidos' ? 'sin carga de cliente' : 'sin carga'
-  return tramos.join(' — ')
+/** «Pendiente» de la burbuja (1.20.0, spec 2026-12-28-salida-del-dia §8.2): una línea por tipo de asignación abierta, sin
+ *  ceros, en el orden de siempre. Con la forma de las de «Hecho hoy» que manda el servidor, para pintarlas igual. */
+export function lineasPendiente(d: DesgloseCarga): TareaHecha[] {
+  return ETIQUETAS.filter(([clave]) => d[clave] > 0).map(([clave, etiqueta]) => ({ tarea: etiqueta, cantidad: d[clave], detalle: null }))
 }
 
 /** Técnicos al 90 % o más en el alcance (el contador de la pastilla, spec 0.9.20). Sin jornada no hay porcentaje: no cuenta. */
@@ -104,10 +91,15 @@ export function altoMiniBarra(f: FilaCarga): number {
   return Math.max(3, Math.round((anchoBarra(pctTotal(f), f.sinJornada) * 16) / 100))
 }
 
-/** Línea del tooltip con la jornada de hoy, solo con horario propio y jornada (1.11.0): explica por qué su % es otro. */
+/** Línea del tooltip con la jornada de hoy: con salida marcada (1.20.0), hasta qué hora y quién; si no, solo con horario
+ *  propio y jornada (1.11.0): explica por qué su % es otro. */
 export function lineaJornada(f: FilaCarga): string | null {
-  if (!f.horarioPropio || f.sinJornada || f.horasHoy <= 0) return null
-  const horas = Number.isInteger(f.horasHoy) ? `${f.horasHoy}` : f.horasHoy.toFixed(1).replace('.', ',')
+  if (f.sinJornada || f.horasHoy <= 0) return null
+  const horas = formatearHoras(f.horasHoy)
+  if (f.salidaHoy) {
+    return `Jornada de hoy: ${horas} h (sale a las ${horaCorta(f.salidaHoy)}${f.salidaHoyPor ? `, marcado por ${f.salidaHoyPor}` : ''})`
+  }
+  if (!f.horarioPropio) return null
   return `Jornada de hoy: ${horas} h (horario propio)`
 }
 
@@ -142,10 +134,28 @@ export function separarAusentes(filas: FilaCarga[]): { presentes: FilaCarga[]; a
   return { presentes: filas.filter((f) => !f.ausente), ausentes: filas.filter((f) => f.ausente) }
 }
 
+/** Hoy no viene (spec §12.1 y §17): lo que su burbuja dice bajo la raya. */
+export const LINEAS_AUSENTE = ['El reparto automático de glass no le da nada hoy.', 'Se le puede asignar a mano.']
+
+/** Lo de la derecha de la cabecera de la burbuja (1.20.0): el alcance con sus dos % redondeados («Total 65 % · 37 % hecho»),
+ *  o por qué hoy no hay: «no viene hoy», o el texto pequeño de la fila sin jornada. */
+export function cabeceraBurbuja(f: FilaCarga, alcance: Alcance): string {
+  if (f.ausente) return 'no viene hoy'
+  if (f.sinJornada) return textoSinJornada(f)
+  return `${alcance === 'pedidos' ? 'Pedidos' : 'Total'} ${Math.round(pctTotal(f))} % · ${Math.round(f.pctHecho)} % hecho`
+}
+
+/** Bajo la raya de la burbuja (1.20.0): la jornada de hoy y, solo si el servidor mandó los puntos (RENDIMIENTO), sus dos
+ *  líneas. El ausente, lo del reparto de glass; sin jornada, nada. */
+export function lineasPie(f: FilaCarga): string[] {
+  if (f.ausente) return LINEAS_AUSENTE
+  if (f.sinJornada) return []
+  const jornada = lineaJornada(f)
+  return [...(jornada ? [jornada] : []), ...lineasPuntos(f)]
+}
+
 /** Separador de los ausentes, en el panel de carga y en la hoja de técnicos del móvil (en pantalla, en mayúsculas por CSS). */
 export const TEXTO_NO_VIENEN_HOY = 'No vienen hoy'
 
 /** Pastilla naranja «Ausente» del panel de carga y de la hoja de técnicos del móvil. */
 export const CLASES_PASTILLA_AUSENTE = 'rounded-full bg-[#fde4d3] px-2 text-[10.5px] font-bold whitespace-nowrap text-[#9a3412]'
-
-export const TOOLTIP_AUSENTE = 'No viene hoy.\nEl reparto automático de glass no le da nada hoy.\nSe le puede asignar a mano.'

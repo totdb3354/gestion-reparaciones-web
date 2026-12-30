@@ -1,9 +1,11 @@
+import { Clock } from 'lucide-react'
 import type { FilaCarga } from '@/shared/api/client'
+import { useEsMovil } from '@/shared/lib/movil'
 import { cn } from '@/shared/lib/utils'
-import { anchoBarra, CLASE_BARRA_NIVEL, CLASES_PASTILLA_AUSENTE, CLASE_TEXTO_NIVEL, formatearPct, lineaJornada, nivelCarga, pctTotal, lineasPuntos, TOOLTIP_AUSENTE, textoDesglose, textoPuntos, textoSinJornada, type Alcance } from '../carga'
-
-/** Segunda línea del tooltip: la fila es pulsable y no hay otra pista visual que lo diga. */
-const PISTA_CLICK = 'Click: ver sus asignaciones'
+import { soloConTeclado, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
+import { anchoBarra, CLASE_BARRA_NIVEL, CLASES_PASTILLA_AUSENTE, CLASE_TEXTO_NIVEL, formatearPct, nivelCarga, pctTotal, textoPuntos, textoSinJornada, type Alcance } from '../carga'
+import { BurbujaFila } from './BurbujaFila'
+import { horaCorta } from './salida'
 
 /**
  * Una fila del panel de carga (spec 3a §11, en el ancho del panel de la 0.9.20): nombre + las dos barras en la misma escala
@@ -11,12 +13,22 @@ const PISTA_CLICK = 'Click: ver sus asignaciones'
  * Como la de la ventana de antes, con el nombre en 72 px (antes 110) y las cifras en 58 px (antes 140). El porcentaje va en
  * su propio <span>: así se puede leer solo, sin el punto del alcance. Con RENDIMIENTO, «hechos / 100 %» en gris (spec
  * 2026-12-17 §12.1); en el móvil no sale (§12.4).
+ * 1.20.0: con salida marcada hoy, «hasta 18:00» bajo el nombre (para todos). Con `onSalida`, a la derecha y fuera del botón
+ * de la fila, el reloj «Salida de hoy»; quien no viene o no trabaja hoy deja su hueco vacío, para que las columnas cuadren.
+ * Sin `onSalida` la fila es la de siempre. La burbuja es el Tooltip del ERP a la izquierda de la fila (spec
+ * 2026-12-28-salida-del-dia §8.2), no el `title`; en el móvil no hay burbuja, como antes.
  */
-export function FilaTecnico({ fila, alcance, onElegir }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void }) {
+export function FilaTecnico({ fila, alcance, onElegir, onSalida }: { fila: FilaCarga; alcance: Alcance; onElegir?: () => void; onSalida?: (reloj: HTMLElement) => void }) {
+  const movil = useEsMovil()
   const total = pctTotal(fila)
   const nivel = nivelCarga(total)
   const puntos = textoPuntos(fila)
-  const nombre = <span className="w-[100px] shrink-0 truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
+  const nombre = fila.salidaHoy && !fila.ausente ? (
+    <span className="flex w-[100px] shrink-0 flex-col">
+      <span className="truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
+      <span className="text-[10.5px] font-bold whitespace-nowrap text-azul-noche">{`hasta ${horaCorta(fila.salidaHoy)}`}</span>
+    </span>
+  ) : <span className="w-[100px] shrink-0 truncate text-[13px] font-bold text-azul-medio">{fila.nombre}</span>
   // Hoy no viene: sin barras ni cifras, solo la etiqueta, en la misma caja de ancho para que las columnas cuadren.
   const contenidoAusente = (
     <>
@@ -53,26 +65,52 @@ export function FilaTecnico({ fila, alcance, onElegir }: { fila: FilaCarga; alca
       </span>
     </>
   )
-  const titulo = (fila.ausente
-    ? [TOOLTIP_AUSENTE, onElegir ? PISTA_CLICK : null]
-    : [textoDesglose(fila, alcance), lineaJornada(fila), ...lineasPuntos(fila), onElegir ? PISTA_CLICK : null]
-  ).filter(Boolean).join('\n')
   const atenuada = fila.ausente ? 'opacity-55' : ''
-  if (!onElegir) {
-    return (
-      <div title={titulo} className={cn('flex w-full items-center gap-2 rounded px-1 py-1 text-left', atenuada)}>
-        {contenido}
-      </div>
-    )
-  }
-  return (
+  const filaBase = !onElegir ? (
+    <div className={cn('flex w-full items-center gap-2 rounded px-1 py-1 text-left', atenuada)}>
+      {contenido}
+    </div>
+  ) : (
     <button
       type="button"
       onClick={onElegir}
-      title={titulo}
+      onFocus={soloConTeclado}
       className={cn('flex w-full cursor-pointer items-center gap-2 rounded px-1 py-1 text-left hover:bg-seleccion-suave', atenuada)}
     >
       {contenido}
     </button>
+  )
+  // El provider va en la fila, como en CeldaTrabajos: así la fila vale sola (pruebas) y el panel no necesita uno.
+  const conBurbuja = movil ? filaBase : (
+    <TooltipProvider delayDuration={400} disableHoverableContent>
+      <Tooltip>
+        <TooltipTrigger asChild>{filaBase}</TooltipTrigger>
+        {/* z-[56]: por encima del panel, que sube a z-[55] con otra ventana abierta. Sin puntero: con el panel a la izquierda sale
+            encima del reloj y, mientras se cierra, se llevaba su clic. En `style` y no en una clase: con otra ventana
+            abierta, Radix le pone `pointer-events: auto` en línea. La clase `:has` se lo quita al envoltorio de Radix (el padre de
+            la burbuja, otra caja del mismo tamaño), que si no lo seguiría cogiendo. */}
+        <TooltipContent side="left" sideOffset={8} collisionPadding={8} style={{ pointerEvents: 'none' }} className="[[data-radix-popper-content-wrapper]:has(>&)]:pointer-events-none z-[56] max-w-[380px] py-2 text-left text-[12px] leading-snug">
+          <BurbujaFila fila={fila} alcance={alcance} conPista={onElegir !== undefined} />
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+  if (!onSalida) return conBurbuja
+  return (
+    <div className="flex w-full items-center gap-1">
+      <div className="min-w-0 flex-1">{conBurbuja}</div>
+      {fila.ausente || fila.sinJornada ? <span aria-hidden className="w-6 shrink-0 max-md:w-11" /> : (
+        <button
+          type="button"
+          onClick={(e) => onSalida(e.currentTarget)}
+          aria-label={`Salida de hoy de ${fila.nombre}`}
+          title="Salida de hoy"
+          className={cn('inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border border-transparent text-azul-gris hover:border-pill-borde hover:bg-seleccion-suave max-md:size-11',
+            fila.salidaHoy && 'bg-seleccion-suave text-azul-noche')}
+        >
+          <Clock aria-hidden className="size-[15px]" />
+        </button>
+      )}
+    </div>
   )
 }

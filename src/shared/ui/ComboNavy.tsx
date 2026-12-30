@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
@@ -45,6 +45,9 @@ type Props = {
   aspecto?: 'navy' | 'boton' | 'tipo'
   /** 1.7.0: nota en ámbar debajo de la lista (p. ej. por qué una opción está apagada). */
   pie?: string
+  /** 1.20.0: al abrir, la lista ya viene desplazada hasta la opción elegida (listas largas, como las horas), con el foco en
+   *  ella: Tab sigue desde ahí. Solo se mueve la lista, no la página. Por defecto se abre arriba, como siempre. */
+  irAlElegido?: boolean
   'aria-label': string
 }
 
@@ -77,7 +80,7 @@ function MuestraColor({ color, sobreOscuro = false }: { color: string | null; so
 /** Combo navy de selección única (modelo y SKU del formulario): píldora navy con la etiqueta de la opción elegida y lista
  *  blanca con la opción activa en navy. `clase` colorea el texto de una opción (SKU por stock) en la lista y en el botón. El
  *  color no se mezcla con `cn`: se elige una clase u otra, para no depender de cómo resuelva tailwind-merge dos `text-*`. */
-export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamanoTexto = 12, grande = false, visibles, disabled = false, onOpenChange, aspecto = 'navy', pie, 'aria-label': etiquetaAccesible }: Props) {
+export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamanoTexto = 12, grande = false, visibles, disabled = false, onOpenChange, aspecto = 'navy', pie, irAlElegido = false, 'aria-label': etiquetaAccesible }: Props) {
   const [abierto, setAbierto] = useState(false)
   const boton = aspecto === 'boton'
   const tipo = aspecto === 'tipo'
@@ -117,6 +120,20 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
     onOpenChange?.(siguiente)
   }
   useEffect(() => () => { if (abiertoRef.current) onOpenChangeRef.current?.(false) }, [])
+  // Ref y no efecto: el portal monta la lista después de abrir. Estable, para que un repintado con la lista abierta no la mueva.
+  const listaRef = useRef<HTMLUListElement | null>(null)
+  const alMontarLista = useCallback((lista: HTMLUListElement | null) => {
+    listaRef.current = lista
+    const elegida = irAlElegido ? lista?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') : null
+    if (lista && elegida) lista.scrollTop = elegida.offsetTop - lista.offsetTop - (lista.clientHeight - elegida.offsetHeight) / 2
+  }, [irAlElegido])
+  // Radix lleva el foco a la primera opción: con la lista en la elegida, el primer Tab saltaría arriba.
+  const alEnfocar = (e: Event) => {
+    const elegida = listaRef.current?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"] button:enabled')
+    if (!elegida) return
+    e.preventDefault()
+    elegida.focus({ preventScroll: true })
+  }
   return (
     <Popover open={abierto} onOpenChange={cambiarAbierto}>
       <PopoverTrigger
@@ -145,8 +162,9 @@ export function ComboNavy({ valor, opciones, onChange, textoVacio, ancho, tamano
         </span>
         <ChevronDown aria-hidden="true" className={cn('size-3.5 shrink-0', boton ? 'text-azul-noche' : tipo ? 'text-current' : 'text-texto-nav-activo')} />
       </PopoverTrigger>
-      <PopoverContent align="start" style={ancho === 'full' ? undefined : { minWidth: ancho }} className={cn(ancho === 'full' && 'min-w-(--radix-popover-trigger-width)', 'w-auto rounded-lg border border-fila-sep bg-superficie p-0 shadow-md')}>
+      <PopoverContent align="start" onOpenAutoFocus={irAlElegido ? alEnfocar : undefined} style={ancho === 'full' ? undefined : { minWidth: ancho }} className={cn(ancho === 'full' && 'min-w-(--radix-popover-trigger-width)', 'w-auto rounded-lg border border-fila-sep bg-superficie p-0 shadow-md')}>
         <ul
+          ref={alMontarLista}
           role="listbox"
           aria-label={etiquetaAccesible}
           style={visibles !== undefined ? { maxHeight: visibles * (grande ? ALTO_OPCION_GRANDE_PX : ALTO_OPCION_PX) + titulos * ALTO_TITULO_PX + RELLENO_LISTA_PX } : undefined}

@@ -120,7 +120,8 @@ describe('SubFilaAgotado (ficha docs/paridad/formulario.md · Sub-fila de agotad
     await userEvent.click(lapiz())
     let dlg = within(await screen.findByRole('dialog', { name: 'Editar descripción de solicitud' }))
     expect(dlg.getByRole('textbox')).toHaveValue('Batería hinchada')
-    expect(dlg.getAllByRole('button').map((b) => b.textContent)).toEqual(['Guardar descripción', 'Cancelar solicitud', 'Cancelar'])
+    // La «✕» es la del móvil (md:hidden): jsdom no aplica CSS y la ve.
+    expect(dlg.getAllByRole('button').map((b) => b.textContent)).toEqual(['✕', 'Guardar descripción', 'Cancelar solicitud', 'Cancelar'])
     expect(dlg.getByRole('button', { name: 'Guardar descripción' })).toHaveClass('bg-ambar')
     expect(dlg.getByRole('button', { name: 'Cancelar solicitud' })).toHaveClass('bg-rojo-cancelar')
     await userEvent.clear(dlg.getByRole('textbox'))
@@ -144,6 +145,22 @@ describe('SubFilaAgotado (ficha docs/paridad/formulario.md · Sub-fila de agotad
     expect(screen.queryByTestId('subfila-bat')).not.toBeInTheDocument()
     expect(within(screen.getByTestId('fila-bat')).getByRole('button', { name: 'Reutilizada Batería' })).toBeEnabled()
     expect(within(screen.getByTestId('fila-bat')).getByRole('button', { name: 'Solicitar pieza Batería' })).toBeEnabled()
+  })
+
+  it('en el móvil (1.20.2) la ventana lleva un «Cerrar» (md:hidden) que cierra como «Cancelar», y el foco entra en el cuadro de texto', async () => {
+    montar([...BATERIA_NUEVA_SIN_STOCK, { tipo: 'CONFIRMAR_AGOTADO', prefijo: 'bat', descripcion: 'Batería hinchada' }])
+    const revision = screen.getByTestId('revision').textContent
+    await userEvent.click(within(screen.getByTestId('subfila-bat')).getByRole('button', { name: 'Editar descripción de solicitud de Batería' }))
+    const dlg = within(await screen.findByRole('dialog', { name: 'Editar descripción de solicitud' }))
+    // jsdom no aplica CSS: la ✕ está en el árbol y sería lo primero enfocable.
+    expect(dlg.getByRole('textbox')).toHaveFocus()
+    const cerrar = dlg.getByRole('button', { name: 'Cerrar' })
+    expect(cerrar.closest('.md\\:hidden')).not.toBeNull()
+    await userEvent.type(dlg.getByRole('textbox'), ' y algo más')
+    await userEvent.click(cerrar)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('subfila-bat')).getByText(/Solicitud de reposición/).textContent).toBe('✓  Solicitud de reposición pendiente — Batería hinchada')
+    expect(screen.getByTestId('revision').textContent).toBe(revision)
   })
 
   it('solicitud pendiente del servidor: sub-fila verde con lápiz deshabilitado que no abre nada; «↺ Reutilizada» y observación siguen activos', async () => {

@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tecnicos/{idTec}/salidas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leer_2"];
+        put: operations["cambiar_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stock-telefonos/{imeiSn}/taller": {
         parameters: {
             query?: never;
@@ -299,7 +315,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["leer_2"];
+        get: operations["leer_3"];
         put: operations["reemplazar"];
         post?: never;
         delete?: never;
@@ -3154,6 +3170,38 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        SalidasCambio: {
+            salida: string | null;
+            /** Format: date */
+            hasta: string | null;
+            quitar: (string | null)[] | null;
+        };
+        SalidasDia: {
+            /** Format: date */
+            fecha: string;
+            entrada: string;
+            salidaNormal: string;
+        };
+        SalidasMarcada: {
+            /** Format: date */
+            fecha: string;
+            salida: string;
+            por: string | null;
+        };
+        SalidasSaltado: {
+            /** Format: date */
+            fecha: string;
+            entrada: string;
+        };
+        SalidasVista: {
+            /** Format: date */
+            hoy: string;
+            entradaHoy: string | null;
+            salidaNormalHoy: string | null;
+            dias: components["schemas"]["SalidasDia"][];
+            marcadas: components["schemas"]["SalidasMarcada"][];
+            saltados: components["schemas"]["SalidasSaltado"][];
+        };
         StockTelefonosPeticionTaller: {
             color: string | null;
             grado: string | null;
@@ -4806,6 +4854,15 @@ export interface components {
             objetivoDia: number | null;
             usaMediana: boolean | null;
             ausente: boolean;
+            salidaHoy: string | null;
+            salidaHoyPor: string | null;
+            hechoPorTarea: components["schemas"]["CargaTecnicosRespuestaTareaHecha"][] | null;
+        };
+        CargaTecnicosRespuestaTareaHecha: {
+            tarea: string;
+            /** Format: int32 */
+            cantidad: number;
+            detalle: string | null;
         };
         VistaTecnicos: {
             /** Format: date */
@@ -5914,6 +5971,75 @@ export interface operations {
             };
         };
     };
+    leer_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idTec: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalidasVista"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cambiar_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                idTec: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalidasCambio"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalidasVista"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     corregir: {
         parameters: {
             query?: never;
@@ -6425,7 +6551,7 @@ export interface operations {
             };
         };
     };
-    leer_2: {
+    leer_3: {
         parameters: {
             query?: never;
             header?: never;

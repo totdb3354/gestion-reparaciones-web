@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ComboNavy, siguienteAbiertoOMismo, type OpcionCombo } from './ComboNavy'
 
 const MODELOS: OpcionCombo[] = [{ valor: '13', etiqueta: 'iPhone 13' }, { valor: '13promax', etiqueta: 'iPhone 13 Pro Max' }, { valor: '14', etiqueta: 'iPhone 14' }]
@@ -271,5 +271,57 @@ describe('ComboNavy · grande (móvil, 1.12.0)', () => {
     expect(opcion).toHaveClass('h-7', 'text-[12px]')
     expect(opcion).not.toHaveClass('h-11')
     expect(screen.getByRole('listbox', { name: 'Modelo' })).toHaveStyle({ maxHeight: `${8 * 28 + 8}px` })
+  })
+})
+
+describe('ComboNavy · irAlElegido (1.20.0)', () => {
+  const horas = Array.from({ length: 20 }, (_, i) => ({ valor: `${i}`, etiqueta: `Hora ${i}` }))
+
+  /** Medidas que jsdom no tiene: la lista empieza a 10 px y enseña 280; las opciones, de 28 px, una detrás de otra. */
+  function medidas() {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute('role') === 'option' ? 10 + 28 * Array.from(this.parentElement!.children).indexOf(this) : 10
+    })
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(28)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(280)
+  }
+  afterEach(() => { vi.restoreAllMocks() })
+
+  const abrir = async (props: { valor: string | null; irAlElegido?: boolean }) => {
+    medidas()
+    const combo = (extra = '—') => <ComboNavy aria-label="Hora" opciones={horas} onChange={() => {}} textoVacio={extra} ancho="full" {...props} />
+    const { rerender } = render(combo())
+    await userEvent.click(screen.getByRole('combobox', { name: 'Hora' }))
+    return { lista: screen.getByRole('listbox', { name: 'Hora' }), repintar: () => rerender(combo('otro')) }
+  }
+
+  it('al abrir, la lista se desplaza hasta dejar la elegida en el centro', async () => {
+    const { lista } = await abrir({ valor: '15', irAlElegido: true })
+    expect(lista.scrollTop).toBe(28 * 15 - (280 - 28) / 2)
+  })
+  it('un repintado con la lista abierta no la vuelve a mover', async () => {
+    const { lista, repintar } = await abrir({ valor: '15', irAlElegido: true })
+    lista.scrollTop = 40
+    repintar()
+    expect(lista.scrollTop).toBe(40)
+  })
+  it('sin la propiedad, la lista se abre arriba como siempre', async () => {
+    const { lista } = await abrir({ valor: '15' })
+    expect(lista.scrollTop).toBe(0)
+  })
+  it('con la propiedad y sin nada elegido, se abre arriba', async () => {
+    const { lista } = await abrir({ valor: null, irAlElegido: true })
+    expect(lista.scrollTop).toBe(0)
+    expect(screen.getByRole('button', { name: 'Hora 0' })).toHaveFocus()
+  })
+  it('el foco va a la elegida: Tab sigue por la siguiente, no salta arriba', async () => {
+    await abrir({ valor: '15', irAlElegido: true })
+    expect(screen.getByRole('button', { name: 'Hora 15' })).toHaveFocus()
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Hora 16' })).toHaveFocus()
+  })
+  it('sin la propiedad, el foco va a la primera como siempre', async () => {
+    await abrir({ valor: '15' })
+    expect(screen.getByRole('button', { name: 'Hora 0' })).toHaveFocus()
   })
 })

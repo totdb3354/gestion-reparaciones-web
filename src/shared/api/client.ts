@@ -95,6 +95,8 @@ export type CalendarioAusencias = components['schemas']['AusenciasCalendario']
 export type TramoAusencia = components['schemas']['AusenciasTramo']
 export type DiaTrabajado = components['schemas']['AusenciasDiaTrabajado']
 export type CambioAusencias = components['schemas']['AusenciasCambio']
+export type VistaSalidas = components['schemas']['SalidasVista']
+export type CambioSalidas = components['schemas']['SalidasCambio']
 export type EquipoRendimiento = components['schemas']['VistaTecnicosEquipo']
 export type FilaTecnicoRendimiento = components['schemas']['VistaTecnicosFilaTecnico']
 export type TablaPuntos = components['schemas']['VistasRendimientoTablaPuntos']
@@ -108,6 +110,8 @@ export type PreviaObjetivo = components['schemas']['VistasRendimientoPreviaObjet
 export type Calculo = components['schemas']['VistasRendimientoCalculo']
 export type LineaCalculo = components['schemas']['VistasRendimientoLineaCalculo']
 export type DesgloseCarga = components['schemas']['CargaTecnicosRespuestaDesgloseDto']
+/** Una línea de «Hecho hoy» de la burbuja del panel (1.20.0, spec 2026-12-28-salida-del-dia §8.2). */
+export type TareaHecha = components['schemas']['CargaTecnicosRespuestaTareaHecha']
 
 /** Guardado por lotes del modal "Asignar trabajos" (sub-proyecto 3b). */
 export type PeticionLote = components['schemas']['LoteAsignacionesPeticion']

@@ -4,6 +4,39 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.20.2] - 2026-12-30 — Móvil: desplegables, ✕ y contraseña a tamaño de dedo
+
+- En el móvil, el desplegable de casillas (Tipo, Técnico, Incidencias…) tiene el botón y las filas a 44 px, letra y casilla más
+  grandes, la fila marcada en azul suave y una línea entre filas. En Pendientes y Pulidos, «Filtrar por IMEI», «Limpiar filtros»
+  y «Seleccionar todo» también miden 44 px.
+- La ✕ de las ventanas mide 44 px en el móvil y no tapa ningún título ni campo.
+- «Editar descripción de solicitud» y «Cambiar contraseña» tienen en el móvil una cabecera fija con su propia ✕, que hace lo mismo
+  que «Cancelar». En «Cambiar contraseña» los campos van a 16 px (el iPhone ya no hace zoom) y los botones a 44 px.
+- El ojo de los campos de contraseña se toca en 44 px en el móvil, también en la entrada y en el cambio obligatorio.
+- En el ordenador no cambia nada.
+
+## [1.20.1] - 2026-12-30 — Pedidos: a un pedido web de Ms, solo un Ms
+
+- A un pedido web de grado Ms el ERP solo le reserva un Ms de su mismo SKU, nunca un n/a ni otro grado. Así ese Ms deja de estar
+  a la venta en cuanto entra el pedido. Si no queda ninguno, la fila sale «sin stock».
+- Un IMEI que no es Ms en un pedido de Ms sale como «grado: …» en naranja; se puede validar como los demás.
+- Las reservas de otro grado que hubiera en pedidos de Ms se sueltan solas. El historial de la fila dice «su grado no vale para
+  este pedido (F, FD o RMA, ID solo con ID o Ms solo con Ms)».
+- En el móvil: los mismos textos, sin cambios de tamaño ni de sitio.
+- Necesita el servidor 1.20.1, que es quien aplica la regla. No hay migración.
+
+## [1.20.0] - 2026-12-28 — Panel de carga: «Sale hoy a las…» y burbuja nueva
+
+- **Salida del día.** Cada fila del panel de carga tiene un reloj (solo RENDIMIENTO y ADMIN) que abre «Salida de …»: a qué hora
+  sale hoy ese técnico, antes o después de lo normal, «Solo hoy» o «Hasta el…» (31 días como mucho). El 100 % de su barra pasa
+  a contar esas horas y la fila dice «hasta 18:00» a todos los que ven el panel. Elegir su salida normal, o la ✕ de la lista de
+  días marcados, lo deja como estaba.
+- Solo cambia el panel de carga de hoy: el nivel, la racha, el objetivo y Estadísticas siguen con el horario de siempre.
+- **Burbuja de la fila.** Al pasar el ratón, «Hecho hoy» cuenta lo guardado hoy por pieza o tarea («3 Batería», «1 Otro ·
+  altavoz») y «Pendiente», las asignaciones por tipo. Tiene el aspecto de la de «Trabajos» en IMEIs, en vez del cartel negro.
+- En el móvil, el reloj mide 44 px y la ventana ocupa la pantalla; la burbuja es solo del ordenador.
+- Necesita el servidor 1.20.0 y su migración (`sql/migracion-salida-dia.sql`).
+
 ## [1.19.1] - 2026-12-28 — Móvil: la hoja de técnicos separa a los que no vienen hoy
 
 - En el móvil, al tocar el técnico de una tarjeta de Asignaciones, quien hoy no viene sale abajo, tras «No vienen hoy»,

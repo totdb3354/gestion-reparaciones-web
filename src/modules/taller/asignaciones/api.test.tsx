@@ -11,13 +11,16 @@ import { CLAVE_TECNICOS_ACTIVOS, useTecnicos } from '../api'
 import { tecnico } from '../test/fabrica'
 import {
   CLAVE_ASIGNACIONES_TODAS,
+  claveSalidas,
   useAsignacionesTodas,
   useBorrarAsignacion,
+  useCambiarSalidas,
   useCargaTecnicos,
   useChasis,
   useEditarComentario,
   useMarcarTecnicoGlass,
   useReasignar,
+  useSalidas,
   useUrgente,
 } from './api'
 
@@ -343,5 +346,53 @@ describe('useMarcarTecnicoGlass', () => {
 
     const enCache = qc.getQueryData<{ idTec: number; esGlass: boolean }[]>(CLAVE_TECNICOS_ACTIVOS)
     expect(enCache?.find((t) => t.idTec === 1)?.esGlass).toBe(true)
+  })
+})
+
+describe('useCambiarSalidas (salida del día, 1.20.0)', () => {
+  const VISTA = { hoy: '2026-12-28', entradaHoy: '08:30', salidaNormalHoy: '14:30', dias: [], marcadas: [], saltados: [] }
+  const MARCADA = { ...VISTA, marcadas: [{ fecha: '2026-12-28', salida: '18:00', por: 'Responsable' }] }
+  const CUERPO = { salida: '18:00', hasta: null, quitar: null }
+  const montar = () => {
+    const { qc, Wrapper } = envoltorioConQc()
+    return { qc, ...renderHook(() => ({ vista: useSalidas(21), cambiar: useCambiarSalidas() }), { wrapper: Wrapper }) }
+  }
+
+  it('si falla, vuelve a pedir la vista: lo que hay en pantalla puede estar viejo', async () => {
+    let lecturas = 0
+    server.use(
+      http.get('*/api/tecnicos/21/salidas', () => HttpResponse.json(++lecturas === 1 ? VISTA : MARCADA)),
+      http.put('*/api/tecnicos/21/salidas', () => HttpResponse.json({ message: 'No vale.' }, { status: 422 })),
+    )
+    const { result } = montar()
+    await waitFor(() => expect(result.current.vista.data).toEqual(VISTA))
+    act(() => result.current.cambiar.mutate({ idTec: 21, cuerpo: CUERPO }))
+    await waitFor(() => expect(result.current.cambiar.isError).toBe(true))
+    await waitFor(() => expect(result.current.vista.data).toEqual(MARCADA))
+    expect(lecturas).toBe(2)
+  })
+
+  it('una lectura en vuelo de antes del cambio no pisa la respuesta del PUT', async () => {
+    let lecturas = 0
+    let entregada = false
+    let soltar = () => {}
+    const puerta = new Promise<void>((r) => { soltar = r })
+    server.use(
+      http.get('*/api/tecnicos/21/salidas', async () => {
+        if (++lecturas === 2) { await puerta; entregada = true }
+        return HttpResponse.json(VISTA)
+      }),
+      http.put('*/api/tecnicos/21/salidas', () => HttpResponse.json(MARCADA)),
+    )
+    const { result, qc } = montar()
+    await waitFor(() => expect(result.current.vista.data).toEqual(VISTA))
+    act(() => { void qc.invalidateQueries({ queryKey: claveSalidas(21) }) })
+    await waitFor(() => expect(lecturas).toBe(2))
+    await act(() => result.current.cambiar.mutateAsync({ idTec: 21, cuerpo: CUERPO }))
+    await waitFor(() => expect(result.current.vista.data).toEqual(MARCADA))
+    soltar()
+    await waitFor(() => expect(entregada).toBe(true))
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(qc.getQueryData(claveSalidas(21))).toEqual(MARCADA)
   })
 })

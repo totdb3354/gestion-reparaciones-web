@@ -356,6 +356,77 @@
         }
       }
     },
+    "/api/tecnicos/{idTec}/salidas" : {
+      "get" : {
+        "tags" : [ "salida-dia-controller" ],
+        "operationId" : "leer_2",
+        "parameters" : [ {
+          "name" : "idTec",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalidasVista"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "salida-dia-controller" ],
+        "operationId" : "cambiar_1",
+        "parameters" : [ {
+          "name" : "idTec",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalidasCambio"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalidasVista"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found"
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/stock-telefonos/{imeiSn}/taller" : {
       "put" : {
         "tags" : [ "stock-telefonos-controller" ],
@@ -872,7 +943,7 @@
     "/api/proveedores/{idProv}/piezas" : {
       "get" : {
         "tags" : [ "proveedor-piezas-controller" ],
-        "operationId" : "leer_2",
+        "operationId" : "leer_3",
         "parameters" : [ {
           "name" : "idProv",
           "in" : "path",
@@ -6695,6 +6766,112 @@
           }
         }
       },
+      "SalidasCambio" : {
+        "required" : [ "hasta", "quitar", "salida" ],
+        "type" : "object",
+        "properties" : {
+          "salida" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "hasta" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "quitar" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "type" : "string",
+              "format" : "date",
+              "nullable" : true
+            }
+          }
+        }
+      },
+      "SalidasDia" : {
+        "required" : [ "entrada", "fecha", "salidaNormal" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "entrada" : {
+            "type" : "string"
+          },
+          "salidaNormal" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SalidasMarcada" : {
+        "required" : [ "fecha", "por", "salida" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "salida" : {
+            "type" : "string"
+          },
+          "por" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        }
+      },
+      "SalidasSaltado" : {
+        "required" : [ "entrada", "fecha" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "entrada" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SalidasVista" : {
+        "required" : [ "dias", "entradaHoy", "hoy", "marcadas", "salidaNormalHoy", "saltados" ],
+        "type" : "object",
+        "properties" : {
+          "hoy" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "entradaHoy" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "salidaNormalHoy" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "dias" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalidasDia"
+            }
+          },
+          "marcadas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalidasMarcada"
+            }
+          },
+          "saltados" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalidasSaltado"
+            }
+          }
+        }
+      },
       "StockTelefonosPeticionTaller" : {
         "required" : [ "color", "grado", "motivo" ],
         "type" : "object",
@@ -11446,7 +11623,7 @@
         }
       },
       "CargaTecnicosRespuestaFilaCarga" : {
-        "required" : [ "ausente", "hecho", "horarioPropio", "horasHoy", "idTec", "nombre", "objetivoDia", "pctHecho", "pctPendiente", "pendiente", "puntosCien", "puntosHecho", "puntosPendiente", "sinJornada", "usaMediana" ],
+        "required" : [ "ausente", "hecho", "hechoPorTarea", "horarioPropio", "horasHoy", "idTec", "nombre", "objetivoDia", "pctHecho", "pctPendiente", "pendiente", "puntosCien", "puntosHecho", "puntosPendiente", "salidaHoy", "salidaHoyPor", "sinJornada", "usaMediana" ],
         "type" : "object",
         "properties" : {
           "idTec" : {
@@ -11506,6 +11683,38 @@
           },
           "ausente" : {
             "type" : "boolean"
+          },
+          "salidaHoy" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "salidaHoyPor" : {
+            "type" : "string",
+            "nullable" : true
+          },
+          "hechoPorTarea" : {
+            "type" : "array",
+            "nullable" : true,
+            "items" : {
+              "$ref" : "#/components/schemas/CargaTecnicosRespuestaTareaHecha"
+            }
+          }
+        }
+      },
+      "CargaTecnicosRespuestaTareaHecha" : {
+        "required" : [ "cantidad", "detalle", "tarea" ],
+        "type" : "object",
+        "properties" : {
+          "tarea" : {
+            "type" : "string"
+          },
+          "cantidad" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "detalle" : {
+            "type" : "string",
+            "nullable" : true
           }
         }
       },
