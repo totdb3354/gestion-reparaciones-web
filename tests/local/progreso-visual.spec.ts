@@ -3,7 +3,7 @@ import { esperarCarga, prepararApiFalsa } from './apiFalsa'
 import { FORMULARIO, RUTA_FORMULARIO } from './formularioFalso'
 import { PENDIENTES } from './pendientesFalsos'
 
-// El progreso del técnico en la cabecera y «Días al 100 %» (spec 2026-12-29-progreso-tecnicos §6, §7 y §11), con la API falsa y datos inventados.
+// El progreso del técnico en la cabecera y en el formulario (spec 2026-12-29-progreso-tecnicos §6 y §11), con la API falsa y datos inventados.
 // Solo local: `npx playwright test -c playwright.local.config.ts progreso-visual`.
 //  - Siempre: lo que no depende de una captura (la cabecera no crece ni se monta nada, la llama no se corta, sin desbordes, movimiento).
 //  - Con ESCRITORIO_REF (carpeta fuera del repo): además compara capturas (`--update-snapshots` las crea; la primera vez se miran a ojo contra los
@@ -14,9 +14,6 @@ const CON_CAPTURAS = Boolean(process.env.ESCRITORIO_REF)
 /** Lo que podría llamarse de otra forma en el código, junto para corregirlo en un solo sitio. */
 const NOMBRES = {
   llama: '.fuego-llama',
-  pestana: /^Días al 100\s%$/,
-  resumen: 'Resumen por técnico',
-  calendario: /^Calendario de diciembre/,
 }
 
 const ANCHOS = [
@@ -610,132 +607,3 @@ test.describe('igual que en la 1.20.0', () => {
     }
   }
 })
-
-// ── El responsable: «Días al 100 %» ───────────────────────────────────────────────────────────────────────────────────────
-
-type ResultadoDia = 'SUMA' | 'CORTA' | 'TERMINADO' | 'NO_VINO' | 'FESTIVO' | 'SIN_OBJETIVO' | 'SIN_FOTO'
-const dia = (fecha: string, resultado: ResultadoDia, pct: number | null = null) => ({ fecha, resultado, pct })
-const tramo = (desde: string, hasta: string, n: number, corte: string | null = null, pctCorte: number | null = null) => ({ desde, hasta, dias: n, corte, pctCorte })
-const mesTramo = (mes: string, mejorTramo: number, objetivo: number) => ({ mes, mejorTramo, desde: `${mes}-02`, hasta: `${mes}-27`, objetivo })
-const MESES = [mesTramo('2026-10', 13.1, 14.2), mesTramo('2026-11', 14, 15.1), mesTramo('2026-12', 14.6, 15.8)]
-
-const fila = (idTec: number, nombre: string, extra: Record<string, unknown> = {}) => ({
-  idTec, nombre, conObjetivo: true, jornadas: 96, racha: null, ultimoCorte: null, mejorRacha: null, esteMes: { al100: 0, medidos: 0 },
-  mesAnterior: { al100: 0, medidos: 0 }, mediaMes: null, mejorDia: null, rachas: [], meses: MESES, dias: [], ...extra,
-})
-
-const RACHAS_B = [
-  tramo('2026-12-09', '2026-12-10', 2, '2026-12-11', 72), tramo('2026-12-02', '2026-12-02', 1, '2026-12-03', 88), tramo('2026-11-24', '2026-11-27', 4, '2026-11-30', 95),
-  tramo('2026-11-18', '2026-11-19', 2, '2026-11-20', 61), tramo('2026-11-12', '2026-11-16', 3, '2026-11-17', 84), tramo('2026-11-10', '2026-11-10', 1, '2026-11-11', 79),
-  tramo('2026-11-05', '2026-11-06', 2, '2026-11-09', 90), tramo('2026-11-02', '2026-11-03', 2, '2026-11-04', 66),
-]
-const DIAS_100 = {
-  hoy: '2026-12-14', desde: '2026-11-02', mes: '2026-12', mesActual: '2026-12', jornadasTramo: 20, festivos: ['2026-12-08', '2026-12-25'],
-  tecnicos: [
-    fila(1, 'Técnico A', {
-      racha: tramo('2026-12-02', '2026-12-11', 7), mejorRacha: tramo('2026-12-02', '2026-12-11', 7), ultimoCorte: '2026-12-01',
-      esteMes: { al100: 7, medidos: 8 }, mesAnterior: { al100: 12, medidos: 21 }, mediaMes: 112, mejorDia: { fecha: '2026-12-10', pct: 153 },
-      rachas: [tramo('2026-12-02', '2026-12-11', 7), tramo('2026-11-26', '2026-11-30', 3, '2026-12-01', 93)],
-      dias: [dia('2026-12-01', 'CORTA', 93), dia('2026-12-02', 'SUMA', 101), dia('2026-12-03', 'SUMA', 108), dia('2026-12-04', 'SUMA', 112), dia('2026-12-07', 'SUMA', 124),
-        dia('2026-12-08', 'FESTIVO'), dia('2026-12-09', 'SUMA', 131), dia('2026-12-10', 'SUMA', 153), dia('2026-12-11', 'SUMA', 100)],
-    }),
-    fila(2, 'Técnico B', {
-      mejorRacha: RACHAS_B[2], ultimoCorte: '2026-12-11', esteMes: { al100: 3, medidos: 7 }, mesAnterior: { al100: 14, medidos: 20 }, mediaMes: 91,
-      mejorDia: { fecha: '2026-12-09', pct: 109 }, rachas: RACHAS_B,
-      dias: [dia('2026-12-01', 'TERMINADO', 82), dia('2026-12-02', 'SUMA', 103), dia('2026-12-03', 'CORTA', 88), dia('2026-12-04', 'NO_VINO'), dia('2026-12-07', 'CORTA', 64),
-        dia('2026-12-08', 'FESTIVO'), dia('2026-12-09', 'SUMA', 109), dia('2026-12-10', 'SUMA', 104), dia('2026-12-11', 'CORTA', 72)],
-    }),
-    fila(4, 'Técnico C', {
-      conObjetivo: false, jornadas: 12, meses: [],
-      dias: [dia('2026-12-09', 'SIN_OBJETIVO', 58), dia('2026-12-10', 'SIN_OBJETIVO', 71), dia('2026-12-11', 'SIN_FOTO')],
-    }),
-  ],
-}
-const PRIMER_DIA = {
-  ...DIAS_100, desde: null, tecnicos: DIAS_100.tecnicos.map((t) => fila(t.idTec as number, t.nombre as string, { conObjetivo: t.conObjetivo, jornadas: t.jornadas, meses: t.meses })),
-}
-
-/** «Carga por puntos» › «Días al 100 %» como ADMIN. Devuelve los meses que se han pedido. */
-async function abrirDias100(page: Page, datos: typeof DIAS_100 | typeof PRIMER_DIA, movil: boolean) {
-  const meses: (string | null)[] = []
-  await prepararApiFalsa(page)
-  await page.route((u) => u.pathname === '/api/rendimiento/dias-100', (route) => {
-    const mes = new URL(route.request().url()).searchParams.get('mes')
-    meses.push(mes)
-    const otro = mes !== null && mes !== datos.mes
-    return route.fulfill({ json: otro ? { ...datos, mes, festivos: [], tecnicos: datos.tecnicos.map((t) => ({ ...t, dias: [] })) } : datos })
-  })
-  await abrir(page, '/estadisticas/rendimiento')
-  if (movil) {
-    await page.getByRole('combobox', { name: 'Pestaña' }).selectOption('dias-100')
-  } else {
-    await expect(page.getByRole('tab')).toHaveText(['Técnicos', 'Días al 100 %', 'Puntos', 'Objetivos'])
-    await page.getByRole('tab', { name: NOMBRES.pestana }).click()
-  }
-  await expect(page.getByRole('grid', { name: NOMBRES.calendario })).toBeVisible()
-  return meses
-}
-
-/** Ni la página ni `main` se desplazan de lado: las tablas anchas lo hacen dentro de su marco. */
-async function sinDesborde(page: Page) {
-  const r = await page.evaluate(() => {
-    const m = document.querySelector('main')!
-    return { pagina: document.documentElement.scrollWidth - window.innerWidth, main: m.scrollWidth - m.clientWidth }
-  })
-  expect(r.pagina, 'la página no se desborda de lado').toBeLessThanOrEqual(0)
-  expect(r.main, 'el contenido no se desborda de lado').toBeLessThanOrEqual(0)
-}
-
-for (const { ancho, alto } of ANCHOS) {
-  const movil = ancho < 768
-  test.describe(`«Días al 100 %» a ${ancho} px`, () => {
-    test.use({ viewport: { width: ancho, height: alto }, hasTouch: movil })
-
-    test('resumen, desglose y calendario, sin desbordes', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      const meses = await abrirDias100(page, DIAS_100, movil)
-      await expect(page.getByRole('heading', { name: NOMBRES.resumen })).toBeVisible()
-      if (!movil) await expect(page.getByRole('table', { name: NOMBRES.resumen })).toBeVisible()
-      await sinDesborde(page)
-      await captura(page.locator('main'), `dias100-${ancho}.png`)
-
-      // Se despliega quien más rachas tiene.
-      const abrirB = page.getByRole('button', { name: /Técnico B/ }).first()
-      await abrirB.click()
-      await expect(abrirB).toHaveAttribute('aria-expanded', 'true')
-      await expect(page.getByRole('table', { name: 'Rachas de Técnico B' })).toContainText(/72\s%/)
-      await sinDesborde(page)
-      await captura(page.locator('main'), `dias100-desglose-${ancho}.png`)
-      await abrirB.click()
-
-      // El nombre no se mueve al desplazar el calendario.
-      const calendario = page.getByRole('grid', { name: NOMBRES.calendario })
-      const nombre = calendario.getByRole('rowheader', { name: /Técnico A/ })
-      await nombre.scrollIntoViewIfNeeded()
-      const antes = (await nombre.boundingBox())!.x
-      const seMueve = await calendario.evaluate((t) => {
-        let e: HTMLElement | null = t.parentElement
-        while (e && !['auto', 'scroll'].includes(getComputedStyle(e).overflowX)) e = e.parentElement
-        if (!e || e.tagName === 'MAIN') return false
-        e.scrollLeft = e.scrollLeft > 0 ? 0 : 200
-        return e.scrollWidth > e.clientWidth
-      })
-      if (movil) expect(seMueve, 'el calendario se desplaza en su propio marco').toBe(true)
-      expect(Math.abs((await nombre.boundingBox())!.x - antes), 'el nombre se queda fijo').toBeLessThanOrEqual(1)
-
-      await page.getByRole('button', { name: 'Mes anterior' }).click()
-      await expect.poll(() => meses).toContain('2026-11')
-      await expect(page.getByRole('grid', { name: /^Calendario de noviembre/ })).toBeVisible()
-      await sinDesborde(page)
-    })
-
-    test('el primer día', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await abrirDias100(page, PRIMER_DIA, movil)
-      await expect(page.getByText('Se llenará a partir de mañana')).toBeVisible()
-      await expect(page.getByText(/undefined|NaN|null/)).toHaveCount(0)
-      await sinDesborde(page)
-      await captura(page.locator('main'), `dias100-primer-dia-${ancho}.png`)
-    })
-  })
-}

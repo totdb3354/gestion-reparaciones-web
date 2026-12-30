@@ -349,7 +349,7 @@ for (const clave of ['glass', 'chasis']) {
   })
 }
 
-test('la vista: cuatro pestañas', async ({ page }) => {
+test('la vista: tres pestañas', async ({ page }) => {
   const { usuario, clave } = credenciales('ADMIN_USER', 'ADMIN_PASS')
   await entrar(page, usuario, clave)
   // Desde la 1.15.0, /estadisticas es la pantalla del admin (va a /estadisticas/dia); la de la carga por puntos tiene su ruta.
@@ -386,11 +386,7 @@ test('la vista: cuatro pestañas', async ({ page }) => {
   await expect(page.getByText(/puntos al día este mes/)).toBeVisible()
   await expect(page.getByText(/^Lo que genera el taller este mes: /)).toBeVisible()
 
-  await expect(page.getByRole('tab')).toHaveText(['Técnicos', 'Días al 100 %', 'Puntos', 'Objetivos'])
-  await page.getByRole('tab', { name: /^Días al 100\s%$/ }).click()
-  await expect(page.getByRole('table', { name: 'Resumen por técnico' })).toBeVisible()
-  await expect(page.getByRole('grid', { name: /^Calendario de / })).toBeVisible()
-  await expect(page.getByRole('main')).not.toContainText(/undefined|NaN|null/)
+  await expect(page.getByRole('tab')).toHaveText(['Técnicos', 'Puntos', 'Objetivos'])
   await page.getByRole('tab', { name: 'Puntos', exact: true }).click()
   const puntos = page.getByRole('table', { name: 'Puntos por fila' })
   await expect(puntos).toBeVisible()
