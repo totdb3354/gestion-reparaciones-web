@@ -1,0 +1,856 @@
+/* El fuego del progreso del técnico (prototipo aprobado: docs/superpowers/specs/assets/2026-12-29-progreso-tecnico-prototipo.html).
+   Todo lo que se repite usa solo transform, scale y opacity. Los colores son propios: no son los de los avisos ni los del panel de carga.
+   Quien lo usa pone el ancho de la barra o el tamaño de MiniLlama con su clase. */
+.fuego {
+  --fuego-l1: #ffa51f;
+  --fuego-l2: #f26a0c;
+  --fuego-m1: #ffd24a;
+  --fuego-m2: #ffb020;
+  --fuego-n1: #fffbe6;
+  --fuego-n2: #ffe98f;
+  --fuego-halo: 255, 150, 30;
+  --fuego-verde: #4caf50;
+  --fuego-verde-claro: #7cc480;
+  --fuego-vel: 1;
+  /* el pulso: ritmo, fuerza de la luz, de la ola y del bulto, y golpe del latido */
+  --fuego-ritmo: 3.2s;
+  --fuego-fuerza: 0.3;
+  --fuego-ola: 0.32;
+  --fuego-bulto: 0.12;
+  --fuego-golpe: 1;
+  --fuego-luz: #fff;
+}
+.fuego[data-nivel='1'] {
+  --fuego-ritmo: 2.7s;
+  --fuego-fuerza: 0.45;
+  --fuego-ola: 0.4;
+  --fuego-bulto: 0.25;
+  --fuego-golpe: 1.12;
+  --fuego-luz: #ffe7ae;
+}
+.fuego[data-nivel='2'] {
+  --fuego-ritmo: 2.5s;
+  --fuego-ola: 0.5;
+  --fuego-bulto: 0.25;
+  --fuego-golpe: 1.05;
+  --fuego-luz: var(--fuego-n2);
+}
+.fuego[data-nivel='3'] {
+  --fuego-l1: #ff7a1a;
+  --fuego-l2: #de2a08;
+  --fuego-m1: #ffb62e;
+  --fuego-m2: #ff8a1c;
+  --fuego-n1: #fff7d6;
+  --fuego-n2: #ffdd7a;
+  --fuego-halo: 255, 90, 20;
+  --fuego-vel: 0.92;
+  --fuego-ritmo: 2.3s;
+  --fuego-ola: 0.44;
+  --fuego-bulto: 0.3;
+  --fuego-golpe: 1.06;
+  --fuego-luz: var(--fuego-m1);
+}
+.fuego[data-nivel='4'] {
+  --fuego-l1: #ff4668;
+  --fuego-l2: #b80d4c;
+  --fuego-m1: #ff9470;
+  --fuego-m2: #ff5f6b;
+  --fuego-n1: #fff3e0;
+  --fuego-n2: #ffc99a;
+  --fuego-halo: 235, 30, 90;
+  --fuego-vel: 0.85;
+  --fuego-ritmo: 2.1s;
+  --fuego-ola: 0.48;
+  --fuego-bulto: 0.34;
+  --fuego-golpe: 1.07;
+  --fuego-luz: var(--fuego-m1);
+}
+.fuego[data-nivel='5'] {
+  --fuego-l1: #b44bf2;
+  --fuego-l2: #6216be;
+  --fuego-m1: #ee9bff;
+  --fuego-m2: #cb62f7;
+  --fuego-n1: #fff5ff;
+  --fuego-n2: #f8cbff;
+  --fuego-halo: 150, 60, 240;
+  --fuego-vel: 0.79;
+  --fuego-ritmo: 1.95s;
+  --fuego-ola: 0.52;
+  --fuego-bulto: 0.38;
+  --fuego-golpe: 1.08;
+  --fuego-luz: var(--fuego-m1);
+}
+.fuego[data-nivel='6'] {
+  --fuego-l1: #1f9bff;
+  --fuego-l2: #1238c9;
+  --fuego-m1: #7fe3ff;
+  --fuego-m2: #33b5ff;
+  --fuego-n1: #fff;
+  --fuego-n2: #c8f6ff;
+  --fuego-halo: 30, 130, 255;
+  --fuego-vel: 0.72;
+  --fuego-ritmo: 1.8s;
+  --fuego-ola: 0.56;
+  --fuego-bulto: 0.42;
+  --fuego-golpe: 1.09;
+  --fuego-luz: var(--fuego-m1);
+}
+
+/* ── La barra ── */
+.fuego-marco {
+  --fuego-p: 0;
+  --fuego-dur: 0.9s;
+  --fuego-curva: linear;
+  --fuego-tip: #3e7cc9;
+  --fuego-pista: #e8eaf0;
+  --fuego-pista-sombra: inset 0 1px 2px rgba(0, 18, 50, 0.14);
+  --fuego-latido-d: 56px;
+  --fuego-anhelo-w: 34px;
+  --fuego-chispa-d: 46px;
+  --fuego-fogonazo-d: 64px;
+  --fuego-bulto-alto: 12px;
+  --fuego-bulto-w: 104px;
+  position: relative;
+  display: block;
+  height: 18px;
+}
+/* sobre el azul noche y en 9 px: pista clara, y la luz recogida para no pisar lo de al lado */
+.fuego-cabecera {
+  --fuego-pista: rgba(255, 255, 255, 0.22);
+  --fuego-pista-sombra: none;
+  --fuego-latido-d: 28px;
+  --fuego-anhelo-w: 18px;
+  --fuego-chispa-d: 32px;
+  --fuego-fogonazo-d: 36px;
+  --fuego-bulto-alto: 6px;
+  --fuego-bulto-w: 44px;
+  flex: none;
+  width: 96px;
+  height: 9px;
+  transition: margin-right 0.3s;
+}
+/* el sitio de la chispa y el de la llama, fuera del ancho de la barra: lo de al lado se aparta */
+.fuego-cabecera[data-nivel='1'] {
+  margin-right: 10px;
+}
+.fuego-cabecera[data-encendida] {
+  margin-right: 32px;
+}
+.fuego-barra {
+  position: absolute;
+  inset: 0;
+}
+.fuego-pista {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: var(--fuego-pista);
+  overflow: hidden;
+  box-shadow: var(--fuego-pista-sombra);
+}
+/* sobra un 12 % por la izquierda: así el estirón no deja ver el fondo */
+.fuego-lleno {
+  position: absolute;
+  inset: 0 0 0 -12%;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #3e7cc9;
+  transform: translateX(calc((var(--fuego-p) - 100) * 1% / 1.12));
+  transition: transform var(--fuego-dur) var(--fuego-curva);
+}
+/* el color va pegado a la pista, no a lo lleno: la punta siempre tiene el calor de su sitio (los mismos de colorPunta) */
+.fuego-color {
+  position: absolute;
+  inset: 0 0 0 calc(12% / 1.12);
+  transform: translateX(calc((100 - var(--fuego-p)) * 1%));
+  transition: transform var(--fuego-dur) var(--fuego-curva);
+  background: linear-gradient(90deg, #3e7cc9, #6b7bd6 30%, #c8769a 52%, #f58a4b 70%, #ffa51f 86%, #ff8a12);
+}
+.fuego-nivelc {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.5s;
+  background: linear-gradient(90deg, var(--fuego-l2), var(--fuego-l1) 72%, var(--fuego-m1));
+}
+.fuego-marco[data-encendida] .fuego-nivelc {
+  opacity: 1;
+}
+.fuego-marco[data-terminado] .fuego-lleno {
+  background: var(--fuego-verde-claro);
+}
+.fuego-marco[data-terminado] .fuego-color {
+  background: linear-gradient(90deg, var(--fuego-verde-claro), var(--fuego-verde));
+}
+.fuego-marco[data-terminado] :is(.fuego-viaja, .fuego-bulto) {
+  --fuego-tip: var(--fuego-verde) !important; /* gana al color que pone el guion en la punta */
+}
+
+/* ── El pulso: una ola recorre lo lleno hacia la derecha y, al llegar, la chispa o la llama la recibe y late ── */
+.fuego-flujo {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--fuego-p) * 1% / 1.12);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.fuego-rizo {
+  position: absolute;
+  inset: 0 -12px 0 -52px;
+  opacity: 0.2;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0) 0 8px, rgba(255, 255, 255, 0.5) 24px, rgba(255, 255, 255, 0) 32px 40px);
+  animation: fuego-rizo calc(var(--fuego-ritmo) * 0.5) linear infinite;
+}
+.fuego-ola {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 66%, var(--fuego-luz) 91%, var(--fuego-luz) 94%, transparent);
+  animation: fuego-ola var(--fuego-ritmo) cubic-bezier(0.45, 0.08, 0.85, 0.7) infinite;
+}
+.fuego-brillo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 35%;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
+}
+.fuego-viaja {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--fuego-p) * 1%));
+  transition: transform var(--fuego-dur) var(--fuego-curva);
+  pointer-events: none;
+}
+.fuego-cabeza {
+  position: absolute;
+  left: -26px;
+  width: 26px;
+  top: 0;
+  bottom: 0;
+  border-radius: 9px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff);
+  transform-origin: 100% 50%;
+  opacity: 0.5;
+  animation: fuego-cabeza var(--fuego-ritmo) ease-out infinite;
+}
+.fuego-anhelo {
+  position: absolute;
+  left: -2px;
+  width: var(--fuego-anhelo-w);
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, #fff, var(--fuego-tip) 22%, transparent);
+  transform-origin: 0 50%;
+  opacity: 0;
+  animation: fuego-anhelo var(--fuego-ritmo) ease-out infinite;
+}
+.fuego-riel {
+  position: absolute;
+  inset: 0 -26px;
+  overflow-x: clip;
+  pointer-events: none;
+}
+.fuego-riel > .fuego-viaja {
+  left: 26px;
+  right: 26px;
+}
+.fuego-latido {
+  position: absolute;
+  left: calc(var(--fuego-latido-d) / -2);
+  top: 50%;
+  width: var(--fuego-latido-d);
+  height: var(--fuego-latido-d);
+  margin-top: calc(var(--fuego-latido-d) / -2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--fuego-tip), transparent);
+  opacity: 0.3;
+  animation: fuego-latido var(--fuego-ritmo) ease-out infinite;
+}
+/* el mismo pulso visto por fuera: un bulto de luz detrás de la barra, que acompaña a la ola */
+.fuego-bulto {
+  position: absolute;
+  left: 0;
+  top: calc(var(--fuego-bulto-alto) * -1);
+  bottom: calc(var(--fuego-bulto-alto) * -1);
+  width: calc(var(--fuego-p) * 1%);
+  opacity: 0;
+  pointer-events: none;
+  animation: fuego-bulto var(--fuego-ritmo) cubic-bezier(0.45, 0.08, 0.85, 0.7) infinite;
+}
+.fuego-bulto::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 93%;
+  width: var(--fuego-bulto-w);
+  margin-left: calc(var(--fuego-bulto-w) * -0.54);
+  background: radial-gradient(closest-side, var(--fuego-tip) 20%, transparent);
+}
+.fuego-marco[data-encendida] .fuego-bulto::after {
+  background: radial-gradient(closest-side, var(--fuego-l1) 20%, transparent);
+}
+.fuego-fogonazo {
+  position: absolute;
+  left: calc(var(--fuego-fogonazo-d) / -2);
+  top: 50%;
+  width: var(--fuego-fogonazo-d);
+  height: var(--fuego-fogonazo-d);
+  margin-top: calc(var(--fuego-fogonazo-d) / -2);
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side, #fff 12%, var(--fuego-m1) 38%, transparent);
+}
+.fuego-marco[data-encendida] :is(.fuego-latido, .fuego-cabeza, .fuego-anhelo) {
+  visibility: hidden;
+  animation: none;
+}
+
+/* ── La chispa (90-99 %) ── */
+.fuego-chispa {
+  position: absolute;
+  width: var(--fuego-chispa-d);
+  height: var(--fuego-chispa-d);
+  left: calc(var(--fuego-chispa-d) / -2);
+  top: 50%;
+  margin-top: calc(var(--fuego-chispa-d) / -2);
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 0.25s,
+    transform 0.35s;
+  background: radial-gradient(closest-side, rgba(255, 190, 70, 0.8), rgba(255, 154, 31, 0.3) 50%, transparent);
+}
+.fuego-marco[data-nivel='1'] .fuego-chispa {
+  opacity: 1;
+  transform: none;
+  animation: fuego-recibe var(--fuego-ritmo) ease-out infinite;
+}
+.fuego-estrella {
+  position: absolute;
+  inset: 17%;
+  width: 66%;
+  height: 66%;
+}
+.fuego-estrella-fuera {
+  fill: #f58a07;
+}
+.fuego-estrella-dentro {
+  fill: #fff6d0;
+}
+.fuego-marco[data-nivel='1'] .fuego-estrella {
+  animation: fuego-titila 0.9s ease-in-out infinite;
+}
+.fuego-brizna {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: #f07a0a;
+  opacity: 0;
+}
+.fuego-cabecera .fuego-brizna {
+  width: 3px;
+  height: 3px;
+  background: #ffb347;
+}
+.fuego-marco[data-nivel='1'] .fuego-brizna {
+  animation: fuego-salta 0.95s ease-out var(--fuego-d) infinite;
+}
+
+/* ── La llama. Unas lenguas fijas que se cimbrean y otras que nacen en la base, suben, se afilan y se deshacen ── */
+.fuego-llama {
+  --fuego-esc: calc(0.72 + 0.028 * var(--fuego-escalon));
+  --fuego-estira: calc(1 + 0.015 * var(--fuego-escalon));
+  --fuego-vuelo: 74px;
+  position: absolute;
+  width: var(--fuego-llama, 84px);
+  height: calc(var(--fuego-llama, 84px) * 1.3);
+  pointer-events: none;
+  transform-origin: 50% 97%;
+}
+.fuego-llama[data-encendida] {
+  animation: fuego-recibe var(--fuego-ritmo) ease-out infinite;
+}
+/* En el detalle arde encima de la barra, a la derecha. */
+.fuego-hueco {
+  position: absolute;
+  right: 34px;
+  bottom: calc(100% - 4px);
+  width: var(--fuego-llama, 84px);
+  height: 0;
+}
+.fuego-hueco > .fuego-llama {
+  left: 0;
+  bottom: 0;
+}
+/* En la cabecera, a la derecha de la barra. Crece menos por escalón: así, ni en la azul se corta con el borde de arriba (la cabecera
+   mide 64 px). */
+.fuego-cabecera {
+  --fuego-llama: 28px;
+}
+.fuego-cabecera .fuego-hueco {
+  left: calc(100% + 4px);
+  right: auto;
+  top: 50%;
+  bottom: auto;
+}
+.fuego-cabecera .fuego-llama {
+  --fuego-esc: calc(0.88 + 0.012 * var(--fuego-escalon));
+  --fuego-estira: calc(1 + 0.006 * var(--fuego-escalon));
+  --fuego-vuelo: 30px;
+  bottom: -19px;
+}
+.fuego-crece {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 97%;
+  transform: scale(0);
+  opacity: 0;
+  transition:
+    transform 0.55s cubic-bezier(0.3, 1.7, 0.5, 1),
+    opacity 0.2s;
+}
+.fuego-llama[data-encendida] .fuego-crece {
+  transform: scale(var(--fuego-esc), calc(var(--fuego-esc) * var(--fuego-estira)));
+  opacity: 1;
+}
+.fuego-llama[data-encendida][data-prende] .fuego-crece {
+  animation:
+    fuego-prende 0.55s cubic-bezier(0.3, 1.7, 0.5, 1),
+    fuego-asoma 0.2s;
+}
+.fuego-pz {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.fuego-s-l1 {
+  stop-color: var(--fuego-l1);
+}
+.fuego-s-l2 {
+  stop-color: var(--fuego-l2);
+}
+.fuego-s-m1 {
+  stop-color: var(--fuego-m1);
+}
+.fuego-s-m2 {
+  stop-color: var(--fuego-m2);
+}
+.fuego-s-n1 {
+  stop-color: var(--fuego-n1);
+}
+.fuego-s-n2 {
+  stop-color: var(--fuego-n2);
+}
+.fuego-tinta-corona {
+  fill: #59c8ff;
+}
+.fuego-aura {
+  position: absolute;
+  left: -60%;
+  right: -60%;
+  top: -22%;
+  bottom: -24%;
+  background: radial-gradient(closest-side, rgba(var(--fuego-halo), 0.5), rgba(var(--fuego-halo), 0.17) 55%, rgba(var(--fuego-halo), 0));
+}
+.fuego-cabecera .fuego-aura {
+  left: -35%;
+  right: -35%;
+}
+.fuego-fija,
+.fuego-mece {
+  transform-origin: var(--fuego-o, 50% 95%);
+}
+.fuego-sube {
+  transform-origin: 50% 88%;
+  opacity: 0;
+}
+.fuego-brasa {
+  position: absolute;
+  left: var(--fuego-bx);
+  bottom: 34%;
+  width: var(--fuego-t, 4px);
+  height: var(--fuego-t, 4px);
+  border-radius: 50%;
+  background: var(--fuego-m2);
+  opacity: 0;
+}
+.fuego-cabecera .fuego-brasa {
+  width: 2px;
+  height: 2px;
+}
+.fuego-corona,
+.fuego-destello {
+  opacity: 0;
+}
+.fuego-destello {
+  transform-origin: var(--fuego-o);
+  fill: #4db4ff;
+}
+.fuego-ascua {
+  position: absolute;
+  left: 50%;
+  bottom: 30%;
+  border-radius: 50%;
+}
+:is(.fuego-llama[data-encendida], .fuego-viva) .fuego-aura {
+  animation: fuego-respira calc(2.7s * var(--fuego-vel)) ease-in-out infinite;
+}
+:is(.fuego-llama[data-encendida], .fuego-viva) .fuego-mece {
+  animation: fuego-vaiven calc(var(--fuego-a) * var(--fuego-vel)) ease-in-out var(--fuego-d, 0s) infinite;
+}
+:is(.fuego-llama[data-encendida], .fuego-viva) .fuego-fija {
+  animation: fuego-estira calc(var(--fuego-b) * var(--fuego-vel)) ease-in-out var(--fuego-d, 0s) infinite;
+}
+:is(.fuego-llama[data-encendida], .fuego-viva) .fuego-sube {
+  animation: fuego-sube calc(var(--fuego-a) * var(--fuego-vel)) cubic-bezier(0.35, 0.1, 0.6, 0.9) var(--fuego-d, 0s) infinite;
+}
+:is(.fuego-llama[data-encendida], .fuego-viva) .fuego-brasa {
+  animation: fuego-brasa calc(var(--fuego-a) * var(--fuego-vel)) ease-out var(--fuego-d, 0s) infinite;
+}
+/* cada nivel suma piezas; la corona y los destellos, solo la azul */
+.fuego-llama[data-nivel='2'] :is(.fuego-n3, .fuego-n4),
+.fuego-llama[data-nivel='3'] .fuego-n4,
+.fuego-llama:not([data-nivel='6']) :is(.fuego-corona, .fuego-destello) {
+  display: none;
+}
+.fuego-llama[data-nivel='6'] .fuego-corona {
+  opacity: 0.36;
+}
+.fuego-llama[data-nivel='6'] .fuego-destello {
+  animation: fuego-destella var(--fuego-a) ease-in-out var(--fuego-d) infinite;
+}
+/* ── La llama pequeña ── */
+.fuego-viva {
+  --fuego-vel: 1.05;
+  --fuego-vuelo: 24px;
+  --fuego-l1: #ff9a1c;
+  --fuego-l2: #ee5a08;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 26px;
+  height: 34px;
+}
+.fuego-viva[data-apagada] {
+  --fuego-l1: #c6ccd6;
+  --fuego-l2: #b7bfcb;
+  --fuego-m1: #e4e8ee;
+  --fuego-m2: #dce1e8;
+  --fuego-n1: #f1f3f6;
+  --fuego-n2: #edf0f4;
+}
+.fuego-viva[data-apagada] * {
+  animation: none !important;
+}
+.fuego-mini {
+  display: inline-block;
+  flex: none;
+  width: 17px;
+  height: 22px;
+}
+.fuego-mini-fuera {
+  fill: #f26a0c;
+}
+.fuego-mini-dentro {
+  fill: #ffd24a;
+}
+.fuego-mini[data-nivel='3'] .fuego-mini-fuera {
+  fill: #de2a08;
+}
+.fuego-mini[data-nivel='3'] .fuego-mini-dentro {
+  fill: #ffb62e;
+}
+.fuego-mini[data-nivel='4'] .fuego-mini-fuera {
+  fill: #c41250;
+}
+.fuego-mini[data-nivel='4'] .fuego-mini-dentro {
+  fill: #ff9470;
+}
+.fuego-mini[data-nivel='5'] .fuego-mini-fuera {
+  fill: #7a22d0;
+}
+.fuego-mini[data-nivel='5'] .fuego-mini-dentro {
+  fill: #ee9bff;
+}
+.fuego-mini[data-nivel='6'] .fuego-mini-fuera {
+  fill: #1650e0;
+}
+.fuego-mini[data-nivel='6'] .fuego-mini-dentro {
+  fill: #7fe3ff;
+}
+.fuego-mini[data-apagada] .fuego-mini-fuera {
+  fill: #bfc6d1;
+}
+.fuego-mini[data-apagada] .fuego-mini-dentro {
+  fill: #e4e8ee;
+}
+
+/* ── Movimientos ── */
+@keyframes fuego-rizo {
+  from {
+    transform: skewX(-24deg) translateX(0);
+  }
+  to {
+    transform: skewX(-24deg) translateX(40px);
+  }
+}
+@keyframes fuego-ola {
+  0% {
+    transform: translateX(-96%);
+    opacity: 0;
+  }
+  14%,
+  92% {
+    opacity: var(--fuego-ola);
+  }
+  100% {
+    transform: translateX(3%);
+    opacity: 0;
+  }
+}
+@keyframes fuego-bulto {
+  0% {
+    transform: translateX(-96%);
+    opacity: 0;
+  }
+  14% {
+    opacity: 0;
+  }
+  30%,
+  94% {
+    opacity: var(--fuego-bulto);
+  }
+  100% {
+    transform: translateX(3%);
+    opacity: 0;
+  }
+}
+@keyframes fuego-recibe {
+  0%,
+  100% {
+    scale: var(--fuego-golpe);
+  }
+  34%,
+  88% {
+    scale: 1;
+  }
+}
+@keyframes fuego-cabeza {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: var(--fuego-fuerza);
+  }
+  40%,
+  88% {
+    transform: scaleX(0.6);
+    opacity: calc(0.4 * var(--fuego-fuerza));
+  }
+}
+@keyframes fuego-anhelo {
+  0%,
+  100% {
+    transform: translateX(0) scaleX(0.2);
+    opacity: var(--fuego-fuerza);
+  }
+  16% {
+    transform: translateX(0) scaleX(1);
+    opacity: calc(0.9 * var(--fuego-fuerza));
+  }
+  42% {
+    transform: translateX(12px) scaleX(0.9);
+    opacity: 0;
+  }
+  97% {
+    transform: translateX(0) scaleX(0.1);
+    opacity: 0;
+  }
+}
+@keyframes fuego-latido {
+  0%,
+  100% {
+    transform: translateX(3px) scale(1.15);
+    opacity: var(--fuego-fuerza);
+  }
+  38% {
+    transform: translateX(0) scale(0.8);
+    opacity: calc(0.35 * var(--fuego-fuerza));
+  }
+  88% {
+    transform: translateX(-2px) scale(0.66);
+    opacity: calc(0.25 * var(--fuego-fuerza));
+  }
+}
+@keyframes fuego-titila {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  30% {
+    transform: scale(0.72) rotate(12deg);
+  }
+  55% {
+    transform: scale(1.15) rotate(-6deg);
+  }
+  75% {
+    transform: scale(0.85) rotate(4deg);
+  }
+}
+@keyframes fuego-salta {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fuego-x), var(--fuego-y)) scale(0.3);
+  }
+}
+@keyframes fuego-prende {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes fuego-asoma {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fuego-vaiven {
+  0%,
+  100% {
+    transform: skewX(0) translateX(0);
+  }
+  17% {
+    transform: skewX(calc(var(--fuego-k) * -1deg)) translateX(2%);
+  }
+  33% {
+    transform: skewX(calc(var(--fuego-k) * -0.25deg)) translateX(0);
+  }
+  49% {
+    transform: skewX(calc(var(--fuego-k) * 0.85deg)) translateX(-2%);
+  }
+  64% {
+    transform: skewX(calc(var(--fuego-k) * 0.1deg)) translateX(0);
+  }
+  81% {
+    transform: skewX(calc(var(--fuego-k) * 1.15deg)) translateX(-3%);
+  }
+}
+@keyframes fuego-estira {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  19% {
+    transform: scale(0.94, calc(1 + var(--fuego-e)));
+  }
+  37% {
+    transform: scale(1.05, calc(1 - var(--fuego-e) * 0.75));
+  }
+  58% {
+    transform: scale(0.9, calc(1 + var(--fuego-e) * 1.35));
+  }
+  77% {
+    transform: scale(1.04, calc(1 - var(--fuego-e) * 0.5));
+  }
+}
+@keyframes fuego-sube {
+  0% {
+    opacity: 0;
+    transform: translate(var(--fuego-x), 3%) skewX(0) scale(0.7, 0.5);
+  }
+  18% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(calc(var(--fuego-x) * 0.6), -12%) skewX(var(--fuego-g)) scale(0.62, 1.02);
+  }
+  70% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--fuego-x) * -0.25), -66%) skewX(calc(var(--fuego-g) * -1)) scale(0.12, 0.62);
+  }
+}
+@keyframes fuego-brasa {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  10% {
+    opacity: 1;
+  }
+  45% {
+    transform: translate(calc(var(--fuego-x) * -0.5), calc(var(--fuego-vuelo) * -0.4)) scale(1);
+  }
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fuego-x), calc(var(--fuego-vuelo) * -1)) scale(0.35);
+  }
+}
+@keyframes fuego-respira {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  38% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  62% {
+    transform: scale(1);
+    opacity: 0.82;
+  }
+  80% {
+    transform: scale(1.06);
+    opacity: 0.95;
+  }
+}
+@keyframes fuego-destella {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Con la pestaña oculta, en pausa. Con «reducir movimiento», todo quieto y la llama en su postura base. */
+.fuego[data-oculta],
+.fuego[data-oculta] *,
+.fuego[data-oculta] *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fuego,
+  .fuego *,
+  .fuego *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
