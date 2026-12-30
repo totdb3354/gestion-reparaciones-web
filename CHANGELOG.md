@@ -22,6 +22,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   el calendario con el nombre fijo.
 - Necesita el servidor 1.21.0 y su migración (`sql/migracion-progreso-dia.sql`).
 
+## [1.20.1] - 2026-12-30 — Pedidos: a un pedido web de Ms, solo un Ms
+
+- A un pedido web de grado Ms el ERP solo le reserva un Ms de su mismo SKU, nunca un n/a ni otro grado. Así ese Ms deja de estar
+  a la venta en cuanto entra el pedido. Si no queda ninguno, la fila sale «sin stock».
+- Un IMEI que no es Ms en un pedido de Ms sale como «grado: …» en naranja; se puede validar como los demás.
+- Las reservas de otro grado que hubiera en pedidos de Ms se sueltan solas. El historial de la fila dice «su grado no vale para
+  este pedido (F, FD o RMA, ID solo con ID o Ms solo con Ms)».
+- En el móvil: los mismos textos, sin cambios de tamaño ni de sitio.
+- Necesita el servidor 1.20.1, que es quien aplica la regla. No hay migración.
+
 ## [1.20.0] - 2026-12-28 — Panel de carga: «Sale hoy a las…» y burbuja nueva
 
 - **Salida del día.** Cada fila del panel de carga tiene un reloj (solo RENDIMIENTO y ADMIN) que abre «Salida de …»: a qué hora
