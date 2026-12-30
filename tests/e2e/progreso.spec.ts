@@ -105,31 +105,50 @@ test.beforeAll(async ({ playwright, browser }, testInfo) => {
   tec = await sesion(await playwright.request.newContext({ baseURL }), process.env.TEC_USER, process.env.TEC_PASS)
 })
 
-test.afterAll(async () => {
+/** Un paso de la limpieza: si falla (red o tiempo), se apunta y se sigue con el siguiente. */
+async function limpiar(paso: string, hacer: () => Promise<void>) {
   try {
-    if (!adm) return
-    const headers = adm.headers
-    if (salidaMarcada) {
-      const r = await adm.ctx.put(`/api/tecnicos/${salidaMarcada.idTec}/salidas`, { headers, data: { quitar: [salidaMarcada.dia] } })
-      expect.soft(r.status(), 'limpieza: quitar la salida de hoy').toBe(200)
-    }
-    if (!telefono) return
-    const { imei, idAsignacion, reparaciones } = telefono
-    const motivo = { motivo: 'Limpieza del smoke e2e' }
-    // Lo que haya del IMEI en la tabla más lo que ya sabíamos, por si la lectura falla. Primero las reparaciones (devuelven su unidad).
-    const r = await adm.ctx.get(`/api/reparaciones/imei/${imei}`, { headers })
-    const leidas = r.ok() ? ((await r.json()) as { idRep: string }[]).map((x) => x.idRep) : []
-    const ids = [...new Set([...leidas, ...reparaciones, ...(idAsignacion ? [idAsignacion] : [])])]
-    const esAsignacion = (id: string) => id.startsWith('A') && !id.startsWith('AP')
-    for (const id of [...ids.filter((x) => !esAsignacion(x)), ...ids.filter(esAsignacion)]) {
-      const ruta = esAsignacion(id) ? `/api/reparaciones/asignaciones/${id}` : `/api/reparaciones/${id}`
-      expect.soft([204, 404], `limpieza DELETE ${ruta}`).toContain((await adm.ctx.delete(ruta, { headers, data: motivo })).status())
-    }
-    expect.soft([204, 404], 'limpieza DELETE del teléfono').toContain((await adm.ctx.delete(`/api/telefonos/${imei}`, { headers })).status())
-  } finally {
-    await tec?.ctx.dispose()
-    await adm?.ctx.dispose()
+    await hacer()
+  } catch (e) {
+    expect.soft(String(e), `limpieza: ${paso}`).toBe('')
   }
+}
+
+test.afterAll(async () => {
+  test.setTimeout(120_000)
+  if (adm) {
+    const { ctx, headers } = adm
+    const salida = salidaMarcada
+    if (salida) {
+      await limpiar('quitar la salida de hoy', async () => {
+        const r = await ctx.put(`/api/tecnicos/${salida.idTec}/salidas`, { headers, data: { quitar: [salida.dia] } })
+        expect.soft(r.status(), 'limpieza: quitar la salida de hoy').toBe(200)
+      })
+    }
+    if (telefono) {
+      const { imei, idAsignacion, reparaciones } = telefono
+      const motivo = { motivo: 'Limpieza del smoke e2e' }
+      // Lo que haya del IMEI en la tabla más lo que ya sabíamos, por si la lectura falla. Primero las reparaciones (devuelven su unidad).
+      const ids = new Set([...reparaciones, ...(idAsignacion ? [idAsignacion] : [])])
+      await limpiar('leer lo que cuelga del teléfono', async () => {
+        const r = await ctx.get(`/api/reparaciones/imei/${imei}`, { headers })
+        expect.soft(r.status(), 'limpieza: leer lo que cuelga del teléfono').toBe(200)
+        if (r.ok()) for (const x of (await r.json()) as { idRep: string }[]) ids.add(x.idRep)
+      })
+      const esAsignacion = (id: string) => id.startsWith('A') && !id.startsWith('AP')
+      for (const id of [...[...ids].filter((x) => !esAsignacion(x)), ...[...ids].filter(esAsignacion)]) {
+        const ruta = esAsignacion(id) ? `/api/reparaciones/asignaciones/${id}` : `/api/reparaciones/${id}`
+        await limpiar(`DELETE ${ruta}`, async () => {
+          expect.soft([204, 404], `limpieza DELETE ${ruta}`).toContain((await ctx.delete(ruta, { headers, data: motivo })).status())
+        })
+      }
+      await limpiar('DELETE del teléfono', async () => {
+        expect.soft([204, 404], 'limpieza DELETE del teléfono').toContain((await ctx.delete(`/api/telefonos/${imei}`, { headers })).status())
+      })
+    }
+  }
+  await limpiar('cerrar la sesión del técnico', async () => { await tec?.ctx.dispose() })
+  await limpiar('cerrar la sesión del administrador', async () => { await adm?.ctx.dispose() })
 })
 
 /** El id del técnico de prueba, después de comprobar que TEC_USER es él. */
