@@ -349,7 +349,7 @@ for (const clave of ['glass', 'chasis']) {
   })
 }
 
-test('la vista: tres pestañas', async ({ page }) => {
+test('la vista: cuatro pestañas', async ({ page }) => {
   const { usuario, clave } = credenciales('ADMIN_USER', 'ADMIN_PASS')
   await entrar(page, usuario, clave)
   // Desde la 1.15.0, /estadisticas es la pantalla del admin (va a /estadisticas/dia); la de la carga por puntos tiene su ruta.
@@ -357,12 +357,12 @@ test('la vista: tres pestañas', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Carga por puntos', exact: true })).toBeVisible()
 
   await expect(page.getByRole('table', { name: 'Equipo' })).toBeVisible()
-  // Regla por racha (spec 2026-12-23-objetivo-por-racha): Racha y Mejor semana entre el Nivel y el Objetivo.
+  // Mejor tramo y Mejor semana entre el Nivel y el Objetivo. «Racha» es solo la de días al 100 % (1.21.0).
   await expect(page.getByRole('table', { name: 'Equipo' }).getByRole('columnheader')).toHaveText(
-    ['Técnico', 'Nivel', 'Racha', 'Mejor semana', 'Objetivo', 'Este mes', 'Mes anterior', 'Esta semana', 'Semana anterior', 'Horas extra'])
+    ['Técnico', 'Nivel', 'Mejor tramo', 'Mejor semana', 'Objetivo', 'Este mes', 'Mes anterior', 'Esta semana', 'Semana anterior', 'Horas extra'])
   // Desplegar el primer técnico y ver la cuenta (spec 2026-12-23-objetivo-por-racha §11). Solo lee: nada que limpiar.
-  // La primera línea es una de las de Explicacion (TabTecnicos.tsx): sin puntos propios, sin racha, la referencia del
-  // mejor o la cuenta de su objetivo; con racha, además la línea «Racha: N jornadas seguidas…» con los valores del mes.
+  // La primera línea es una de las de Explicacion (TabTecnicos.tsx): sin puntos propios, sin mejor tramo, la referencia del
+  // mejor o la cuenta de su objetivo; con él, además la línea «Mejor tramo: N jornadas seguidas…» con los valores del mes.
   const equipo = page.getByRole('table', { name: 'Equipo' })
   const primero = equipo.getByRole('button').first()
   await primero.click()
@@ -372,20 +372,25 @@ test('la vista: tres pestañas', async ({ page }) => {
   const N = String.raw`\d+,\d`
   await expect(explicacion.locator('p').first()).toHaveText(new RegExp('^(' + [
     'Sin jornadas con puntos propias: se usa la mediana del taller',
-    String.raw`Con menos de \d+ jornadas aún no tiene racha ni objetivo`,
-    String.raw`Es el mejor del equipo: referencia = (\(mejor semana ${N} \+ racha ${N}\) ÷ 2 = ${N}|su racha \(${N}\))`,
-    `Su objetivo es su racha: ${N}`,
+    String.raw`Con menos de \d+ jornadas aún no tiene mejor tramo ni objetivo`,
+    String.raw`Es el mejor del equipo: referencia = (\(mejor semana ${N} \+ mejor tramo ${N}\) ÷ 2 = ${N}|su mejor tramo \(${N}\))`,
+    `Su objetivo es su mejor tramo: ${N}`,
     String.raw`${N}( \+ \d+ % × \(${N} − ${N}\))+ = ${N}`,
   ].join('|') + ')$'))
   if (await explicacion.getByText(/^(Sin jornadas con puntos propias|Con menos de)/).count() === 0)
-    await expect(explicacion.getByText(/^Racha: /)).toHaveText(new RegExp(String.raw`^Racha: \d+ jornadas seguidas del \d{2}/\d{2} al \d{2}/\d{2} \(\d+ días\)`))
+    await expect(explicacion.getByText(/^Mejor tramo: /)).toHaveText(new RegExp(String.raw`^Mejor tramo: \d+ jornadas seguidas del \d{2}/\d{2} al \d{2}/\d{2} \(\d+ días\)`))
+  await expect(equipo).not.toContainText(/racha/i)
   await expect(explicacion).not.toContainText(/undefined|NaN|null/)
   await primero.click()
   await expect(primero).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByText(/puntos al día este mes/)).toBeVisible()
   await expect(page.getByText(/^Lo que genera el taller este mes: /)).toBeVisible()
 
-  await expect(page.getByRole('tab')).toHaveText(['Técnicos', 'Puntos', 'Objetivos'])
+  await expect(page.getByRole('tab')).toHaveText(['Técnicos', 'Días al 100 %', 'Puntos', 'Objetivos'])
+  await page.getByRole('tab', { name: /^Días al 100\s%$/ }).click()
+  await expect(page.getByRole('table', { name: 'Resumen por técnico' })).toBeVisible()
+  await expect(page.getByRole('grid', { name: /^Calendario de / })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText(/undefined|NaN|null/)
   await page.getByRole('tab', { name: 'Puntos', exact: true }).click()
   const puntos = page.getByRole('table', { name: 'Puntos por fila' })
   await expect(puntos).toBeVisible()
@@ -399,8 +404,8 @@ test('la vista: tres pestañas', async ({ page }) => {
 
   // La vista previa sale solo con un valor distinto del guardado: se cambia el peso de la referencia del mejor y se descarta (no guarda nada).
   await page.getByRole('tab', { name: 'Objetivos' }).click()
-  // Los cuatro campos de la regla por racha.
-  for (const campo of ['Peso de la media de rachas (%)', 'Peso de la referencia del mejor (%)', 'Jornadas seguidas de la racha', 'Jornadas mínimas para contar en el equipo'])
+  // Los cuatro campos de la regla del mejor tramo.
+  for (const campo of ['Peso de la media de los mejores tramos (%)', 'Peso de la referencia del mejor (%)', 'Jornadas seguidas del mejor tramo', 'Jornadas mínimas para contar en el equipo'])
     await expect(page.getByRole('textbox', { name: campo, exact: true })).toBeVisible()
   const pesoMejor = page.getByRole('textbox', { name: 'Peso de la referencia del mejor (%)' })
   const pesoAntes = await pesoMejor.inputValue()
@@ -410,7 +415,7 @@ test('la vista: tres pestañas', async ({ page }) => {
   const previa = page.getByRole('table', { name: 'Vista previa de objetivos' })
   await expect(previa).toBeVisible()
   await expect(previa.getByRole('columnheader')).toHaveText(
-    ['Técnico', 'Grupo', 'Nivel', 'Racha', 'Mejor semana', 'Objetivo de este mes', 'Objetivo con estos valores'])
+    ['Técnico', 'Grupo', 'Nivel', 'Mejor tramo', 'Mejor semana', 'Objetivo de este mes', 'Objetivo con estos valores'])
   await page.getByRole('button', { name: 'Descartar' }).click()
   await expect(pesoMejor).toHaveValue(pesoAntes)
   await expect(page.getByRole('table', { name: 'Vista previa de objetivos' })).toHaveCount(0)
