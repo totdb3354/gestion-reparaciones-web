@@ -63,7 +63,7 @@ function Explicacion({ f, obj, v }: { f: FilaTecnicoRendimiento; obj: ObjetivosR
   }
   if (f.jornadas < obj.minEquipo) lineas.push({ texto: `Hasta ${obj.minEquipo} jornadas no cuenta en la media, el mejor ni la mediana del equipo` })
   return (
-    <div className="sticky left-4 flex max-w-[calc(100vw-4rem)] flex-col gap-1">
+    <div className="sticky left-4 flex max-w-[calc(100vw-4rem)] flex-col max-md:max-w-[calc(100vw-5.5rem)] gap-1">
       {lineas.map((l) => <p key={l.texto} className={`text-[12px] text-azul-medio ${l.cuenta ? 'font-semibold' : ''}`}>{l.texto}</p>)}
       {f.mesPorCategoria.length > 0 && (
         <p className="text-[12px] text-azul-gris">

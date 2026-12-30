@@ -463,7 +463,8 @@ for (const { ancho, alto, movil } of ANCHOS) {
       if (movil) {
         await sinDesbordeLateral(page)
         const caja = await mejorTramo.locator('..').boundingBox()
-        expect(caja!.x + caja!.width, 'la explicación cabe en la pantalla').toBeLessThanOrEqual(390)
+        const marco = await page.getByRole('table', { name: 'Equipo' }).locator('..').boundingBox()
+        expect(caja!.x + caja!.width, 'la explicación cabe en lo que se ve de la tabla').toBeLessThanOrEqual(marco!.x + marco!.width)
       }
       await captura(page, `cp-rendimiento-tecnicos-${ancho}.png`)
     })
