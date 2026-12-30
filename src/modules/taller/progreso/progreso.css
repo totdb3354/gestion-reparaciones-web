@@ -35,6 +35,9 @@
 
 /* ── El detalle ── */
 .pc-detalle { color: var(--color-azul-medio); font-size: 13.5px; }
+/* La llama grande, recogida: ni en la azul se sale del panel (taparía el botón) ni la corta el borde de la hoja. */
+.pc-detalle { --fuego-llama: 72px; }
+.pc-detalle .fuego-llama { --fuego-esc: calc(0.72 + 0.009 * var(--fuego-escalon)); --fuego-estira: calc(1 + 0.006 * var(--fuego-escalon)); }
 .pc-detalle ul { margin: 0; padding: 0; list-style: none; }
 .pc-pct.pc-grande { display: block; margin: 4px 0 10px; color: var(--color-azul-noche); font-size: 44px; line-height: 1; letter-spacing: -0.02em; }
 .pc-mensaje { margin-top: 10px; font-weight: 700; line-height: 1.35; }
