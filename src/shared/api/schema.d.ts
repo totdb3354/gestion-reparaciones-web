@@ -5280,7 +5280,6 @@ export interface components {
             /** Format: int32 */
             mejor: number;
             esRecord: boolean;
-            salida: components["schemas"]["MiProgresoSalida"];
             dias: components["schemas"]["MiProgresoDia"][];
         };
         MiProgresoDia: {
@@ -5289,12 +5288,6 @@ export interface components {
             /** @enum {string} */
             resultado: "SUMA" | "CORTA" | "NEUTRO";
         };
-        MiProgresoSalida: {
-            hora: string;
-            normal: string;
-            /** Format: int32 */
-            pctAntes: number;
-        } | null;
         Lote: {
             /** Format: int32 */
             idLote: number;

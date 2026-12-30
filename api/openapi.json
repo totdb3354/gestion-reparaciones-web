@@ -12776,7 +12776,7 @@
         }
       },
       "MiProgreso" : {
-        "required" : [ "conObjetivo", "dias", "esRecord", "fecha", "mejor", "mide", "pct", "racha", "salida", "terminado", "visible" ],
+        "required" : [ "conObjetivo", "dias", "esRecord", "fecha", "mejor", "mide", "pct", "racha", "terminado", "visible" ],
         "type" : "object",
         "properties" : {
           "fecha" : {
@@ -12811,9 +12811,6 @@
           "esRecord" : {
             "type" : "boolean"
           },
-          "salida" : {
-            "$ref" : "#/components/schemas/MiProgresoSalida"
-          },
           "dias" : {
             "type" : "array",
             "items" : {
@@ -12835,23 +12832,6 @@
             "enum" : [ "SUMA", "CORTA", "NEUTRO" ]
           }
         }
-      },
-      "MiProgresoSalida" : {
-        "required" : [ "hora", "normal", "pctAntes" ],
-        "type" : "object",
-        "properties" : {
-          "hora" : {
-            "type" : "string"
-          },
-          "normal" : {
-            "type" : "string"
-          },
-          "pctAntes" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "nullable" : true
       },
       "Lote" : {
         "required" : [ "batchNumber", "fechaImport", "idLote", "idProv", "nota", "numTelefonos", "proveedor", "updatedAt" ],
