@@ -1,14 +1,15 @@
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { cn } from '@/shared/lib/utils'
 import { nivelDe } from '../tramos'
-import { MODOS, useRecorrido, usePestanaOculta } from './movimiento'
+import { usePestanaOculta } from './movimiento'
 import { PiezasLlama } from './piezas'
 import './fuego.css'
 
 /** Lo que tarda en apagarse (la transición de `.fuego-crece`). */
 const MS_APAGAR = 550
 
-/** La llama en un escalón ya decidido. Al encenderse estando montada, prende; al apagarse, encoge y se desmonta. */
+/** La llama en un escalón ya decidido. Al encenderse estando montada, prende; al apagarse, encoge y se desmonta. Va en
+ *  `position: absolute`: el sitio lo pone quien la usa. */
 export function LlamaEscalon({ escalon, className }: { escalon: number; className?: string }) {
   const encendida = escalon >= 0
   const oculta = usePestanaOculta()
@@ -35,11 +36,4 @@ export function LlamaEscalon({ escalon, className }: { escalon: number; classNam
       </span>
     </span>
   )
-}
-
-/** La llama suelta, para el detalle. Va en `position: absolute`: el sitio lo pone quien la usa. Sin escalón (< 0) no pinta nada. */
-export function Llama({ escalon, className }: { escalon: number; className?: string }) {
-  const [paso, ir] = useRecorrido(() => escalon)
-  useLayoutEffect(() => ir(escalon, MODOS.guardar.espera, false), [escalon, ir])
-  return <LlamaEscalon escalon={paso.escalon} className={className} />
 }

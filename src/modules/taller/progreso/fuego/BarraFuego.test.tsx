@@ -9,6 +9,8 @@ const barra = (p: Partial<Props> = {}) => <BarraFuego pct={64} terminado={false}
 const marco = () => screen.getByRole('progressbar').parentElement!
 const variable = (n: string) => marco().style.getPropertyValue(n)
 const llama = () => marco().querySelector('.fuego-llama')
+const puntas = () => new Set(Array.from(marco().querySelectorAll<HTMLElement>('.fuego-viaja, .fuego-bulto'), (e) => e.style.getPropertyValue('--fuego-tip').replaceAll(' ', '')))
+const tinte = (pct: number) => new Set([colorPunta(pct).replaceAll(' ', '')])
 const avanzar = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
 const reducir = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false }))
 
@@ -161,6 +163,54 @@ describe('BarraFuego', () => {
     oculta.mockReturnValue(false)
     act(() => { document.dispatchEvent(new Event('visibilitychange')) })
     expect(marco()).not.toHaveAttribute('data-oculta')
+  })
+
+  it('104 → 78 → 104, a medias y despacio', () => {
+    for (const hueco of [20, 100, 300, 600, 2000]) {
+      const { rerender, unmount } = render(barra({ pct: 104 }))
+      avanzar(2000)
+      expect(variable('--fuego-p')).toBe('100')
+      expect(marco()).toHaveAttribute('data-nivel', '2')
+      expect(llama()).toHaveAttribute('data-encendida')
+      rerender(barra({ pct: 78 }))
+      expect(variable('--fuego-p')).toBe('78')
+      expect(marco()).toHaveAttribute('data-nivel', '0')
+      expect(marco().querySelector('.fuego-llama[data-encendida]')).toBeNull()
+      avanzar(hueco)
+      rerender(barra({ pct: 104 }))
+      avanzar(3750)
+      expect(variable('--fuego-p')).toBe('100')
+      expect(marco()).toHaveAttribute('data-nivel', '2')
+      expect(marco()).toHaveAttribute('data-encendida')
+      expect(llama()).toHaveAttribute('data-encendida')
+      expect(puntas()).toEqual(tinte(100))
+      expect(veces('.fuego-llama')).toBe(0)
+      unmount()
+    }
+  })
+
+  it('muchos cambios seguidos acaban en el último', () => {
+    for (const serie of [[64, 73, 85, 92, 108, 95], [92, 118, 62], [40, 151, 112], [99, 100, 99, 100], [130, 101, 134, 88]]) {
+      for (const hueco of [0, 40, 300]) {
+        const { rerender, unmount } = render(barra({ pct: serie[0] }))
+        avanzar(hueco)
+        for (const pct of serie.slice(1)) {
+          rerender(barra({ pct }))
+          avanzar(hueco)
+        }
+        avanzar(3750)
+        const ultimo = serie.at(-1)!
+        const lleno = Math.min(100, ultimo)
+        expect(variable('--fuego-p')).toBe(`${lleno}`)
+        expect(marco().querySelector('.fuego-llama[data-encendida]') !== null).toBe(ultimo >= 100)
+        expect(puntas()).toEqual(tinte(lleno))
+        const escalon = marco().dataset.escalon
+        unmount()
+        const detalle = render(barra({ pct: ultimo, tamano: 'detalle' }))
+        expect(marco().dataset.escalon).toBe(escalon)
+        detalle.unmount()
+      }
+    }
   })
 
   it('al desmontarse no deja relojes en marcha', () => {

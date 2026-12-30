@@ -1,20 +1,20 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Llama } from './Llama'
+import { LlamaEscalon } from './Llama'
 
 const avanzar = (ms: number) => act(() => { vi.advanceTimersByTime(ms) })
 
 beforeEach(() => { vi.useFakeTimers() })
 afterEach(() => { vi.useRealTimers() })
 
-describe('Llama', () => {
+describe('LlamaEscalon', () => {
   it('sin llegar al 100 % no pinta nada', () => {
-    const { container } = render(<Llama escalon={-1} />)
+    const { container } = render(<LlamaEscalon escalon={-1} />)
     expect(container).toBeEmptyDOMElement()
   })
 
   it('encendida: decorativa, con su nivel, su escalón y todas sus piezas', () => {
-    const { container } = render(<Llama escalon={4} className="right-2" />)
+    const { container } = render(<LlamaEscalon escalon={4} className="right-2" />)
     const llama = container.querySelector<HTMLElement>('.fuego-llama')!
     expect(llama).toHaveAttribute('aria-hidden', 'true')
     expect(llama).toHaveAttribute('data-nivel', '4')
@@ -28,19 +28,18 @@ describe('Llama', () => {
   })
 
   it('prende al llegar al 100 %, y al perderlo se apaga y se quita', () => {
-    const { container, rerender } = render(<Llama escalon={-1} />)
-    rerender(<Llama escalon={0} />)
-    avanzar(260)
+    const { container, rerender } = render(<LlamaEscalon escalon={-1} />)
+    rerender(<LlamaEscalon escalon={0} />)
     expect(container.querySelector('.fuego-llama')).toHaveAttribute('data-prende')
-    rerender(<Llama escalon={-2} />)
+    rerender(<LlamaEscalon escalon={-2} />)
     expect(container.querySelector('.fuego-llama')).not.toHaveAttribute('data-encendida')
     avanzar(550)
     expect(container).toBeEmptyDOMElement()
   })
 
   it('al desmontarse no deja relojes en marcha', () => {
-    const { rerender, unmount } = render(<Llama escalon={-1} />)
-    rerender(<Llama escalon={6} />)
+    const { rerender, unmount } = render(<LlamaEscalon escalon={6} />)
+    rerender(<LlamaEscalon escalon={-2} />)
     expect(vi.getTimerCount()).toBeGreaterThan(0)
     unmount()
     expect(vi.getTimerCount()).toBe(0)
