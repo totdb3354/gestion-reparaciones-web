@@ -2,20 +2,23 @@ import type { Dispatch } from 'react'
 import { ComboNavy } from '@/shared/ui/ComboNavy'
 import { EtiquetaPantallaRota } from '../componentes/EtiquetaPantallaRota'
 import { traducirModelo } from '../lib/modelos'
+import { ProgresoFormulario } from '../progreso/ProgresoCabecera'
 import { etiquetaImei, type AccionFormulario, type EstadoFormulario } from './estado'
 
 type Props = { estado: EstadoFormulario; conflicto: string | null; dispatch: Dispatch<AccionFormulario>; onCerrar: () => void; movil?: boolean }
 
 /** Barra superior (etiqueta IMEI, "Filtrar por modelo:", combo y ✕) y, debajo, las bandas de aviso. No decide nada: el texto
  *  del conflicto llega calculado (`textoConflicto`) y la incidencia es la del estado. whitespace-pre conserva los dobles
- *  espacios de la etiqueta en edición. */
+ *  espacios de la etiqueta en edición. 1.21.0: el progreso del técnico, salvo en edición; sin él, nada cambia. */
 export function CabeceraFormulario({ estado, conflicto, dispatch, onCerrar, movil }: Props) {
+  const progreso = estado.modo !== 'editar' && <ProgresoFormulario terminando={estado.guardado.enCurso} />
   if (movil) {
     return (
       <>
         <div className="bg-form-barra-bg px-3 pt-2 pb-2.5">
           <div className="flex items-center gap-2">
             <span className="min-w-0 flex-1 text-[14px] font-bold whitespace-pre-wrap text-azul-medio">{etiquetaImei(estado)}</span>
+            {progreso}
             <button type="button" aria-label="Cerrar formulario" onClick={onCerrar} className="size-11 shrink-0 cursor-pointer text-[20px] leading-none font-bold text-azul-gris">
               ✕
             </button>
@@ -42,6 +45,7 @@ export function CabeceraFormulario({ estado, conflicto, dispatch, onCerrar, movi
       <div className="flex items-center gap-4 bg-form-barra-bg px-4 py-2.5">
         <span className="text-[13px] font-bold whitespace-pre text-azul-medio">{etiquetaImei(estado)}</span>
         <span className="flex-1" />
+        {progreso}
         <span className="text-[12px] text-azul-gris">Filtrar por modelo:</span>
         <ComboNavy
           aria-label="Filtrar por modelo"

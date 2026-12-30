@@ -33,6 +33,35 @@
   .pc-dentro .pc-barra { display: none; }
 }
 
+/* ── En el formulario de reparación: el mismo botón, sobre azul noche porque su barra es clara. No la agranda (margen) ni mueve nada: crece
+   hacia el hueco libre. En el escritorio la llama es algo más pequeña, para no cortarse con el borde de la ventana. ── */
+.progreso-formulario { flex: none; margin: -5px 0; }
+.progreso-formulario .pc-indicador { height: 36px; }
+.progreso-formulario .pc-boton { border-color: transparent; background: var(--color-azul-noche); }
+.progreso-formulario .pc-boton:hover, .progreso-formulario .pc-boton[data-state='open'] { background: var(--color-azul-noche-hover); }
+.progreso-formulario .fuego-cabecera .fuego-llama { bottom: -16px; }
+@media (width >= 48rem) {
+  .progreso-formulario .fuego-cabecera { --fuego-llama: 25px; }
+}
+
+/* Móvil: en la línea del IMEI, que va entero; el botón ocupa lo que deja y la barra cede. La racha se ve en el detalle. */
+@media (width < 48rem) {
+  .progreso-formulario { display: flex; flex: 1 1 0; justify-content: flex-end; min-width: 0; margin: 0; container: progreso-formulario / inline-size; }
+  span:has(+ .progreso-formulario) { flex: none; }
+  .progreso-formulario .pc-boton::after { content: ''; position: absolute; inset: -4px 0; }
+  .progreso-formulario .pc-dentro { gap: 7px; padding: 0 9px; }
+  .progreso-formulario .pc-pct { font-size: 14px; }
+  .progreso-formulario .pc-barra { flex: 0 1 46px; width: 46px; min-width: 0; }
+  .progreso-formulario .pc-barra[data-encendida] { margin-right: 26px; }
+  .progreso-formulario .pc-racha-cabecera:not(:first-child) { display: none; }
+}
+@container progreso-formulario (width < 130px) {
+  .progreso-formulario .pc-barra[data-encendida] ~ .pc-hecho { display: none; }
+}
+@container progreso-formulario (width < 100px) {
+  .progreso-formulario .pc-barra { display: none; }
+}
+
 /* ── El detalle ── */
 /* La luz de la barra se corta en el borde del panel o de la hoja, a 18 px. Por arriba no: ahí arde la llama. */
 .pc-detalle { margin: 0 -18px; padding: 0 18px; overflow-x: clip; color: var(--color-azul-medio); font-size: 13.5px; }

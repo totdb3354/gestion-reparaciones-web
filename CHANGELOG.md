@@ -10,6 +10,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   chispa desde el 90 %, una llama desde el 100 % (crece y cambia de color hasta el 150 %) y su racha de días al 100 %. Al pulsarla se abre el
   detalle con la mejor racha y los últimos diez días. Es la misma cifra que ve quien reparte: si el panel baja, la barra también. Solo
   porcentajes, sin puntos. El apoyo no la ve.
+- **También en el formulario de reparación.** La misma barra va en su cabecera (en el móvil, en la línea del IMEI): sube al guardar cada fila o
+  acción, sin cerrar. Al terminar, sube en la cabecera de la web.
 - **Días al 100 %.** Pestaña nueva en Carga por puntos (RENDIMIENTO y ADMIN): la racha, el récord y los días al 100 % de cada técnico, sus
   rachas con lo que cortó cada una, y el calendario del mes. El histórico empieza el día que se instala.
 - **Historial e IMEIs, solo con LOGISTICA.** Quien no la tiene no los ve en el menú y por la dirección recibe el aviso de permisos. Quien solo

@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MiProgreso } from '@/shared/api/client'
 import { onAviso } from '@/shared/ui/avisos'
@@ -8,13 +9,13 @@ import { simularMovil } from '@/test/movil'
 import { renderConProviders, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
 import { CLAVE_MI_PROGRESO } from './api'
-import { ProgresoCabecera } from './ProgresoCabecera'
+import { ProgresoCabecera, ProgresoFormulario } from './ProgresoCabecera'
 import { apuntarCelebrado, leerCelebrado } from './recuerdo'
 import { progreso } from './test/fabrica'
 
 vi.mock('./fuego/BarraFuego', () => ({
-  BarraFuego: (p: { pct: number; terminado: boolean; tamano: string; celebrar?: boolean; etiqueta: string }) => (
-    <div role="progressbar" aria-valuetext={p.etiqueta} data-pct={p.pct} data-terminado={p.terminado} data-tamano={p.tamano} data-celebrar={p.celebrar === true} />
+  BarraFuego: (p: { pct: number; terminado: boolean; tamano: string; celebrar?: boolean; etiqueta: string; className?: string }) => (
+    <div role="progressbar" className={p.className} aria-valuetext={p.etiqueta} data-pct={p.pct} data-terminado={p.terminado} data-tamano={p.tamano} data-celebrar={p.celebrar === true} />
   ),
 }))
 
@@ -202,6 +203,109 @@ describe('con dos pestañas (spec §10, caso 6): la que no se ve no gasta la cel
     apuntarCelebrado(SESION_TEC.idUsu, FECHA, 2)
     volver()
     expect(avisos).toEqual([])
+  })
+})
+
+describe('con el formulario de reparación abierto (spec §6.1): una sola barra y una sola celebración', () => {
+  type Formulario = 'cerrado' | 'abierto' | 'terminando'
+  /** La cabecera y, debajo, el sitio que le deja el formulario. */
+  async function abrirCon(inicial: MiProgreso, al: Formulario = 'cerrado') {
+    let actual = inicial
+    let poner: (f: Formulario) => void = () => {}
+    function Pantalla() {
+      const [formulario, setFormulario] = useState(al)
+      poner = setFormulario
+      return (
+        <>
+          <header><ProgresoCabecera /></header>
+          <main>{formulario !== 'cerrado' && <ProgresoFormulario terminando={formulario === 'terminando'} />}</main>
+        </>
+      )
+    }
+    server.use(http.get('*/api/mi-progreso', () => HttpResponse.json(actual)))
+    const { queryClient } = renderConProviders(<Pantalla />, { sesion: SESION_TEC })
+    await waitFor(() => expect(queryClient.getQueryData(CLAVE_MI_PROGRESO)).toBeDefined())
+    await asentar()
+    return {
+      formulario: (f: Formulario) => act(() => poner(f)),
+      async llega(p: MiProgreso) {
+        actual = p
+        await act(() => queryClient.invalidateQueries({ queryKey: CLAVE_MI_PROGRESO }))
+        await asentar()
+      },
+    }
+  }
+  const enCabecera = () => within(screen.getByRole('banner'))
+  const enFormulario = () => within(screen.getByRole('main'))
+
+  it('al abrirlo, la barra pasa al formulario; la de la cabecera guarda el sitio sin verse ni moverse; al cerrarlo, vuelve', async () => {
+    const { formulario } = await abrirCon(progreso({ pct: 104 }))
+    expect(enCabecera().getByRole('progressbar')).toHaveAttribute('data-tamano', 'cabecera') // la primera vez, desde cero
+    formulario('abierto')
+    expect(enFormulario().getByRole('button', { name: /^Tu progreso de hoy\. 104 %/ })).toBeInTheDocument()
+    expect(barra()).toBe(enFormulario().getByRole('progressbar'))
+    const hueco = screen.getByRole('banner').querySelector('.progreso-cabecera')!
+    expect(hueco).toHaveClass('invisible')
+    expect(hueco.querySelector('button, [role="progressbar"], .fuego-viva')).toBeNull()
+    formulario('cerrado')
+    expect(barra()).toBe(enCabecera().getByRole('progressbar'))
+    expect(screen.getByRole('banner').querySelector('.progreso-cabecera')).not.toHaveClass('invisible')
+  })
+  it('ni al abrirlo ni al cerrarlo se cuenta desde cero: sale en su sitio, con el aspecto de la cabecera', async () => {
+    const { formulario } = await abrirCon(progreso({ pct: 64 }))
+    for (const f of ['abierto', 'cerrado'] as const) {
+      formulario(f)
+      expect(barra()).toHaveAttribute('data-tamano', 'detalle')
+      expect(barra()).toHaveClass('fuego-cabecera')
+    }
+  })
+  it('entrando por la dirección del formulario, la barra sale solo en él y se llena desde cero', async () => {
+    await abrirCon(progreso({ pct: 64 }), 'abierto')
+    expect(barra()).toBe(enFormulario().getByRole('progressbar'))
+    expect(barra()).toHaveAttribute('data-tamano', 'cabecera')
+  })
+  it('guardar una fila sube la del formulario y celebra una vez; al cerrar no se repite', async () => {
+    const { formulario, llega } = await abrirCon(progreso({ pct: 92 }))
+    formulario('abierto')
+    await llega(progreso({ pct: 101, racha: 5 }))
+    expect(barra()).toHaveAttribute('data-pct', '101')
+    expect(barra()).toHaveAttribute('data-celebrar', 'true')
+    expect(avisos).toHaveLength(1)
+    formulario('cerrado')
+    await asentar()
+    expect(barra()).toHaveAttribute('data-pct', '101')
+    expect(avisos).toHaveLength(1)
+  })
+  it('al terminar, lo nuevo espera al cierre: sube y celebra en la cabecera', async () => {
+    const { formulario, llega } = await abrirCon(progreso({ pct: 92 }))
+    formulario('abierto')
+    formulario('terminando')
+    await llega(progreso({ pct: 101, racha: 5 }))
+    expect(barra()).toHaveAttribute('data-pct', '92')
+    expect(avisos).toEqual([])
+    formulario('cerrado')
+    expect(barra()).toBe(enCabecera().getByRole('progressbar'))
+    expect(barra()).toHaveAttribute('data-pct', '101')
+    expect(barra()).toHaveAttribute('data-celebrar', 'true')
+    expect(avisos).toHaveLength(1)
+  })
+  it('si terminar falla, el formulario enseña lo que llegó entretanto', async () => {
+    const { formulario, llega } = await abrirCon(progreso({ pct: 62 }))
+    formulario('terminando')
+    await llega(progreso({ pct: 70 }))
+    formulario('abierto')
+    expect(enFormulario().getByRole('progressbar')).toHaveAttribute('data-pct', '70')
+  })
+  it('el detalle abierto en el formulario no pasa a la cabecera al cerrarlo', async () => {
+    const { formulario } = await abrirCon(progreso({ pct: 64 }), 'abierto')
+    await userEvent.click(boton())
+    expect(await screen.findByRole('dialog', { name: 'Tu progreso de hoy' })).toBeInTheDocument()
+    formulario('cerrado')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+  it('sin nada que enseñar, el formulario no pinta nada', async () => {
+    await abrirCon(progreso({ visible: false }), 'abierto')
+    expect(screen.getByRole('main')).toBeEmptyDOMElement()
   })
 })
 
