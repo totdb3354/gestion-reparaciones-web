@@ -77,7 +77,7 @@ export function PiezasProveedorDialog({ proveedor, onCerrar }: Props) {
                   <MultiSelect opciones={t.modelos} clave={(m) => m} etiqueta={(m) => traducirModelo(m)} seleccion={vendidos(t, excluidos)}
                     onChange={(s) => cambiar(fijarVendidos(estado, t, s))} textoVacio="No lo vende" textoPlural={(n) => `${n} modelos`}
                     texto={textoBoton(t, excluidos)} opcionTodas="Todos los modelos" deshabilitado={excluidos === undefined}
-                    etiquetaAccesible={`Modelos de ${nombre}`} className="h-8 w-[190px] min-w-[190px] shrink-0" />
+                    etiquetaAccesible={`Modelos de ${nombre}`} className="h-8 w-[190px] min-w-[190px] shrink-0 max-md:text-[12px]" />
                 </div>
               )
             })}

@@ -47,14 +47,14 @@ function Ventana({ usuario, onCerrar, hoy }: { usuario: UsuarioVista; onCerrar: 
     <Dialog open onOpenChange={(o) => { if (!o) pedirCerrar() }}>
       <DialogContent className="max-h-[calc(100vh-24px)] max-w-[min(560px,calc(100%-2rem))] gap-3.5 overflow-y-auto p-6 max-md:h-dvh max-md:max-h-none max-md:w-screen max-md:max-w-none max-md:rounded-none max-md:p-4">
         <DialogHeader>
-          <DialogTitle className="text-[16px] font-bold text-azul-medio">{usuario.nombre}</DialogTitle>
+          <DialogTitle className="text-[16px] font-bold text-azul-medio max-sm:px-12 sm:max-md:pr-12">{usuario.nombre}</DialogTitle>
           <DialogDescription className="text-[12px] text-azul-gris">
             {`${usuario.nombreUsuario} · se usa para su carga de trabajo, el reparto automático de glass y las estadísticas`}
           </DialogDescription>
         </DialogHeader>
 
-        {/* min-h-fit: en el móvil la ventana es una rejilla de alto fijo y, con overflow-hidden, su fila se quedaría en 0. */}
-        <div role="group" aria-label="Qué ver" className="flex min-h-fit overflow-hidden rounded-lg border border-[#b8c2d3]">
+        {/* En el móvil la ventana es una rejilla de alto fijo y, con overflow-hidden, su fila se queda corta: alto mínimo de 44 px. */}
+        <div role="group" aria-label="Qué ver" className="flex min-h-fit overflow-hidden max-md:min-h-11 rounded-lg border border-[#b8c2d3]">
           {([['horario', '⏱', 'Horario'], ['dias', '📅', 'Días que no viene']] as const).map(([clave, icono, texto]) => {
             const activa = hoja === clave
             return (

@@ -4,6 +4,17 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.20.2] - 2026-12-30 — Móvil: desplegables, ✕ y contraseña a tamaño de dedo
+
+- En el móvil, el desplegable de casillas (Tipo, Técnico, Incidencias…) tiene el botón y las filas a 44 px, letra y casilla más
+  grandes, la fila marcada en azul suave y una línea entre filas. En Pendientes y Pulidos, «Filtrar por IMEI», «Limpiar filtros»
+  y «Seleccionar todo» también miden 44 px.
+- La ✕ de las ventanas mide 44 px en el móvil y no tapa ningún título ni campo.
+- «Editar descripción de solicitud» y «Cambiar contraseña» tienen en el móvil una cabecera fija con su propia ✕, que hace lo mismo
+  que «Cancelar». En «Cambiar contraseña» los campos van a 16 px (el iPhone ya no hace zoom) y los botones a 44 px.
+- El ojo de los campos de contraseña se toca en 44 px en el móvil, también en la entrada y en el cambio obligatorio.
+- En el ordenador no cambia nada.
+
 ## [1.20.1] - 2026-12-30 — Pedidos: a un pedido web de Ms, solo un Ms
 
 - A un pedido web de grado Ms el ERP solo le reserva un Ms de su mismo SKU, nunca un n/a ni otro grado. Así ese Ms deja de estar
