@@ -29,7 +29,7 @@ export function DialogoDescripcionSolicitud({ abierto, inicial, onGuardar, onCan
         }}
       >
         <DialogTitle className="sr-only">Editar descripción de solicitud</DialogTitle>
-        {/* Solo en el móvil (1.20.1): título a la vista y ✕ de 44 px, fijos arriba. El nombre accesible sigue siendo el DialogTitle.
+        {/* Solo en el móvil (1.20.2): título a la vista y ✕ de 44 px, fijos arriba. El nombre accesible sigue siendo el DialogTitle.
             `-top-4` y no `top-0`: el tope de un `sticky` se cuenta desde dentro del `p-4` de la ventana. */}
         <div className="sticky -top-4 z-10 -mx-4 -mt-4 flex shrink-0 items-center gap-2 border-b border-fila-sep bg-fondo-input py-1 pr-1 pl-4 md:hidden">
           <span aria-hidden="true" className="min-w-0 flex-1 text-[14px] font-bold text-azul-medio">Descripción de la solicitud</span>

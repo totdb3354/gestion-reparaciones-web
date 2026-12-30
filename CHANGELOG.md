@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.20.1] - Sin publicar — Móvil: desplegables, ✕ y contraseña a tamaño de dedo
+## [1.20.2] - Sin publicar — Móvil: desplegables, ✕ y contraseña a tamaño de dedo
 
 - En el móvil, el desplegable de casillas (Tipo, Técnico, Incidencias…) tiene el botón y las filas a 44 px, letra y casilla más
   grandes, la fila marcada en azul suave y una línea entre filas. En Pendientes y Pulidos, «Filtrar por IMEI», «Limpiar filtros»
@@ -14,6 +14,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
   que «Cancelar». En «Cambiar contraseña» los campos van a 16 px (el iPhone ya no hace zoom) y los botones a 44 px.
 - El ojo de los campos de contraseña se toca en 44 px en el móvil, también en la entrada y en el cambio obligatorio.
 - En el ordenador no cambia nada.
+
+## [1.20.1] - 2026-12-30 — Pedidos: a un pedido web de Ms, solo un Ms
+
+- A un pedido web de grado Ms el ERP solo le reserva un Ms de su mismo SKU, nunca un n/a ni otro grado. Así ese Ms deja de estar
+  a la venta en cuanto entra el pedido. Si no queda ninguno, la fila sale «sin stock».
+- Un IMEI que no es Ms en un pedido de Ms sale como «grado: …» en naranja; se puede validar como los demás.
+- Las reservas de otro grado que hubiera en pedidos de Ms se sueltan solas. El historial de la fila dice «su grado no vale para
+  este pedido (F, FD o RMA, ID solo con ID o Ms solo con Ms)».
+- En el móvil: los mismos textos, sin cambios de tamaño ni de sitio.
+- Necesita el servidor 1.20.1, que es quien aplica la regla. No hay migración.
 
 ## [1.20.0] - 2026-12-28 — Panel de carga: «Sale hoy a las…» y burbuja nueva
 

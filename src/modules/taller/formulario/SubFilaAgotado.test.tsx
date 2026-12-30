@@ -147,7 +147,7 @@ describe('SubFilaAgotado (ficha docs/paridad/formulario.md · Sub-fila de agotad
     expect(within(screen.getByTestId('fila-bat')).getByRole('button', { name: 'Solicitar pieza Batería' })).toBeEnabled()
   })
 
-  it('en el móvil (1.20.1) la ventana lleva un «Cerrar» (md:hidden) que cierra como «Cancelar», y el foco entra en el cuadro de texto', async () => {
+  it('en el móvil (1.20.2) la ventana lleva un «Cerrar» (md:hidden) que cierra como «Cancelar», y el foco entra en el cuadro de texto', async () => {
     montar([...BATERIA_NUEVA_SIN_STOCK, { tipo: 'CONFIRMAR_AGOTADO', prefijo: 'bat', descripcion: 'Batería hinchada' }])
     const revision = screen.getByTestId('revision').textContent
     await userEvent.click(within(screen.getByTestId('subfila-bat')).getByRole('button', { name: 'Editar descripción de solicitud de Batería' }))

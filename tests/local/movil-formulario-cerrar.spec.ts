@@ -27,7 +27,7 @@ async function abrirDescripcion(page: Page) {
   return ventana
 }
 
-test.describe('La ✕ del formulario y de sus ventanas en el móvil (1.20.1)', () => {
+test.describe('La ✕ del formulario y de sus ventanas en el móvil (1.20.2)', () => {
   test('«Editar descripción de solicitud»: título y ✕ de 44 px, foco en el cuadro de texto y la ✕ solo cierra esa ventana', async ({ page }) => {
     await prepararApiFalsa(page, { sesion: 'tecnico', pendientes: PENDIENTES, formulario: BATERIA_SIN_STOCK })
     const ventana = await abrirDescripcion(page)

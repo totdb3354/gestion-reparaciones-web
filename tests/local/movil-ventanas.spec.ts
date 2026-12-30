@@ -5,7 +5,7 @@ import { FORMULARIO, RUTA_FORMULARIO } from './formularioFalso'
 import { PENDIENTES } from './pendientesFalsos'
 import { resumen } from '../../src/modules/taller/test/fabrica'
 
-// La ✕ común de las ventanas en el móvil (1.20.1), Chromium 390×844 táctil, API falsa con datos inventados. Solo local.
+// La ✕ común de las ventanas en el móvil (1.20.2), Chromium 390×844 táctil, API falsa con datos inventados. Solo local.
 // Los títulos con datos van con el caso largo: es el que puede quedar debajo de la ✕.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
