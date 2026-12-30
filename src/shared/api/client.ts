@@ -112,6 +112,18 @@ export type LineaCalculo = components['schemas']['VistasRendimientoLineaCalculo'
 export type DesgloseCarga = components['schemas']['CargaTecnicosRespuestaDesgloseDto']
 /** Una línea de «Hecho hoy» de la burbuja del panel (1.20.0, spec 2026-12-28-salida-del-dia §8.2). */
 export type TareaHecha = components['schemas']['CargaTecnicosRespuestaTareaHecha']
+/** El progreso del técnico (1.21.0, spec 2026-12-29-progreso-tecnicos §5.1). openapi-typescript pierde el null de un objeto: se pone aquí. */
+export type SalidaProgreso = components['schemas']['MiProgresoSalida']
+export type DiaProgreso = components['schemas']['MiProgresoDia']
+export type MiProgreso = Omit<components['schemas']['MiProgreso'], 'salida'> & { salida: SalidaProgreso | null }
+/** Pestaña «Días al 100 %» (1.21.0, §5.2). */
+export type TramoDias100 = components['schemas']['Dias100Tramo']
+export type DiaDias100 = components['schemas']['Dias100Dia']
+export type MesDias100 = components['schemas']['Dias100Mes']
+export type FilaDias100 = Omit<components['schemas']['Dias100FilaTecnico'], 'racha' | 'mejorRacha' | 'mejorDia'> & {
+  racha: TramoDias100 | null; mejorRacha: TramoDias100 | null; mejorDia: components['schemas']['Dias100DiaPct'] | null
+}
+export type Dias100 = Omit<components['schemas']['Dias100'], 'tecnicos'> & { tecnicos: FilaDias100[] }
 
 /** Guardado por lotes del modal "Asignar trabajos" (sub-proyecto 3b). */
 export type PeticionLote = components['schemas']['LoteAsignacionesPeticion']
