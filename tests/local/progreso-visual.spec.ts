@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { esperarCarga, prepararApiFalsa } from './apiFalsa'
+import { FORMULARIO, RUTA_FORMULARIO } from './formularioFalso'
 import { PENDIENTES } from './pendientesFalsos'
 
 // El progreso del técnico en la cabecera y «Días al 100 %» (spec 2026-12-29-progreso-tecnicos §6, §7 y §11), con la API falsa y datos inventados.
@@ -371,6 +372,79 @@ test.describe('el movimiento', () => {
     })
   }
 })
+
+// ── En el formulario de reparación ────────────────────────────────────────────────────────────────────────────────────────
+
+/** Dónde está lo de siempre en la cabecera del formulario (con menos de 1030 px se desplaza de lado: se mide desde su borde). */
+const cabeceraFormulario = (page: Page) => page.getByRole('button', { name: 'Cerrar formulario' }).evaluate((x) => {
+  const barra = x.parentElement!
+  const c = barra.getBoundingClientRect()
+  const texto = document.createRange()
+  texto.selectNodeContents([...barra.querySelectorAll('span')].find((s) => s.textContent!.startsWith('IMEI:'))!)
+  const sitio = (e: Element | Range) => { const r = e.getBoundingClientRect(); return [r.left - c.left, r.top - c.top, r.width, r.height].map(Math.round) }
+  return { alto: c.height, imei: sitio(texto), lineas: texto.getClientRects().length, modelo: sitio(document.querySelector('[aria-label="Filtrar por modelo"]')!), cerrar: sitio(x) }
+})
+
+for (const { ancho, alto } of [...ANCHOS.filter((a) => a.ancho < 1600), { ancho: 360, alto: 740 }]) {
+  const movil = ancho < 768
+  test(`en el formulario de reparación a ${ancho} px: una sola barra, sube al guardar, no mueve nada y al terminar sigue en la cabecera`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: alto })
+    const { poner } = await preparar(page, 404, { formulario: FORMULARIO })
+    const formulario = page.getByRole('dialog', { name: /^Nueva reparación/ })
+    const barra = formulario.locator('.progreso-formulario')
+    await page.goto(RUTA_FORMULARIO)
+    await expect(formulario).toBeVisible()
+    await page.waitForTimeout(400) // la ventana entra con una animación
+    await expect(barra).toHaveCount(0)
+    const sin = await cabeceraFormulario(page)
+    expect(sin.lineas).toBe(1)
+
+    poner(progreso(92))
+    await abrir(page)
+    await expect(boton(page)).toBeVisible()
+    await asentar(page)
+    await page.getByRole('button', { name: 'Añadir reparación' }).first().click()
+    await expect(barra.getByTestId('progreso-pct'), 'no cuenta desde cero').toHaveText(/^92/, { timeout: 500 })
+    await expect(indicador(page)).toBeHidden()
+    expect(await animaciones(page), 'la de la cabecera, quieta').toEqual([])
+    await page.waitForTimeout(400)
+    expect(await cabeceraFormulario(page)).toEqual(sin)
+
+    if (movil) await page.getByTestId('alternar-bat').click()
+    await page.getByRole('button', { name: 'Nueva Batería' }).click()
+    poner(progreso(150))
+    await page.getByTestId('boton-derecho-bat').click()
+    await page.getByTestId('boton-derecho-bat').click()
+    await expect(aviso(page)).toBeVisible()
+    for (let i = 0; i < 10; i++) {
+      expect(await cabeceraFormulario(page), 'nada se mueve al subir').toEqual(sin)
+      await page.waitForTimeout(100)
+    }
+    await expect(page.getByRole('status').filter({ hasText: 'Llama azul' }), 'el aviso, también para el lector de pantalla').toBeVisible()
+    const a = (await aviso(page).boundingBox())!
+    const t = (await page.getByRole('button', { name: 'Terminar asignación' }).boundingBox())!
+    expect(movil ? a.y + a.height <= t.y : a.x + a.width <= t.x, 'el aviso no tapa «Terminar asignación»').toBe(true)
+    await asentar(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await llamaEntera(barra.locator(NOMBRES.llama))
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+    await barra.getByRole('button').click()
+    await expect(detalle(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(detalle(page)).toHaveCount(0)
+    await expect(barra.getByRole('button')).toBeFocused()
+
+    poner(progreso(155))
+    const terminar = page.getByTestId('zona-guardar').getByRole('button')
+    await terminar.click()
+    await terminar.click()
+    await expect(formulario).toHaveCount(0)
+    await expect(boton(page)).toHaveAccessibleName(/155\s%/)
+    await asentar(page)
+    await cabeceraSana(page)
+  })
+}
 
 // ── Fluidez con la CPU 4 veces más lenta ──────────────────────────────────────────────────────────────────────────────────
 
