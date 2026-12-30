@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Resumen } from './Resumen'
@@ -82,6 +82,29 @@ describe('resumen en el móvil', () => {
     expect(within(c).getByText('sin objetivo todavía')).toBeInTheDocument()
     await user.click(within(a).getByRole('button', { name: 'Técnico A' }))
     expect(within(a).getByRole('table', { name: 'Rachas de Técnico A' })).toBeInTheDocument()
+  })
+  it('al venir del escritorio, «Ordenar por» solo nombra una columna si el orden es el suyo', async () => {
+    let estrecha = false
+    const avisos = new Set<() => void>()
+    vi.stubGlobal('matchMedia', (q: string) => ({ get matches() { return estrecha }, media: q, addEventListener: (_: string, f: () => void) => avisos.add(f), removeEventListener: (_: string, f: () => void) => avisos.delete(f) }))
+    const girar = (a: boolean) => act(() => { estrecha = a; avisos.forEach((f) => f()) })
+    const user = userEvent.setup()
+    render(<Resumen datos={DATOS_100} />)
+    const enMovil = () => {
+      girar(true)
+      const texto = screen.getByRole('combobox', { name: 'Ordenar por' }).textContent
+      girar(false)
+      return texto
+    }
+    expect(enMovil()).toBe('Técnico')
+    await user.click(boton('Actual'))
+    expect(enMovil()).toBe('Elegir')
+    await user.click(boton('Actual'))
+    expect(enMovil()).toBe('Racha actual')
+    await user.click(boton('Técnico'))
+    expect(enMovil()).toBe('Elegir')
+    await user.click(boton('Técnico'))
+    expect(enMovil()).toBe('Elegir')
   })
   it('se ordena con «Ordenar por»', async () => {
     movil()

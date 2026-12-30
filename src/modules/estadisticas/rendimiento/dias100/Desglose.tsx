@@ -35,7 +35,7 @@ function CajaRachas({ t, desde }: { t: FilaDias100; desde: string | null }) {
       <table aria-label={`Rachas de ${t.nombre}`} className="mt-2 w-full border-collapse">
         <thead>
           <tr className="text-[11px] text-azul-gris">
-            <th scope="col" className="py-1 pr-2 text-left font-semibold">Del – al</th>
+            <th scope="col" className="py-1 pr-2 text-left font-semibold whitespace-nowrap">Del – al</th>
             <th scope="col" className="px-2 py-1 text-right font-semibold">Días</th>
             <th scope="col" className="px-2 py-1 text-left font-semibold">Qué la cortó</th>
           </tr>
@@ -60,20 +60,21 @@ function CajaRachas({ t, desde }: { t: FilaDias100; desde: string | null }) {
 }
 
 /** Un mes del dibujo: al pasar, enfocar o tocar, de qué fechas es su mejor tramo. */
-function Zona({ m }: { m: MesDias100 }) {
-  const [abierta, setAbierta] = useState(false)
+function Zona({ m, abierta, onRaton, onFoco, onCerrar }: {
+  m: MesDias100; abierta: boolean; onRaton: (dentro: boolean) => void; onFoco: (dentro: boolean) => void; onCerrar: () => void
+}) {
   const mes = nombreMes(m.mes)
   return (
-    <Popover open={abierta} onOpenChange={setAbierta}>
+    <Popover open={abierta} onOpenChange={(v) => { if (!v) onCerrar() }}>
       <PopoverAnchor asChild>
         <button
           type="button"
           data-zona
           aria-label={`${mayus(mes)}: mejor tramo ${fmt(m.mejorTramo)}, del ${dm(m.desde)} al ${dm(m.hasta)}; objetivo ${fmt(m.objetivo)}`}
-          onMouseEnter={() => setAbierta(true)}
-          onMouseLeave={() => setAbierta(false)}
-          onFocus={() => setAbierta(true)}
-          onBlur={() => setAbierta(false)}
+          onMouseEnter={() => onRaton(true)}
+          onMouseLeave={() => onRaton(false)}
+          onFocus={() => onFoco(true)}
+          onBlur={() => onFoco(false)}
         />
       </PopoverAnchor>
       {abierta && (
@@ -98,6 +99,11 @@ function Zona({ m }: { m: MesDias100 }) {
 
 function Dibujo({ meses }: { meses: MesDias100[] }) {
   const { marcas, y } = escala(meses)
+  const [raton, setRaton] = useState<string | null>(null)
+  const [foco, setFoco] = useState<string | null>(null)
+  // Una sola burbuja: manda el ratón; al salir, vuelve la del mes con el foco.
+  const abierto = raton ?? foco
+  const cerrar = () => { setRaton(null); setFoco(null) }
   const x = (i: number) => `${(100 * (i + 0.5)) / meses.length}%`
   const alto = (v: number) => `${y(v)}%`
   const linea = (valor: (m: MesDias100) => number, clase: string) => meses.slice(1).map((m, i) => (
@@ -112,7 +118,18 @@ function Dibujo({ meses }: { meses: MesDias100[] }) {
         {linea((m) => m.mejorTramo, 'd100-linea-tramo')}
         {meses.map((m, i) => <circle key={m.mes} className="d100-punto" cx={x(i)} cy={alto(m.mejorTramo)} r="4.5" />)}
       </svg>
-      <div className="d100-zonas">{meses.map((m) => <Zona key={m.mes} m={m} />)}</div>
+      <div className="d100-zonas">
+        {meses.map((m) => (
+          <Zona
+            key={m.mes}
+            m={m}
+            abierta={m.mes === abierto}
+            onRaton={(dentro) => setRaton(dentro ? m.mes : null)}
+            onFoco={(dentro) => { setFoco(dentro ? m.mes : null); if (dentro) setRaton(null) }}
+            onCerrar={cerrar}
+          />
+        ))}
+      </div>
     </div>
   )
 }

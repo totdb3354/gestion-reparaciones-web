@@ -11,7 +11,7 @@ const CELDA = 'px-3 py-2 text-right align-top text-[13px] whitespace-nowrap tabu
 /** La llamita de la racha: encendida si está en curso; si no, solo el contorno. */
 function Llamita({ viva }: { viva: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={viva ? 'd100-llama d100-llama-viva' : 'd100-llama'}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={viva ? 'd100-llama d100-llama-viva -my-0.5 self-center' : 'd100-llama -my-0.5 self-center'}>
       <path d="M12 1.5c.6 4 6.8 7 6.8 13.2A6.8 6.8 0 0 1 12 22a6.8 6.8 0 0 1-6.8-7.3c0-2.6 1.3-4.3 2.4-5.6.2 1.6.9 2.6 1.9 3C9.3 8.3 10 4.5 12 1.5Z" />
       {viva && <path d="M12.2 12c.4 2.2 3 3.2 3 6a3.2 3.2 0 0 1-6.4 0c0-2.4 2.6-3.2 3.4-6Z" />}
     </svg>
@@ -38,7 +38,7 @@ function cifra(t: FilaDias100, id: IdColumna): Cifra {
 
 function Dato({ c }: { c: NonNullable<Cifra> }) {
   if (c.llama === undefined) return <span className="font-semibold">{c.dato}</span>
-  return <span className="inline-flex items-center gap-1 font-semibold"><Llamita viva={c.llama} />{c.dato}</span>
+  return <span className="inline-flex items-baseline gap-1 font-semibold"><Llamita viva={c.llama} />{c.dato}</span>
 }
 
 type PropsVista = { datos: Dias100; cols: Columna[]; filas: FilaDias100[]; orden: Orden; abiertos: ReadonlySet<number>; onAbrir: (idTec: number) => void; onOrden: (o: Orden) => void }
@@ -50,7 +50,7 @@ function Tabla({ datos, cols, filas, orden, abiertos, onAbrir, onOrden }: PropsV
     </th>
   )
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto [container-type:inline-size]">
       <table aria-label="Resumen por técnico" className="w-full border-collapse">
         <thead>
           <tr>
@@ -83,7 +83,7 @@ function Tabla({ datos, cols, filas, orden, abiertos, onAbrir, onOrden }: PropsV
                     <button type="button" aria-expanded={abierto} onClick={() => onAbrir(t.idTec)} className="text-left text-[13px] font-semibold whitespace-nowrap text-azul-medio">
                       <span aria-hidden="true" className="inline-block w-4 text-[11px]">{abierto ? '▼' : '▶'}</span>{t.nombre}
                     </button>
-                    {!t.conObjetivo && <span className="block text-[11px] text-azul-gris">sin objetivo todavía</span>}
+                    {!t.conObjetivo && <span className="block text-[11px] whitespace-nowrap text-azul-gris">sin objetivo todavía</span>}
                   </td>
                   {cols.slice(1).map((c) => {
                     const v = cifra(t, c.id)
@@ -97,7 +97,10 @@ function Tabla({ datos, cols, filas, orden, abiertos, onAbrir, onOrden }: PropsV
                 </tr>
                 {abierto && (
                   <tr className="border-t border-borde-input bg-fondo-gestion">
-                    <td colSpan={cols.length} className="px-4 pt-3 pb-4"><Desglose t={t} datos={datos} /></td>
+                    <td colSpan={cols.length} className="px-4 pt-3 pb-4">
+                      {/* Del ancho de lo que se ve, no del de la tabla, y quieto al desplazarla. */}
+                      <div className="sticky left-4 w-[calc(100cqw-32px)]"><Desglose t={t} datos={datos} /></div>
+                    </td>
                   </tr>
                 )}
               </Fragment>
@@ -119,8 +122,9 @@ function Tarjetas({ datos, cols, filas, orden, abiertos, onAbrir, onOrden }: Pro
             aria-label="Ordenar por"
             ancho="full"
             grande
-            textoVacio="Técnico"
-            valor={orden?.col ?? 'nombre'}
+            textoVacio="Elegir"
+            // Desde el escritorio puede venir un orden que aquí no está (de menor a mayor o de la Z a la A).
+            valor={orden === null ? 'nombre' : orden.dir === 'desc' && orden.col !== 'nombre' ? orden.col : null}
             opciones={cols.map((c) => ({ valor: c.id, etiqueta: c.id === 'nombre' ? 'Técnico, de la A a la Z' : `${c.largo}, de más a menos`, etiquetaBoton: c.largo }))}
             onChange={(v) => onOrden(v === 'nombre' ? null : { col: v as IdColumna, dir: 'desc' })}
           />
