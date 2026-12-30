@@ -452,15 +452,17 @@ for (const { ancho, alto, movil } of ANCHOS) {
         await expect(page.getByRole('tablist', { name: 'Pestañas de Rendimiento' })).toBeHidden()
         await sinDesbordeLateral(page)
       }
-      // Se despliega un técnico para que salga su explicación de la racha.
+      // Se despliega un técnico para que salga su explicación del mejor tramo.
       await page.getByRole('button', { name: /Técnico 2/ }).first().click()
       // La fila desplegada parte sus líneas al ancho de la pantalla (spec §10): no empuja la página de lado.
-      // Las jornadas de la racha salen de los valores del mes (`parametros`).
-      const racha = page.getByText(/^Racha: 20 jornadas seguidas del /)
-      await expect(racha).toBeVisible()
+      // Las jornadas del mejor tramo salen de los valores del mes (`parametros`).
+      const mejorTramo = page.getByText(/^Mejor tramo: 20 jornadas seguidas del /)
+      await expect(mejorTramo).toBeVisible()
+      // «Racha» es solo la de días al 100 % (1.21.0).
+      await expect(page.getByRole('table', { name: 'Equipo' })).not.toContainText(/racha/i)
       if (movil) {
         await sinDesbordeLateral(page)
-        const caja = await racha.locator('..').boundingBox()
+        const caja = await mejorTramo.locator('..').boundingBox()
         expect(caja!.x + caja!.width, 'la explicación cabe en la pantalla').toBeLessThanOrEqual(390)
       }
       await captura(page, `cp-rendimiento-tecnicos-${ancho}.png`)
