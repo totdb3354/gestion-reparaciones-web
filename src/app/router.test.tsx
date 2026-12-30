@@ -17,7 +17,8 @@ import { SESION_TEC } from '@/test/render'
 import { rutas } from './router'
 import { RequireSesion } from './session/RequireSesion'
 
-/** Lo que decide a dónde se va: se deja de verdad. Todo lo demás (páginas y marco) se cambia por un texto. */
+/** Lo que decide a dónde se va: se deja de verdad. Todo lo demás (páginas y marco) se cambia por un texto.
+ *  Una guarda nueva se apunta aquí o la prueba no la comprueba. */
 const GUARDAS = new Set<unknown>([
   Navigate, RequireSesion, InicioReparaciones, RequiereTecnico, RequiereSupertecnicoOAdmin, RequiereAccesoPedidos, RedirigirPedidosOtros,
   RequiereAccesoTelefonos, RequiereRendimiento, EntradaEstadisticas, RequiereAdminEstadisticas, RequiereAdminORendimiento, RequiereAdmin,

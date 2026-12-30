@@ -8,7 +8,7 @@ import { AppLayout } from '@/app/shell/AppLayout'
 // eslint-disable-next-line no-restricted-imports -- el recorrido cerrar sesión → entrar con otro usuario necesita la pantalla de login real.
 import { LoginPage } from '@/app/login/LoginPage'
 import { server } from '@/test/server'
-import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_SUPER } from '@/test/render'
 import * as csv from '@/shared/lib/csv'
 import { CREMA_EN_FILA_SELECCIONADA } from '@/shared/ui/DataTable'
 import { CLAVE_TECNICOS_ACTIVOS } from '../api'
@@ -103,8 +103,7 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
   it.each([
     { rol: 'SUPERTECNICO', sesion: SESION_SUPER, inicio: '10/09/2026 12:00', fin: '→ 11/09/2026 12:00', copiado: '11/09/2026 12:00' },
     { rol: 'ADMIN', sesion: SESION_ADMIN, inicio: '10/09/2026 12:00', fin: '→ 11/09/2026 12:00', copiado: '11/09/2026 12:00' },
-    { rol: 'TECNICO', sesion: SESION_TEC, inicio: '10/09/2026', fin: '→ 11/09/2026', copiado: '11/09/2026' },
-  ])('Fechas del $rol en la celda y en "Copiar celda" (la de fin) con el FORMATO_FECHA de su controller: con hora en ReparacionController{SuperTecnico,Admin}, sin hora en ReparacionControllerTecnico', async ({ sesion, inicio, fin, copiado }) => {
+  ])('Fechas del $rol en la celda y en "Copiar celda" (la de fin) con hora, como en ReparacionController{SuperTecnico,Admin}', async ({ sesion, inicio, fin, copiado }) => {
     const escribir = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: escribir }, configurable: true })
     abrir(sesion)
@@ -115,7 +114,7 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: /Copiar celda/ }))
     expect(escribir).toHaveBeenCalledWith(copiado)
   })
-  it('cerrar sesión y entrar con un técnico en la misma pestaña no hereda el filtro de técnico del supertécnico (el JavaFX descarta las vistas al volver al login)', async () => {
+  it('cerrar sesión y entrar con otra cuenta en la misma pestaña no hereda el filtro de técnico (el JavaFX descarta las vistas al volver al login)', async () => {
     const trabajo = (idRep: string, imei: string, idTec: number, nombreTecnico: string) =>
       resumen({ idRep, imei, idTec, nombreTecnico, nombreTecnicoAsigna: 'Técnico C', cliente: 'CLIENTE A', fechaAsig: '2026-01-01T09:00:00', fechaFin: '2026-01-01T10:00:00' })
     server.use(
@@ -125,7 +124,7 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
         trabajo('R20260101_1', '350000000000037', 2, 'Técnico B'),
       ])),
       http.get('*/api/tecnicos', () => HttpResponse.json([tecnico({ idTec: 1, nombre: 'Técnico A' }), tecnico({ idTec: 2, nombre: 'Técnico B' })])),
-      http.post('*/api/auth/login', () => HttpResponse.json({ idUsu: 90, nombreUsuario: 'tecnico1', rol: 'TECNICO', idTec: 1, token: 'jwt-tecnico1' })),
+      http.post('*/api/auth/login', () => HttpResponse.json({ idUsu: 90, nombreUsuario: 'tecnico1', rol: 'SUPERTECNICO', idTec: 1, token: 'jwt-tecnico1' })),
     )
     renderConProviders(<HistorialPage tipo="REPARACION" />, {
       sesion: SESION_SUPER,
@@ -147,16 +146,9 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Cerrar Sesión' }))
     await userEvent.type(await screen.findByPlaceholderText('Usuario'), 'tecnico1')
     await userEvent.type(screen.getByPlaceholderText('Contraseña'), 'clave{enter}')
-    // El técnico no ve el filtro de técnico: si el del supertécnico siguiera puesto, la tabla saldría filtrada sin causa visible.
-    expect(await screen.findByRole('heading', { name: 'Mis reparaciones' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Técnico' })).not.toBeInTheDocument()
+    // Si el filtro siguiera puesto, la otra cuenta vería la tabla filtrada sin haberlo pedido.
+    expect(await screen.findByRole('heading', { name: 'Historial de reparaciones' })).toBeInTheDocument()
     expect(await screen.findByText('3 reparaciones')).toBeInTheDocument()
-  })
-  it('el técnico ve "Mis reparaciones" y no tiene filtro de técnico', async () => {
-    abrir(SESION_TEC)
-    expect(await screen.findByRole('heading', { name: 'Mis reparaciones' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Técnico' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Pieza' })).toBeInTheDocument()
   })
   it('filtros Técnico (todos, incluidos inactivos), Pieza (categorías presentes), fechas e incidencias', async () => {
     abrir()
@@ -459,12 +451,6 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
     await userEvent.pointer({ keys: '[MouseRight]', target: screen.getAllByText('R20260916_6')[0] })
     expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(delSuper)
   })
-  it('el técnico solo tiene "Copiar celda"', async () => {
-    abrir(SESION_TEC)
-    await screen.findByText('R20260915_133')
-    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getAllByText('R20260916_6')[0] })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda'])
-  })
   it('"Corregir cliente" del supertécnico abre el modal con los cerrados del IMEI', async () => {
     server.use(
       http.get('*/api/reparaciones/imei/358800000000131/cerrados', () => HttpResponse.json([{ idRep: 'R20260916_6', fechaFin: '2026-09-16T07:00:00', descripcion: 'otroi14', idCli: 2, cliente: 'WEB' }])),
@@ -505,23 +491,11 @@ describe('HistorialPage (ficha docs/paridad/historial.md)', () => {
     expect(filasCsv[1]).toEqual(['R20260915_133', '="351900000000041"', '', 'tecnico_b', '15/09/2026 17:00', '15/09/2026 17:00', 'bati16', 'Sí', '', 'no enciende', 'No', ''])
     descargar.mockRestore()
   })
-  it('CSV del técnico con nombre mis_reparaciones y sin columna Técnico', async () => {
-    const descargar = vi.spyOn(csv, 'descargarCsv').mockResolvedValue(undefined)
-    renderConProviders(<HistorialPage tipo="REPARACION" />, { sesion: SESION_TEC, ruta: '/reparaciones/historial', layout: <AppLayout /> })
-    await screen.findByText('R20260915_133')
-    await userEvent.click(screen.getByRole('button', { name: /Hola,/ }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Descargar CSV' }))
-    const [base, cabeceras] = descargar.mock.calls[0]
-    expect(base).toBe('mis_reparaciones')
-    expect(cabeceras).toEqual(['ID Reparación', 'IMEI', 'Cliente', 'Fecha asig.', 'Fecha fin', 'Componente', 'Reutilizado', 'Observaciones', 'Incidencia', 'Resuelto', 'ID Rep. anterior'])
-    descargar.mockRestore()
-  })
   it('toggle Glass activo, sub-etiqueta "Llegó" del reparador y CSV historial_glass', async () => {
     server.use(http.get('*/api/glass/historial', () => HttpResponse.json([glass('2026-09-16T09:30:00')])))
     const descargar = vi.spyOn(csv, 'descargarCsv').mockResolvedValue(undefined)
     // Sesión SUPERTECNICO (por defecto): reutiliza el mismo AppLayout+mock de contadores que el resto del
-    // fichero, así que es la más barata para probar aquí el nombre historial_glass; el cálculo de mis_glass
-    // (TECNICO) es el mismo `global ? … : 'mis_' + tipo` ya cubierto por "mis_reparaciones" arriba.
+    // fichero, así que es la más barata para probar aquí el nombre historial_glass.
     renderConProviders(<HistorialPage tipo="GLASS" />, { sesion: SESION_SUPER, ruta: '/reparaciones/historial/glass', layout: <AppLayout /> })
     await screen.findByText('AG20260828_3')
     expect(screen.getByRole('link', { name: 'Glass' })).toHaveAttribute('aria-current', 'page')

@@ -4,7 +4,7 @@ import { HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { server } from '@/test/server'
 import { anchosDeColumnas, simularAnchoDeTabla } from '@/test/columnas'
-import { renderConProviders, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { renderConProviders, SESION_SUPER } from '@/test/render'
 import { resumen, tecnico } from '../test/fabrica'
 import { HistorialPulidosPage } from './HistorialPulidosPage'
 
@@ -23,7 +23,7 @@ const abrir = (sesion = SESION_SUPER) => renderConProviders(<HistorialPulidosPag
 
 describe('HistorialPulidosPage (ficha docs/paridad/historial.md, toggle Pulidos)', () => {
   it('título, contador, filtros y columnas', async () => {
-    abrir(SESION_TEC)
+    abrir()
     expect(await screen.findByRole('heading', { name: 'Historial de pulidos' })).toBeInTheDocument()
     // findByText (no getByText): primera aserción dependiente de datos tras el heading estático, que se pinta
     // antes de que resuelva la petición — mismo patrón que HistorialPage.test.tsx ("3 reparaciones").
@@ -85,14 +85,9 @@ describe('HistorialPulidosPage (ficha docs/paridad/historial.md, toggle Pulidos)
     await userEvent.click(within(dlg).getByRole('button', { name: 'Borrar' }))
     await waitFor(() => expect(body).toEqual({ motivo: 'duplicado' }))
   })
-  it('el técnico solo tiene Copiar celda; placeholder', async () => {
-    abrir(SESION_TEC)
-    await screen.findByText('P20260915_10')
-    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('P20260915_10') })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda'])
-    await userEvent.keyboard('{Escape}')
+  it('placeholder', async () => {
     server.use(http.get('*/api/pulidos/historial', () => HttpResponse.json([])))
-    renderConProviders(<HistorialPulidosPage />, { sesion: SESION_TEC, ruta: '/reparaciones/historial/pulidos' })
+    abrir()
     expect(await screen.findByText('No hay pulidos completados')).toBeInTheDocument()
   })
 })
@@ -116,7 +111,7 @@ describe('HistorialPulidosPage: Modelo con la descripción completa (0.9.21)', (
     const escribir = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: escribir }, configurable: true })
     server.use(http.get('*/api/pulidos/historial', () => HttpResponse.json([{ ...filas[0], capacidad: '128GB', color: 'Azul' }])))
-    abrir(SESION_TEC)
+    abrir()
     const celda = await screen.findByText('iPhone 13 128GB Azul')
     await userEvent.pointer({ keys: '[MouseRight]', target: celda })
     await userEvent.click(await screen.findByRole('menuitem', { name: /Copiar celda/ }))

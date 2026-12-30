@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { AppLayout } from '@/app/shell/AppLayout'
 import { server } from '@/test/server'
 import { anchosDeColumnas, simularAnchoDeTabla } from '@/test/columnas'
-import { renderConProviders, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { renderConProviders, SESION_ADMIN, SESION_SUPER } from '@/test/render'
 import * as csv from '@/shared/lib/csv'
 import { CREMA_EN_FILA_SELECCIONADA } from '@/shared/ui/DataTable'
 import { filtrosImeis, ultimoImeiVisto } from '../estado'
@@ -270,12 +270,6 @@ describe('ImeisPage — maestro (ficha docs/paridad/imeis.md)', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: 'Seleccionar' }))
     await waitFor(() => expect(body).toEqual({ idCli: 1, updatedAt: '2026-09-01T00:00:00' }))
   })
-  it('el técnico solo tiene Copiar celda', async () => {
-    abrir(SESION_TEC)
-    await screen.findByText(A)
-    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText(B) })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda'])
-  })
   // 1.4.0: el ADMIN incluye LOGISTICA y ve lo mismo que el supertécnico (antes, solo lectura).
   it('el admin tiene el mismo menú que el supertécnico', async () => {
     const { unmount } = abrir(SESION_SUPER)
@@ -360,16 +354,6 @@ describe('ImeisPage: móviles sin trabajos del taller (0.9.17)', () => {
     expect(pedidas).toBe(0)
   })
 
-  it('el técnico no busca en NSYS', async () => {
-    const user = userEvent.setup()
-    let pedidas = 0
-    server.use(http.get('*/api/stock-telefonos/buscar', () => { pedidas++; return HttpResponse.json([]) }))
-    renderConProviders(<ImeisPage />, { sesion: SESION_TEC, ruta: '/reparaciones/imeis' })
-    await user.type(await screen.findByPlaceholderText('Filtrar por IMEI'), '353918700112233')
-    // Margen para que una petición, si la hubiera, llegase a MSW.
-    await new Promise((r) => setTimeout(r, 50))
-    expect(pedidas).toBe(0)
-  })
 })
 
 describe('ImeisPage: el aviso de móviles sin trabajos espera al historial (0.9.17)', () => {

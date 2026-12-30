@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { HttpResponse, http } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { simularMovil } from '@/test/movil'
-import { renderConProviders, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { renderConProviders, SESION_SUPER } from '@/test/render'
 import { server } from '@/test/server'
 import { fichaMovil, resumen, tecnico } from '../test/fabrica'
 import { AvisoBreveHost } from '@/shared/ui/AvisoBreve'
@@ -70,17 +70,12 @@ describe('El detalle del IMEI en el móvil', () => {
     expect(await opcionesDe('R20260910_1')).toEqual(['Editar', 'Borrar', 'Corregir cliente', 'Cancelar incidencia', 'Copiar Id', 'Cancelar'])
   })
 
-  it('un pulido no se edita; el técnico solo puede copiar el Id', async () => {
+  it('un pulido no se edita', async () => {
     abrir()
     await screen.findByRole('article', { name: 'Trabajo P20260913_1' })
     expect(await opcionesDe('P20260913_1')).toEqual(['Borrar', 'Corregir cliente', 'Añadir incidencia', 'Copiar Id', 'Cancelar'])
   })
 
-  it('técnico: «Copiar Id» y nada más', async () => {
-    abrir(SESION_TEC)
-    await screen.findByRole('article', { name: 'Trabajo R20260910_1' })
-    expect(await opcionesDe('R20260910_1')).toEqual(['Copiar Id', 'Cancelar'])
-  })
 
   it('«Copiar Id» de la hoja copia el Id y lo avisa', async () => {
     abrir()

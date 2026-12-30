@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 // eslint-disable-next-line no-restricted-imports -- solo "Descargar CSV" necesita el AppLayout real (TopBar/UserMenu); ver su uso más abajo.
 import { AppLayout } from '@/app/shell/AppLayout'
 import { server } from '@/test/server'
-import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
+import { renderConProviders, renderConRouter, SESION_ADMIN, SESION_SUPER } from '@/test/render'
 import * as csv from '@/shared/lib/csv'
 import { filtrosImeis, ultimoImeiVisto } from '../estado'
 import { handlersNotificaciones } from '../notificaciones/test/handlers'
@@ -171,15 +171,6 @@ describe('ImeiDetallePage (ficha docs/paridad/imeis.md, detalle)', () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Borrar' }))
     expect(await screen.findByRole('dialog', { name: 'No se puede borrar' })).toHaveTextContent('Este trabajo está siendo referenciado. La reparación R20260916_6 apunta a esta. Bórrala primero.')
   })
-  it('el técnico solo tiene Copiar celda y "← Volver" navega al maestro', async () => {
-    abrir(SESION_TEC)
-    await screen.findByText(`IMEI: ${A}`)
-    await screen.findByText('G20260912_1')
-    await userEvent.pointer({ keys: '[MouseRight]', target: screen.getByText('G20260912_1') })
-    expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent)).toEqual(['📋  Copiar celda'])
-    await userEvent.keyboard('{Escape}')
-    expect(screen.getByRole('button', { name: '← Volver' })).toBeInTheDocument()
-  })
   it('CSV agrupado_<imei> con Tipo y sin ID anterior en pulidos', async () => {
     const descargar = vi.spyOn(csv, 'descargarCsv').mockResolvedValue(undefined)
     // "Descargar CSV" vive en el menú de usuario de AppLayout (TopBar): aquí hace falta el layout real, con
@@ -244,14 +235,6 @@ describe('ImeiDetallePage: ficha de NSYS y rastro (0.9.17)', () => {
     expect(await screen.findByRole('region', { name: 'Ficha de NSYS' })).toBeInTheDocument()
   })
 
-  it('el técnico ve el detalle como hoy: no pide la ficha ni el rastro', async () => {
-    const pedidas: string[] = []
-    conNsys(pedidas)
-    abrir(SESION_TEC)
-    expect(await screen.findByText('• 3 trabajos')).toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Ficha de NSYS' })).not.toBeInTheDocument()
-    expect(pedidas).toEqual([])
-  })
 
   it('si NSYS no conoce el IMEI no hay ficha ni aviso de error', async () => {
     abrir()
@@ -265,12 +248,6 @@ describe('ImeiDetallePage: ficha de NSYS y rastro (0.9.17)', () => {
     expect(await screen.findByText('Este móvil no ha pasado por el taller')).toBeInTheDocument()
   })
 
-  it('el técnico no ve el texto de «no ha pasado por el taller»: su tabla vacía sigue vacía como hoy', async () => {
-    renderConProviders(<ImeiDetallePage />, { sesion: SESION_TEC, ruta: '/reparaciones/imeis/350000000009999', patron: '/reparaciones/imeis/:imei' })
-    expect(await screen.findByText('IMEI: 350000000009999')).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText('• 0 trabajos')).toBeInTheDocument())
-    expect(screen.queryByText('Este móvil no ha pasado por el taller')).not.toBeInTheDocument()
-  })
 
   it('un cambio solo de batería no dice «(antes A)»', async () => {
     server.use(http.get(`*/api/stock-telefonos/${A}`, () => HttpResponse.json(fichaMovil({ grado: 'A', gradoAnterior: 'A', bateriaNueva: true }))))
