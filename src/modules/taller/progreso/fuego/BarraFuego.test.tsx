@@ -76,6 +76,15 @@ describe('BarraFuego', () => {
     expect(llama()).not.toHaveAttribute('data-prende')
   })
 
+  it('en la cabecera con `desdeCero={false}` aparece en su sitio, con la llama puesta y el aspecto de la cabecera', () => {
+    render(barra({ pct: 125, desdeCero: false }))
+    expect(marco()).toHaveClass('fuego-cabecera')
+    expect(marco()).not.toHaveClass('fuego-detalle')
+    expect(variable('--fuego-dur')).toBe('0ms')
+    expect(marco()).toHaveAttribute('data-nivel', '4')
+    expect(llama()).not.toHaveAttribute('data-prende')
+  })
+
   it('un salto grande recorre los niveles seguidos', () => {
     const { rerender } = render(barra({ pct: 92 }))
     avanzar(1500)

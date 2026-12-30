@@ -30,17 +30,16 @@ function ponerBarra(raiz: HTMLElement, p: number, ms: number, curva: string) {
 }
 
 /** La barra del día: una mecha que tira hacia delante, echa chispas desde el 90 % y prende al 100 %. `pct` va ya redondeado, y lo lleno
- *  marca siempre ese porcentaje: lo que asoma por delante es solo luz. En la cabecera se llena desde cero al entrar y la llama
- *  va a la derecha; en el detalle aparece en su sitio, con la llama encima. `celebrar` se mira al cambiar `pct`: quien lo usa puede quitarlo después sin cortar la celebración. */
-export function BarraFuego({ pct, terminado, tamano, celebrar = false, etiqueta, className }: {
-  pct: number; terminado: boolean; tamano: 'cabecera' | 'detalle'; celebrar?: boolean; etiqueta: string; className?: string
+ *  marca siempre ese porcentaje: lo que asoma por delante es solo luz. En la cabecera la llama va a la derecha; en el detalle,
+ *  encima. `desdeCero`: al entrar se llena desde cero (lo normal en la cabecera) o aparece ya en su sitio. `celebrar` se mira al cambiar `pct`: quien lo usa puede quitarlo después sin cortar la celebración. */
+export function BarraFuego({ pct, terminado, tamano, desdeCero = tamano === 'cabecera', celebrar = false, etiqueta, className }: {
+  pct: number; terminado: boolean; tamano: 'cabecera' | 'detalle'; desdeCero?: boolean; celebrar?: boolean; etiqueta: string; className?: string
 }) {
   const raiz = useRef<HTMLSpanElement>(null)
   const barra = useRef<HTMLSpanElement>(null) // la llama se ocupa de las suyas
   const anterior = useRef<number | null>(null) // el último `pct`; null al entrar
   const contado = useRef(0) // por dónde va la punta
-  const seLlena = tamano === 'cabecera'
-  const [paso, ir] = useRecorrido(() => (seLlena && !sinMovimiento() ? -2 : escalonDe(pct)))
+  const [paso, ir] = useRecorrido(() => (desdeCero && !sinMovimiento() ? -2 : escalonDe(pct)))
   const oculta = usePestanaOculta()
   const celebraAhora = useEffectEvent(() => celebrar)
   const nivel = nivelDe(paso.escalon)
@@ -49,7 +48,7 @@ export function BarraFuego({ pct, terminado, tamano, celebrar = false, etiqueta,
     const el = raiz.current
     if (!el) return
     const de = anterior.current
-    const entra = de === null && seLlena && !sinMovimiento()
+    const entra = de === null && desdeCero && !sinMovimiento()
     const sube = de !== null && pct > de
     const modo = entra ? MODOS.entrar : sube ? MODOS.guardar : MODOS.normal
     const lleno = Math.min(100, pct)
@@ -69,7 +68,7 @@ export function BarraFuego({ pct, terminado, tamano, celebrar = false, etiqueta,
       const color = colorPunta(Math.min(100, n))
       puntas.forEach((p) => p.style.setProperty('--fuego-tip', color))
     })
-  }, [pct, seLlena, ir])
+  }, [pct, desdeCero, ir])
   useLayoutEffect(() => () => { anterior.current = null }, [])
 
   useBucles(barra, `${nivel} ${oculta}`)

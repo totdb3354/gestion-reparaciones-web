@@ -166,8 +166,7 @@ function Cifras({ p, celebrar = false, desdeCero = false, quieto = false }: { p:
           {quieto ? (
             <span className="fuego-marco fuego-cabecera pc-barra" data-nivel={nivel} data-encendida={nivel >= 2 ? '' : undefined} />
           ) : (
-            // Con `tamano="detalle"` BarraFuego sale ya en su sitio; la clase le da el aspecto de la cabecera.
-            <BarraFuego pct={p.pct} terminado={p.terminado} tamano={desdeCero ? 'cabecera' : 'detalle'} celebrar={celebrar} etiqueta={etiquetaDe(p)} className="fuego-cabecera pc-barra" />
+            <BarraFuego pct={p.pct} terminado={p.terminado} tamano="cabecera" desdeCero={desdeCero} celebrar={celebrar} etiqueta={etiquetaDe(p)} className="pc-barra" />
           )}
           {p.terminado && <span aria-hidden="true" className="pc-hecho">✓</span>}
         </>

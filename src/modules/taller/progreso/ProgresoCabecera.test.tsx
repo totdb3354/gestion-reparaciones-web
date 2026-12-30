@@ -14,8 +14,8 @@ import { apuntarCelebrado, leerCelebrado } from './recuerdo'
 import { progreso } from './test/fabrica'
 
 vi.mock('./fuego/BarraFuego', () => ({
-  BarraFuego: (p: { pct: number; terminado: boolean; tamano: string; celebrar?: boolean; etiqueta: string; className?: string }) => (
-    <div role="progressbar" className={p.className} aria-valuetext={p.etiqueta} data-pct={p.pct} data-terminado={p.terminado} data-tamano={p.tamano} data-celebrar={p.celebrar === true} />
+  BarraFuego: (p: { pct: number; terminado: boolean; tamano: string; desdeCero?: boolean; celebrar?: boolean; etiqueta: string; className?: string }) => (
+    <div role="progressbar" className={p.className} aria-valuetext={p.etiqueta} data-pct={p.pct} data-terminado={p.terminado} data-tamano={p.tamano} data-desde-cero={p.desdeCero} data-celebrar={p.celebrar === true} />
   ),
 }))
 
@@ -240,7 +240,7 @@ describe('con el formulario de reparación abierto (spec §6.1): una sola barra 
 
   it('al abrirlo, la barra pasa al formulario; la de la cabecera guarda el sitio sin verse ni moverse; al cerrarlo, vuelve', async () => {
     const { formulario } = await abrirCon(progreso({ pct: 104 }))
-    expect(enCabecera().getByRole('progressbar')).toHaveAttribute('data-tamano', 'cabecera') // la primera vez, desde cero
+    expect(enCabecera().getByRole('progressbar')).toHaveAttribute('data-desde-cero', 'true') // la primera vez, desde cero
     formulario('abierto')
     expect(enFormulario().getByRole('button', { name: /^Tu progreso de hoy\. 104 %/ })).toBeInTheDocument()
     expect(barra()).toBe(enFormulario().getByRole('progressbar'))
@@ -255,14 +255,14 @@ describe('con el formulario de reparación abierto (spec §6.1): una sola barra 
     const { formulario } = await abrirCon(progreso({ pct: 64 }))
     for (const f of ['abierto', 'cerrado'] as const) {
       formulario(f)
-      expect(barra()).toHaveAttribute('data-tamano', 'detalle')
-      expect(barra()).toHaveClass('fuego-cabecera')
+      expect(barra()).toHaveAttribute('data-desde-cero', 'false')
+      expect(barra()).toHaveAttribute('data-tamano', 'cabecera')
     }
   })
   it('entrando por la dirección del formulario, la barra sale solo en él y se llena desde cero', async () => {
     await abrirCon(progreso({ pct: 64 }), 'abierto')
     expect(barra()).toBe(enFormulario().getByRole('progressbar'))
-    expect(barra()).toHaveAttribute('data-tamano', 'cabecera')
+    expect(barra()).toHaveAttribute('data-desde-cero', 'true')
   })
   it('guardar una fila sube la del formulario y celebra una vez; al cerrar no se repite', async () => {
     const { formulario, llega } = await abrirCon(progreso({ pct: 92 }))
