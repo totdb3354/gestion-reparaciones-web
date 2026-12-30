@@ -32,6 +32,31 @@ describe('DialogContent', () => {
   })
 })
 
+describe('DialogContent: la ✕ común', () => {
+  it('en el móvil es un cuadrado de 44 px fijo en la esquina; en el escritorio sigue en su sitio', () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Ventana</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    )
+    const cerrar = screen.getByRole('button', { name: 'Close' })
+    expect(cerrar).toHaveClass('max-md:fixed', 'max-md:top-1', 'max-md:right-1', 'max-md:size-11')
+    expect(cerrar).toHaveClass('absolute', 'top-4', 'right-4')
+  })
+  it('con showCloseButton={false} no hay ✕', () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined} showCloseButton={false}>
+          <DialogTitle>Ventana</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    )
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  })
+})
+
 describe('DialogContent: lo que flota por encima de la ventana', () => {
   // Radix registra su escucha de pointerdown con un setTimeout(0) al abrir: hay que dejar pasar un tick. Y esta versión da por
   // «fuera» el pulsado completo (pointerdown + click), así que se pulsa con user-event en vez de disparar solo el pointerdown.

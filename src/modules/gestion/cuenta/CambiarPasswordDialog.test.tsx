@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderConProviders, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { CambiarPasswordDialog } from './CambiarPasswordDialog'
 
 /** Registra los cuerpos de cada PATCH; por defecto responde 204. */
@@ -131,7 +132,7 @@ describe('CambiarPasswordDialog: guardado', () => {
     await userEvent.type(screen.getByLabelText('Confirmar nueva contraseña'), '{Enter}')
     await waitFor(() => expect(cuerpos).toHaveLength(1))
   })
-  it('"Guardar" y "Cancelar" quedan deshabilitados mientras responde y Esc no cierra', async () => {
+  it('"Guardar", "Cancelar" y la ✕ quedan deshabilitados mientras responde y Esc no cierra', async () => {
     let soltar!: () => void
     const espera = new Promise<void>((r) => { soltar = r })
     registrarCambio(async () => { await espera; return new HttpResponse(null, { status: 204 }) })
@@ -141,6 +142,7 @@ describe('CambiarPasswordDialog: guardado', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled())
     expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeDisabled()
     await userEvent.keyboard('{Escape}')
     expect(onCerrar).not.toHaveBeenCalled()
     soltar()
@@ -243,6 +245,59 @@ describe('CambiarPasswordDialog: cerrar', () => {
     expect(within(dlg).getByLabelText('Contraseña actual')).toHaveValue('')
     expect(within(dlg).getByLabelText('Nueva contraseña')).toHaveValue('')
     expect(within(dlg).queryByRole('alert')).not.toBeInTheDocument()
+  })
+})
+
+describe('CambiarPasswordDialog: móvil', () => {
+  it('la barra se queda fija arriba y lleva la ✕ «Cerrar», solo en el móvil', () => {
+    abrir()
+    const dlg = screen.getByRole('dialog', { name: 'Cambiar contraseña' })
+    expect(dlg).toHaveClass('max-md:flex', 'max-md:flex-col')
+    const barra = within(dlg).getByText('Cambiar contraseña').parentElement
+    expect(barra).toHaveClass('max-md:sticky', 'max-md:top-0', 'max-md:z-10', 'max-md:flex', 'max-md:shrink-0', 'max-md:items-center', 'max-md:justify-between', 'max-md:py-1.5', 'max-md:pr-1.5')
+    const cerrar = within(dlg).getByRole('button', { name: 'Cerrar' })
+    expect(barra).toContainElement(cerrar)
+    expect(cerrar).toHaveAttribute('type', 'button')
+    expect(cerrar).toHaveClass('md:hidden', 'size-11', 'shrink-0', 'text-white')
+  })
+  it('la ✕ cierra sin llamar al servidor, como «Cancelar»', async () => {
+    const cuerpos = registrarCambio()
+    const onCerrar = abrir()
+    await rellenar('secreta1', 'nueva-larga-123', '')
+    await userEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(onCerrar).toHaveBeenCalledTimes(1)
+    expect(cuerpos).toHaveLength(0)
+  })
+  it('abierta desde un menú, el foco va a la contraseña actual y no a la ✕, que va delante', async () => {
+    // Como en UserMenu: el menú aún retiene el foco cuando se monta la ventana, el `autoFocus` del campo se pierde y Radix
+    // enfoca lo primero que pueda (en jsdom, como en el móvil, la ✕ no está oculta).
+    function Arnes() {
+      const [abierto, setAbierto] = useState(false)
+      return (
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger>Cuenta</DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem onSelect={() => setAbierto(true)}>Cambiar contraseña</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <CambiarPasswordDialog abierto={abierto} onCerrar={() => setAbierto(false)} />
+        </>
+      )
+    }
+    renderConProviders(<Arnes />, { sesion: SESION_TEC })
+    await userEvent.click(screen.getByRole('button', { name: 'Cuenta' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Cambiar contraseña' }))
+    await screen.findByRole('dialog', { name: 'Cambiar contraseña' })
+    await waitFor(() => expect(screen.getByLabelText('Contraseña actual')).toHaveFocus())
+  })
+  it('campos a 16 px (sin zoom en el iPhone) y botones a 44 px', () => {
+    abrir()
+    for (const nombre of ['Contraseña actual', 'Nueva contraseña', 'Confirmar nueva contraseña']) {
+      expect(screen.getByLabelText(nombre)).toHaveClass('max-md:text-[16px]', 'text-[13px]', 'md:text-[13px]')
+    }
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveClass('max-md:min-h-11')
+    expect(screen.getByRole('button', { name: 'Guardar' })).toHaveClass('max-md:min-h-11')
   })
 })
 

@@ -20,7 +20,7 @@ export function DialogoSolicitarPieza({ abierto, tipo, variante, stock, inicial,
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && onCancelar()}>
       <DialogContent aria-describedby={undefined} className="max-w-[min(460px,calc(100%-2rem))] gap-2 bg-fondo-input p-4">
-        <DialogHeader>
+        <DialogHeader className="max-md:pb-1">
           <DialogTitle className="text-[14px] font-bold text-azul-medio">{`Solicitar pieza — ${tipo}`}</DialogTitle>
         </DialogHeader>
         <div className="text-[13px] text-azul-medio">

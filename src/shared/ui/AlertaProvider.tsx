@@ -54,7 +54,7 @@ export function AlertaProvider({ children }: { children: ReactNode }) {
       <Dialog open={aviso !== null} onOpenChange={(o) => !o && setAviso(null)}>
         <DialogContent onCloseAutoFocus={devolverFoco} className="max-w-[420px]">
           <DialogHeader>
-            <DialogTitle>{aviso?.titulo}</DialogTitle>
+            <DialogTitle className="max-sm:px-12 sm:max-md:pr-12">{aviso?.titulo}</DialogTitle>
             <DialogDescription className="whitespace-pre-line">{aviso?.msg}</DialogDescription>
           </DialogHeader>
           <DialogFooter>

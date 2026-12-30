@@ -61,17 +61,18 @@ export function MultiSelect<T>({ opciones, clave, etiqueta, seleccion, onChange,
         className={cn(
           'flex h-10 min-w-[200px] items-center justify-between rounded-3xl bg-azul-noche px-4 text-[12px] font-bold text-texto-nav-activo hover:bg-azul-noche-hover',
           'disabled:cursor-default disabled:bg-pill-bg disabled:text-texto-sub disabled:hover:bg-pill-bg',
+          'max-md:h-11 max-md:text-[14px]',
           className,
         )}
       >
         {textoBoton}
         <ChevronDown aria-hidden="true" className="size-4" />
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-h-72 w-56 overflow-auto rounded-lg border border-fila-sep bg-superficie p-2 shadow-md">
+      <PopoverContent align="start" className="max-h-72 w-56 overflow-auto rounded-lg border border-fila-sep bg-superficie p-2 shadow-md max-md:w-auto max-md:min-w-[max(14rem,var(--radix-popover-trigger-width))] max-md:max-w-[calc(100vw-1rem)] max-md:max-h-[min(24rem,var(--radix-popover-content-available-height))] max-md:p-1">
         {opcionTodas !== undefined && (
           <>
-            <label htmlFor={`${idBase}-todas`} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[12px] font-bold hover:bg-pill-bg">
-              <Checkbox id={`${idBase}-todas`} checked={todas} onCheckedChange={() => onChange(new Set(opciones.map(clave)))} aria-label={opcionTodas} />
+            <label htmlFor={`${idBase}-todas`} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[12px] font-bold hover:bg-pill-bg max-md:min-h-11 max-md:gap-3 max-md:px-2 max-md:text-[14px] max-md:has-[[data-state=checked]]:bg-seleccion-suave max-md:[label+&]:border-t max-md:[label+&]:border-pill-bg">
+              <Checkbox className="max-md:size-5" id={`${idBase}-todas`} checked={todas} onCheckedChange={() => onChange(new Set(opciones.map(clave)))} aria-label={opcionTodas} />
               {opcionTodas}
             </label>
             <div role="separator" className="my-1 border-t border-fila-sep" />
@@ -83,8 +84,8 @@ export function MultiSelect<T>({ opciones, clave, etiqueta, seleccion, onChange,
           return (
             <Fragment key={k}>
               {k === separadorAntes && i > 0 && <div role="separator" className="my-1 border-t border-fila-sep" />}
-              <label htmlFor={id} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[12px] hover:bg-pill-bg">
-                <Checkbox id={id} checked={seleccion.has(k)} onCheckedChange={(v) => toggle(k, v === true)} aria-label={etiqueta(o)} />
+              <label htmlFor={id} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[12px] hover:bg-pill-bg max-md:min-h-11 max-md:gap-3 max-md:px-2 max-md:text-[14px] max-md:has-[[data-state=checked]]:bg-seleccion-suave max-md:[label+&]:border-t max-md:[label+&]:border-pill-bg">
+                <Checkbox className="max-md:size-5" id={id} checked={seleccion.has(k)} onCheckedChange={(v) => toggle(k, v === true)} aria-label={etiqueta(o)} />
                 {etiqueta(o)}
               </label>
             </Fragment>
