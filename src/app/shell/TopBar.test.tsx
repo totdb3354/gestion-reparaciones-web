@@ -4,6 +4,7 @@ import { HttpResponse, http } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { Route } from 'react-router'
 import { handlersNotificaciones } from '@/modules/taller/notificaciones/test/handlers'
+import { progreso } from '@/modules/taller/progreso/test/fabrica'
 import { renderConProviders, SESION_ADMIN, SESION_SUPER, SESION_TEC } from '@/test/render'
 import { server } from '@/test/server'
 import { AppLayout } from './AppLayout'
@@ -165,5 +166,36 @@ describe('indicador de NSYS en la barra superior (0.9.18, spec §4.12)', () => {
     await new Promise((r) => setTimeout(r, 50))
     expect(pedidas).toBe(0)
     expect(screen.queryByRole('link', { name: 'NSYS sin datos' })).not.toBeInTheDocument()
+  })
+})
+
+describe('el progreso del técnico en la barra superior (1.21.0, spec 2026-12-29 §6.1)', () => {
+  const NOMBRE = /^Tu progreso de hoy\. 64 % de tu objetivo de hoy/
+  const antesQue = (a: HTMLElement, b: HTMLElement) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+  it('técnico: a la izquierda de su nombre, en cualquier pantalla', async () => {
+    server.use(http.get('*/api/mi-progreso', () => HttpResponse.json(progreso())))
+    renderConProviders(<AppLayout />, { sesion: SESION_TEC, ruta: '/stock' })
+    const boton = await within(screen.getByRole('banner')).findByRole('button', { name: NOMBRE })
+    expect(antesQue(boton, screen.getByRole('button', { name: /Hola, tecnico_n/ }))).toBe(true)
+  })
+  it('técnico que además es de logística: a la izquierda de la campana', async () => {
+    server.use(...handlersNotificaciones(), http.get('*/api/mi-progreso', () => HttpResponse.json(progreso())))
+    renderConProviders(<AppLayout />, { sesion: SESION_SUPER })
+    const boton = await screen.findByRole('button', { name: NOMBRE })
+    expect(antesQue(boton, screen.getByRole('button', { name: 'Notificaciones' }))).toBe(true)
+  })
+  it('el admin ni lo pide ni lo ve; con un servidor anterior (404) la barra queda como antes y sin avisos', async () => {
+    let pedidas = 0
+    server.use(...handlersNotificaciones(), http.get('*/api/mi-progreso', () => { pedidas++; return HttpResponse.json({ message: 'no' }, { status: 404 }) }))
+    const { unmount } = renderConProviders(<AppLayout />, { sesion: SESION_ADMIN })
+    await screen.findByRole('button', { name: 'Notificaciones' })
+    expect(pedidas).toBe(0)
+    unmount()
+    localStorage.clear()
+    renderConProviders(<AppLayout />, { sesion: SESION_TEC })
+    await waitFor(() => expect(pedidas).toBe(1))
+    expect(screen.queryByRole('button', { name: /^Tu progreso/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 })
