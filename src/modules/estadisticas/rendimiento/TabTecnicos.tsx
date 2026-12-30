@@ -63,7 +63,7 @@ function Explicacion({ f, obj, v }: { f: FilaTecnicoRendimiento; obj: ObjetivosR
   }
   if (f.jornadas < obj.minEquipo) lineas.push({ texto: `Hasta ${obj.minEquipo} jornadas no cuenta en la media, el mejor ni la mediana del equipo` })
   return (
-    <div className="sticky left-4 flex max-w-[calc(100vw-4rem)] flex-col max-md:max-w-[calc(100vw-5.5rem)] gap-1">
+    <div className="sticky left-4 flex w-[calc(100cqw-32px)] flex-col gap-1">
       {lineas.map((l) => <p key={l.texto} className={`text-[12px] text-azul-medio ${l.cuenta ? 'font-semibold' : ''}`}>{l.texto}</p>)}
       {f.mesPorCategoria.length > 0 && (
         <p className="text-[12px] text-azul-gris">
@@ -153,7 +153,7 @@ function TablaEquipo({ v, obj }: { v: VistaTecnicos; obj: ObjetivosRendimiento }
         <h2 className="text-[14px] font-bold text-azul-medio">Equipo</h2>
         {textoEquipo(v) && <span className="text-[12px] text-azul-gris">{textoEquipo(v)}</span>}
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto [container-type:inline-size]">
         <table aria-label="Equipo" className="w-full border-collapse">
           <thead>
             <tr>
