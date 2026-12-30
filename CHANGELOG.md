@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.20.2] - Sin publicar — Móvil: desplegables, ✕ y contraseña a tamaño de dedo
+## [1.20.2] - 2026-12-30 — Móvil: desplegables, ✕ y contraseña a tamaño de dedo
 
 - En el móvil, el desplegable de casillas (Tipo, Técnico, Incidencias…) tiene el botón y las filas a 44 px, letra y casilla más
   grandes, la fila marcada en azul suave y una línea entre filas. En Pendientes y Pulidos, «Filtrar por IMEI», «Limpiar filtros»
