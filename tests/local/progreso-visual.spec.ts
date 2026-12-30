@@ -244,6 +244,9 @@ for (const { ancho, alto } of ANCHOS) {
         if (mensaje) await expect(detalle(page).getByTestId('progreso-mensaje')).toContainText(mensaje)
         if (!p.conObjetivo) await expect(detalle(page)).not.toContainText(/objetivo|racha/i)
         await captura(detalle(page), `progreso-detalle-${nombre}-${ancho}.png`)
+        await page.emulateMedia({ reducedMotion: 'no-preference' })
+        await expect.poll(async () => (await enMarcha(page)).total).toBeGreaterThan(0)
+        expect((await enMarcha(page)).css, 'ninguna sin fin en CSS').toBe(0)
       })
     }
 
@@ -451,6 +454,10 @@ const cabeceraFormulario = (page: Page) => page.getByRole('button', { name: 'Cer
   return { alto: c.height, imei: sitio(texto), lineas: texto.getClientRects().length, modelo: sitio(document.querySelector('[aria-label="Filtrar por modelo"]')!), cerrar: sitio(x) }
 })
 
+/** La ventana entra creciendo del 95 al 100 % en 0,2 s: a mitad, su barra mide 46,82 px y no 47. Con el PC cargado la entrada empieza tarde y una
+ *  espera fija no basta. */
+const ventanaQuieta = (ventana: Locator) => ventana.evaluate(async (v) => { await Promise.all(v.getAnimations().map((a) => a.finished)) })
+
 for (const { ancho, alto } of [...ANCHOS.filter((a) => a.ancho < 1600), { ancho: 360, alto: 740 }]) {
   const movil = ancho < 768
   test(`en el formulario de reparación a ${ancho} px: una sola barra, sube al guardar, no mueve nada y al terminar sigue en la cabecera`, async ({ page }) => {
@@ -458,9 +465,9 @@ for (const { ancho, alto } of [...ANCHOS.filter((a) => a.ancho < 1600), { ancho:
     const { poner } = await preparar(page, 404, { formulario: FORMULARIO })
     const formulario = page.getByRole('dialog', { name: /^Nueva reparación/ })
     const barra = formulario.locator('.progreso-formulario')
-    await page.goto(RUTA_FORMULARIO)
+    await abrir(page, RUTA_FORMULARIO)
     await expect(formulario).toBeVisible()
-    await page.waitForTimeout(400) // la ventana entra con una animación
+    await ventanaQuieta(formulario)
     await expect(barra).toHaveCount(0)
     const sin = await cabeceraFormulario(page)
     expect(sin.lineas).toBe(1)
@@ -473,7 +480,7 @@ for (const { ancho, alto } of [...ANCHOS.filter((a) => a.ancho < 1600), { ancho:
     await expect(barra.getByTestId('progreso-pct'), 'no cuenta desde cero').toHaveText(/^92/, { timeout: 500 })
     await expect(indicador(page)).toBeHidden()
     expect(await animaciones(page), 'la de la cabecera, quieta').toEqual([])
-    await page.waitForTimeout(400)
+    await ventanaQuieta(formulario)
     expect(await cabeceraFormulario(page)).toEqual(sin)
 
     if (movil) await page.getByTestId('alternar-bat').click()
@@ -486,11 +493,17 @@ for (const { ancho, alto } of [...ANCHOS.filter((a) => a.ancho < 1600), { ancho:
       expect(await cabeceraFormulario(page), 'nada se mueve al subir').toEqual(sin)
       await page.waitForTimeout(100)
     }
-    await expect(page.getByRole('status').filter({ hasText: 'Llama azul' }), 'el aviso, también para el lector de pantalla').toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: 'Llama azul' }), 'el aviso, también para el lector de pantalla').toHaveCount(1)
     const a = (await aviso(page).boundingBox())!
     const t = (await page.getByRole('button', { name: 'Terminar asignación' }).boundingBox())!
     expect(movil ? a.y + a.height <= t.y : a.x + a.width <= t.x, 'el aviso no tapa «Terminar asignación»').toBe(true)
+    await aviso(page).click()
+    await expect(aviso(page), 'tocarlo lo quita antes de sus 4 s').toHaveCount(0, { timeout: 500 })
+    await expect(formulario).toBeVisible()
     await asentar(page)
+    const corren = await enMarcha(page)
+    expect(corren.total).toBeGreaterThan(0)
+    expect(corren.css, 'ninguna sin fin en CSS').toBe(0)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await llamaEntera(barra.locator(NOMBRES.llama))
     await page.emulateMedia({ reducedMotion: 'no-preference' })
