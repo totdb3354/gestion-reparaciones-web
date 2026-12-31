@@ -20,3 +20,12 @@ export async function entrar(page: Page, usuario: string, clave: string) {
   }
   await expect(page.getByText('FSGR:')).toBeVisible()
 }
+
+export const LETRERO_PRE = 'PREPRODUCCIÓN · datos de prueba'
+
+/** `entrar` y la guarda de producción: se niega a seguir (la prueba falla antes de escribir nada) si la web no enseña el letrero de
+ *  PREPRODUCCIÓN. Las E2E que escriben datos entran siempre por aquí. */
+export async function entrarEnPreprod(page: Page, usuario: string, clave: string) {
+  await entrar(page, usuario, clave)
+  expect(await page.getByText(LETRERO_PRE).isVisible(), `solo corre contra PREPRODUCCIÓN (letrero «${LETRERO_PRE}»)`).toBe(true)
+}
