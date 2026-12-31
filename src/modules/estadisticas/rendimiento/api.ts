@@ -1,5 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type CambioValor, type Calculo, type FilaEstimacionVista, type ObjetivosRendimiento, type PreviaObjetivo, type TablaPuntos, type VistaTecnicos } from '@/shared/api/client'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, type CambioValor, type Calculo, type Dias100, type FilaEstimacionVista, type ObjetivosRendimiento, type PreviaObjetivo, type TablaPuntos, type VistaTecnicos } from '@/shared/api/client'
 import { CLAVE_CARGA_TECNICOS } from '@/shared/api/cargaTecnicos'
 
 /** Raíz de las consultas de Estadísticas › Rendimiento: una escritura recarga todo lo de debajo. */
@@ -23,6 +23,17 @@ export function useTablaPuntos() {
 }
 export function useEstimacion() {
   return useQuery({ queryKey: [...CLAVE_RENDIMIENTO, 'estimacion'], queryFn: () => leer<FilaEstimacionVista[]>(api.GET('/api/rendimiento/estimacion')) })
+}
+
+/** «Días al 100 %» (spec 2026-12-29-progreso-tecnicos §5.2). `mes`: el del calendario («2026-11»); null = el actual. Mientras llega otro mes
+ *  se queda el que había. */
+export function useDias100(mes: string | null, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: [...CLAVE_RENDIMIENTO, 'dias-100', mes],
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: () => leer<Dias100>(api.GET('/api/rendimiento/dias-100', { params: { query: mes === null ? {} : { mes } } })),
+  })
 }
 
 /** Escrituras de Rendimiento: el error va dentro del diálogo de confirmación (silencian el global) y una escritura recarga la
