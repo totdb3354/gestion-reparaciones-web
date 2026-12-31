@@ -8,7 +8,7 @@ import type { Sesion } from '@/shared/session/storage'
 
 /**
  * Grupos de la columna lateral (0.9.14, spec «Navegación por grupos» §2), en este orden: Reparaciones (sus pestañas
- * dependen del rol), Stock (desde la 0.9.16 también: el técnico solo tiene «Stock actual»), Teléfonos (0.9.17: solo SUPERTECNICO y ADMIN), Estadísticas, Clientes y
+ * dependen del rol; sin ninguna, el grupo no sale), Stock (desde la 0.9.16 también: el técnico solo tiene «Stock actual»), Teléfonos (0.9.17: solo SUPERTECNICO y ADMIN), Estadísticas, Clientes y
  * Gestión: ADMIN entero; RENDIMIENTO, solo Usuarios (spec 2026-12-17 §9.2). Las pestañas no repiten el nombre del grupo (Estadísticas › Rendimiento, Clientes › Listado).
  * Estadísticas: «Rendimiento» (1.15.0) solo para el admin y «Carga por puntos» (spec 2026-12-17 §12.2) con RENDIMIENTO, que el
  * admin también tiene. Hasta que las dos se junten, la de la carga por puntos lleva otro nombre y otro icono.
@@ -42,5 +42,6 @@ export function gruposNav(sesion: Sesion | null): GrupoNav[] {
   } else if (tiene(sesion, 'RENDIMIENTO')) {
     grupos.push({ id: 'gestion', titulo: 'Gestión', enlaces: [{ to: '/gestion/usuarios', label: 'Usuarios', icono: UserCog }] })
   }
-  return grupos
+  // 1.21.0: Reparaciones se queda sin pestañas para quien no es ni técnico ni logística; una cabecera sola no sale.
+  return grupos.filter((g) => g.enlaces.length > 0)
 }

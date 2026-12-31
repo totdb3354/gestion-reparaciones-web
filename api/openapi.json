@@ -5705,6 +5705,35 @@
         }
       }
     },
+    "/api/rendimiento/dias-100" : {
+      "get" : {
+        "tags" : [ "rendimiento-controller" ],
+        "operationId" : "dias100",
+        "parameters" : [ {
+          "name" : "mes",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dias100"
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/pulidos/historial" : {
       "get" : {
         "tags" : [ "pulido-controller" ],
@@ -6012,6 +6041,30 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/mi-progreso" : {
+      "get" : {
+        "tags" : [ "mi-progreso-controller" ],
+        "operationId" : "leer_4",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MiProgreso"
+                }
+              }
+            }
+          },
+          "403" : {
+            "description" : "Forbidden"
+          },
+          "503" : {
+            "description" : "Service Unavailable"
           }
         }
       }
@@ -12249,6 +12302,208 @@
           }
         }
       },
+      "Dias100" : {
+        "required" : [ "desde", "festivos", "hoy", "jornadasTramo", "mes", "mesActual", "tecnicos" ],
+        "type" : "object",
+        "properties" : {
+          "hoy" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "desde" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "mes" : {
+            "type" : "string"
+          },
+          "mesActual" : {
+            "type" : "string"
+          },
+          "jornadasTramo" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "festivos" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          },
+          "tecnicos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Dias100FilaTecnico"
+            }
+          }
+        }
+      },
+      "Dias100Cuenta" : {
+        "required" : [ "al100", "medidos" ],
+        "type" : "object",
+        "properties" : {
+          "al100" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "medidos" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "Dias100Dia" : {
+        "required" : [ "fecha", "pct", "resultado" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "resultado" : {
+            "type" : "string",
+            "enum" : [ "SUMA", "CORTA", "TERMINADO", "NO_VINO", "FESTIVO", "NO_LABORABLE", "SIN_OBJETIVO", "SIN_FOTO" ]
+          },
+          "pct" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          }
+        }
+      },
+      "Dias100DiaPct" : {
+        "required" : [ "fecha", "pct" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "pct" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "nullable" : true
+      },
+      "Dias100FilaTecnico" : {
+        "required" : [ "conObjetivo", "dias", "esteMes", "idTec", "jornadas", "mediaMes", "mejorDia", "mejorRacha", "mesAnterior", "meses", "nombre", "racha", "rachas", "ultimoCorte" ],
+        "type" : "object",
+        "properties" : {
+          "idTec" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "nombre" : {
+            "type" : "string"
+          },
+          "conObjetivo" : {
+            "type" : "boolean"
+          },
+          "jornadas" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "racha" : {
+            "$ref" : "#/components/schemas/Dias100Tramo"
+          },
+          "ultimoCorte" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "mejorRacha" : {
+            "$ref" : "#/components/schemas/Dias100Tramo"
+          },
+          "esteMes" : {
+            "$ref" : "#/components/schemas/Dias100Cuenta"
+          },
+          "mesAnterior" : {
+            "$ref" : "#/components/schemas/Dias100Cuenta"
+          },
+          "mediaMes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "mejorDia" : {
+            "$ref" : "#/components/schemas/Dias100DiaPct"
+          },
+          "rachas" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Dias100Tramo"
+            }
+          },
+          "meses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Dias100Mes"
+            }
+          },
+          "dias" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Dias100Dia"
+            }
+          }
+        }
+      },
+      "Dias100Mes" : {
+        "required" : [ "desde", "hasta", "mejorTramo", "mes", "objetivo" ],
+        "type" : "object",
+        "properties" : {
+          "mes" : {
+            "type" : "string"
+          },
+          "mejorTramo" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "desde" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "hasta" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "objetivo" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        }
+      },
+      "Dias100Tramo" : {
+        "required" : [ "corte", "desde", "dias", "hasta", "pctCorte" ],
+        "type" : "object",
+        "properties" : {
+          "desde" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "hasta" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "dias" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "corte" : {
+            "type" : "string",
+            "format" : "date",
+            "nullable" : true
+          },
+          "pctCorte" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          }
+        }
+      },
       "Proveedor" : {
         "required" : [ "activo", "comentario", "divisa", "idProv", "nombre", "tipo" ],
         "type" : "object",
@@ -12517,6 +12772,64 @@
           "detalle" : {
             "type" : "string",
             "nullable" : true
+          }
+        }
+      },
+      "MiProgreso" : {
+        "required" : [ "conObjetivo", "dias", "esRecord", "fecha", "mejor", "mide", "pct", "racha", "terminado", "visible" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "visible" : {
+            "type" : "boolean"
+          },
+          "mide" : {
+            "type" : "boolean"
+          },
+          "pct" : {
+            "type" : "integer",
+            "format" : "int32",
+            "nullable" : true
+          },
+          "terminado" : {
+            "type" : "boolean"
+          },
+          "conObjetivo" : {
+            "type" : "boolean"
+          },
+          "racha" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mejor" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "esRecord" : {
+            "type" : "boolean"
+          },
+          "dias" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MiProgresoDia"
+            }
+          }
+        }
+      },
+      "MiProgresoDia" : {
+        "required" : [ "fecha", "resultado" ],
+        "type" : "object",
+        "properties" : {
+          "fecha" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "resultado" : {
+            "type" : "string",
+            "enum" : [ "SUMA", "CORTA", "NEUTRO" ]
           }
         }
       },

@@ -1,6 +1,7 @@
 import { useRef, useState, type Dispatch } from 'react'
 import { ConexionError, esErrorGestionadoGlobalmente, mensajeDeError, StaleDataError } from '@/shared/api/errors'
 import { useSession } from '@/shared/session/SessionProvider'
+import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { useAgotarComponente, useCompleta, useEditarReparacion, useGuardarFila } from './api'
 import { crearClavesIdempotencia } from '@/shared/lib/clavesIdempotencia'
@@ -36,6 +37,7 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
   const editarMut = useEditarReparacion()
   // En flujo nuevo y glass el servidor toma el técnico del token; el contrato exige el campo y se envía el de la sesión.
   const idTecSesion = sesion?.idTec ?? 0
+  const conLogistica = tiene(sesion, 'LOGISTICA')
   // Re-entrada en "terminar": el JavaFX llamaba al servidor en el hilo de la interfaz (nunca dos veces a la vez); aquí
   // un doble clic muy rápido podría invocar `terminar` dos veces antes de que `INICIO_GUARDADO` se refleje en `estado`.
   const enVuelo = useRef(false)
@@ -73,7 +75,7 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
     const cambiada = dudoso !== undefined && cambioTrasElFallo(estado, dudoso)
     const idRep = await enviar(envio)
     dispatch(accionEnvioGuardado(envio, idRep, fechaGuardado(new Date()), cambiada))
-    if (cambiada) mostrarError(textoCambiosNoGuardados([envio.nombre]))
+    if (cambiada) mostrarError(textoCambiosNoGuardados([envio.nombre], conLogistica))
   }
 
   async function ejecutarGuardarFila(idAsignacion: string, prefijo: string) {
@@ -145,7 +147,7 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
         if (cambiada) cambiadas.push(envio.nombre)
       } catch (e) {
         dispatch({ tipo: 'FALLO_GUARDADO' })
-        const avisos = cambiadas.length > 0 ? [textoCambiosNoGuardados(cambiadas)] : []
+        const avisos = cambiadas.length > 0 ? [textoCambiosNoGuardados(cambiadas, conLogistica)] : []
         // El corte de conexión ya abre su diálogo, pero no dice qué ha quedado en duda: este aviso lo sustituye.
         if (e instanceof ConexionError || !esErrorGestionadoGlobalmente(e)) avisos.push(textoReenvioFallido(envio, e))
         if (avisos.length > 0) mostrarError(avisos.join('\n\n'))
@@ -155,7 +157,7 @@ export function useGuardado({ estado, dispatch, onGuardado, antesDeCerrar }: Arg
     if (cambiadas.length === 0) return actual
     // Se guardó lo primero, no lo que hay ahora en pantalla: que el técnico lo vea antes de cerrar la asignación.
     dispatch({ tipo: 'FALLO_GUARDADO' })
-    mostrarError(`${textoCambiosNoGuardados(cambiadas)}\n\nLa asignación no se ha terminado: revísala y vuelve a terminar.`)
+    mostrarError(`${textoCambiosNoGuardados(cambiadas, conLogistica)}\n\nLa asignación no se ha terminado: revísala y vuelve a terminar.`)
     return null
   }
 

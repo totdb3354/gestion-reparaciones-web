@@ -9,8 +9,6 @@ import { imeisValidos } from '@/shared/lib/filtroImei'
 import { diaNsys, nombreMovilNsys } from '@/shared/lib/telefonoNsys'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
-import { useSession } from '@/shared/session/SessionProvider'
-import { tiene } from '@/shared/session/roles'
 import { useAlerta } from '@/shared/ui/AlertaProvider'
 import { CeldaFechas } from '@/shared/ui/CeldaFechas'
 import { ContextMenuItem, ContextMenuSeparator } from '@/shared/ui/context-menu'
@@ -50,19 +48,16 @@ function textoCeldaGrupo(g: GrupoImei, columna: string): string | null {
 
 /** Maestro "Agrupado por IMEI": calco de AgrupadoController en modo MAESTRO (sin columna Revisión ni etiqueta "Actualizado"). */
 export function ImeisPage() {
-  const { sesion } = useSession()
-  const puedeEditar = tiene(sesion, 'LOGISTICA')
   const navigate = useNavigate()
   const { mostrarError } = useAlerta()
   const trabajos = useTrabajos()
   const [filtros] = useStore(filtrosImeis)
   const grupos = useMemo(() => agruparVisibles(trabajos, filtros), [trabajos, filtros])
   const clientes = useMemo(() => opcionesCliente(trabajos), [trabajos])
-  // 0.9.17: al filtrar por un IMEI, el supertécnico y el admin ven también los móviles de NSYS sin trabajos del taller.
-  const veNsys = tiene(sesion, 'LOGISTICA')
+  // 0.9.17: al filtrar por un IMEI salen también los móviles de NSYS sin trabajos del taller.
   // Solo con un IMEI completo (15 dígitos, el primero escrito): con uno a medias saldría una lista de móviles sin relación.
   const imeiCompleto = [...imeisValidos(filtros.imei)][0] ?? ''
-  const { data: enNsys = [] } = useBuscarMoviles(imeiCompleto, veNsys && imeiCompleto !== '')
+  const { data: enNsys = [] } = useBuscarMoviles(imeiCompleto, imeiCompleto !== '')
   // Contra todos los trabajos, no contra los grupos visibles: un IMEI con trabajos fuera de las fechas del filtro no es «sin trabajos».
   const cargados = useTrabajosCargados()
   const sinTrabajos = !cargados ? [] : enNsys.filter((m) => !trabajos.some((t) => t.imei === m.imeiSn))
@@ -152,7 +147,7 @@ export function ImeisPage() {
         menuFila={(g, celda) => (
           <>
             <MenuCopiarCelda texto={textoCeldaGrupo(g, celda.columnaId)} celda={celda} />
-            {puedeEditar && g.telefonoUpdatedAt !== null && (
+            {g.telefonoUpdatedAt !== null && (
               <>
                 <ContextMenuSeparator />
                 <ContextMenuItem onSelect={() => setConObservacion(g)}>Editar observación</ContextMenuItem>

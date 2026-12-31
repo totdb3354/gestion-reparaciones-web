@@ -34,7 +34,8 @@ Necesita la web ya desplegada (no funciona contra un backend simulado). Exporta 
 npm run e2e
 ```
 `clientes.spec.ts` crea y borra un cliente de prueba llamado `E2E <timestamp>`. `taller.spec.ts` necesita además `TEC_USER`/`TEC_PASS`
-(un técnico con pendientes) y es de solo lectura: no crea, edita ni borra nada. `formulario.spec.ts` **escribe**: con `TEC_USER`
+(un técnico con pendientes) y es de solo lectura: el técnico entra en Pendientes y el supertécnico recorre Historial, IMEIs y un detalle.
+`formulario.spec.ts` **escribe**: con `TEC_USER`
 abre una asignación de reparación pendiente, guarda una fila (consume una unidad de stock), registra una solicitud de pieza y
 termina; con `E2E_USER` rechaza y recupera desde la campana solo la solicitud de ese IMEI y abre "Editar" del Historial sin
 guardar. La asignación la crea el propio test por la API (con `E2E_USER`, para el técnico de `TEC_USER`, sobre un IMEI
@@ -76,6 +77,10 @@ todo» y «Completar seleccionados» completan solo ese, tras la confirmación �
 sin confirmar), y que «Cancelar» en la del segundo no lo completa. Al final borra los pulidos, las asignaciones y los teléfonos
 de los dos IMEIs. Quedan líneas `CREAR_ASIGNACION_PULIDO`, `COMPLETAR_PULIDO_LOTE` y `ELIMINAR_REPARACION` en el registro.
 Solo contra un entorno de pruebas.
+`progreso.spec.ts` también **escribe** (solo en preproducción: se niega a seguir sin el letrero): con `ADMIN_USER` asigna un IMEI sintético a
+`E2E_TEC_PRUEBA`, `TEC_USER` (que tiene que ser su usuario) le guarda una batería, y comprueba que la barra del técnico y el panel de carga dan
+lo mismo; marca que hoy sale más tarde y lo quita; y comprueba que un técnico sin LOGISTICA no entra en Historial ni en IMEIs. Al final quita la
+salida y borra las reparaciones (la unidad vuelve al stock), la asignación y el teléfono.
 Sin credenciales (o sin `E2E_IMEI_PRUEBA`/`E2E_TEC_PRUEBA` en el caso
 de `asignar.spec.ts`, sin `E2E_SKU_PRUEBA` en el de `stock.spec.ts` y `pedidos.spec.ts`, o sin `ADMIN_USER`/`ADMIN_PASS` en el de
 `gestion.spec.ts`) en el entorno, los tests se saltan.

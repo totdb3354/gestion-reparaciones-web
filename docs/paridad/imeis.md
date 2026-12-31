@@ -13,9 +13,9 @@ Capturas de referencia (documentación privada, fuera del repo): `taller/{imeis-
 
 ## Común a maestro y detalle
 
-- [x] Roles: los tres. Entrada "IMEIs" de la columna lateral; pulsarla estando en el detalle vuelve al maestro (equivale a "← Volver").
+- [x] Roles: los tres. **1.21.0:** solo con LOGISTICA. Entrada "IMEIs" de la columna lateral; pulsarla estando en el detalle vuelve al maestro (equivale a "← Volver").
 - [x] Rutas: `/reparaciones/imeis` (maestro) y `/reparaciones/imeis/:imei` (detalle).
-- [x] Datos: la unión de `GET /api/reparaciones/historial`, `GET /api/glass/historial` y `GET /api/pulidos/historial` (las mismas consultas que el Historial, compartidas en caché). El TECNICO recibe solo sus trabajos (lo fuerza el servidor), así que solo ve los IMEIs en los que ha trabajado y, en el detalle, solo sus trabajos; SUPERTECNICO y ADMIN ven todo.
+- [x] Datos: la unión de `GET /api/reparaciones/historial`, `GET /api/glass/historial` y `GET /api/pulidos/historial` (las mismas consultas que el Historial, compartidas en caché). El TECNICO recibe solo sus trabajos (lo fuerza el servidor), así que solo ve los IMEIs en los que ha trabajado y, en el detalle, solo sus trabajos; SUPERTECNICO y ADMIN ven todo. **1.21.0:** el TECNICO ya no entra; el servidor responde 403 a los tres historiales.
 - [x] Título "Agrupado por IMEI" (24 px negrita azul medio). Sin etiqueta "Actualizado" (el JavaFX no la tiene). Refresco cada 60 s (5 s con el banner) y al volver a la pestaña para TECNICO y SUPERTECNICO; ADMIN solo al volver a la pestaña.
 - [x] Los filtros Técnico, Desde/Hasta e Incidencias son los mismos controles en maestro y detalle y conservan su valor al entrar y salir del detalle; "Limpiar filtros" los vacía todos (también IMEI y Cliente).
 - [x] Filtro "Técnico" (multiselección navy, 130 px; "Técnico" / nombre / "N técnicos"; lista completa de `GET /api/tecnicos`, los tres roles). En el maestro deja los IMEIs en los que **alguno** de los técnicos marcados tiene un trabajo; en el detalle ordena primero los trabajos de los marcados y después los de otros, atenuados (opacidad 0,45).
@@ -131,3 +131,8 @@ Añadido, decidido en la spec `2026-10-25-v0922-plantillas-nsys-design.md` (raí
   (F → «CF021», FD → «Desguace», RMA → «Funcionalidad pendiente»; sin caja también), sin los de trabajo abierto ni los de
   pedido; en grupos por la caja que toca, con «Copiar IMEIs». Sin «Hecho». Campo `cajas` de `GET
   /api/stock-telefonos/por-pasar/tarjetas`.
+
+## 1.21.0 — Solo con LOGISTICA (diferencia deliberada)
+
+Como el Historial: sin LOGISTICA no está en la columna y por la dirección sale el aviso de permisos y se vuelve a la entrada. Pruebas:
+`rutas.test.tsx` y `tests/e2e/progreso.spec.ts`.

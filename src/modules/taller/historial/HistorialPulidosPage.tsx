@@ -5,8 +5,6 @@ import { descargarCsv } from '@/shared/lib/csv'
 import { formatear } from '@/shared/lib/fechas'
 import { imeisValidos } from '@/shared/lib/filtroImei'
 import { useStore } from '@/shared/lib/store'
-import { useSession } from '@/shared/session/SessionProvider'
-import { tiene } from '@/shared/session/roles'
 import { BotonSecundario } from '@/shared/ui/Botones'
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog'
 import { ContextMenuItem, ContextMenuSeparator } from '@/shared/ui/context-menu'
@@ -59,9 +57,6 @@ const COLUMNAS: ColumnDef<ReparacionResumen>[] = [
 ]
 
 export function HistorialPulidosPage() {
-  const { sesion } = useSession()
-  const puedeEditar = tiene(sesion, 'LOGISTICA')
-  const global = tiene(sesion, 'LOGISTICA')
   const { data = [], dataUpdatedAt, isRefetchError, refetch } = useHistorial('PULIDO')
   const { data: tecnicos = [] } = useTecnicos(true)
   const [filtroImei, setFiltroImei] = useStore(filtroImeiHistorial)
@@ -77,7 +72,7 @@ export function HistorialPulidosPage() {
     return data.filter((r) => pasaImeis(r.imei, imeis) && pasaTecnico(r.idTec, filtros.tecnicos) && pasaFechas(r, filtros.desde, filtros.hasta))
   }, [data, filtroImei, filtros])
 
-  useRegistrarExportable(() => descargarCsv('historial_pulidos', cabecerasHistorialPulidos(global), visibles.map((r) => filaHistorialPulido(r, global))))
+  useRegistrarExportable(() => descargarCsv('historial_pulidos', cabecerasHistorialPulidos(true), visibles.map((r) => filaHistorialPulido(r, true))))
 
   return (
     <div className="p-10">
@@ -101,18 +96,14 @@ export function HistorialPulidosPage() {
         getRowId={(r) => r.idRep}
         seleccionada={seleccionada}
         onSeleccionar={setSeleccionada}
-        menuFila={(r, celda) =>
-          puedeEditar ? (
-            <>
-              <ContextMenuItem onSelect={() => setAEditar(r)}><img src="/editar.png" alt="" className="mr-2 h-3.5 w-3.5" />Editar modelo</ContextMenuItem>
-              <ContextMenuItem onSelect={() => setABorrar(r)}>Borrar</ContextMenuItem>
-              <ContextMenuSeparator />
-              <MenuCopiarCelda texto={textoCelda(r, celda.columnaId)} celda={celda} />
-            </>
-          ) : (
+        menuFila={(r, celda) => (
+          <>
+            <ContextMenuItem onSelect={() => setAEditar(r)}><img src="/editar.png" alt="" className="mr-2 h-3.5 w-3.5" />Editar modelo</ContextMenuItem>
+            <ContextMenuItem onSelect={() => setABorrar(r)}>Borrar</ContextMenuItem>
+            <ContextMenuSeparator />
             <MenuCopiarCelda texto={textoCelda(r, celda.columnaId)} celda={celda} />
-          )
-        }
+          </>
+        )}
       />
       <EtiquetaActualizado actualizadoEn={dataUpdatedAt} sinActualizar={isRefetchError} onRecargar={() => refetch({ throwOnError: true })} />
       <ConfirmDialog abierto={aBorrar !== null} conMotivo titulo={`Borrar pulido ${aBorrar?.idRep ?? ''}`} descripcion={aBorrar ? `Se borrará ${aBorrar.idRep} del historial de pulido. Escribe el motivo.` : ''} textoAccion="Borrar"

@@ -1,8 +1,9 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AvisoBreveHost, DURACION_AVISO_MS } from './AvisoBreve'
 import { avisar } from './avisos'
+import { Dialog, DialogContent, DialogTitle } from './dialog'
 
 describe('AvisoBreve (spec 2026-10-13 §2.7)', () => {
   afterEach(() => vi.useRealTimers())
@@ -12,10 +13,26 @@ describe('AvisoBreve (spec 2026-10-13 §2.7)', () => {
     expect(screen.queryByTestId('aviso-breve')).not.toBeInTheDocument()
   })
 
+  it('la región que lee el lector de pantalla está antes de que llegue el texto, vacía, y es siempre la misma', () => {
+    vi.useFakeTimers()
+    render(<AvisoBreveHost />)
+    const region = screen.getByRole('status')
+    expect(region).toBeEmptyDOMElement()
+    expect(region).not.toHaveAttribute('class')
+    expect(region.parentElement).toBe(document.body)
+    act(() => avisar({ texto: 'Primero', tipo: 'ok' }))
+    act(() => avisar({ texto: 'Segundo', tipo: 'ok' }))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toHaveTextContent('Segundo')
+    act(() => vi.advanceTimersByTime(DURACION_AVISO_MS))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region).toBeEmptyDOMElement()
+  })
+
   it('enseña el texto con su icono y no es un diálogo', () => {
     render(<AvisoBreveHost />)
     act(() => avisar({ texto: 'Entregado a Técnico H · Abierto', tipo: 'ok' }))
-    const aviso = screen.getByRole('status')
+    const aviso = within(screen.getByRole('status')).getByTestId('aviso-breve')
     expect(aviso).toHaveTextContent('Entregado a Técnico H · Abierto')
     expect(aviso).toHaveAttribute('data-tipo', 'ok')
     expect(aviso).toHaveTextContent('✓')
@@ -52,6 +69,12 @@ describe('AvisoBreve (spec 2026-10-13 §2.7)', () => {
     expect(screen.getByTestId('aviso-breve')).toHaveTextContent('Segundo')
     act(() => vi.advanceTimersByTime(1000))
     expect(screen.queryByTestId('aviso-breve')).not.toBeInTheDocument()
+  })
+
+  it('con una ventana abierta también se lee: no queda dentro de lo que ella oculta al lector de pantalla', () => {
+    render(<><AvisoBreveHost /><Dialog open><DialogContent aria-describedby={undefined}><DialogTitle>Ventana</DialogTitle></DialogContent></Dialog></>)
+    act(() => avisar({ texto: 'Día completo. Bien hecho.', tipo: 'ok' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Día completo. Bien hecho.')
   })
 
   it('un clic lo cierra', async () => {

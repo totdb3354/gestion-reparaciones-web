@@ -5,8 +5,6 @@ import { descargarCsv } from '@/shared/lib/csv'
 import { useEsMovil } from '@/shared/lib/movil'
 import { useStore } from '@/shared/lib/store'
 import { cn } from '@/shared/lib/utils'
-import { useSession } from '@/shared/session/SessionProvider'
-import { tiene } from '@/shared/session/roles'
 import { avisar } from '@/shared/ui/avisos'
 import { BotonSecundario } from '@/shared/ui/Botones'
 import { copiarAlPortapapeles } from '@/shared/ui/copiar'
@@ -41,13 +39,9 @@ export function ImeiDetallePage() {
   const location = useLocation()
   // Desde el stock de teléfonos se vuelve a él (con su modelo y filtros); desde cualquier otro sitio, a la lista de IMEIs.
   const volverA = (location.state as { desde?: string } | null)?.desde === '/telefonos/stock' ? '/telefonos/stock' : '/reparaciones/imeis'
-  const { sesion } = useSession()
-  const puedeEditar = tiene(sesion, 'LOGISTICA')
   const trabajos = useTrabajos()
-  // 0.9.17: la ficha de NSYS y el rastro, solo para SUPERTECNICO y ADMIN; el TECNICO ve el detalle como hoy.
-  const veNsys = tiene(sesion, 'LOGISTICA')
-  const ficha = useFichaMovil(imei, veNsys)
-  const rastro = useRastro(imei, veNsys && !!ficha.data)
+  const ficha = useFichaMovil(imei, true)
+  const rastro = useRastro(imei, !!ficha.data)
   const [rastroAbierto, setRastroAbierto] = useState(false)
   // El panel del rastro se queda montado mientras sale (desliza hacia la derecha).
   const rastroPresente = usePresencia(rastroAbierto && rastro.data ? rastro.data : null)
@@ -79,7 +73,7 @@ export function ImeiDetallePage() {
   // Móvil: la hoja «⋯» de cada trabajo, con las opciones del clic derecho (opcionesHistorial) y «Copiar Id» (no hay celda que copiar).
   const movil = useEsMovil()
   const opcionesHoja = (r: ReparacionResumen): OpcionHoja[] => [
-    ...opcionesHistorial(r, puedeEditar, tiene(sesion, 'LOGISTICA')).map((o) => ({ clave: o.clave, texto: o.texto, peligro: o.clave === 'borrar' })),
+    ...opcionesHistorial(r, true, true).map((o) => ({ clave: o.clave, texto: o.texto, peligro: o.clave === 'borrar' })),
     { clave: 'copiarId', texto: 'Copiar Id' },
   ]
   const elegirEnHoja = (r: ReparacionResumen, clave: string) => {
@@ -105,17 +99,17 @@ export function ImeiDetallePage() {
       ) : (
         <h1 className="mb-2 text-2xl font-bold text-azul-medio">Agrupado por IMEI</h1>
       )}
-      {/* Sin ficha (técnico, o IMEI que no está en NSYS), el IMEI y el modelo, que en el escritorio van en la barra de encima de la tabla. */}
-      {movil && !(veNsys && ficha.data) && (
+      {/* Sin ficha (IMEI que no está en NSYS), el IMEI y el modelo, que en el escritorio van en la barra de encima de la tabla. */}
+      {movil && !ficha.data && (
         <p className="mb-2 text-[14px] font-bold text-azul-medio">{`IMEI: ${imei}`}{modelo && <span className="font-normal text-azul-gris">{` • ${modelo}`}</span>}</p>
       )}
-      {veNsys && ficha.data && <FichaMovil ficha={ficha.data} eventos={rastro.data?.length ?? null} onVerRastro={() => setRastroAbierto(true)}
+      {ficha.data && <FichaMovil ficha={ficha.data} eventos={rastro.data?.length ?? null} onVerRastro={() => setRastroAbierto(true)}
         onCorregir={() => setCorrigiendo(true)} />}
-      {/* 0.9.21: solo SUPERTECNICO y ADMIN (veNsys) y solo si el IMEI está en el espejo (ficha.data). */}
-      {veNsys && ficha.data && <CorregirTallerDialog ficha={ficha.data} abierto={corrigiendo} onCerrar={() => setCorrigiendo(false)} />}
+      {/* 0.9.21: solo si el IMEI está en el espejo (ficha.data). */}
+      {ficha.data && <CorregirTallerDialog ficha={ficha.data} abierto={corrigiendo} onCerrar={() => setCorrigiendo(false)} />}
       <BarraFiltrosImeis modo="detalle" />
       {movil ? (
-        <TrabajosMovil filas={detalle.filas} vacio={veNsys && sinTrabajos ? 'Este móvil no ha pasado por el taller' : ''} patronFechas={FMT}
+        <TrabajosMovil filas={detalle.filas} vacio={sinTrabajos ? 'Este móvil no ha pasado por el taller' : ''} patronFechas={FMT}
           esAjena={(r) => esAjeno(r, filtros)} seleccionada={seleccionada} peticion={peticionDesplazamiento} onIrA={irA}
           opciones={opcionesHoja} onElegir={elegirEnHoja} />
       ) : (
@@ -131,7 +125,7 @@ export function ImeiDetallePage() {
         <DataTable
           columns={columnas}
           data={detalle.filas}
-          vacio={veNsys && sinTrabajos ? 'Este móvil no ha pasado por el taller' : ''}
+          vacio={sinTrabajos ? 'Este móvil no ha pasado por el taller' : ''}
           ajuste="estirar"
           // tabla.setFixedCellSize(44), la misma tabla que el maestro
           altoFila={44}
@@ -140,7 +134,7 @@ export function ImeiDetallePage() {
           onSeleccionar={setSeleccionada}
           pedirDesplazamiento={peticionDesplazamiento}
           filaClase={(r) => cn('border-l-8', estadoIncidencia(r) === 'abiertas' ? 'border-l-fila-incidencia-brd' : estadoIncidencia(r) === 'cerradas' ? 'border-l-fila-reparado-brd' : 'border-l-transparent', esAjeno(r, filtros) && 'opacity-45')}
-          menuFila={(r, celda) => <MenuHistorial rep={r} celda={celda} texto={textoCeldaTrabajo(r, celda.columnaId, FMT)} puedeEditar={puedeEditar} puedeCorregirCliente={tiene(sesion, 'LOGISTICA')} acciones={accionesMenu} />}
+          menuFila={(r, celda) => <MenuHistorial rep={r} celda={celda} texto={textoCeldaTrabajo(r, celda.columnaId, FMT)} puedeEditar puedeCorregirCliente acciones={accionesMenu} />}
         />
         </>
       )}

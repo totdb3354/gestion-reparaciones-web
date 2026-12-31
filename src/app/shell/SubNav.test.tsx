@@ -39,7 +39,7 @@ describe('columna lateral por grupos', () => {
   it('en cualquier ruta salen todos los grupos del rol, en orden, con sus pestañas', () => {
     renderConProviders(<SubNav />, { sesion: SESION_TEC, ruta: '/clientes' })
     expect(columna().getAllByRole('button', { name: CABECERAS }).map((b) => b.textContent)).toEqual(['Reparaciones', 'Stock', 'Clientes'])
-    expect(columna().getAllByRole('link').map((l) => l.textContent)).toEqual(['Pendientes', 'Historial', 'IMEIs', 'Stock actual', 'Listado'])
+    expect(columna().getAllByRole('link').map((l) => l.textContent)).toEqual(['Pendientes', 'Stock actual', 'Listado'])
     expect(columna().getByRole('link', { name: 'Listado' })).toHaveAttribute('aria-current', 'page')
   })
 
@@ -158,13 +158,15 @@ describe('número de Pendientes en la columna', () => {
     const pendientes = screen.getByRole('link', { name: /Pendientes/ })
     expect(pendientes).toHaveAttribute('aria-current', 'page')
     expect(await screen.findByText('99+')).toHaveClass('bg-superficie', 'text-azul-noche')
-    expect(screen.getByRole('link', { name: 'IMEIs' })).toHaveAttribute('href', '/reparaciones/imeis')
+    expect(screen.queryByRole('link', { name: 'Historial' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'IMEIs' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Asignaciones' })).not.toBeInTheDocument()
   })
   it('el badge no se pinta a cero', async () => {
     server.use(http.get('*/api/reparaciones/pendientes/contadores', () => HttpResponse.json({ reparaciones: 0, glass: 0, pulidos: 0 })))
     renderConProviders(<SubNav />, { sesion: SESION_SUPER, ruta: '/reparaciones/historial' })
     expect(screen.getByRole('link', { name: 'Asignaciones' })).toHaveAttribute('href', '/reparaciones/asignaciones')
+    expect(screen.getByRole('link', { name: 'IMEIs' })).toHaveAttribute('href', '/reparaciones/imeis')
     await screen.findByRole('link', { name: 'Pendientes' })
     expect(screen.queryByText('0')).not.toBeInTheDocument()
   })
@@ -273,12 +275,10 @@ describe('plegar la columna lateral', () => {
     const nav = screen.getByRole('navigation', { name: 'Sub-navegación' })
     expect(within(nav).queryAllByRole('button', { name: CABECERAS })).toHaveLength(0)
     expect(within(nav).getAllByRole('link').map((l) => l.getAttribute('aria-label'))).toEqual([
-      'Reparaciones · Historial',
-      'Reparaciones · IMEIs',
       'Stock · Stock actual',
       'Clientes · Listado',
     ])
-    expect(nav.querySelectorAll('div[aria-hidden="true"].h-px')).toHaveLength(2)
+    expect(nav.querySelectorAll('div[aria-hidden="true"].h-px')).toHaveLength(1)
   })
 
   it('arranca plegada si el navegador lo recuerda', () => {
@@ -331,7 +331,7 @@ describe('columna lateral plegada: números y nombre de cada icono', () => {
 
   it('abierta, el número sigue detrás del nombre, como antes', async () => {
     server.use(http.get('*/api/reparaciones/pendientes/contadores', () => HttpResponse.json({ reparaciones: 1, glass: 1, pulidos: 1 })))
-    renderConProviders(<SubNav />, { sesion: SESION_TEC, ruta: '/reparaciones/historial' })
+    renderConProviders(<SubNav />, { sesion: SESION_TEC, ruta: '/clientes' })
     const numero = await within(screen.getByRole('link', { name: /Pendientes/ })).findByText('3')
     expect(numero).toHaveClass('ml-2')
     expect(numero).not.toHaveClass('absolute')

@@ -42,6 +42,15 @@ const COLUMNAS = [
 /** Móvil: el diálogo a toda la pantalla (sin los 48 px de margen ni el ancho mínimo de la tabla) y sin desplazarse de lado. */
 const CLASES_DIALOGO_MOVIL = 'flex h-dvh max-h-dvh w-full max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 bg-fondo-vista p-0'
 
+/** El progreso del técnico va antes que lo demás de la cabecera: sin esto, el foco inicial pasaría a su botón. */
+function focoInicial(e: Event) {
+  const ventana = e.target as HTMLElement
+  if (!ventana.querySelector('.progreso-formulario')) return
+  e.preventDefault()
+  const primero = Array.from(ventana.querySelectorAll<HTMLElement>('button:enabled')).find((b) => !b.closest('.progreso-formulario'))
+  primero?.focus({ preventScroll: true })
+}
+
 /** El formulario de reparación como diálogo modal sobre la lista. La URL lo gobierna: quien lo monta (formulario/rutas.tsx)
  *  decide a dónde se vuelve en `onCerrar`. Sin hooks aquí: cada modo tiene su cargador (el flujo nuevo y el de glass comparten
  *  el suyo: `cargarNuevo` deduce la categoría del prefijo de la asignación). */
@@ -159,6 +168,7 @@ function FormularioCargado({ carga, onCerrar }: { carga: CargaFormulario; onCerr
         aria-describedby={undefined}
         showCloseButton={false}
         onInteractOutside={(e) => e.preventDefault()}
+        onOpenAutoFocus={focoInicial}
         className={movil ? CLASES_DIALOGO_MOVIL : 'flex h-[calc(100vh-48px)] max-h-[calc(100vh-48px)] w-[calc(100vw-48px)] max-w-none flex-col gap-0 overflow-x-auto overflow-y-hidden rounded-none border-0 bg-fondo-vista p-0'}
       >
         <DialogTitle className="sr-only">{titulo}</DialogTitle>

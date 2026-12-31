@@ -2596,6 +2596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rendimiento/dias-100": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dias100"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pulidos/historial": {
         parameters: {
             query?: never;
@@ -2748,6 +2764,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["buscar_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mi-progreso": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["leer_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5069,6 +5101,81 @@ export interface components {
             /** Format: double */
             factor: number | null;
         };
+        Dias100: {
+            /** Format: date */
+            hoy: string;
+            /** Format: date */
+            desde: string | null;
+            mes: string;
+            mesActual: string;
+            /** Format: int32 */
+            jornadasTramo: number;
+            festivos: string[];
+            tecnicos: components["schemas"]["Dias100FilaTecnico"][];
+        };
+        Dias100Cuenta: {
+            /** Format: int32 */
+            al100: number;
+            /** Format: int32 */
+            medidos: number;
+        };
+        Dias100Dia: {
+            /** Format: date */
+            fecha: string;
+            /** @enum {string} */
+            resultado: "SUMA" | "CORTA" | "TERMINADO" | "NO_VINO" | "FESTIVO" | "NO_LABORABLE" | "SIN_OBJETIVO" | "SIN_FOTO";
+            /** Format: int32 */
+            pct: number | null;
+        };
+        Dias100DiaPct: {
+            /** Format: date */
+            fecha: string;
+            /** Format: int32 */
+            pct: number;
+        } | null;
+        Dias100FilaTecnico: {
+            /** Format: int32 */
+            idTec: number;
+            nombre: string;
+            conObjetivo: boolean;
+            /** Format: double */
+            jornadas: number;
+            racha: components["schemas"]["Dias100Tramo"];
+            /** Format: date */
+            ultimoCorte: string | null;
+            mejorRacha: components["schemas"]["Dias100Tramo"];
+            esteMes: components["schemas"]["Dias100Cuenta"];
+            mesAnterior: components["schemas"]["Dias100Cuenta"];
+            /** Format: int32 */
+            mediaMes: number | null;
+            mejorDia: components["schemas"]["Dias100DiaPct"];
+            rachas: components["schemas"]["Dias100Tramo"][];
+            meses: components["schemas"]["Dias100Mes"][];
+            dias: components["schemas"]["Dias100Dia"][];
+        };
+        Dias100Mes: {
+            mes: string;
+            /** Format: double */
+            mejorTramo: number;
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
+            /** Format: double */
+            objetivo: number;
+        };
+        Dias100Tramo: {
+            /** Format: date */
+            desde: string;
+            /** Format: date */
+            hasta: string;
+            /** Format: int32 */
+            dias: number;
+            /** Format: date */
+            corte: string | null;
+            /** Format: int32 */
+            pctCorte: number | null;
+        };
         Proveedor: {
             /** Format: int32 */
             idProv: number;
@@ -5158,6 +5265,28 @@ export interface components {
             /** Format: date-time */
             vistoEn: string;
             detalle: string | null;
+        };
+        MiProgreso: {
+            /** Format: date */
+            fecha: string;
+            visible: boolean;
+            mide: boolean;
+            /** Format: int32 */
+            pct: number | null;
+            terminado: boolean;
+            conObjetivo: boolean;
+            /** Format: int32 */
+            racha: number;
+            /** Format: int32 */
+            mejor: number;
+            esRecord: boolean;
+            dias: components["schemas"]["MiProgresoDia"][];
+        };
+        MiProgresoDia: {
+            /** Format: date */
+            fecha: string;
+            /** @enum {string} */
+            resultado: "SUMA" | "CORTA" | "NEUTRO";
         };
         Lote: {
             /** Format: int32 */
@@ -10669,6 +10798,35 @@ export interface operations {
             };
         };
     };
+    dias100: {
+        parameters: {
+            query?: {
+                mes?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Dias100"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getHistorial_1: {
         parameters: {
             query?: {
@@ -10902,6 +11060,40 @@ export interface operations {
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
+            };
+        };
+    };
+    leer_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MiProgreso"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

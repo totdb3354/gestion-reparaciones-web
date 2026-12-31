@@ -56,8 +56,10 @@ export function accionEnvioGuardado(envio: EnvioFila, idRep: string, fecha: stri
   return { tipo: 'ACCION_GUARDADA', id: envio.destino.id, idRep, fecha, ...(cambiada ? { texto: enviada.observacion ?? '' } : {}) }
 }
 
-export function textoCambiosNoGuardados(nombres: string[]): string {
-  return `Ya consta guardado con los datos del primer intento: ${nombres.join(', ')}.\nLo que cambiaste después no se ha guardado. Si hay que corregirlo, se hace desde el historial.`
+/** Quien no tiene LOGISTICA no entra en el historial (1.21.0): se le manda a logística. */
+export function textoCambiosNoGuardados(nombres: string[], conLogistica: boolean): string {
+  const corregir = conLogistica ? 'Si hay que corregirlo, se hace desde el historial.' : 'Si hay que corregirlo, díselo a logística.'
+  return `Ya consta guardado con los datos del primer intento: ${nombres.join(', ')}.\nLo que cambiaste después no se ha guardado. ${corregir}`
 }
 
 /** Aviso cuando el reenvío previo a «Terminar asignación» no sale bien. */

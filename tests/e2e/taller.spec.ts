@@ -5,8 +5,8 @@ import { credenciales } from './credenciales.ts'
  *  del texto vacío no lo llevan, así que "hay al menos una fila" no se cumple con la tabla vacía. */
 const filasDeDatos = (page: Page) => page.getByRole('table').locator('tr[aria-selected]')
 
-/** Recorrido del técnico por el taller: Pendientes con filas → Historial → IMEIs → detalle → volver. Solo lectura. */
-test('técnico: pendientes, historial, IMEIs y detalle', async ({ page }) => {
+/** Entrada del técnico: Pendientes con filas. Historial e IMEIs son de LOGISTICA desde la 1.21.0 (`progreso.spec.ts`). Solo lectura. */
+test('técnico: entra en sus pendientes', async ({ page }) => {
   const { usuario, clave } = credenciales('TEC_USER', 'TEC_PASS')
   await page.goto('/login')
   await page.getByPlaceholder('Usuario').fill(usuario)
@@ -14,21 +14,31 @@ test('técnico: pendientes, historial, IMEIs y detalle', async ({ page }) => {
   await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
   await expect(page.getByText('FSGR:')).toBeVisible()
 
-  // Entrada del técnico: Pendientes, con el toggle Reparaciones activo y al menos una fila de datos
+  // Pendientes, con el toggle Reparaciones activo y al menos una fila de datos
   await expect(page).toHaveURL(/\/reparaciones\/pendientes$/)
   await expect(page.getByRole('heading', { name: 'Mis asignaciones pendientes' })).toBeVisible()
   await expect(page.getByRole('link', { name: /^Reparaciones \(/ })).toHaveAttribute('aria-current', 'page')
   await expect(filasDeDatos(page).first()).toBeVisible()
+})
 
-  await page.getByRole('link', { name: 'Historial' }).click()
-  await expect(page.getByRole('heading', { name: 'Mis reparaciones' })).toBeVisible()
+/** Recorrido del supertécnico: Historial → IMEIs → detalle → volver. Solo lectura. */
+test('supertécnico: historial, IMEIs y detalle', async ({ page }) => {
+  const { usuario, clave } = credenciales('E2E_USER', 'E2E_PASS')
+  await page.goto('/login')
+  await page.getByPlaceholder('Usuario').fill(usuario)
+  await page.getByPlaceholder('Contraseña').fill(clave)
+  await page.getByRole('button', { name: 'Iniciar Sesión' }).click()
+  await expect(page).toHaveURL(/\/reparaciones\/asignaciones$/)
+
+  await page.getByRole('link', { name: 'Historial', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Historial de reparaciones' })).toBeVisible()
   await expect(page.getByText(/^Actualizado [0-9][0-9]:[0-9][0-9]$/)).toBeVisible()
 
   // El maestro une los tres historiales y se reordena cada vez que llega uno: antes de leer la primera fila se esperan las
   // respuestas de glass y pulidos (el de reparaciones ya se pidió en el Historial) y a que el contador deje de cambiar.
   const esHistorial = (ruta: string) => page.waitForResponse((r) => new URL(r.url()).pathname === ruta && r.ok())
   const historialesCargados = Promise.all([esHistorial('/api/glass/historial'), esHistorial('/api/pulidos/historial')])
-  await page.getByRole('link', { name: 'IMEIs' }).click()
+  await page.getByRole('link', { name: 'IMEIs', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Agrupado por IMEI' })).toBeVisible()
   await historialesCargados
   const contador = page.getByText(/^[0-9]+ IMEIs?$/)

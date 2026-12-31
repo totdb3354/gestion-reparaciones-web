@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ConexionError, PermisoError, ReglaNegocioError, SesionDeOtraPestanaError, SesionExpiradaError, StaleDataError } from '@/shared/api/errors'
 import { agrupados } from '../test/fabrica'
 import { cuerpoGuardarAccion, cuerpoGuardarFila, estadoInicial, reducir, type AccionFormulario, type EstadoFormulario } from './estado'
-import { accionEnvioGuardado, cambioTrasElFallo, clasificarFallo, textoReenvioFallido, type EnvioFila } from './guardadosDudosos'
+import { accionEnvioGuardado, cambioTrasElFallo, clasificarFallo, textoCambiosNoGuardados, textoReenvioFallido, type EnvioFila } from './guardadosDudosos'
 
 function aplicar(e: EstadoFormulario, ...acciones: AccionFormulario[]): EstadoFormulario {
   return acciones.reduce(reducir, e)
@@ -70,5 +70,11 @@ describe('guardados dudosos', () => {
   it('el aviso distingue el rechazo de lo que sigue en duda', () => {
     expect(textoReenvioFallido(ENVIO, new StaleDataError(409, 'Stock insuficiente'))).toBe('No se ha terminado la asignación. No se pudo guardar «Batería»: Stock insuficiente')
     expect(textoReenvioFallido(ENVIO, new ConexionError(0, 'x', 'tiempo de espera agotado'))).toContain('no se sabe si se guardó «Batería» y no se ha podido comprobar (Sin conexión con el servidor: tiempo de espera agotado)')
+  })
+
+  it('lo cambiado después del fallo se corrige en el historial con LOGISTICA; sin ella, lo hace logística (1.21.0)', () => {
+    const comun = 'Ya consta guardado con los datos del primer intento: «Batería», «Cámara».\nLo que cambiaste después no se ha guardado. '
+    expect(textoCambiosNoGuardados(['«Batería»', '«Cámara»'], true)).toBe(`${comun}Si hay que corregirlo, se hace desde el historial.`)
+    expect(textoCambiosNoGuardados(['«Batería»', '«Cámara»'], false)).toBe(`${comun}Si hay que corregirlo, díselo a logística.`)
   })
 })

@@ -13,7 +13,7 @@ Capturas de referencia (documentación privada, fuera del repo): `taller/{pendie
 
 ## Común a las tres pestañas
 
-- [x] Roles: TECNICO y SUPERTECNICO (los que tienen `idTec`); es la vista de entrada del TECNICO. ADMIN no tiene el apartado (la ruta le lleva a Historial).
+- [x] Roles: TECNICO y SUPERTECNICO (los que tienen `idTec`); es la vista de entrada del TECNICO. ADMIN no tiene el apartado (la ruta le lleva a Historial). **1.21.0:** quien no es técnico va a su propia entrada (LOGISTICA, Asignaciones; solo RENDIMIENTO, Carga por puntos; cualquier otro, Stock). La pantalla no cambia: el progreso del día va en la cabecera (ficha `shell.md`).
 - [x] Entrada de la columna lateral "Pendientes" con badge = reparaciones + glass + pulidos abiertos (tope "99+"; oculto si es 0; en el apartado activo el badge es blanco con texto navy, en los demás navy con texto blanco; 9 px negrita, radio 8, padding 1 5). El badge se alimenta de `GET /api/reparaciones/pendientes/contadores` y se refresca con el mismo intervalo que las listas y tras cada acción.
 - [x] Toggles "Reparaciones (n)" · "Glass (n)" · "Pulidos (n)" (píldora segmentada `toggle-pill-left/mid/right`: 12 px negrita, fondo #F0F2F5 texto #586376 y borde #C8CDD5; activo navy con texto blanco; extremos con radio 24). El sufijo "(n)" va siempre, incluido "(0)", con tope "99+". Al cambiar de pestaña se conserva el texto del filtro IMEI.
 - [x] Rutas: `/reparaciones/pendientes`, `/reparaciones/pendientes/glass`, `/reparaciones/pendientes/pulidos`.
