@@ -4,7 +4,7 @@ Todos los cambios notables de este proyecto se documentan en este fichero.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
-## [1.21.0] - Sin publicar — El progreso de cada técnico
+## [1.21.0] - 2026-12-31 — El progreso de cada técnico
 
 - **Tu progreso de hoy.** Cada técnico ve en la cabecera, en todas las pantallas, su «% hecho» del panel de carga como una barra, con una
   chispa desde el 90 %, una llama desde el 100 % (crece y cambia de color hasta el 150 %) y su racha de días al 100 %. Al pulsarla se abre el
